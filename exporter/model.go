@@ -53,35 +53,35 @@ func makeMatchPair(k, v string) string {
 	return k + "/" + v
 }
 
-func (rah *resourceApproximationHolder) Has(r *resource) bool {
+func (h *resourceApproximationHolder) Has(r *resource) bool {
 	k, v := r.MatchPair()
 	matchPairKey := makeMatchPair(k, v)
 	// log.Printf("[DEBUG] resourceApproximationHolder.Has is called for %s/%s", k, v)
-	rah.mutex.RLocker().Lock()
-	defer rah.mutex.RLocker().Unlock()
-	_, exists := rah.attributes[matchPairKey]
+	h.mutex.RLocker().Lock()
+	defer h.mutex.RLocker().Unlock()
+	_, exists := h.attributes[matchPairKey]
 	// log.Printf("[DEBUG] resourceApproximationHolder.Has is finished. Resource found? %v", exists)
 	return exists
 }
 
-func (rah *resourceApproximationHolder) Get(attr, value string) *resourceApproximation {
+func (h *resourceApproximationHolder) Get(attr, value string) *resourceApproximation {
 	matchPairKey := makeMatchPair(attr, value)
-	rah.mutex.RLocker().Lock()
-	defer rah.mutex.RLocker().Unlock()
-	ra := rah.attributes[matchPairKey]
+	h.mutex.RLocker().Lock()
+	defer h.mutex.RLocker().Unlock()
+	ra := h.attributes[matchPairKey]
 	return ra
 }
 
-func (rah *resourceApproximationHolder) Append(ra resourceApproximation) {
+func (h *resourceApproximationHolder) Append(ra resourceApproximation) {
 	// log.Printf("[DEBUG] resourceApproximationHolder.Append: %v. Instances count=%d", ra, len(ra.Instances))
-	rah.mutex.Lock()
-	defer rah.mutex.Unlock()
-	rah.resources = append(rah.resources, &ra)
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.resources = append(h.resources, &ra)
 	for _, i := range ra.Instances {
 		for k, v := range i.Attributes {
 			tv, ok := v.(string)
 			if ok {
-				rah.attributes[makeMatchPair(k, tv)] = &ra
+				h.attributes[makeMatchPair(k, tv)] = &ra
 			}
 		}
 	}

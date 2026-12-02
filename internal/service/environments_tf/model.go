@@ -76,7 +76,7 @@ func (m CreateWorkspaceBaseEnvironmentRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateWorkspaceBaseEnvironmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environment": reflect.TypeOf(WorkspaceBaseEnvironment{}),
+		"workspace_base_environment": reflect.TypeFor[WorkspaceBaseEnvironment](),
 	}
 }
 
@@ -176,7 +176,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -409,7 +409,7 @@ func (m EnvironmentSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m EnvironmentSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(types.String{}),
+		"dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -732,7 +732,7 @@ func (m ListWorkspaceBaseEnvironmentsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListWorkspaceBaseEnvironmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environments": reflect.TypeOf(WorkspaceBaseEnvironment{}),
+		"workspace_base_environments": reflect.TypeFor[WorkspaceBaseEnvironment](),
 	}
 }
 
@@ -849,7 +849,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -1017,7 +1017,7 @@ func (m UpdateDefaultWorkspaceBaseEnvironmentRequest) ApplySchemaCustomizations(
 // SDK values.
 func (m UpdateDefaultWorkspaceBaseEnvironmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_workspace_base_environment": reflect.TypeOf(DefaultWorkspaceBaseEnvironment{}),
+		"default_workspace_base_environment": reflect.TypeFor[DefaultWorkspaceBaseEnvironment](),
 	}
 }
 
@@ -1122,7 +1122,7 @@ func (m UpdateWorkspaceBaseEnvironmentRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateWorkspaceBaseEnvironmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environment": reflect.TypeOf(WorkspaceBaseEnvironment{}),
+		"workspace_base_environment": reflect.TypeFor[WorkspaceBaseEnvironment](),
 	}
 }
 
@@ -1270,7 +1270,7 @@ func (m WorkspaceBaseEnvironment) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m WorkspaceBaseEnvironment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec": reflect.TypeOf(EnvironmentSpec{}),
+		"spec": reflect.TypeFor[EnvironmentSpec](),
 	}
 }
 

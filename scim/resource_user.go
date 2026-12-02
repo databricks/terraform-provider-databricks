@@ -14,9 +14,8 @@ import (
 func userExistsErrorMessage(userName string, isAccount bool) string {
 	if isAccount {
 		return strings.ToLower(fmt.Sprintf("User with email %s already exists in this account", userName))
-	} else {
-		return strings.ToLower(fmt.Sprintf("User with username %s already exists.", userName))
 	}
+	return strings.ToLower(fmt.Sprintf("User with username %s already exists.", userName))
 }
 
 const (

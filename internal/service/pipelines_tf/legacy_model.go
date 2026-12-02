@@ -64,7 +64,7 @@ func (m ApiSourceConnectorConfig_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ApiSourceConnectorConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"configs": reflect.TypeOf(types.String{}),
+		"configs": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -155,7 +155,7 @@ func (m ApiSourceConnectorOptions_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ApiSourceConnectorOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -408,7 +408,7 @@ func (m AvroTransformerOptions_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AvroTransformerOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schema_registry": reflect.TypeOf(SchemaRegistryConfig_SdkV2{}),
+		"schema_registry": reflect.TypeFor[SchemaRegistryConfig_SdkV2](),
 	}
 }
 
@@ -927,20 +927,20 @@ func (m ClonePipelineRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ClonePipelineRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster_SdkV2{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment_SdkV2{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment_SdkV2{}),
-		"event_log":            reflect.TypeOf(EventLogSpec_SdkV2{}),
-		"filters":              reflect.TypeOf(Filters_SdkV2{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition_SdkV2{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition_SdkV2{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary_SdkV2{}),
-		"notifications":        reflect.TypeOf(Notifications_SdkV2{}),
-		"restart_window":       reflect.TypeOf(RestartWindow_SdkV2{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"testing":              reflect.TypeOf(PipelineTesting_SdkV2{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger_SdkV2{}),
+		"clusters":             reflect.TypeFor[PipelineCluster_SdkV2](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment_SdkV2](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment_SdkV2](),
+		"event_log":            reflect.TypeFor[EventLogSpec_SdkV2](),
+		"filters":              reflect.TypeFor[Filters_SdkV2](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition_SdkV2](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition_SdkV2](),
+		"libraries":            reflect.TypeFor[PipelineLibrary_SdkV2](),
+		"notifications":        reflect.TypeFor[Notifications_SdkV2](),
+		"restart_window":       reflect.TypeFor[RestartWindow_SdkV2](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting_SdkV2](),
+		"trigger":              reflect.TypeFor[PipelineTrigger_SdkV2](),
 	}
 }
 
@@ -1511,7 +1511,7 @@ func (m ConfluenceConnectorOptions_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ConfluenceConnectorOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"include_confluence_spaces": reflect.TypeOf(types.String{}),
+		"include_confluence_spaces": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2044,23 +2044,23 @@ func (m ConnectorOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ConnectorOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_source_connector_options": reflect.TypeOf(ApiSourceConnectorOptions_SdkV2{}),
-		"confluence_options":           reflect.TypeOf(ConfluenceConnectorOptions_SdkV2{}),
-		"gdrive_options":               reflect.TypeOf(GoogleDriveOptions_SdkV2{}),
-		"google_ads_options":           reflect.TypeOf(GoogleAdsOptions_SdkV2{}),
-		"jira_options":                 reflect.TypeOf(JiraConnectorOptions_SdkV2{}),
-		"kafka_options":                reflect.TypeOf(KafkaOptions_SdkV2{}),
-		"linkedin_ads_options":         reflect.TypeOf(LinkedInAdsOptions_SdkV2{}),
-		"marketo_options":              reflect.TypeOf(MarketoOptions_SdkV2{}),
-		"meta_ads_options":             reflect.TypeOf(MetaMarketingOptions_SdkV2{}),
-		"onedrive_options":             reflect.TypeOf(OneDriveOptions_SdkV2{}),
-		"outlook_options":              reflect.TypeOf(OutlookOptions_SdkV2{}),
-		"rabbitmq_options":             reflect.TypeOf(RabbitmqOptions_SdkV2{}),
-		"reddit_ads_options":           reflect.TypeOf(RedditAdsOptions_SdkV2{}),
-		"sharepoint_options":           reflect.TypeOf(SharepointOptions_SdkV2{}),
-		"smartsheet_options":           reflect.TypeOf(SmartsheetOptions_SdkV2{}),
-		"tiktok_ads_options":           reflect.TypeOf(TikTokAdsOptions_SdkV2{}),
-		"zendesk_support_options":      reflect.TypeOf(ZendeskSupportOptions_SdkV2{}),
+		"api_source_connector_options": reflect.TypeFor[ApiSourceConnectorOptions_SdkV2](),
+		"confluence_options":           reflect.TypeFor[ConfluenceConnectorOptions_SdkV2](),
+		"gdrive_options":               reflect.TypeFor[GoogleDriveOptions_SdkV2](),
+		"google_ads_options":           reflect.TypeFor[GoogleAdsOptions_SdkV2](),
+		"jira_options":                 reflect.TypeFor[JiraConnectorOptions_SdkV2](),
+		"kafka_options":                reflect.TypeFor[KafkaOptions_SdkV2](),
+		"linkedin_ads_options":         reflect.TypeFor[LinkedInAdsOptions_SdkV2](),
+		"marketo_options":              reflect.TypeFor[MarketoOptions_SdkV2](),
+		"meta_ads_options":             reflect.TypeFor[MetaMarketingOptions_SdkV2](),
+		"onedrive_options":             reflect.TypeFor[OneDriveOptions_SdkV2](),
+		"outlook_options":              reflect.TypeFor[OutlookOptions_SdkV2](),
+		"rabbitmq_options":             reflect.TypeFor[RabbitmqOptions_SdkV2](),
+		"reddit_ads_options":           reflect.TypeFor[RedditAdsOptions_SdkV2](),
+		"sharepoint_options":           reflect.TypeFor[SharepointOptions_SdkV2](),
+		"smartsheet_options":           reflect.TypeFor[SmartsheetOptions_SdkV2](),
+		"tiktok_ads_options":           reflect.TypeFor[TikTokAdsOptions_SdkV2](),
+		"zendesk_support_options":      reflect.TypeFor[ZendeskSupportOptions_SdkV2](),
 	}
 }
 
@@ -3089,22 +3089,22 @@ func (m CreatePipeline_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreatePipeline_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster_SdkV2{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment_SdkV2{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment_SdkV2{}),
-		"event_log":            reflect.TypeOf(EventLogSpec_SdkV2{}),
-		"filters":              reflect.TypeOf(Filters_SdkV2{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition_SdkV2{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition_SdkV2{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary_SdkV2{}),
-		"notifications":        reflect.TypeOf(Notifications_SdkV2{}),
-		"parameters":           reflect.TypeOf(types.String{}),
-		"restart_window":       reflect.TypeOf(RestartWindow_SdkV2{}),
-		"run_as":               reflect.TypeOf(RunAs_SdkV2{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"testing":              reflect.TypeOf(PipelineTesting_SdkV2{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger_SdkV2{}),
+		"clusters":             reflect.TypeFor[PipelineCluster_SdkV2](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment_SdkV2](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment_SdkV2](),
+		"event_log":            reflect.TypeFor[EventLogSpec_SdkV2](),
+		"filters":              reflect.TypeFor[Filters_SdkV2](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition_SdkV2](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition_SdkV2](),
+		"libraries":            reflect.TypeFor[PipelineLibrary_SdkV2](),
+		"notifications":        reflect.TypeFor[Notifications_SdkV2](),
+		"parameters":           reflect.TypeFor[types.String](),
+		"restart_window":       reflect.TypeFor[RestartWindow_SdkV2](),
+		"run_as":               reflect.TypeFor[RunAs_SdkV2](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting_SdkV2](),
+		"trigger":              reflect.TypeFor[PipelineTrigger_SdkV2](),
 	}
 }
 
@@ -3692,7 +3692,7 @@ func (m CreatePipelineResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreatePipelineResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_settings": reflect.TypeOf(PipelineSpec_SdkV2{}),
+		"effective_settings": reflect.TypeFor[PipelineSpec_SdkV2](),
 	}
 }
 
@@ -4518,22 +4518,22 @@ func (m EditPipeline_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EditPipeline_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster_SdkV2{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment_SdkV2{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment_SdkV2{}),
-		"event_log":            reflect.TypeOf(EventLogSpec_SdkV2{}),
-		"filters":              reflect.TypeOf(Filters_SdkV2{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition_SdkV2{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition_SdkV2{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary_SdkV2{}),
-		"notifications":        reflect.TypeOf(Notifications_SdkV2{}),
-		"parameters":           reflect.TypeOf(types.String{}),
-		"restart_window":       reflect.TypeOf(RestartWindow_SdkV2{}),
-		"run_as":               reflect.TypeOf(RunAs_SdkV2{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"testing":              reflect.TypeOf(PipelineTesting_SdkV2{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger_SdkV2{}),
+		"clusters":             reflect.TypeFor[PipelineCluster_SdkV2](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment_SdkV2](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment_SdkV2](),
+		"event_log":            reflect.TypeFor[EventLogSpec_SdkV2](),
+		"filters":              reflect.TypeFor[Filters_SdkV2](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition_SdkV2](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition_SdkV2](),
+		"libraries":            reflect.TypeFor[PipelineLibrary_SdkV2](),
+		"notifications":        reflect.TypeFor[Notifications_SdkV2](),
+		"parameters":           reflect.TypeFor[types.String](),
+		"restart_window":       reflect.TypeFor[RestartWindow_SdkV2](),
+		"run_as":               reflect.TypeFor[RunAs_SdkV2](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting_SdkV2](),
+		"trigger":              reflect.TypeFor[PipelineTrigger_SdkV2](),
 	}
 }
 
@@ -5182,7 +5182,7 @@ func (m ErrorDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ErrorDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exceptions": reflect.TypeOf(SerializedException_SdkV2{}),
+		"exceptions": reflect.TypeFor[SerializedException_SdkV2](),
 	}
 }
 
@@ -5466,8 +5466,8 @@ func (m FileIngestionOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m FileIngestionOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_filters":   reflect.TypeOf(FileFilter_SdkV2{}),
-		"format_options": reflect.TypeOf(types.String{}),
+		"file_filters":   reflect.TypeFor[FileFilter_SdkV2](),
+		"format_options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5668,8 +5668,8 @@ func (m Filters_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Filters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclude": reflect.TypeOf(types.String{}),
-		"include": reflect.TypeOf(types.String{}),
+		"exclude": reflect.TypeFor[types.String](),
+		"include": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5862,7 +5862,7 @@ func (m GetPipelinePermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m GetPipelinePermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(PipelinePermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[PipelinePermissionsDescription_SdkV2](),
 	}
 }
 
@@ -6173,10 +6173,10 @@ func (m GetPipelineResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetPipelineResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_updates": reflect.TypeOf(UpdateStateInfo_SdkV2{}),
-		"parameters":     reflect.TypeOf(types.String{}),
-		"run_as":         reflect.TypeOf(RunAs_SdkV2{}),
-		"spec":           reflect.TypeOf(PipelineSpec_SdkV2{}),
+		"latest_updates": reflect.TypeFor[UpdateStateInfo_SdkV2](),
+		"parameters":     reflect.TypeFor[types.String](),
+		"run_as":         reflect.TypeFor[RunAs_SdkV2](),
+		"spec":           reflect.TypeFor[PipelineSpec_SdkV2](),
 	}
 }
 
@@ -6439,7 +6439,7 @@ func (m GetUpdateResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m GetUpdateResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"update": reflect.TypeOf(UpdateInfo_SdkV2{}),
+		"update": reflect.TypeFor[UpdateInfo_SdkV2](),
 	}
 }
 
@@ -6633,9 +6633,9 @@ func (m GoogleAdsCustomReportOptions_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GoogleAdsCustomReportOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics":         reflect.TypeOf(types.String{}),
-		"resource_fields": reflect.TypeOf(types.String{}),
-		"segments":        reflect.TypeOf(types.String{}),
+		"metrics":         reflect.TypeFor[types.String](),
+		"resource_fields": reflect.TypeFor[types.String](),
+		"segments":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6814,7 +6814,7 @@ func (m GoogleAdsOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GoogleAdsOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(GoogleAdsCustomReportOptions_SdkV2{}),
+		"custom_report_options": reflect.TypeFor[GoogleAdsCustomReportOptions_SdkV2](),
 	}
 }
 
@@ -6921,7 +6921,7 @@ func (m GoogleDriveOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GoogleDriveOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_ingestion_options": reflect.TypeOf(FileIngestionOptions_SdkV2{}),
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions_SdkV2](),
 	}
 }
 
@@ -7063,9 +7063,9 @@ func (m IngestionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m IngestionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"report": reflect.TypeOf(ReportSpec_SdkV2{}),
-		"schema": reflect.TypeOf(SchemaSpec_SdkV2{}),
-		"table":  reflect.TypeOf(TableSpec_SdkV2{}),
+		"report": reflect.TypeFor[ReportSpec_SdkV2](),
+		"schema": reflect.TypeFor[SchemaSpec_SdkV2](),
+		"table":  reflect.TypeFor[TableSpec_SdkV2](),
 	}
 }
 
@@ -7245,7 +7245,7 @@ func (m IngestionGatewayPipelineDefinition_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m IngestionGatewayPipelineDefinition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connection_parameters": reflect.TypeOf(ConnectionParameters_SdkV2{}),
+		"connection_parameters": reflect.TypeFor[ConnectionParameters_SdkV2](),
 	}
 }
 
@@ -7519,11 +7519,11 @@ func (m IngestionPipelineDefinition_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m IngestionPipelineDefinition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_staging_options":  reflect.TypeOf(DataStagingOptions_SdkV2{}),
-		"full_refresh_window":   reflect.TypeOf(OperationTimeWindow_SdkV2{}),
-		"objects":               reflect.TypeOf(IngestionConfig_SdkV2{}),
-		"source_configurations": reflect.TypeOf(SourceConfig_SdkV2{}),
-		"table_configuration":   reflect.TypeOf(TableSpecificConfig_SdkV2{}),
+		"data_staging_options":  reflect.TypeFor[DataStagingOptions_SdkV2](),
+		"full_refresh_window":   reflect.TypeFor[OperationTimeWindow_SdkV2](),
+		"objects":               reflect.TypeFor[IngestionConfig_SdkV2](),
+		"source_configurations": reflect.TypeFor[SourceConfig_SdkV2](),
+		"table_configuration":   reflect.TypeFor[TableSpecificConfig_SdkV2](),
 	}
 }
 
@@ -7780,7 +7780,7 @@ func (m IngestionPipelineDefinitionFanoutOptions_SdkV2) ApplySchemaCustomization
 // SDK values.
 func (m IngestionPipelineDefinitionFanoutOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"transforms": reflect.TypeOf(Transformer_SdkV2{}),
+		"transforms": reflect.TypeFor[Transformer_SdkV2](),
 	}
 }
 
@@ -7898,7 +7898,7 @@ func (m IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig_
 // SDK values.
 func (m IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cursor_columns": reflect.TypeOf(types.String{}),
+		"cursor_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8043,8 +8043,8 @@ func (m IngestionPipelineDefinitionWorkdayReportParameters_SdkV2) ApplySchemaCus
 // SDK values.
 func (m IngestionPipelineDefinitionWorkdayReportParameters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":        reflect.TypeOf(types.String{}),
-		"report_parameters": reflect.TypeOf(IngestionPipelineDefinitionWorkdayReportParametersQueryKeyValue_SdkV2{}),
+		"parameters":        reflect.TypeFor[types.String](),
+		"report_parameters": reflect.TypeFor[IngestionPipelineDefinitionWorkdayReportParametersQueryKeyValue_SdkV2](),
 	}
 }
 
@@ -8224,7 +8224,7 @@ func (m JiraConnectorOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m JiraConnectorOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"include_jira_spaces": reflect.TypeOf(types.String{}),
+		"include_jira_spaces": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8456,10 +8456,10 @@ func (m KafkaOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m KafkaOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"client_config":     reflect.TypeOf(types.String{}),
-		"key_transformer":   reflect.TypeOf(Transformer_SdkV2{}),
-		"topics":            reflect.TypeOf(types.String{}),
-		"value_transformer": reflect.TypeOf(Transformer_SdkV2{}),
+		"client_config":     reflect.TypeFor[types.String](),
+		"key_transformer":   reflect.TypeFor[Transformer_SdkV2](),
+		"topics":            reflect.TypeFor[types.String](),
+		"value_transformer": reflect.TypeFor[Transformer_SdkV2](),
 	}
 }
 
@@ -8669,7 +8669,7 @@ func (m LinkedInAdsOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m LinkedInAdsOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(LinkedInAdsOptionsLinkedInAdsCustomReportOptions_SdkV2{}),
+		"custom_report_options": reflect.TypeFor[LinkedInAdsOptionsLinkedInAdsCustomReportOptions_SdkV2](),
 	}
 }
 
@@ -8795,8 +8795,8 @@ func (m LinkedInAdsOptionsLinkedInAdsCustomReportOptions_SdkV2) ApplySchemaCusto
 // SDK values.
 func (m LinkedInAdsOptionsLinkedInAdsCustomReportOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_granularity": reflect.TypeOf(types.String{}),
-		"metrics":            reflect.TypeOf(types.String{}),
+		"entity_granularity": reflect.TypeFor[types.String](),
+		"metrics":            reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8945,7 +8945,7 @@ func (m ListPipelineEventsRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListPipelineEventsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9074,7 +9074,7 @@ func (m ListPipelineEventsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListPipelineEventsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events": reflect.TypeOf(PipelineEvent_SdkV2{}),
+		"events": reflect.TypeFor[PipelineEvent_SdkV2](),
 	}
 }
 
@@ -9190,7 +9190,7 @@ func (m ListPipelinesRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListPipelinesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9314,7 +9314,7 @@ func (m ListPipelinesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListPipelinesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statuses": reflect.TypeOf(PipelineStateInfo_SdkV2{}),
+		"statuses": reflect.TypeFor[PipelineStateInfo_SdkV2](),
 	}
 }
 
@@ -9502,7 +9502,7 @@ func (m ListUpdatesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListUpdatesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updates": reflect.TypeOf(UpdateInfo_SdkV2{}),
+		"updates": reflect.TypeFor[UpdateInfo_SdkV2](),
 	}
 }
 
@@ -9769,10 +9769,10 @@ func (m MetaMarketingOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m MetaMarketingOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_attribution_windows": reflect.TypeOf(types.String{}),
-		"action_breakdowns":          reflect.TypeOf(types.String{}),
-		"breakdowns":                 reflect.TypeOf(types.String{}),
-		"custom_report_options":      reflect.TypeOf(MetaMarketingOptionsMetaMarketingCustomReportOptions_SdkV2{}),
+		"action_attribution_windows": reflect.TypeFor[types.String](),
+		"action_breakdowns":          reflect.TypeFor[types.String](),
+		"breakdowns":                 reflect.TypeFor[types.String](),
+		"custom_report_options":      reflect.TypeFor[MetaMarketingOptionsMetaMarketingCustomReportOptions_SdkV2](),
 	}
 }
 
@@ -10008,9 +10008,9 @@ func (m MetaMarketingOptionsMetaMarketingCustomReportOptions_SdkV2) ApplySchemaC
 // SDK values.
 func (m MetaMarketingOptionsMetaMarketingCustomReportOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_attribution_windows": reflect.TypeOf(types.String{}),
-		"action_breakdowns":          reflect.TypeOf(types.String{}),
-		"breakdowns":                 reflect.TypeOf(types.String{}),
+		"action_attribution_windows": reflect.TypeFor[types.String](),
+		"action_breakdowns":          reflect.TypeFor[types.String](),
+		"breakdowns":                 reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10235,8 +10235,8 @@ func (m Notifications_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m Notifications_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alerts":           reflect.TypeOf(types.String{}),
-		"email_recipients": reflect.TypeOf(types.String{}),
+		"alerts":           reflect.TypeFor[types.String](),
+		"email_recipients": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10369,7 +10369,7 @@ func (m OneDriveOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m OneDriveOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_ingestion_options": reflect.TypeOf(FileIngestionOptions_SdkV2{}),
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions_SdkV2](),
 	}
 }
 
@@ -10474,7 +10474,7 @@ func (m OperationTimeWindow_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m OperationTimeWindow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"days_of_week": reflect.TypeOf(types.String{}),
+		"days_of_week": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10846,13 +10846,13 @@ func (m OutlookOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m OutlookOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"folder_filter":     reflect.TypeOf(types.String{}),
-		"include_folders":   reflect.TypeOf(types.String{}),
-		"include_mailboxes": reflect.TypeOf(types.String{}),
-		"include_senders":   reflect.TypeOf(types.String{}),
-		"include_subjects":  reflect.TypeOf(types.String{}),
-		"sender_filter":     reflect.TypeOf(types.String{}),
-		"subject_filter":    reflect.TypeOf(types.String{}),
+		"folder_filter":     reflect.TypeFor[types.String](),
+		"include_folders":   reflect.TypeFor[types.String](),
+		"include_mailboxes": reflect.TypeFor[types.String](),
+		"include_senders":   reflect.TypeFor[types.String](),
+		"include_subjects":  reflect.TypeFor[types.String](),
+		"sender_filter":     reflect.TypeFor[types.String](),
+		"subject_filter":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11276,7 +11276,7 @@ func (m PipelineAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m PipelineAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(PipelinePermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[PipelinePermission_SdkV2](),
 	}
 }
 
@@ -11649,16 +11649,16 @@ func (m PipelineCluster_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PipelineCluster_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":        reflect.TypeOf(PipelineClusterAutoscale_SdkV2{}),
-		"aws_attributes":   reflect.TypeOf(compute_tf.AwsAttributes_SdkV2{}),
-		"azure_attributes": reflect.TypeOf(compute_tf.AzureAttributes_SdkV2{}),
-		"cluster_log_conf": reflect.TypeOf(compute_tf.ClusterLogConf_SdkV2{}),
-		"custom_tags":      reflect.TypeOf(types.String{}),
-		"gcp_attributes":   reflect.TypeOf(compute_tf.GcpAttributes_SdkV2{}),
-		"init_scripts":     reflect.TypeOf(compute_tf.InitScriptInfo_SdkV2{}),
-		"spark_conf":       reflect.TypeOf(types.String{}),
-		"spark_env_vars":   reflect.TypeOf(types.String{}),
-		"ssh_public_keys":  reflect.TypeOf(types.String{}),
+		"autoscale":        reflect.TypeFor[PipelineClusterAutoscale_SdkV2](),
+		"aws_attributes":   reflect.TypeFor[compute_tf.AwsAttributes_SdkV2](),
+		"azure_attributes": reflect.TypeFor[compute_tf.AzureAttributes_SdkV2](),
+		"cluster_log_conf": reflect.TypeFor[compute_tf.ClusterLogConf_SdkV2](),
+		"custom_tags":      reflect.TypeFor[types.String](),
+		"gcp_attributes":   reflect.TypeFor[compute_tf.GcpAttributes_SdkV2](),
+		"init_scripts":     reflect.TypeFor[compute_tf.InitScriptInfo_SdkV2](),
+		"spark_conf":       reflect.TypeFor[types.String](),
+		"spark_env_vars":   reflect.TypeFor[types.String](),
+		"ssh_public_keys":  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12258,10 +12258,10 @@ func (m PipelineEvent_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PipelineEvent_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":      reflect.TypeOf(ErrorDetail_SdkV2{}),
-		"origin":     reflect.TypeOf(Origin_SdkV2{}),
-		"sequence":   reflect.TypeOf(Sequencing_SdkV2{}),
-		"truncation": reflect.TypeOf(Truncation_SdkV2{}),
+		"error":      reflect.TypeFor[ErrorDetail_SdkV2](),
+		"origin":     reflect.TypeFor[Origin_SdkV2](),
+		"sequence":   reflect.TypeFor[Sequencing_SdkV2](),
+		"truncation": reflect.TypeFor[Truncation_SdkV2](),
 	}
 }
 
@@ -12532,10 +12532,10 @@ func (m PipelineLibrary_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PipelineLibrary_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file":     reflect.TypeOf(FileLibrary_SdkV2{}),
-		"glob":     reflect.TypeOf(PathPattern_SdkV2{}),
-		"maven":    reflect.TypeOf(compute_tf.MavenLibrary_SdkV2{}),
-		"notebook": reflect.TypeOf(NotebookLibrary_SdkV2{}),
+		"file":     reflect.TypeFor[FileLibrary_SdkV2](),
+		"glob":     reflect.TypeFor[PathPattern_SdkV2](),
+		"maven":    reflect.TypeFor[compute_tf.MavenLibrary_SdkV2](),
+		"notebook": reflect.TypeFor[NotebookLibrary_SdkV2](),
 	}
 }
 
@@ -12724,7 +12724,7 @@ func (m PipelinePermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PipelinePermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12848,7 +12848,7 @@ func (m PipelinePermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m PipelinePermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PipelineAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[PipelineAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -13021,7 +13021,7 @@ func (m PipelinePermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m PipelinePermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PipelineAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[PipelineAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -13521,20 +13521,20 @@ func (m PipelineSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PipelineSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster_SdkV2{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment_SdkV2{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment_SdkV2{}),
-		"event_log":            reflect.TypeOf(EventLogSpec_SdkV2{}),
-		"filters":              reflect.TypeOf(Filters_SdkV2{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition_SdkV2{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition_SdkV2{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary_SdkV2{}),
-		"notifications":        reflect.TypeOf(Notifications_SdkV2{}),
-		"restart_window":       reflect.TypeOf(RestartWindow_SdkV2{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"testing":              reflect.TypeOf(PipelineTesting_SdkV2{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger_SdkV2{}),
+		"clusters":             reflect.TypeFor[PipelineCluster_SdkV2](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment_SdkV2](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment_SdkV2](),
+		"event_log":            reflect.TypeFor[EventLogSpec_SdkV2](),
+		"filters":              reflect.TypeFor[Filters_SdkV2](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition_SdkV2](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition_SdkV2](),
+		"libraries":            reflect.TypeFor[PipelineLibrary_SdkV2](),
+		"notifications":        reflect.TypeFor[Notifications_SdkV2](),
+		"restart_window":       reflect.TypeFor[RestartWindow_SdkV2](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting_SdkV2](),
+		"trigger":              reflect.TypeFor[PipelineTrigger_SdkV2](),
 	}
 }
 
@@ -14096,7 +14096,7 @@ func (m PipelineStateInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m PipelineStateInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_updates": reflect.TypeOf(UpdateStateInfo_SdkV2{}),
+		"latest_updates": reflect.TypeFor[UpdateStateInfo_SdkV2](),
 	}
 }
 
@@ -14206,7 +14206,7 @@ func (m PipelineTestEnvironment_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m PipelineTestEnvironment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(types.String{}),
+		"dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14318,8 +14318,8 @@ func (m PipelineTestOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m PipelineTestOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pytest_args":    reflect.TypeOf(types.String{}),
-		"test_selection": reflect.TypeOf(types.String{}),
+		"pytest_args":    reflect.TypeFor[types.String](),
+		"test_selection": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14447,7 +14447,7 @@ func (m PipelineTestSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PipelineTestSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"glob": reflect.TypeOf(PathPattern_SdkV2{}),
+		"glob": reflect.TypeFor[PathPattern_SdkV2](),
 	}
 }
 
@@ -14586,8 +14586,8 @@ func (m PipelineTesting_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PipelineTesting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment": reflect.TypeOf(PipelineTestEnvironment_SdkV2{}),
-		"sources":     reflect.TypeOf(PipelineTestSource_SdkV2{}),
+		"environment": reflect.TypeFor[PipelineTestEnvironment_SdkV2](),
+		"sources":     reflect.TypeFor[PipelineTestSource_SdkV2](),
 	}
 }
 
@@ -14733,8 +14733,8 @@ func (m PipelineTrigger_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PipelineTrigger_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron":   reflect.TypeOf(CronTrigger_SdkV2{}),
-		"manual": reflect.TypeOf(ManualTrigger_SdkV2{}),
+		"cron":   reflect.TypeFor[CronTrigger_SdkV2](),
+		"manual": reflect.TypeFor[ManualTrigger_SdkV2](),
 	}
 }
 
@@ -14876,7 +14876,7 @@ func (m PipelinesEnvironment_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m PipelinesEnvironment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(types.String{}),
+		"dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14975,7 +14975,7 @@ func (m PostgresCatalogConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m PostgresCatalogConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"slot_config": reflect.TypeOf(PostgresSlotConfig_SdkV2{}),
+		"slot_config": reflect.TypeFor[PostgresSlotConfig_SdkV2](),
 	}
 }
 
@@ -15143,7 +15143,7 @@ func (m ProtobufTransformerOptions_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ProtobufTransformerOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schema_registry": reflect.TypeOf(SchemaRegistryConfig_SdkV2{}),
+		"schema_registry": reflect.TypeFor[SchemaRegistryConfig_SdkV2](),
 	}
 }
 
@@ -15312,7 +15312,7 @@ func (m RedditAdsOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m RedditAdsOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(RedditAdsOptionsRedditAdsCustomReportOptions_SdkV2{}),
+		"custom_report_options": reflect.TypeFor[RedditAdsOptionsRedditAdsCustomReportOptions_SdkV2](),
 	}
 }
 
@@ -15426,8 +15426,8 @@ func (m RedditAdsOptionsRedditAdsCustomReportOptions_SdkV2) ApplySchemaCustomiza
 // SDK values.
 func (m RedditAdsOptionsRedditAdsCustomReportOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"breakdowns": reflect.TypeOf(types.String{}),
-		"fields":     reflect.TypeOf(types.String{}),
+		"breakdowns": reflect.TypeFor[types.String](),
+		"fields":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15623,7 +15623,7 @@ func (m ReportSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ReportSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table_configuration": reflect.TypeOf(TableSpecificConfig_SdkV2{}),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig_SdkV2](),
 	}
 }
 
@@ -15733,7 +15733,7 @@ func (m RestartWindow_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RestartWindow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"days_of_week": reflect.TypeOf(types.String{}),
+		"days_of_week": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15923,7 +15923,7 @@ func (m RewindSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m RewindSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets": reflect.TypeOf(RewindDatasetSpec_SdkV2{}),
+		"datasets": reflect.TypeFor[RewindDatasetSpec_SdkV2](),
 	}
 }
 
@@ -16102,7 +16102,7 @@ func (m SchemaRegistryConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SchemaRegistryConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"confluent_options": reflect.TypeOf(ConfluentSchemaRegistryOptions_SdkV2{}),
+		"confluent_options": reflect.TypeFor[ConfluentSchemaRegistryOptions_SdkV2](),
 	}
 }
 
@@ -16267,9 +16267,9 @@ func (m SchemaSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SchemaSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connector_options":   reflect.TypeOf(ConnectorOptions_SdkV2{}),
-		"fanout_options":      reflect.TypeOf(IngestionPipelineDefinitionFanoutOptions_SdkV2{}),
-		"table_configuration": reflect.TypeOf(TableSpecificConfig_SdkV2{}),
+		"connector_options":   reflect.TypeFor[ConnectorOptions_SdkV2](),
+		"fanout_options":      reflect.TypeFor[IngestionPipelineDefinitionFanoutOptions_SdkV2](),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig_SdkV2](),
 	}
 }
 
@@ -16436,7 +16436,7 @@ func (m Sequencing_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Sequencing_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_plane_id": reflect.TypeOf(DataPlaneId_SdkV2{}),
+		"data_plane_id": reflect.TypeFor[DataPlaneId_SdkV2](),
 	}
 }
 
@@ -16559,7 +16559,7 @@ func (m SerializedException_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SerializedException_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stack": reflect.TypeOf(StackFrame_SdkV2{}),
+		"stack": reflect.TypeFor[StackFrame_SdkV2](),
 	}
 }
 
@@ -16666,7 +16666,7 @@ func (m SharepointOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m SharepointOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_ingestion_options": reflect.TypeOf(FileIngestionOptions_SdkV2{}),
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions_SdkV2](),
 	}
 }
 
@@ -16824,7 +16824,7 @@ func (m SourceCatalogConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SourceCatalogConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"postgres": reflect.TypeOf(PostgresCatalogConfig_SdkV2{}),
+		"postgres": reflect.TypeFor[PostgresCatalogConfig_SdkV2](),
 	}
 }
 
@@ -16964,9 +16964,9 @@ func (m SourceConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SourceConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_source_connector_config": reflect.TypeOf(ApiSourceConnectorConfig_SdkV2{}),
-		"catalog":                     reflect.TypeOf(SourceCatalogConfig_SdkV2{}),
-		"google_ads_config":           reflect.TypeOf(GoogleAdsConfig_SdkV2{}),
+		"api_source_connector_config": reflect.TypeFor[ApiSourceConnectorConfig_SdkV2](),
+		"catalog":                     reflect.TypeFor[SourceCatalogConfig_SdkV2](),
+		"google_ads_config":           reflect.TypeFor[GoogleAdsConfig_SdkV2](),
 	}
 }
 
@@ -17378,15 +17378,15 @@ func (m StartUpdate_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m StartUpdate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":         reflect.TypeOf(types.String{}),
-		"full_refresh_selection_by_path": reflect.TypeOf(types.String{}),
-		"parameters":                     reflect.TypeOf(types.String{}),
-		"refresh_selection":              reflect.TypeOf(types.String{}),
-		"refresh_selection_by_path":      reflect.TypeOf(types.String{}),
-		"replace_where_overrides":        reflect.TypeOf(ReplaceWhereOverride_SdkV2{}),
-		"reset_checkpoint_selection":     reflect.TypeOf(types.String{}),
-		"rewind_spec":                    reflect.TypeOf(RewindSpec_SdkV2{}),
-		"test_options":                   reflect.TypeOf(PipelineTestOptions_SdkV2{}),
+		"full_refresh_selection":         reflect.TypeFor[types.String](),
+		"full_refresh_selection_by_path": reflect.TypeFor[types.String](),
+		"parameters":                     reflect.TypeFor[types.String](),
+		"refresh_selection":              reflect.TypeFor[types.String](),
+		"refresh_selection_by_path":      reflect.TypeFor[types.String](),
+		"replace_where_overrides":        reflect.TypeFor[ReplaceWhereOverride_SdkV2](),
+		"reset_checkpoint_selection":     reflect.TypeFor[types.String](),
+		"rewind_spec":                    reflect.TypeFor[RewindSpec_SdkV2](),
+		"test_options":                   reflect.TypeFor[PipelineTestOptions_SdkV2](),
 	}
 }
 
@@ -17917,8 +17917,8 @@ func (m TableSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TableSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connector_options":   reflect.TypeOf(ConnectorOptions_SdkV2{}),
-		"table_configuration": reflect.TypeOf(TableSpecificConfig_SdkV2{}),
+		"connector_options":   reflect.TypeFor[ConnectorOptions_SdkV2](),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig_SdkV2](),
 	}
 }
 
@@ -18238,15 +18238,15 @@ func (m TableSpecificConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m TableSpecificConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_full_refresh_policy":     reflect.TypeOf(AutoFullRefreshPolicy_SdkV2{}),
-		"clustering_columns":           reflect.TypeOf(types.String{}),
-		"exclude_columns":              reflect.TypeOf(types.String{}),
-		"include_columns":              reflect.TypeOf(types.String{}),
-		"primary_keys":                 reflect.TypeOf(types.String{}),
-		"query_based_connector_config": reflect.TypeOf(IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig_SdkV2{}),
-		"sequence_by":                  reflect.TypeOf(types.String{}),
-		"table_properties":             reflect.TypeOf(types.String{}),
-		"workday_report_parameters":    reflect.TypeOf(IngestionPipelineDefinitionWorkdayReportParameters_SdkV2{}),
+		"auto_full_refresh_policy":     reflect.TypeFor[AutoFullRefreshPolicy_SdkV2](),
+		"clustering_columns":           reflect.TypeFor[types.String](),
+		"exclude_columns":              reflect.TypeFor[types.String](),
+		"include_columns":              reflect.TypeFor[types.String](),
+		"primary_keys":                 reflect.TypeFor[types.String](),
+		"query_based_connector_config": reflect.TypeFor[IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig_SdkV2](),
+		"sequence_by":                  reflect.TypeFor[types.String](),
+		"table_properties":             reflect.TypeFor[types.String](),
+		"workday_report_parameters":    reflect.TypeFor[IngestionPipelineDefinitionWorkdayReportParameters_SdkV2](),
 	}
 }
 
@@ -18646,9 +18646,9 @@ func (m TikTokAdsOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m TikTokAdsOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(TikTokAdsOptionsTikTokAdsCustomReportOptions_SdkV2{}),
-		"dimensions":            reflect.TypeOf(types.String{}),
-		"metrics":               reflect.TypeOf(types.String{}),
+		"custom_report_options": reflect.TypeFor[TikTokAdsOptionsTikTokAdsCustomReportOptions_SdkV2](),
+		"dimensions":            reflect.TypeFor[types.String](),
+		"metrics":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18841,8 +18841,8 @@ func (m TikTokAdsOptionsTikTokAdsCustomReportOptions_SdkV2) ApplySchemaCustomiza
 // SDK values.
 func (m TikTokAdsOptionsTikTokAdsCustomReportOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dimensions": reflect.TypeOf(types.String{}),
-		"metrics":    reflect.TypeOf(types.String{}),
+		"dimensions": reflect.TypeFor[types.String](),
+		"metrics":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19028,9 +19028,9 @@ func (m Transformer_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m Transformer_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"avro_options":     reflect.TypeOf(AvroTransformerOptions_SdkV2{}),
-		"json_options":     reflect.TypeOf(JsonTransformerOptions_SdkV2{}),
-		"protobuf_options": reflect.TypeOf(ProtobufTransformerOptions_SdkV2{}),
+		"avro_options":     reflect.TypeFor[AvroTransformerOptions_SdkV2](),
+		"json_options":     reflect.TypeFor[JsonTransformerOptions_SdkV2](),
+		"protobuf_options": reflect.TypeFor[ProtobufTransformerOptions_SdkV2](),
 	}
 }
 
@@ -19213,7 +19213,7 @@ func (m Truncation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Truncation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"truncated_fields": reflect.TypeOf(TruncationTruncationDetail_SdkV2{}),
+		"truncated_fields": reflect.TypeFor[TruncationTruncationDetail_SdkV2](),
 	}
 }
 
@@ -19475,12 +19475,12 @@ func (m UpdateInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m UpdateInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":                         reflect.TypeOf(PipelineSpec_SdkV2{}),
-		"full_refresh_selection":         reflect.TypeOf(types.String{}),
-		"full_refresh_selection_by_path": reflect.TypeOf(types.String{}),
-		"parameters":                     reflect.TypeOf(types.String{}),
-		"refresh_selection":              reflect.TypeOf(types.String{}),
-		"refresh_selection_by_path":      reflect.TypeOf(types.String{}),
+		"config":                         reflect.TypeFor[PipelineSpec_SdkV2](),
+		"full_refresh_selection":         reflect.TypeFor[types.String](),
+		"full_refresh_selection_by_path": reflect.TypeFor[types.String](),
+		"parameters":                     reflect.TypeFor[types.String](),
+		"refresh_selection":              reflect.TypeFor[types.String](),
+		"refresh_selection_by_path":      reflect.TypeFor[types.String](),
 	}
 }
 

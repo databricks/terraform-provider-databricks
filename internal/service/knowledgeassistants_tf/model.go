@@ -70,7 +70,7 @@ func (m CreateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -164,7 +164,7 @@ func (m CreateKnowledgeAssistantRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateKnowledgeAssistantRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -259,7 +259,7 @@ func (m CreateKnowledgeSourceRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateKnowledgeSourceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 
@@ -515,7 +515,7 @@ func (m Example) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Example) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"guidelines": reflect.TypeOf(types.String{}),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -841,7 +841,7 @@ func (m GetKnowledgeAssistantPermissionLevelsResponse) ApplySchemaCustomizations
 // SDK values.
 func (m GetKnowledgeAssistantPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(KnowledgeAssistantPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[KnowledgeAssistantPermissionsDescription](),
 	}
 }
 
@@ -1346,7 +1346,7 @@ func (m KnowledgeAssistantAccessControlResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m KnowledgeAssistantAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(KnowledgeAssistantPermission{}),
+		"all_permissions": reflect.TypeFor[KnowledgeAssistantPermission](),
 	}
 }
 
@@ -1449,7 +1449,7 @@ func (m KnowledgeAssistantPermission) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m KnowledgeAssistantPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1573,7 +1573,7 @@ func (m KnowledgeAssistantPermissions) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m KnowledgeAssistantPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlResponse](),
 	}
 }
 
@@ -1746,7 +1746,7 @@ func (m KnowledgeAssistantPermissionsRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m KnowledgeAssistantPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlRequest](),
 	}
 }
 
@@ -1919,9 +1919,9 @@ func (m KnowledgeSource) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m KnowledgeSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_table": reflect.TypeOf(FileTableSpec{}),
-		"files":      reflect.TypeOf(FilesSpec{}),
-		"index":      reflect.TypeOf(IndexSpec{}),
+		"file_table": reflect.TypeFor[FileTableSpec](),
+		"files":      reflect.TypeFor[FilesSpec](),
+		"index":      reflect.TypeFor[IndexSpec](),
 	}
 }
 
@@ -2169,7 +2169,7 @@ func (m ListExamplesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListExamplesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"examples": reflect.TypeOf(Example{}),
+		"examples": reflect.TypeFor[Example](),
 	}
 }
 
@@ -2347,7 +2347,7 @@ func (m ListKnowledgeAssistantsResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListKnowledgeAssistantsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistants": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistants": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -2524,7 +2524,7 @@ func (m ListKnowledgeSourcesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListKnowledgeSourcesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_sources": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_sources": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 
@@ -2677,7 +2677,7 @@ func (m UpdateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -2785,7 +2785,7 @@ func (m UpdateKnowledgeAssistantRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateKnowledgeAssistantRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -2893,7 +2893,7 @@ func (m UpdateKnowledgeSourceRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateKnowledgeSourceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 

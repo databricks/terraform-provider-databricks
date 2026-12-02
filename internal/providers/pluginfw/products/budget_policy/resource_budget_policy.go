@@ -67,8 +67,8 @@ type BudgetPolicy struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m BudgetPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"binding_workspace_ids": reflect.TypeOf(types.Int64{}),
-		"custom_tags":           reflect.TypeOf(compute_tf.CustomPolicyTag{}),
+		"binding_workspace_ids": reflect.TypeFor[types.Int64](),
+		"custom_tags":           reflect.TypeFor[compute_tf.CustomPolicyTag](),
 	}
 }
 

@@ -68,12 +68,13 @@ func DataSourceServicePrincipal() common.Resource {
 			if len(spList) == 0 {
 				if response.ApplicationID != "" {
 					return fmt.Errorf("cannot find SP with an application ID %s", response.ApplicationID)
-				} else if response.ScimID != "" {
-					return fmt.Errorf("cannot find SP with an ID %s", response.ScimID)
-				} else {
-					return fmt.Errorf("cannot find SP with name %s", response.DisplayName)
 				}
-			} else if len(spList) > 1 {
+				if response.ScimID != "" {
+					return fmt.Errorf("cannot find SP with an ID %s", response.ScimID)
+				}
+				return fmt.Errorf("cannot find SP with name %s", response.DisplayName)
+			}
+			if len(spList) > 1 {
 				return fmt.Errorf("there are %d Service Principals with name %s", len(spList), response.DisplayName)
 			}
 

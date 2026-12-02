@@ -240,20 +240,20 @@ type RuleData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m RuleData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"annotations":           reflect.TypeOf(types.String{}),
-		"batch":                 reflect.TypeOf(lakewatch_tf.RuleInputBatch{}),
-		"created_by":            reflect.TypeOf(lakewatch_tf.Principal{}),
-		"mitre":                 reflect.TypeOf(lakewatch_tf.RuleMitreMapping{}),
-		"original_content_pack": reflect.TypeOf(lakewatch_tf.ContentPackReference{}),
-		"output":                reflect.TypeOf(lakewatch_tf.RuleOutput{}),
-		"owner":                 reflect.TypeOf(lakewatch_tf.Principal{}),
-		"references":            reflect.TypeOf(types.String{}),
-		"schedule":              reflect.TypeOf(lakewatch_tf.RuleSchedule{}),
-		"status":                reflect.TypeOf(lakewatch_tf.ResourceStatus{}),
-		"streaming":             reflect.TypeOf(lakewatch_tf.RuleInputStreaming{}),
-		"timerange":             reflect.TypeOf(lakewatch_tf.RuleTimeRange{}),
-		"updated_by":            reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config":       reflect.TypeOf(ProviderConfigData{}),
+		"annotations":           reflect.TypeFor[types.String](),
+		"batch":                 reflect.TypeFor[lakewatch_tf.RuleInputBatch](),
+		"created_by":            reflect.TypeFor[lakewatch_tf.Principal](),
+		"mitre":                 reflect.TypeFor[lakewatch_tf.RuleMitreMapping](),
+		"original_content_pack": reflect.TypeFor[lakewatch_tf.ContentPackReference](),
+		"output":                reflect.TypeFor[lakewatch_tf.RuleOutput](),
+		"owner":                 reflect.TypeFor[lakewatch_tf.Principal](),
+		"references":            reflect.TypeFor[types.String](),
+		"schedule":              reflect.TypeFor[lakewatch_tf.RuleSchedule](),
+		"status":                reflect.TypeFor[lakewatch_tf.ResourceStatus](),
+		"streaming":             reflect.TypeFor[lakewatch_tf.RuleInputStreaming](),
+		"timerange":             reflect.TypeFor[lakewatch_tf.RuleTimeRange](),
+		"updated_by":            reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config":       reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

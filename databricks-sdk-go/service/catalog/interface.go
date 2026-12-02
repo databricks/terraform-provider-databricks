@@ -339,10 +339,10 @@ type AiGatewayService interface {
 	UpdateModelService(ctx context.Context, request UpdateModelServiceRequest) (*ModelService, error)
 
 	// Updates a skill. Only fields named in `update_mask` are changed;
-	// currently only `comment` is supported. The resource name is immutable.
+	// currently `comment` is supported. The resource name is immutable.
 	// Optionally supply an `etag` to make the update conditional on the skill
-	// not having changed since it was read. Bundle files, grants, tags, and
-	// ownership are unchanged.
+	// not having changed since it was read. Bundle files, grants, and tags are
+	// unchanged.
 	//
 	// To update the bundle, add, overwrite (`overwrite=true`), or delete files
 	// under `/Skills/{catalog}/{schema}/{skill}/` with the Files API, then call

@@ -38,8 +38,8 @@ type DefaultWarehouseOverridesData struct {
 
 func (DefaultWarehouseOverridesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_overrides": reflect.TypeOf(DefaultWarehouseOverrideData{}),
-		"provider_config":             reflect.TypeOf(ProviderConfigData{}),
+		"default_warehouse_overrides": reflect.TypeFor[DefaultWarehouseOverrideData](),
+		"provider_config":             reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

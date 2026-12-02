@@ -155,11 +155,11 @@ type ProjectData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ProjectData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_branch_spec":   reflect.TypeOf(postgres_tf.InitialBranchSpec{}),
-		"initial_endpoint_spec": reflect.TypeOf(postgres_tf.InitialEndpointSpec{}),
-		"spec":                  reflect.TypeOf(postgres_tf.ProjectSpec{}),
-		"status":                reflect.TypeOf(postgres_tf.ProjectStatus{}),
-		"provider_config":       reflect.TypeOf(ProviderConfigData{}),
+		"initial_branch_spec":   reflect.TypeFor[postgres_tf.InitialBranchSpec](),
+		"initial_endpoint_spec": reflect.TypeFor[postgres_tf.InitialEndpointSpec](),
+		"spec":                  reflect.TypeFor[postgres_tf.ProjectSpec](),
+		"status":                reflect.TypeFor[postgres_tf.ProjectStatus](),
+		"provider_config":       reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -173,15 +173,15 @@ type PolicyInfoData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m PolicyInfoData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_mask":       reflect.TypeOf(catalog_tf.ColumnMaskOptions{}),
-		"deny":              reflect.TypeOf(catalog_tf.DenyOptions{}),
-		"except_principals": reflect.TypeOf(types.String{}),
-		"governed_tags":     reflect.TypeOf(catalog_tf.GovernedTagReference{}),
-		"grant":             reflect.TypeOf(catalog_tf.GrantOptions{}),
-		"match_columns":     reflect.TypeOf(catalog_tf.MatchColumn{}),
-		"row_filter":        reflect.TypeOf(catalog_tf.RowFilterOptions{}),
-		"to_principals":     reflect.TypeOf(types.String{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"column_mask":       reflect.TypeFor[catalog_tf.ColumnMaskOptions](),
+		"deny":              reflect.TypeFor[catalog_tf.DenyOptions](),
+		"except_principals": reflect.TypeFor[types.String](),
+		"governed_tags":     reflect.TypeFor[catalog_tf.GovernedTagReference](),
+		"grant":             reflect.TypeFor[catalog_tf.GrantOptions](),
+		"match_columns":     reflect.TypeFor[catalog_tf.MatchColumn](),
+		"row_filter":        reflect.TypeFor[catalog_tf.RowFilterOptions](),
+		"to_principals":     reflect.TypeFor[types.String](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

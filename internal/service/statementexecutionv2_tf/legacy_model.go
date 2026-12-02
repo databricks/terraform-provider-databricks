@@ -545,8 +545,8 @@ func (m ExecuteStatementRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ExecuteStatementRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(StatementParameter_SdkV2{}),
-		"query_tags": reflect.TypeOf(QueryTag_SdkV2{}),
+		"parameters": reflect.TypeFor[StatementParameter_SdkV2](),
+		"query_tags": reflect.TypeFor[QueryTag_SdkV2](),
 	}
 }
 
@@ -728,7 +728,7 @@ func (m ExternalLink_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ExternalLink_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"http_headers": reflect.TypeOf(types.String{}),
+		"http_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1078,8 +1078,8 @@ func (m ResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array":     reflect.TypeOf(types.Object{}),
-		"external_links": reflect.TypeOf(ExternalLink_SdkV2{}),
+		"data_array":     reflect.TypeFor[types.Object](),
+		"external_links": reflect.TypeFor[ExternalLink_SdkV2](),
 	}
 }
 
@@ -1277,8 +1277,8 @@ func (m ResultManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResultManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"chunks": reflect.TypeOf(BaseChunkInfo_SdkV2{}),
-		"schema": reflect.TypeOf(Schema_SdkV2{}),
+		"chunks": reflect.TypeFor[BaseChunkInfo_SdkV2](),
+		"schema": reflect.TypeFor[Schema_SdkV2](),
 	}
 }
 
@@ -1437,7 +1437,7 @@ func (m Schema_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Schema_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(ColumnInfo_SdkV2{}),
+		"columns": reflect.TypeFor[ColumnInfo_SdkV2](),
 	}
 }
 
@@ -1710,9 +1710,9 @@ func (m StatementResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m StatementResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(ResultManifest_SdkV2{}),
-		"result":   reflect.TypeOf(ResultData_SdkV2{}),
-		"status":   reflect.TypeOf(StatementStatus_SdkV2{}),
+		"manifest": reflect.TypeFor[ResultManifest_SdkV2](),
+		"result":   reflect.TypeFor[ResultData_SdkV2](),
+		"status":   reflect.TypeFor[StatementStatus_SdkV2](),
 	}
 }
 
@@ -1885,7 +1885,7 @@ func (m StatementStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m StatementStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(ServiceError_SdkV2{}),
+		"error": reflect.TypeFor[ServiceError_SdkV2](),
 	}
 }
 

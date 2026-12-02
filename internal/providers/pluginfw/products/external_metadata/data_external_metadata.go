@@ -153,9 +153,9 @@ type ExternalMetadataData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ExternalMetadataData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":         reflect.TypeOf(types.String{}),
-		"properties":      reflect.TypeOf(types.String{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"columns":         reflect.TypeFor[types.String](),
+		"properties":      reflect.TypeFor[types.String](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

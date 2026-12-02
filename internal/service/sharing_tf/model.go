@@ -71,7 +71,7 @@ func (m CreateFederationPolicyRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -278,8 +278,8 @@ func (m CreateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CreateRecipient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs](),
 	}
 }
 
@@ -692,8 +692,8 @@ func (m DeltaSharingDependency) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DeltaSharingDependency) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"function": reflect.TypeOf(DeltaSharingFunctionDependency{}),
-		"table":    reflect.TypeOf(DeltaSharingTableDependency{}),
+		"function": reflect.TypeFor[DeltaSharingFunctionDependency](),
+		"table":    reflect.TypeFor[DeltaSharingTableDependency](),
 	}
 }
 
@@ -833,7 +833,7 @@ func (m DeltaSharingDependencyList) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DeltaSharingDependencyList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(DeltaSharingDependency{}),
+		"dependencies": reflect.TypeFor[DeltaSharingDependency](),
 	}
 }
 
@@ -1064,10 +1064,10 @@ func (m DeltaSharingFunction) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DeltaSharingFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases":         reflect.TypeOf(RegisteredModelAlias{}),
-		"dependency_list": reflect.TypeOf(DeltaSharingDependencyList{}),
-		"input_params":    reflect.TypeOf(FunctionParameterInfos{}),
-		"tags":            reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"aliases":         reflect.TypeFor[RegisteredModelAlias](),
+		"dependency_list": reflect.TypeFor[DeltaSharingDependencyList](),
+		"input_params":    reflect.TypeFor[FunctionParameterInfos](),
+		"tags":            reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -1396,7 +1396,7 @@ func (m FederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m FederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(OidcFederationPolicy{}),
+		"oidc_policy": reflect.TypeFor[OidcFederationPolicy](),
 	}
 }
 
@@ -1623,7 +1623,7 @@ func (m FunctionParameterInfos) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m FunctionParameterInfos) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(FunctionParameterInfo{}),
+		"parameters": reflect.TypeFor[FunctionParameterInfo](),
 	}
 }
 
@@ -1982,7 +1982,7 @@ func (m GetRecipientSharePermissionsResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetRecipientSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions_out": reflect.TypeOf(ShareToPrivilegeAssignment{}),
+		"permissions_out": reflect.TypeFor[ShareToPrivilegeAssignment](),
 	}
 }
 
@@ -2104,7 +2104,7 @@ func (m GetSharePermissionsResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GetSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -2250,7 +2250,7 @@ func (m IpAccessList) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m IpAccessList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_ip_addresses": reflect.TypeOf(types.String{}),
+		"allowed_ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2425,7 +2425,7 @@ func (m ListFederationPoliciesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListFederationPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicy{}),
+		"policies": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -2802,12 +2802,12 @@ func (m ListProviderShareAssetsResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListProviderShareAssetsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"functions": reflect.TypeOf(DeltaSharingFunction{}),
-		"notebooks": reflect.TypeOf(NotebookFile{}),
-		"share":     reflect.TypeOf(Share{}),
-		"skills":    reflect.TypeOf(Skill{}),
-		"tables":    reflect.TypeOf(Table{}),
-		"volumes":   reflect.TypeOf(Volume{}),
+		"functions": reflect.TypeFor[DeltaSharingFunction](),
+		"notebooks": reflect.TypeFor[NotebookFile](),
+		"share":     reflect.TypeFor[Share](),
+		"skills":    reflect.TypeFor[Skill](),
+		"tables":    reflect.TypeFor[Table](),
+		"volumes":   reflect.TypeFor[Volume](),
 	}
 }
 
@@ -3074,7 +3074,7 @@ func (m ListProviderSharesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListProviderSharesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ProviderShare{}),
+		"shares": reflect.TypeFor[ProviderShare](),
 	}
 }
 
@@ -3263,7 +3263,7 @@ func (m ListProvidersResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListProvidersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo{}),
+		"providers": reflect.TypeFor[ProviderInfo](),
 	}
 }
 
@@ -3452,7 +3452,7 @@ func (m ListRecipientsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListRecipientsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipients": reflect.TypeOf(RecipientInfo{}),
+		"recipients": reflect.TypeFor[RecipientInfo](),
 	}
 }
 
@@ -3640,7 +3640,7 @@ func (m ListSharesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListSharesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ShareInfo{}),
+		"shares": reflect.TypeFor[ShareInfo](),
 	}
 }
 
@@ -3772,7 +3772,7 @@ func (m NotebookFile) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m NotebookFile) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -3904,7 +3904,7 @@ func (m OidcFederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m OidcFederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"audiences": reflect.TypeOf(types.String{}),
+		"audiences": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4027,7 +4027,7 @@ func (m Partition) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Partition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(PartitionValue{}),
+		"value": reflect.TypeFor[PartitionValue](),
 	}
 }
 
@@ -4203,8 +4203,8 @@ func (m PermissionsChange) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PermissionsChange) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add":    reflect.TypeOf(types.String{}),
-		"remove": reflect.TypeOf(types.String{}),
+		"add":    reflect.TypeFor[types.String](),
+		"remove": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4329,7 +4329,7 @@ func (m PrivilegeAssignment) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4471,7 +4471,7 @@ func (m ProviderInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ProviderInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipient_profile": reflect.TypeOf(RecipientProfile{}),
+		"recipient_profile": reflect.TypeFor[RecipientProfile](),
 	}
 }
 
@@ -4760,9 +4760,9 @@ func (m RecipientInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RecipientInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
-		"tokens":             reflect.TypeOf(RecipientTokenInfo{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs](),
+		"tokens":             reflect.TypeFor[RecipientTokenInfo](),
 	}
 }
 
@@ -5287,7 +5287,7 @@ func (m SecurablePropertiesKvPairs) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SecurablePropertiesKvPairs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeOf(types.String{}),
+		"properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5497,7 +5497,7 @@ func (m ShareInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m ShareInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object": reflect.TypeOf(SharedDataObject{}),
+		"object": reflect.TypeFor[SharedDataObject](),
 	}
 }
 
@@ -5700,7 +5700,7 @@ func (m ShareToPrivilegeAssignment) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ShareToPrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -5972,7 +5972,7 @@ func (m SharedDataObject) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SharedDataObject) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"partition": reflect.TypeOf(Partition{}),
+		"partition": reflect.TypeFor[Partition](),
 	}
 }
 
@@ -6101,7 +6101,7 @@ func (m SharedDataObjectUpdate) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SharedDataObjectUpdate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_object": reflect.TypeOf(SharedDataObject{}),
+		"data_object": reflect.TypeFor[SharedDataObject](),
 	}
 }
 
@@ -6389,7 +6389,7 @@ func (m Table) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Table) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -6610,8 +6610,8 @@ func (m UpdateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m UpdateRecipient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs](),
 	}
 }
 
@@ -6788,7 +6788,7 @@ func (m UpdateShare) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m UpdateShare) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updates": reflect.TypeOf(SharedDataObjectUpdate{}),
+		"updates": reflect.TypeFor[SharedDataObjectUpdate](),
 	}
 }
 
@@ -6921,7 +6921,7 @@ func (m UpdateSharePermissions) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateSharePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(PermissionsChange{}),
+		"changes": reflect.TypeFor[PermissionsChange](),
 	}
 }
 
@@ -7040,7 +7040,7 @@ func (m UpdateSharePermissionsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m UpdateSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -7175,7 +7175,7 @@ func (m Volume) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Volume) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 

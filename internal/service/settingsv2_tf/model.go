@@ -113,7 +113,7 @@ func (m AibiDashboardEmbeddingApprovedDomains) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m AibiDashboardEmbeddingApprovedDomains) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"approved_domains": reflect.TypeOf(types.String{}),
+		"approved_domains": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -206,7 +206,7 @@ func (m AllowedAppsUserApiScopesMessage) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AllowedAppsUserApiScopesMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_scopes": reflect.TypeOf(types.String{}),
+		"allowed_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -387,8 +387,8 @@ func (m ClusterAutoRestartMessage) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ClusterAutoRestartMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"enablement_details": reflect.TypeOf(ClusterAutoRestartMessageEnablementDetails{}),
-		"maintenance_window": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindow{}),
+		"enablement_details": reflect.TypeFor[ClusterAutoRestartMessageEnablementDetails](),
+		"maintenance_window": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindow](),
 	}
 }
 
@@ -579,7 +579,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindow) ApplySchemaCustomizations(at
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"week_day_based_schedule": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule{}),
+		"week_day_based_schedule": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule](),
 	}
 }
 
@@ -678,7 +678,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule) ApplySch
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"window_start_time": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWindowStartTime{}),
+		"window_start_time": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWindowStartTime](),
 	}
 }
 
@@ -1155,16 +1155,16 @@ func (m DashboardTheme) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m DashboardTheme) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"axis_line_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"canvas_background_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"continuous_gradient":     reflect.TypeOf(DashboardThemeContinuousGradient{}),
-		"font_color":              reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"font_settings":           reflect.TypeOf(DashboardThemeFontSettings{}),
-		"grid_line_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"selection_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"sentiment_colors":        reflect.TypeOf(DashboardThemeSentimentColors{}),
-		"widget_background_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"widget_border_color":     reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"axis_line_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"canvas_background_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"continuous_gradient":     reflect.TypeFor[DashboardThemeContinuousGradient](),
+		"font_color":              reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"font_settings":           reflect.TypeFor[DashboardThemeFontSettings](),
+		"grid_line_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"selection_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"sentiment_colors":        reflect.TypeFor[DashboardThemeSentimentColors](),
+		"widget_background_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"widget_border_color":     reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -1579,8 +1579,8 @@ func (m DashboardThemeContinuousGradient) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m DashboardThemeContinuousGradient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dark_mode":  reflect.TypeOf(DashboardThemeContinuousGradientGradientValue{}),
-		"light_mode": reflect.TypeOf(DashboardThemeContinuousGradientGradientValue{}),
+		"dark_mode":  reflect.TypeFor[DashboardThemeContinuousGradientGradientValue](),
+		"light_mode": reflect.TypeFor[DashboardThemeContinuousGradientGradientValue](),
 	}
 }
 
@@ -1740,9 +1740,9 @@ func (m DashboardThemeContinuousGradientCustomDivergingRamp) ApplySchemaCustomiz
 // SDK values.
 func (m DashboardThemeContinuousGradientCustomDivergingRamp) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"end":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"mid":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"start": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"end":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"mid":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"start": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -1909,8 +1909,8 @@ func (m DashboardThemeContinuousGradientCustomSequentialRamp) ApplySchemaCustomi
 // SDK values.
 func (m DashboardThemeContinuousGradientCustomSequentialRamp) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"end":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"start": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"end":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"start": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -2060,8 +2060,8 @@ func (m DashboardThemeContinuousGradientGradientValue) ApplySchemaCustomizations
 // SDK values.
 func (m DashboardThemeContinuousGradientGradientValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_diverging":  reflect.TypeOf(DashboardThemeContinuousGradientCustomDivergingRamp{}),
-		"custom_sequential": reflect.TypeOf(DashboardThemeContinuousGradientCustomSequentialRamp{}),
+		"custom_diverging":  reflect.TypeFor[DashboardThemeContinuousGradientCustomDivergingRamp](),
+		"custom_sequential": reflect.TypeFor[DashboardThemeContinuousGradientCustomSequentialRamp](),
 	}
 }
 
@@ -2263,7 +2263,7 @@ func (m DashboardThemeFontConfig) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DashboardThemeFontConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"font_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"font_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -2454,11 +2454,11 @@ func (m DashboardThemeFontSettings) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DashboardThemeFontSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base":               reflect.TypeOf(DashboardThemeFontConfig{}),
-		"field_title":        reflect.TypeOf(DashboardThemeFontConfig{}),
-		"field_value":        reflect.TypeOf(DashboardThemeFontConfig{}),
-		"widget_description": reflect.TypeOf(DashboardThemeFontConfig{}),
-		"widget_title":       reflect.TypeOf(DashboardThemeFontConfig{}),
+		"base":               reflect.TypeFor[DashboardThemeFontConfig](),
+		"field_title":        reflect.TypeFor[DashboardThemeFontConfig](),
+		"field_value":        reflect.TypeFor[DashboardThemeFontConfig](),
+		"widget_description": reflect.TypeFor[DashboardThemeFontConfig](),
+		"widget_title":       reflect.TypeFor[DashboardThemeFontConfig](),
 	}
 }
 
@@ -2701,9 +2701,9 @@ func (m DashboardThemeSentimentColors) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m DashboardThemeSentimentColors) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"negative": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"neutral":  reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"positive": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"negative": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"neutral":  reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"positive": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -3132,7 +3132,7 @@ func (m ListAccountSettingsMetadataResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListAccountSettingsMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3320,7 +3320,7 @@ func (m ListAccountUserPreferencesMetadataResponse) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListAccountUserPreferencesMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3502,7 +3502,7 @@ func (m ListWorkspaceSettingsMetadataResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListWorkspaceSettingsMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3652,7 +3652,7 @@ func (m PatchPublicAccountSettingRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m PatchPublicAccountSettingRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(Setting{}),
+		"setting": reflect.TypeFor[Setting](),
 	}
 }
 
@@ -3754,7 +3754,7 @@ func (m PatchPublicAccountUserPreferenceRequest) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m PatchPublicAccountUserPreferenceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(UserPreference{}),
+		"setting": reflect.TypeFor[UserPreference](),
 	}
 }
 
@@ -3853,7 +3853,7 @@ func (m PatchPublicWorkspaceSettingRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m PatchPublicWorkspaceSettingRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(Setting{}),
+		"setting": reflect.TypeFor[Setting](),
 	}
 }
 
@@ -4704,34 +4704,34 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Setting) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aibi_dashboard_embedding_access_policy":              reflect.TypeOf(AibiDashboardEmbeddingAccessPolicy{}),
-		"aibi_dashboard_embedding_approved_domains":           reflect.TypeOf(AibiDashboardEmbeddingApprovedDomains{}),
-		"allowed_apps_user_api_scopes":                        reflect.TypeOf(AllowedAppsUserApiScopesMessage{}),
-		"automatic_cluster_update_workspace":                  reflect.TypeOf(ClusterAutoRestartMessage{}),
-		"boolean_val":                                         reflect.TypeOf(BooleanMessage{}),
-		"collaboration_platform_connectivity":                 reflect.TypeOf(CollaborationPlatformConnectivityMessage{}),
-		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeOf(AibiDashboardEmbeddingAccessPolicy{}),
-		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeOf(AibiDashboardEmbeddingApprovedDomains{}),
-		"effective_allowed_apps_user_api_scopes":              reflect.TypeOf(AllowedAppsUserApiScopesMessage{}),
-		"effective_automatic_cluster_update_workspace":        reflect.TypeOf(ClusterAutoRestartMessage{}),
-		"effective_boolean_val":                               reflect.TypeOf(BooleanMessage{}),
-		"effective_collaboration_platform_connectivity":       reflect.TypeOf(CollaborationPlatformConnectivityMessage{}),
-		"effective_integer_val":                               reflect.TypeOf(IntegerMessage{}),
-		"effective_operational_email_custom_recipient":        reflect.TypeOf(OperationalEmailCustomRecipientMessage{}),
-		"effective_personal_compute":                          reflect.TypeOf(PersonalComputeMessage{}),
-		"effective_repo_allowlist_permission":                 reflect.TypeOf(ReposAllowListPermissionMessage{}),
-		"effective_restrict_workspace_admins":                 reflect.TypeOf(RestrictWorkspaceAdminsMessage{}),
-		"effective_string_val":                                reflect.TypeOf(StringMessage{}),
-		"effective_workspace_dashboard_theme":                 reflect.TypeOf(DashboardTheme{}),
-		"effective_workspace_label":                           reflect.TypeOf(WorkspaceLabelMessage{}),
-		"integer_val":                                         reflect.TypeOf(IntegerMessage{}),
-		"operational_email_custom_recipient":                  reflect.TypeOf(OperationalEmailCustomRecipientMessage{}),
-		"personal_compute":                                    reflect.TypeOf(PersonalComputeMessage{}),
-		"repo_allowlist_permission":                           reflect.TypeOf(ReposAllowListPermissionMessage{}),
-		"restrict_workspace_admins":                           reflect.TypeOf(RestrictWorkspaceAdminsMessage{}),
-		"string_val":                                          reflect.TypeOf(StringMessage{}),
-		"workspace_dashboard_theme":                           reflect.TypeOf(DashboardTheme{}),
-		"workspace_label":                                     reflect.TypeOf(WorkspaceLabelMessage{}),
+		"aibi_dashboard_embedding_access_policy":              reflect.TypeFor[AibiDashboardEmbeddingAccessPolicy](),
+		"aibi_dashboard_embedding_approved_domains":           reflect.TypeFor[AibiDashboardEmbeddingApprovedDomains](),
+		"allowed_apps_user_api_scopes":                        reflect.TypeFor[AllowedAppsUserApiScopesMessage](),
+		"automatic_cluster_update_workspace":                  reflect.TypeFor[ClusterAutoRestartMessage](),
+		"boolean_val":                                         reflect.TypeFor[BooleanMessage](),
+		"collaboration_platform_connectivity":                 reflect.TypeFor[CollaborationPlatformConnectivityMessage](),
+		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeFor[AibiDashboardEmbeddingAccessPolicy](),
+		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeFor[AibiDashboardEmbeddingApprovedDomains](),
+		"effective_allowed_apps_user_api_scopes":              reflect.TypeFor[AllowedAppsUserApiScopesMessage](),
+		"effective_automatic_cluster_update_workspace":        reflect.TypeFor[ClusterAutoRestartMessage](),
+		"effective_boolean_val":                               reflect.TypeFor[BooleanMessage](),
+		"effective_collaboration_platform_connectivity":       reflect.TypeFor[CollaborationPlatformConnectivityMessage](),
+		"effective_integer_val":                               reflect.TypeFor[IntegerMessage](),
+		"effective_operational_email_custom_recipient":        reflect.TypeFor[OperationalEmailCustomRecipientMessage](),
+		"effective_personal_compute":                          reflect.TypeFor[PersonalComputeMessage](),
+		"effective_repo_allowlist_permission":                 reflect.TypeFor[ReposAllowListPermissionMessage](),
+		"effective_restrict_workspace_admins":                 reflect.TypeFor[RestrictWorkspaceAdminsMessage](),
+		"effective_string_val":                                reflect.TypeFor[StringMessage](),
+		"effective_workspace_dashboard_theme":                 reflect.TypeFor[DashboardTheme](),
+		"effective_workspace_label":                           reflect.TypeFor[WorkspaceLabelMessage](),
+		"integer_val":                                         reflect.TypeFor[IntegerMessage](),
+		"operational_email_custom_recipient":                  reflect.TypeFor[OperationalEmailCustomRecipientMessage](),
+		"personal_compute":                                    reflect.TypeFor[PersonalComputeMessage](),
+		"repo_allowlist_permission":                           reflect.TypeFor[ReposAllowListPermissionMessage](),
+		"restrict_workspace_admins":                           reflect.TypeFor[RestrictWorkspaceAdminsMessage](),
+		"string_val":                                          reflect.TypeFor[StringMessage](),
+		"workspace_dashboard_theme":                           reflect.TypeFor[DashboardTheme](),
+		"workspace_label":                                     reflect.TypeFor[WorkspaceLabelMessage](),
 	}
 }
 
@@ -5757,10 +5757,10 @@ func (m UserPreference) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m UserPreference) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val":           reflect.TypeOf(BooleanMessage{}),
-		"effective_boolean_val": reflect.TypeOf(BooleanMessage{}),
-		"effective_string_val":  reflect.TypeOf(StringMessage{}),
-		"string_val":            reflect.TypeOf(StringMessage{}),
+		"boolean_val":           reflect.TypeFor[BooleanMessage](),
+		"effective_boolean_val": reflect.TypeFor[BooleanMessage](),
+		"effective_string_val":  reflect.TypeFor[StringMessage](),
+		"string_val":            reflect.TypeFor[StringMessage](),
 	}
 }
 

@@ -343,7 +343,8 @@ func (ic *importContext) saveReaderIn(dir, name string, reader io.Reader) (strin
 func defaultShouldOmitFieldFunc(_ *importContext, pathString string, as *schema.Schema, d *schema.ResourceData, _ *resource) bool {
 	if as.Computed {
 		return true
-	} else if as.Default != nil && d.Get(pathString) == as.Default {
+	}
+	if as.Default != nil && d.Get(pathString) == as.Default {
 		return true
 	}
 
@@ -543,7 +544,8 @@ func appendEndingSlashToDirName(dir string) string {
 func getResourceAttribute(res *resource, path string) (interface{}, bool) {
 	if res.DataWrapper != nil {
 		return res.DataWrapper.GetOk(path)
-	} else if res.Data != nil {
+	}
+	if res.Data != nil {
 		return res.Data.GetOk(path)
 	}
 	return nil, false

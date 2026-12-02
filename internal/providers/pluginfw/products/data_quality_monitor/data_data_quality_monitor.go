@@ -135,9 +135,9 @@ type MonitorData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m MonitorData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(dataquality_tf.AnomalyDetectionConfig{}),
-		"data_profiling_config":    reflect.TypeOf(dataquality_tf.DataProfilingConfig{}),
-		"provider_config":          reflect.TypeOf(ProviderConfigData{}),
+		"anomaly_detection_config": reflect.TypeFor[dataquality_tf.AnomalyDetectionConfig](),
+		"data_profiling_config":    reflect.TypeFor[dataquality_tf.DataProfilingConfig](),
+		"provider_config":          reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

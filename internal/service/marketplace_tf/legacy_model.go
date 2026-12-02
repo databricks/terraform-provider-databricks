@@ -118,7 +118,7 @@ func (m AddExchangeForListingResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m AddExchangeForListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_for_listing": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_for_listing": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -207,7 +207,7 @@ func (m BatchGetListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m BatchGetListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ids": reflect.TypeOf(types.String{}),
+		"ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -321,7 +321,7 @@ func (m BatchGetListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m BatchGetListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -410,7 +410,7 @@ func (m BatchGetProvidersRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m BatchGetProvidersRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ids": reflect.TypeOf(types.String{}),
+		"ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -524,7 +524,7 @@ func (m BatchGetProvidersResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m BatchGetProvidersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"providers": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -731,7 +731,7 @@ func (m CreateExchangeFilterRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateExchangeFilterRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -873,7 +873,7 @@ func (m CreateExchangeRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateExchangeRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -1028,7 +1028,7 @@ func (m CreateFileRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateFileRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -1133,7 +1133,7 @@ func (m CreateFileResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateFileResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_info": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_info": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -1263,8 +1263,8 @@ func (m CreateInstallationRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateInstallationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"accepted_consumer_terms": reflect.TypeOf(ConsumerTerms_SdkV2{}),
-		"repo_detail":             reflect.TypeOf(RepoInstallation_SdkV2{}),
+		"accepted_consumer_terms": reflect.TypeFor[ConsumerTerms_SdkV2](),
+		"repo_detail":             reflect.TypeFor[RepoInstallation_SdkV2](),
 	}
 }
 
@@ -1398,7 +1398,7 @@ func (m CreateListingRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateListingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -1566,7 +1566,7 @@ func (m CreatePersonalizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreatePersonalizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"accepted_consumer_terms": reflect.TypeOf(ConsumerTerms_SdkV2{}),
+		"accepted_consumer_terms": reflect.TypeFor[ConsumerTerms_SdkV2](),
 	}
 }
 
@@ -1766,7 +1766,7 @@ func (m CreateProviderRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateProviderRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -2578,8 +2578,8 @@ func (m Exchange_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Exchange_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters":         reflect.TypeOf(ExchangeFilter_SdkV2{}),
-		"linked_listings": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"filters":         reflect.TypeFor[ExchangeFilter_SdkV2](),
+		"linked_listings": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -2914,7 +2914,7 @@ func (m FileInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m FileInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -3128,7 +3128,7 @@ func (m GetExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -3272,7 +3272,7 @@ func (m GetFileResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m GetFileResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_info": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_info": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -3535,7 +3535,7 @@ func (m GetListingContentMetadataResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetListingContentMetadataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shared_data_objects": reflect.TypeOf(SharedDataObject_SdkV2{}),
+		"shared_data_objects": reflect.TypeFor[SharedDataObject_SdkV2](),
 	}
 }
 
@@ -3680,7 +3680,7 @@ func (m GetListingResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -3852,7 +3852,7 @@ func (m GetListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -4015,7 +4015,7 @@ func (m GetPersonalizationRequestResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetPersonalizationRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"personalization_requests": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"personalization_requests": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -4158,7 +4158,7 @@ func (m GetProviderResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetProviderResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -4253,7 +4253,7 @@ func (m Installation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m Installation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -4421,8 +4421,8 @@ func (m InstallationDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m InstallationDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_detail": reflect.TypeOf(TokenDetail_SdkV2{}),
-		"tokens":       reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token_detail": reflect.TypeFor[TokenDetail_SdkV2](),
+		"tokens":       reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -4643,7 +4643,7 @@ func (m ListAllInstallationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListAllInstallationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installations": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installations": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -4815,7 +4815,7 @@ func (m ListAllPersonalizationRequestsResponse_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m ListAllPersonalizationRequestsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"personalization_requests": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"personalization_requests": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -5048,7 +5048,7 @@ func (m ListExchangeFiltersResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListExchangeFiltersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filters": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -5224,7 +5224,7 @@ func (m ListExchangesForListingResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListExchangesForListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_listing": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_listing": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -5395,7 +5395,7 @@ func (m ListExchangesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListExchangesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchanges": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchanges": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -5500,7 +5500,7 @@ func (m ListFilesRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListFilesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -5622,7 +5622,7 @@ func (m ListFilesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListFilesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_infos": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_infos": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -5798,7 +5798,7 @@ func (m ListFulfillmentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListFulfillmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fulfillments": reflect.TypeOf(ListingFulfillment_SdkV2{}),
+		"fulfillments": reflect.TypeFor[ListingFulfillment_SdkV2](),
 	}
 }
 
@@ -5974,7 +5974,7 @@ func (m ListInstallationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListInstallationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installations": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installations": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -6150,7 +6150,7 @@ func (m ListListingsForExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListListingsForExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_listings": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_listings": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -6308,10 +6308,10 @@ func (m ListListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":       reflect.TypeOf(types.String{}),
-		"categories":   reflect.TypeOf(types.String{}),
-		"provider_ids": reflect.TypeOf(types.String{}),
-		"tags":         reflect.TypeOf(ListingTag_SdkV2{}),
+		"assets":       reflect.TypeFor[types.String](),
+		"categories":   reflect.TypeFor[types.String](),
+		"provider_ids": reflect.TypeFor[types.String](),
+		"tags":         reflect.TypeFor[ListingTag_SdkV2](),
 	}
 }
 
@@ -6528,7 +6528,7 @@ func (m ListListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -6803,7 +6803,7 @@ func (m ListProvidersResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListProvidersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"providers": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -6931,8 +6931,8 @@ func (m Listing_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Listing_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"detail":  reflect.TypeOf(ListingDetail_SdkV2{}),
-		"summary": reflect.TypeOf(ListingSummary_SdkV2{}),
+		"detail":  reflect.TypeFor[ListingDetail_SdkV2](),
+		"summary": reflect.TypeFor[ListingSummary_SdkV2](),
 	}
 }
 
@@ -7238,12 +7238,12 @@ func (m ListingDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListingDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":                       reflect.TypeOf(types.String{}),
-		"collection_granularity":       reflect.TypeOf(DataRefreshInfo_SdkV2{}),
-		"embedded_notebook_file_infos": reflect.TypeOf(FileInfo_SdkV2{}),
-		"file_ids":                     reflect.TypeOf(types.String{}),
-		"tags":                         reflect.TypeOf(ListingTag_SdkV2{}),
-		"update_frequency":             reflect.TypeOf(DataRefreshInfo_SdkV2{}),
+		"assets":                       reflect.TypeFor[types.String](),
+		"collection_granularity":       reflect.TypeFor[DataRefreshInfo_SdkV2](),
+		"embedded_notebook_file_infos": reflect.TypeFor[FileInfo_SdkV2](),
+		"file_ids":                     reflect.TypeFor[types.String](),
+		"tags":                         reflect.TypeFor[ListingTag_SdkV2](),
+		"update_frequency":             reflect.TypeFor[DataRefreshInfo_SdkV2](),
 	}
 }
 
@@ -7544,8 +7544,8 @@ func (m ListingFulfillment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListingFulfillment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"repo_info":  reflect.TypeOf(RepoInfo_SdkV2{}),
-		"share_info": reflect.TypeOf(ShareInfo_SdkV2{}),
+		"repo_info":  reflect.TypeFor[RepoInfo_SdkV2](),
+		"share_info": reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -7873,12 +7873,12 @@ func (m ListingSummary_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListingSummary_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories":      reflect.TypeOf(types.String{}),
-		"exchange_ids":    reflect.TypeOf(types.String{}),
-		"git_repo":        reflect.TypeOf(RepoInfo_SdkV2{}),
-		"provider_region": reflect.TypeOf(RegionInfo_SdkV2{}),
-		"setting":         reflect.TypeOf(ListingSetting_SdkV2{}),
-		"share":           reflect.TypeOf(ShareInfo_SdkV2{}),
+		"categories":      reflect.TypeFor[types.String](),
+		"exchange_ids":    reflect.TypeFor[types.String](),
+		"git_repo":        reflect.TypeFor[RepoInfo_SdkV2](),
+		"provider_region": reflect.TypeFor[RegionInfo_SdkV2](),
+		"setting":         reflect.TypeFor[ListingSetting_SdkV2](),
+		"share":           reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -8148,7 +8148,7 @@ func (m ListingTag_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ListingTag_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_values": reflect.TypeOf(types.String{}),
+		"tag_values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8332,9 +8332,9 @@ func (m PersonalizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PersonalizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"consumer_region": reflect.TypeOf(RegionInfo_SdkV2{}),
-		"contact_info":    reflect.TypeOf(ContactInfo_SdkV2{}),
-		"share":           reflect.TypeOf(ShareInfo_SdkV2{}),
+		"consumer_region": reflect.TypeFor[RegionInfo_SdkV2](),
+		"contact_info":    reflect.TypeFor[ContactInfo_SdkV2](),
+		"share":           reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -8973,9 +8973,9 @@ func (m SearchListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m SearchListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":       reflect.TypeOf(types.String{}),
-		"categories":   reflect.TypeOf(types.String{}),
-		"provider_ids": reflect.TypeOf(types.String{}),
+		"assets":       reflect.TypeFor[types.String](),
+		"categories":   reflect.TypeFor[types.String](),
+		"provider_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9162,7 +9162,7 @@ func (m SearchListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SearchListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -9513,7 +9513,7 @@ func (m UpdateExchangeFilterRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateExchangeFilterRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -9610,7 +9610,7 @@ func (m UpdateExchangeFilterResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateExchangeFilterResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -9708,7 +9708,7 @@ func (m UpdateExchangeRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateExchangeRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -9805,7 +9805,7 @@ func (m UpdateExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -9909,7 +9909,7 @@ func (m UpdateInstallationRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateInstallationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -10010,7 +10010,7 @@ func (m UpdateInstallationResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateInstallationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -10110,7 +10110,7 @@ func (m UpdateListingRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateListingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -10208,7 +10208,7 @@ func (m UpdateListingResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -10321,7 +10321,7 @@ func (m UpdatePersonalizationRequestRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m UpdatePersonalizationRequestRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"share": reflect.TypeOf(ShareInfo_SdkV2{}),
+		"share": reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -10425,7 +10425,7 @@ func (m UpdatePersonalizationRequestResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdatePersonalizationRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"request": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"request": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -10640,7 +10640,7 @@ func (m UpdateProviderRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateProviderRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -10738,7 +10738,7 @@ func (m UpdateProviderResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateProviderResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 

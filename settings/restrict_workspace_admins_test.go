@@ -60,8 +60,8 @@ func TestAccRestrictWorkspaceAdminsSetting(t *testing.T) {
 						FieldMask: "restrict_workspace_admins.status",
 					})
 					assert.Error(t, err)
-					var aerr *apierr.APIError
-					if !errors.As(err, &aerr) {
+					aerr, ok := errors.AsType[*apierr.APIError](err)
+					if !ok {
 						assert.FailNow(t, "cannot parse error message %v", err)
 					}
 					etag := aerr.Details[0].Metadata["etag"]

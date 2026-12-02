@@ -140,7 +140,7 @@ type SupervisorAgentData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SupervisorAgentData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

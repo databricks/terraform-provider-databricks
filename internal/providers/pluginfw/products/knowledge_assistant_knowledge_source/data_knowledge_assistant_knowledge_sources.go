@@ -39,8 +39,8 @@ type KnowledgeSourcesData struct {
 
 func (KnowledgeSourcesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_sources": reflect.TypeOf(KnowledgeSourceData{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"knowledge_sources": reflect.TypeFor[KnowledgeSourceData](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

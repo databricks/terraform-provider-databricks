@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"reflect"
 	"strings"
 
 	"github.com/databricks/terraform-provider-databricks/common"
@@ -282,7 +281,7 @@ func (q *QueryEntity) toAPIObject(schema map[string]*schema.Schema, data *schema
 					},
 				}
 			default:
-				log.Fatalf("Don't know what to do for QueryParameter...")
+				return nil, fmt.Errorf("parameter %q has no type: set one of text, number, enum, query, date, datetime, datetimesec, date_range, datetime_range, or datetimesec_range", p.Name)
 			}
 
 			aq.Options.Parameters = append(aq.Options.Parameters, iface)
@@ -440,7 +439,7 @@ func (q *QueryEntity) fromAPIObject(aq *api.Query, schema map[string]*schema.Sch
 					Range: apv.RangeValue,
 				}
 			default:
-				log.Fatalf("Don't know what to do for type: %#v", reflect.TypeOf(apv).String())
+				return fmt.Errorf("parameter has unsupported type %T", apv)
 			}
 
 			q.Parameter = append(q.Parameter, p)

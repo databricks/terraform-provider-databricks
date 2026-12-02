@@ -34,7 +34,7 @@ type PrivateNetworkGatewaysData struct {
 
 func (PrivateNetworkGatewaysData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_network_gateways": reflect.TypeOf(PrivateNetworkGatewayData{}),
+		"private_network_gateways": reflect.TypeFor[PrivateNetworkGatewayData](),
 	}
 }
 

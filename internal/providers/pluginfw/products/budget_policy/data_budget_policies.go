@@ -42,9 +42,9 @@ type BudgetPoliciesData struct {
 
 func (BudgetPoliciesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies":  reflect.TypeOf(BudgetPolicyData{}),
-		"filter_by": reflect.TypeOf(billing_tf.Filter{}),
-		"sort_spec": reflect.TypeOf(billing_tf.SortSpec{}),
+		"policies":  reflect.TypeFor[BudgetPolicyData](),
+		"filter_by": reflect.TypeFor[billing_tf.Filter](),
+		"sort_spec": reflect.TypeFor[billing_tf.SortSpec](),
 	}
 }
 

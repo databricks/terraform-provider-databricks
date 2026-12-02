@@ -203,9 +203,9 @@ func (m CatalogConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CatalogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_tag_configs": reflect.TypeOf(AutoTaggingConfig{}),
-		"excluded_schemas": reflect.TypeOf(CatalogConfigSchemaNames{}),
-		"included_schemas": reflect.TypeOf(CatalogConfigSchemaNames{}),
+		"auto_tag_configs": reflect.TypeFor[AutoTaggingConfig](),
+		"excluded_schemas": reflect.TypeFor[CatalogConfigSchemaNames](),
+		"included_schemas": reflect.TypeFor[CatalogConfigSchemaNames](),
 	}
 }
 
@@ -340,7 +340,7 @@ func (m CatalogConfigSchemaNames) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CatalogConfigSchemaNames) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -438,7 +438,7 @@ func (m CreateCatalogConfigRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateCatalogConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog_config": reflect.TypeOf(CatalogConfig{}),
+		"catalog_config": reflect.TypeFor[CatalogConfig](),
 	}
 }
 
@@ -730,7 +730,7 @@ func (m UpdateCatalogConfigRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateCatalogConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog_config": reflect.TypeOf(CatalogConfig{}),
+		"catalog_config": reflect.TypeFor[CatalogConfig](),
 	}
 }
 

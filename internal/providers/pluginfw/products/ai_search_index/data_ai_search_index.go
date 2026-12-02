@@ -144,10 +144,10 @@ type IndexData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m IndexData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_sync_index_spec":    reflect.TypeOf(aisearch_tf.DeltaSyncIndexSpec{}),
-		"direct_access_index_spec": reflect.TypeOf(aisearch_tf.DirectAccessIndexSpec{}),
-		"status":                   reflect.TypeOf(aisearch_tf.IndexStatus{}),
-		"provider_config":          reflect.TypeOf(ProviderConfigData{}),
+		"delta_sync_index_spec":    reflect.TypeFor[aisearch_tf.DeltaSyncIndexSpec](),
+		"direct_access_index_spec": reflect.TypeFor[aisearch_tf.DirectAccessIndexSpec](),
+		"status":                   reflect.TypeFor[aisearch_tf.IndexStatus](),
+		"provider_config":          reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -65,9 +65,9 @@ type AccountNetworkPolicy struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccountNetworkPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeOf(settings_tf.NetworkPolicyEgress{}),
-		"ingress":         reflect.TypeOf(settings_tf.CustomerFacingIngressNetworkPolicy{}),
-		"ingress_dry_run": reflect.TypeOf(settings_tf.CustomerFacingIngressNetworkPolicy{}),
+		"egress":          reflect.TypeFor[settings_tf.NetworkPolicyEgress](),
+		"ingress":         reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
+		"ingress_dry_run": reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
 	}
 }
 

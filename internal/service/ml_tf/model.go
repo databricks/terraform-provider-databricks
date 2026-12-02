@@ -521,24 +521,24 @@ func (m AggregationFunction) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AggregationFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"approx_count_distinct": reflect.TypeOf(ApproxCountDistinctFunction{}),
-		"approx_percentile":     reflect.TypeOf(ApproxPercentileFunction{}),
-		"avg":                   reflect.TypeOf(AvgFunction{}),
-		"count_function":        reflect.TypeOf(CountFunction{}),
-		"first":                 reflect.TypeOf(FirstFunction{}),
-		"first_distinct":        reflect.TypeOf(FirstDistinctFunction{}),
-		"first_n":               reflect.TypeOf(FirstNFunction{}),
-		"last":                  reflect.TypeOf(LastFunction{}),
-		"last_distinct":         reflect.TypeOf(LastDistinctFunction{}),
-		"last_n":                reflect.TypeOf(LastNFunction{}),
-		"max":                   reflect.TypeOf(MaxFunction{}),
-		"min":                   reflect.TypeOf(MinFunction{}),
-		"stddev_pop":            reflect.TypeOf(StddevPopFunction{}),
-		"stddev_samp":           reflect.TypeOf(StddevSampFunction{}),
-		"sum":                   reflect.TypeOf(SumFunction{}),
-		"time_window":           reflect.TypeOf(TimeWindow{}),
-		"var_pop":               reflect.TypeOf(VarPopFunction{}),
-		"var_samp":              reflect.TypeOf(VarSampFunction{}),
+		"approx_count_distinct": reflect.TypeFor[ApproxCountDistinctFunction](),
+		"approx_percentile":     reflect.TypeFor[ApproxPercentileFunction](),
+		"avg":                   reflect.TypeFor[AvgFunction](),
+		"count_function":        reflect.TypeFor[CountFunction](),
+		"first":                 reflect.TypeFor[FirstFunction](),
+		"first_distinct":        reflect.TypeFor[FirstDistinctFunction](),
+		"first_n":               reflect.TypeFor[FirstNFunction](),
+		"last":                  reflect.TypeFor[LastFunction](),
+		"last_distinct":         reflect.TypeFor[LastDistinctFunction](),
+		"last_n":                reflect.TypeFor[LastNFunction](),
+		"max":                   reflect.TypeFor[MaxFunction](),
+		"min":                   reflect.TypeFor[MinFunction](),
+		"stddev_pop":            reflect.TypeFor[StddevPopFunction](),
+		"stddev_samp":           reflect.TypeFor[StddevSampFunction](),
+		"sum":                   reflect.TypeFor[SumFunction](),
+		"time_window":           reflect.TypeFor[TimeWindow](),
+		"var_pop":               reflect.TypeFor[VarPopFunction](),
+		"var_samp":              reflect.TypeFor[VarSampFunction](),
 	}
 }
 
@@ -1168,7 +1168,7 @@ func (m ApproveTransitionRequestResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ApproveTransitionRequestResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity{}),
+		"activity": reflect.TypeFor[Activity](),
 	}
 }
 
@@ -1405,7 +1405,7 @@ func (m AuthConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m AuthConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mtls_config": reflect.TypeOf(MtlsConfig{}),
+		"mtls_config": reflect.TypeFor[MtlsConfig](),
 	}
 }
 
@@ -1596,9 +1596,9 @@ func (m BackfillFeaturesRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m BackfillFeaturesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_ranges":    reflect.TypeOf(BackfillRange{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
-		"tags":               reflect.TypeOf(types.String{}),
+		"backfill_ranges":    reflect.TypeFor[BackfillRange](),
+		"feature_full_names": reflect.TypeFor[types.String](),
+		"tags":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1841,8 +1841,8 @@ func (m BackfillOperationMetadata) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m BackfillOperationMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_ranges":    reflect.TypeOf(BackfillRange{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
+		"backfill_ranges":    reflect.TypeFor[BackfillRange](),
+		"feature_full_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2037,7 +2037,7 @@ func (m BackfillSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m BackfillSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_source": reflect.TypeOf(DeltaTableSource{}),
+		"delta_table_source": reflect.TypeFor[DeltaTableSource](),
 	}
 }
 
@@ -2139,7 +2139,7 @@ func (m BatchCreateMaterializedFeaturesRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m BatchCreateMaterializedFeaturesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requests": reflect.TypeOf(CreateMaterializedFeatureRequest{}),
+		"requests": reflect.TypeFor[CreateMaterializedFeatureRequest](),
 	}
 }
 
@@ -2254,7 +2254,7 @@ func (m BatchCreateMaterializedFeaturesResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m BatchCreateMaterializedFeaturesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature](),
 	}
 }
 
@@ -2511,7 +2511,7 @@ func (m CommentObject) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CommentObject) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_actions": reflect.TypeOf(types.String{}),
+		"available_actions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2781,7 +2781,7 @@ func (m CreateCommentResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateCommentResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comment": reflect.TypeOf(CommentObject{}),
+		"comment": reflect.TypeFor[CommentObject](),
 	}
 }
 
@@ -2932,8 +2932,8 @@ func (m CreateExperiment) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m CreateExperiment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":           reflect.TypeOf(ExperimentTag{}),
-		"trace_location": reflect.TypeOf(ExperimentTraceLocation{}),
+		"tags":           reflect.TypeFor[ExperimentTag](),
+		"trace_location": reflect.TypeFor[ExperimentTraceLocation](),
 	}
 }
 
@@ -3107,7 +3107,7 @@ func (m CreateFeatureRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateFeatureRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(Feature{}),
+		"feature": reflect.TypeFor[Feature](),
 	}
 }
 
@@ -3199,7 +3199,7 @@ func (m CreateFeatureSpecRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateFeatureSpecRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_spec": reflect.TypeOf(FeatureSpec{}),
+		"feature_spec": reflect.TypeFor[FeatureSpec](),
 	}
 }
 
@@ -3296,7 +3296,7 @@ func (m CreateFeatureTagRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateFeatureTagRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tag": reflect.TypeOf(FeatureTag{}),
+		"feature_tag": reflect.TypeFor[FeatureTag](),
 	}
 }
 
@@ -3497,10 +3497,10 @@ func (m CreateForecastingExperimentRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateForecastingExperimentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"holiday_regions":               reflect.TypeOf(types.String{}),
-		"include_features":              reflect.TypeOf(types.String{}),
-		"timeseries_identifier_columns": reflect.TypeOf(types.String{}),
-		"training_frameworks":           reflect.TypeOf(types.String{}),
+		"holiday_regions":               reflect.TypeFor[types.String](),
+		"include_features":              reflect.TypeFor[types.String](),
+		"timeseries_identifier_columns": reflect.TypeFor[types.String](),
+		"training_frameworks":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3769,7 +3769,7 @@ func (m CreateIssueRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateIssueRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issue": reflect.TypeOf(Issue{}),
+		"issue": reflect.TypeFor[Issue](),
 	}
 }
 
@@ -3864,7 +3864,7 @@ func (m CreateKafkaConfigRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateKafkaConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_config": reflect.TypeOf(KafkaConfig{}),
+		"kafka_config": reflect.TypeFor[KafkaConfig](),
 	}
 }
 
@@ -4028,8 +4028,8 @@ func (m CreateLoggedModelRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateLoggedModelRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params": reflect.TypeOf(LoggedModelParameter{}),
-		"tags":   reflect.TypeOf(LoggedModelTag{}),
+		"params": reflect.TypeFor[LoggedModelParameter](),
+		"tags":   reflect.TypeFor[LoggedModelTag](),
 	}
 }
 
@@ -4162,7 +4162,7 @@ func (m CreateLoggedModelResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateLoggedModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel{}),
+		"model": reflect.TypeFor[LoggedModel](),
 	}
 }
 
@@ -4267,7 +4267,7 @@ func (m CreateMaterializationSetRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateMaterializationSetRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialization_set": reflect.TypeOf(MaterializationSet{}),
+		"materialization_set": reflect.TypeFor[MaterializationSet](),
 	}
 }
 
@@ -4361,7 +4361,7 @@ func (m CreateMaterializedFeatureRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateMaterializedFeatureRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_feature": reflect.TypeOf(MaterializedFeature{}),
+		"materialized_feature": reflect.TypeFor[MaterializedFeature](),
 	}
 }
 
@@ -4479,7 +4479,7 @@ func (m CreateModelRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateModelRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelTag{}),
+		"tags": reflect.TypeFor[ModelTag](),
 	}
 }
 
@@ -4577,7 +4577,7 @@ func (m CreateModelResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreateModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model{}),
+		"registered_model": reflect.TypeFor[Model](),
 	}
 }
 
@@ -4710,7 +4710,7 @@ func (m CreateModelVersionRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateModelVersionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelVersionTag{}),
+		"tags": reflect.TypeFor[ModelVersionTag](),
 	}
 }
 
@@ -4816,7 +4816,7 @@ func (m CreateModelVersionResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateModelVersionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion{}),
+		"model_version": reflect.TypeFor[ModelVersion](),
 	}
 }
 
@@ -4908,7 +4908,7 @@ func (m CreateOnlineStoreRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateOnlineStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_store": reflect.TypeOf(OnlineStore{}),
+		"online_store": reflect.TypeFor[OnlineStore](),
 	}
 }
 
@@ -5074,9 +5074,9 @@ func (m CreateRegistryWebhook) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateRegistryWebhook) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpec{}),
-		"job_spec":      reflect.TypeOf(JobSpec{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpec](),
+		"job_spec":      reflect.TypeFor[JobSpec](),
 	}
 }
 
@@ -5265,7 +5265,7 @@ func (m CreateRun) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m CreateRun) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(RunTag{}),
+		"tags": reflect.TypeFor[RunTag](),
 	}
 }
 
@@ -5368,7 +5368,7 @@ func (m CreateRunResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateRunResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run": reflect.TypeOf(Run{}),
+		"run": reflect.TypeFor[Run](),
 	}
 }
 
@@ -5460,7 +5460,7 @@ func (m CreateStreamRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreateStreamRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stream": reflect.TypeOf(Stream{}),
+		"stream": reflect.TypeFor[Stream](),
 	}
 }
 
@@ -5624,7 +5624,7 @@ func (m CreateTransitionRequestResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateTransitionRequestResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"request": reflect.TypeOf(TransitionRequest{}),
+		"request": reflect.TypeFor[TransitionRequest](),
 	}
 }
 
@@ -5715,7 +5715,7 @@ func (m CreateWebhookResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateWebhookResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhook": reflect.TypeOf(RegistryWebhook{}),
+		"webhook": reflect.TypeFor[RegistryWebhook](),
 	}
 }
 
@@ -5909,7 +5909,7 @@ func (m CustomUdf) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m CustomUdf) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_bindings": reflect.TypeOf(InputBinding{}),
+		"input_bindings": reflect.TypeFor[InputBinding](),
 	}
 }
 
@@ -6150,14 +6150,14 @@ func (m DataSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m DataSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_source":   reflect.TypeOf(DeltaTableSource{}),
-		"feature_view_source":  reflect.TypeOf(FeatureViewSource{}),
-		"iceberg_table_source": reflect.TypeOf(IcebergTableSource{}),
-		"kafka_source":         reflect.TypeOf(KafkaSource{}),
-		"lateness":             reflect.TypeOf(SourceLateness{}),
-		"request_source":       reflect.TypeOf(RequestSource{}),
-		"sdp_source":           reflect.TypeOf(SdpSource{}),
-		"stream_source":        reflect.TypeOf(StreamSource{}),
+		"delta_table_source":   reflect.TypeFor[DeltaTableSource](),
+		"feature_view_source":  reflect.TypeFor[FeatureViewSource](),
+		"iceberg_table_source": reflect.TypeFor[IcebergTableSource](),
+		"kafka_source":         reflect.TypeFor[KafkaSource](),
+		"lateness":             reflect.TypeFor[SourceLateness](),
+		"request_source":       reflect.TypeFor[RequestSource](),
+		"sdp_source":           reflect.TypeFor[SdpSource](),
+		"stream_source":        reflect.TypeFor[StreamSource](),
 	}
 }
 
@@ -6442,7 +6442,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -6668,8 +6668,8 @@ func (m DatasetInput) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m DatasetInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataset": reflect.TypeOf(Dataset{}),
-		"tags":    reflect.TypeOf(InputTag{}),
+		"dataset": reflect.TypeFor[Dataset](),
+		"tags":    reflect.TypeFor[InputTag](),
 	}
 }
 
@@ -8462,7 +8462,7 @@ func (m DeleteTransitionRequestResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m DeleteTransitionRequestResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity{}),
+		"activity": reflect.TypeFor[Activity](),
 	}
 }
 
@@ -8660,7 +8660,7 @@ func (m DeltaTableSource) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m DeltaTableSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_columns": reflect.TypeOf(types.String{}),
+		"entity_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8771,7 +8771,7 @@ func (m DirectMtlsConfig) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m DirectMtlsConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mtls_config": reflect.TypeOf(MtlsConfig{}),
+		"mtls_config": reflect.TypeFor[MtlsConfig](),
 	}
 }
 
@@ -8891,8 +8891,8 @@ func (m DirectSchemas) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m DirectSchemas) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_schema":     reflect.TypeOf(SchemaConfig{}),
-		"payload_schema": reflect.TypeOf(SchemaConfig{}),
+		"key_schema":     reflect.TypeFor[SchemaConfig](),
+		"payload_schema": reflect.TypeFor[SchemaConfig](),
 	}
 }
 
@@ -9016,7 +9016,7 @@ func (m EntityBinding) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m EntityBinding) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input": reflect.TypeOf(InputReference{}),
+		"input": reflect.TypeFor[InputReference](),
 	}
 }
 
@@ -9237,8 +9237,8 @@ func (m Experiment) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Experiment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":           reflect.TypeOf(ExperimentTag{}),
-		"trace_location": reflect.TypeOf(ExperimentTraceLocation{}),
+		"tags":           reflect.TypeFor[ExperimentTag](),
+		"trace_location": reflect.TypeFor[ExperimentTraceLocation](),
 	}
 }
 
@@ -9467,7 +9467,7 @@ func (m ExperimentAccessControlResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ExperimentAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ExperimentPermission{}),
+		"all_permissions": reflect.TypeFor[ExperimentPermission](),
 	}
 }
 
@@ -9570,7 +9570,7 @@ func (m ExperimentPermission) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ExperimentPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9694,7 +9694,7 @@ func (m ExperimentPermissions) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ExperimentPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ExperimentAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ExperimentAccessControlResponse](),
 	}
 }
 
@@ -9867,7 +9867,7 @@ func (m ExperimentPermissionsRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ExperimentPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ExperimentAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ExperimentAccessControlRequest](),
 	}
 }
 
@@ -10020,7 +10020,7 @@ func (m ExperimentTraceLocation) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ExperimentTraceLocation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"uc_trace_location": reflect.TypeOf(UcTraceLocation{}),
+		"uc_trace_location": reflect.TypeFor[UcTraceLocation](),
 	}
 }
 
@@ -10350,13 +10350,13 @@ func (m Feature) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Feature) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entities":          reflect.TypeOf(EntityColumn{}),
-		"function":          reflect.TypeOf(Function{}),
-		"inputs":            reflect.TypeOf(types.String{}),
-		"lineage_context":   reflect.TypeOf(LineageContext{}),
-		"source":            reflect.TypeOf(DataSource{}),
-		"time_window":       reflect.TypeOf(TimeWindow{}),
-		"timeseries_column": reflect.TypeOf(TimeseriesColumn{}),
+		"entities":          reflect.TypeFor[EntityColumn](),
+		"function":          reflect.TypeFor[Function](),
+		"inputs":            reflect.TypeFor[types.String](),
+		"lineage_context":   reflect.TypeFor[LineageContext](),
+		"source":            reflect.TypeFor[DataSource](),
+		"time_window":       reflect.TypeFor[TimeWindow](),
+		"timeseries_column": reflect.TypeFor[TimeseriesColumn](),
 	}
 }
 
@@ -10662,7 +10662,7 @@ func (m FeatureFunction) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m FeatureFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_bindings": reflect.TypeOf(FeatureFunctionInputBinding{}),
+		"input_bindings": reflect.TypeFor[FeatureFunctionInputBinding](),
 	}
 }
 
@@ -10915,9 +10915,9 @@ func (m FeatureLineage) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m FeatureLineage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_specs":   reflect.TypeOf(FeatureLineageFeatureSpec{}),
-		"models":          reflect.TypeOf(FeatureLineageModel{}),
-		"online_features": reflect.TypeOf(FeatureLineageOnlineFeature{}),
+		"feature_specs":   reflect.TypeFor[FeatureLineageFeatureSpec](),
+		"models":          reflect.TypeFor[FeatureLineageModel](),
+		"online_features": reflect.TypeFor[FeatureLineageOnlineFeature](),
 	}
 }
 
@@ -11246,7 +11246,7 @@ func (m FeatureList) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m FeatureList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(LinkedFeature{}),
+		"features": reflect.TypeFor[LinkedFeature](),
 	}
 }
 
@@ -11445,11 +11445,11 @@ func (m FeatureLookup) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m FeatureLookup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_values":        reflect.TypeOf(DefaultValue{}),
-		"feature_names":         reflect.TypeOf(types.String{}),
-		"lookup_keys":           reflect.TypeOf(types.String{}),
-		"rename_outputs":        reflect.TypeOf(RenameOutput{}),
-		"timestamp_lookup_keys": reflect.TypeOf(types.String{}),
+		"default_values":        reflect.TypeFor[DefaultValue](),
+		"feature_names":         reflect.TypeFor[types.String](),
+		"lookup_keys":           reflect.TypeFor[types.String](),
+		"rename_outputs":        reflect.TypeFor[RenameOutput](),
+		"timestamp_lookup_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11787,9 +11787,9 @@ func (m FeatureSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m FeatureSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclude_columns":        reflect.TypeOf(types.String{}),
-		"extra_pip_requirements": reflect.TypeOf(PipRequirements{}),
-		"features":               reflect.TypeOf(Features{}),
+		"exclude_columns":        reflect.TypeFor[types.String](),
+		"extra_pip_requirements": reflect.TypeFor[PipRequirements](),
+		"features":               reflect.TypeFor[Features](),
 	}
 }
 
@@ -12018,7 +12018,7 @@ func (m FeatureViewSource) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m FeatureViewSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_references": reflect.TypeOf(FeatureReference{}),
+		"feature_references": reflect.TypeFor[FeatureReference](),
 	}
 }
 
@@ -12155,9 +12155,9 @@ func (m Features) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Features) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"declarative_feature": reflect.TypeOf(DeclarativeFeature{}),
-		"feature_function":    reflect.TypeOf(FeatureFunction{}),
-		"feature_lookup":      reflect.TypeOf(FeatureLookup{}),
+		"declarative_feature": reflect.TypeFor[DeclarativeFeature](),
+		"feature_function":    reflect.TypeFor[FeatureFunction](),
+		"feature_lookup":      reflect.TypeFor[FeatureLookup](),
 	}
 }
 
@@ -12473,7 +12473,7 @@ func (m FinalizeLoggedModelResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m FinalizeLoggedModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel{}),
+		"model": reflect.TypeFor[LoggedModel](),
 	}
 }
 
@@ -12748,7 +12748,7 @@ func (m FlatSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m FlatSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fields": reflect.TypeOf(FieldDefinition{}),
+		"fields": reflect.TypeFor[FieldDefinition](),
 	}
 }
 
@@ -13028,12 +13028,12 @@ func (m Function) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Function) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aggregation_function": reflect.TypeOf(AggregationFunction{}),
-		"column_selection":     reflect.TypeOf(ColumnSelection{}),
-		"custom_udf":           reflect.TypeOf(CustomUdf{}),
-		"extra_parameters":     reflect.TypeOf(FunctionExtraParameter{}),
-		"lookup":               reflect.TypeOf(Lookup{}),
-		"secondary_keys":       reflect.TypeOf(SecondaryKeys{}),
+		"aggregation_function": reflect.TypeFor[AggregationFunction](),
+		"column_selection":     reflect.TypeFor[ColumnSelection](),
+		"custom_udf":           reflect.TypeFor[CustomUdf](),
+		"extra_parameters":     reflect.TypeFor[FunctionExtraParameter](),
+		"lookup":               reflect.TypeFor[Lookup](),
+		"secondary_keys":       reflect.TypeFor[SecondaryKeys](),
 	}
 }
 
@@ -13366,7 +13366,7 @@ func (m GetExperimentByNameResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GetExperimentByNameResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment": reflect.TypeOf(Experiment{}),
+		"experiment": reflect.TypeFor[Experiment](),
 	}
 }
 
@@ -13526,7 +13526,7 @@ func (m GetExperimentPermissionLevelsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GetExperimentPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ExperimentPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ExperimentPermissionsDescription](),
 	}
 }
 
@@ -13717,7 +13717,7 @@ func (m GetExperimentResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m GetExperimentResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment": reflect.TypeOf(Experiment{}),
+		"experiment": reflect.TypeFor[Experiment](),
 	}
 }
 
@@ -14231,7 +14231,7 @@ func (m GetLatestVersionsRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetLatestVersionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stages": reflect.TypeOf(types.String{}),
+		"stages": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14350,7 +14350,7 @@ func (m GetLatestVersionsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetLatestVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_versions": reflect.TypeOf(ModelVersion{}),
+		"model_versions": reflect.TypeFor[ModelVersion](),
 	}
 }
 
@@ -14493,7 +14493,7 @@ func (m GetLoggedModelResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GetLoggedModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel{}),
+		"model": reflect.TypeFor[LoggedModel](),
 	}
 }
 
@@ -14709,7 +14709,7 @@ func (m GetMetricHistoryResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetMetricHistoryResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric{}),
+		"metrics": reflect.TypeFor[Metric](),
 	}
 }
 
@@ -14853,7 +14853,7 @@ func (m GetModelResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GetModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model_databricks": reflect.TypeOf(ModelDatabricks{}),
+		"registered_model_databricks": reflect.TypeFor[ModelDatabricks](),
 	}
 }
 
@@ -15098,7 +15098,7 @@ func (m GetModelVersionResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m GetModelVersionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion{}),
+		"model_version": reflect.TypeFor[ModelVersion](),
 	}
 }
 
@@ -15354,7 +15354,7 @@ func (m GetRegisteredModelPermissionLevelsResponse) ApplySchemaCustomizations(at
 // SDK values.
 func (m GetRegisteredModelPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(RegisteredModelPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[RegisteredModelPermissionsDescription](),
 	}
 }
 
@@ -15552,7 +15552,7 @@ func (m GetRunResponse) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m GetRunResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run": reflect.TypeOf(Run{}),
+		"run": reflect.TypeFor[Run](),
 	}
 }
 
@@ -15987,10 +15987,10 @@ func (m IngestionConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m IngestionConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_source":       reflect.TypeOf(BackfillSource{}),
-		"deduplication_columns": reflect.TypeOf(types.String{}),
-		"ingestion_destination": reflect.TypeOf(IngestionDestination{}),
-		"tags":                  reflect.TypeOf(types.String{}),
+		"backfill_source":       reflect.TypeFor[BackfillSource](),
+		"deduplication_columns": reflect.TypeFor[types.String](),
+		"ingestion_destination": reflect.TypeFor[IngestionDestination](),
+		"tags":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16291,7 +16291,7 @@ func (m InputReference) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m InputReference) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(FeatureReference{}),
+		"feature": reflect.TypeFor[FeatureReference](),
 	}
 }
 
@@ -16519,9 +16519,9 @@ func (m Issue) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Issue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories": reflect.TypeOf(types.String{}),
-		"metadata":   reflect.TypeOf(types.String{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"categories": reflect.TypeFor[types.String](),
+		"metadata":   reflect.TypeFor[types.String](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16702,7 +16702,7 @@ func (m IssueTagFilter) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m IssueTagFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.String{}),
+		"values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17099,13 +17099,13 @@ func (m KafkaConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m KafkaConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auth_config":       reflect.TypeOf(AuthConfig{}),
-		"backfill_source":   reflect.TypeOf(BackfillSource{}),
-		"extra_options":     reflect.TypeOf(types.String{}),
-		"ingestion_config":  reflect.TypeOf(IngestionConfig{}),
-		"key_schema":        reflect.TypeOf(SchemaConfig{}),
-		"subscription_mode": reflect.TypeOf(SubscriptionMode{}),
-		"value_schema":      reflect.TypeOf(SchemaConfig{}),
+		"auth_config":       reflect.TypeFor[AuthConfig](),
+		"backfill_source":   reflect.TypeFor[BackfillSource](),
+		"extra_options":     reflect.TypeFor[types.String](),
+		"ingestion_config":  reflect.TypeFor[IngestionConfig](),
+		"key_schema":        reflect.TypeFor[SchemaConfig](),
+		"subscription_mode": reflect.TypeFor[SubscriptionMode](),
+		"value_schema":      reflect.TypeFor[SchemaConfig](),
 	}
 }
 
@@ -17412,8 +17412,8 @@ func (m KafkaSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m KafkaSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_column_identifiers":    reflect.TypeOf(ColumnIdentifier{}),
-		"timeseries_column_identifier": reflect.TypeOf(ColumnIdentifier{}),
+		"entity_column_identifiers":    reflect.TypeFor[ColumnIdentifier](),
+		"timeseries_column_identifier": reflect.TypeFor[ColumnIdentifier](),
 	}
 }
 
@@ -17562,8 +17562,8 @@ func (m KafkaStreamConfig) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m KafkaStreamConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_options":     reflect.TypeOf(types.String{}),
-		"subscription_mode": reflect.TypeOf(KafkaSubscriptionMode{}),
+		"extra_options":     reflect.TypeFor[types.String](),
+		"subscription_mode": reflect.TypeFor[KafkaSubscriptionMode](),
 	}
 }
 
@@ -17795,9 +17795,9 @@ func (m KinesisStreamConfig) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m KinesisStreamConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_options": reflect.TypeOf(types.String{}),
-		"stream_arns":   reflect.TypeOf(StreamArnList{}),
-		"stream_names":  reflect.TypeOf(StreamNameList{}),
+		"extra_options": reflect.TypeFor[types.String](),
+		"stream_arns":   reflect.TypeFor[StreamArnList](),
+		"stream_names":  reflect.TypeFor[StreamNameList](),
 	}
 }
 
@@ -18125,7 +18125,7 @@ func (m LineageContext) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m LineageContext) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_context": reflect.TypeOf(JobContext{}),
+		"job_context": reflect.TypeFor[JobContext](),
 	}
 }
 
@@ -18374,7 +18374,7 @@ func (m ListArtifactsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListArtifactsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(FileInfo{}),
+		"files": reflect.TypeFor[FileInfo](),
 	}
 }
 
@@ -18562,7 +18562,7 @@ func (m ListExperimentsResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListExperimentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiments": reflect.TypeOf(Experiment{}),
+		"experiments": reflect.TypeFor[Experiment](),
 	}
 }
 
@@ -18744,7 +18744,7 @@ func (m ListFeatureTagsResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListFeatureTagsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tags": reflect.TypeOf(FeatureTag{}),
+		"feature_tags": reflect.TypeFor[FeatureTag](),
 	}
 }
 
@@ -18927,7 +18927,7 @@ func (m ListFeaturesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListFeaturesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(Feature{}),
+		"features": reflect.TypeFor[Feature](),
 	}
 }
 
@@ -19088,7 +19088,7 @@ func (m ListKafkaConfigsResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListKafkaConfigsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_configs": reflect.TypeOf(KafkaConfig{}),
+		"kafka_configs": reflect.TypeFor[KafkaConfig](),
 	}
 }
 
@@ -19268,7 +19268,7 @@ func (m ListMaterializedFeaturesResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListMaterializedFeaturesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature](),
 	}
 }
 
@@ -19441,7 +19441,7 @@ func (m ListModelsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListModelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_models": reflect.TypeOf(Model{}),
+		"registered_models": reflect.TypeFor[Model](),
 	}
 }
 
@@ -19615,7 +19615,7 @@ func (m ListOnlineStoresResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListOnlineStoresResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_stores": reflect.TypeOf(OnlineStore{}),
+		"online_stores": reflect.TypeFor[OnlineStore](),
 	}
 }
 
@@ -19735,7 +19735,7 @@ func (m ListRegistryWebhooks) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListRegistryWebhooks) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhooks": reflect.TypeOf(RegistryWebhook{}),
+		"webhooks": reflect.TypeFor[RegistryWebhook](),
 	}
 }
 
@@ -19921,7 +19921,7 @@ func (m ListStreamsResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListStreamsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"streams": reflect.TypeOf(Stream{}),
+		"streams": reflect.TypeFor[Stream](),
 	}
 }
 
@@ -20091,7 +20091,7 @@ func (m ListTransitionRequestsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListTransitionRequestsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requests": reflect.TypeOf(Activity{}),
+		"requests": reflect.TypeFor[Activity](),
 	}
 }
 
@@ -20227,7 +20227,7 @@ func (m ListWebhooksRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListWebhooksRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events": reflect.TypeOf(types.String{}),
+		"events": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -20434,9 +20434,9 @@ func (m LogBatch) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m LogBatch) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric{}),
-		"params":  reflect.TypeOf(Param{}),
-		"tags":    reflect.TypeOf(RunTag{}),
+		"metrics": reflect.TypeFor[Metric](),
+		"params":  reflect.TypeFor[Param](),
+		"tags":    reflect.TypeFor[RunTag](),
 	}
 }
 
@@ -20697,8 +20697,8 @@ func (m LogInputs) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m LogInputs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets": reflect.TypeOf(DatasetInput{}),
-		"models":   reflect.TypeOf(ModelInput{}),
+		"datasets": reflect.TypeFor[DatasetInput](),
+		"models":   reflect.TypeFor[ModelInput](),
 	}
 }
 
@@ -20889,7 +20889,7 @@ func (m LogLoggedModelParamsRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m LogLoggedModelParamsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params": reflect.TypeOf(LoggedModelParameter{}),
+		"params": reflect.TypeFor[LoggedModelParameter](),
 	}
 }
 
@@ -21277,7 +21277,7 @@ func (m LogOutputsRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LogOutputsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"models": reflect.TypeOf(ModelOutput{}),
+		"models": reflect.TypeFor[ModelOutput](),
 	}
 }
 
@@ -21477,8 +21477,8 @@ func (m LogParamResponse) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A logged model message includes logged model attributes, tags, registration
-// info, params, and linked run metrics.
+// A logged model message includes logged model attributes, tags, params, and
+// linked run metrics.
 type LoggedModel struct {
 	// The params and metrics attached to the logged model.
 	Data types.Object `tfsdk:"data"`
@@ -21542,8 +21542,8 @@ func (m LoggedModel) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m LoggedModel) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data": reflect.TypeOf(LoggedModelData{}),
-		"info": reflect.TypeOf(LoggedModelInfo{}),
+		"data": reflect.TypeFor[LoggedModelData](),
+		"info": reflect.TypeFor[LoggedModelInfo](),
 	}
 }
 
@@ -21723,8 +21723,8 @@ func (m LoggedModelData) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m LoggedModelData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric{}),
-		"params":  reflect.TypeOf(LoggedModelParameter{}),
+		"metrics": reflect.TypeFor[Metric](),
+		"params":  reflect.TypeFor[LoggedModelParameter](),
 	}
 }
 
@@ -21806,8 +21806,7 @@ func (m *LoggedModelData) SetParams(ctx context.Context, v []LoggedModelParamete
 	m.Params = types.ListValueMust(t, vs)
 }
 
-// A LoggedModelInfo includes logged model attributes, tags, and registration
-// info.
+// A LoggedModelInfo includes logged model attributes and tags.
 type LoggedModelInfo struct {
 	// The URI of the directory where model artifacts are stored.
 	ArtifactUri types.String `tfsdk:"artifact_uri"`
@@ -21906,7 +21905,7 @@ func (m LoggedModelInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m LoggedModelInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(LoggedModelTag{}),
+		"tags": reflect.TypeFor[LoggedModelTag](),
 	}
 }
 
@@ -22171,8 +22170,8 @@ func (m Lookup) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Lookup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entities": reflect.TypeOf(EntityBinding{}),
-		"feature":  reflect.TypeOf(FeatureReference{}),
+		"entities": reflect.TypeFor[EntityBinding](),
+		"feature":  reflect.TypeFor[FeatureReference](),
 	}
 }
 
@@ -22259,19 +22258,6 @@ type MaterializationFailureNotification struct {
 	DestinationIds types.List `tfsdk:"destination_ids"`
 	// Email addresses to notify.
 	EmailAddresses types.List `tfsdk:"email_addresses"`
-	// If true, notify only when the final attempt of a run fails. If false or
-	// unset, notify on every failed attempt, including attempts that will be
-	// retried.
-	//
-	// Batch materialization does not retry failures that need a fix on your
-	// side, such as missing permissions or invalid configuration, so the first
-	// attempt is the final one. Other batch failures are retried up to twice.
-	//
-	// Streaming materialization restarts a failed update indefinitely unless
-	// the error cannot be retried. With this set, a streaming materialized
-	// feature notifies only on errors that cannot be retried, and never on
-	// failures that are restarted.
-	FinalAttemptOnly types.Bool `tfsdk:"final_attempt_only"`
 }
 
 func (to *MaterializationFailureNotification) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationFailureNotification) {
@@ -22307,7 +22293,6 @@ func (to *MaterializationFailureNotification) SyncFieldsDuringRead(ctx context.C
 func (m MaterializationFailureNotification) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["destination_ids"] = attrs["destination_ids"].SetOptional()
 	attrs["email_addresses"] = attrs["email_addresses"].SetOptional()
-	attrs["final_attempt_only"] = attrs["final_attempt_only"].SetOptional()
 
 	return attrs
 }
@@ -22321,8 +22306,8 @@ func (m MaterializationFailureNotification) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m MaterializationFailureNotification) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids": reflect.TypeOf(types.String{}),
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"destination_ids": reflect.TypeFor[types.String](),
+		"email_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22333,9 +22318,8 @@ func (m MaterializationFailureNotification) ToObjectValue(ctx context.Context) b
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"destination_ids":    m.DestinationIds,
-			"email_addresses":    m.EmailAddresses,
-			"final_attempt_only": m.FinalAttemptOnly,
+			"destination_ids": m.DestinationIds,
+			"email_addresses": m.EmailAddresses,
 		})
 }
 
@@ -22349,7 +22333,6 @@ func (m MaterializationFailureNotification) Type(ctx context.Context) attr.Type 
 			"email_addresses": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"final_attempt_only": types.BoolType,
 		},
 	}
 }
@@ -22409,7 +22392,7 @@ func (m *MaterializationFailureNotification) SetEmailAddresses(ctx context.Conte
 // Notifications for the jobs and pipelines that materialize features, one field
 // per trigger.
 type MaterializationNotifications struct {
-	// Who to notify when a run fails, and on which attempts.
+	// Who to notify when a run fails.
 	OnFailure types.Object `tfsdk:"on_failure"`
 	// Who to notify when a run succeeds.
 	OnSuccess types.Object `tfsdk:"on_success"`
@@ -22471,8 +22454,8 @@ func (m MaterializationNotifications) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m MaterializationNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure": reflect.TypeOf(MaterializationFailureNotification{}),
-		"on_success": reflect.TypeOf(MaterializationSuccessNotification{}),
+		"on_failure": reflect.TypeFor[MaterializationFailureNotification](),
+		"on_success": reflect.TypeFor[MaterializationSuccessNotification](),
 	}
 }
 
@@ -22613,8 +22596,8 @@ func (m MaterializationRunProgress) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m MaterializationRunProgress) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":                    reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
-		"materialized_feature_ids": reflect.TypeOf(types.String{}),
+		"error":                    reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
+		"materialized_feature_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22765,7 +22748,7 @@ func (m MaterializationSet) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m MaterializationSet) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature](),
 	}
 }
 
@@ -22902,8 +22885,8 @@ func (m MaterializationSetDeletionProgress) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m MaterializationSetDeletionProgress) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deleted_materialized_feature_ids": reflect.TypeOf(types.String{}),
-		"failed_materialized_features":     reflect.TypeOf(MaterializedFeatureChangeFailure{}),
+		"deleted_materialized_feature_ids": reflect.TypeFor[types.String](),
+		"failed_materialized_features":     reflect.TypeFor[MaterializedFeatureChangeFailure](),
 	}
 }
 
@@ -23093,10 +23076,10 @@ func (m MaterializationSetOperationMetadata) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m MaterializationSetOperationMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deletion_progress":  reflect.TypeOf(MaterializationSetDeletionProgress{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
-		"trigger_progress":   reflect.TypeOf(MaterializationSetTriggerProgress{}),
-		"update_progress":    reflect.TypeOf(MaterializationSetUpdateProgress{}),
+		"deletion_progress":  reflect.TypeFor[MaterializationSetDeletionProgress](),
+		"feature_full_names": reflect.TypeFor[types.String](),
+		"trigger_progress":   reflect.TypeFor[MaterializationSetTriggerProgress](),
+		"update_progress":    reflect.TypeFor[MaterializationSetUpdateProgress](),
 	}
 }
 
@@ -23236,7 +23219,9 @@ func (m *MaterializationSetOperationMetadata) SetUpdateProgress(ctx context.Cont
 }
 
 // Progress and outcomes of the runs requested by `TriggerMaterializationSet`.
-// Entries remain available after the operation finishes.
+// Run outcomes are read from Jobs, including after the operation finishes. If
+// Jobs no longer provides a run's status, reading the operation returns a
+// status-read error.
 //
 // Once all requested runs have finished, the operation fails if any run failed.
 // Otherwise, it is cancelled if any run was cancelled, and succeeds if all runs
@@ -23305,7 +23290,7 @@ func (m MaterializationSetTriggerProgress) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m MaterializationSetTriggerProgress) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(MaterializationRunProgress{}),
+		"runs": reflect.TypeFor[MaterializationRunProgress](),
 	}
 }
 
@@ -23452,9 +23437,9 @@ func (m MaterializationSetUpdateProgress) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m MaterializationSetUpdateProgress) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deleted_materialized_feature_ids": reflect.TypeOf(types.String{}),
-		"failed_materialized_features":     reflect.TypeOf(MaterializedFeatureChangeFailure{}),
-		"updated_materialized_feature_ids": reflect.TypeOf(types.String{}),
+		"deleted_materialized_feature_ids": reflect.TypeFor[types.String](),
+		"failed_materialized_features":     reflect.TypeFor[MaterializedFeatureChangeFailure](),
+		"updated_materialized_feature_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23622,8 +23607,8 @@ func (m MaterializationSuccessNotification) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m MaterializationSuccessNotification) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids": reflect.TypeOf(types.String{}),
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"destination_ids": reflect.TypeFor[types.String](),
+		"email_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23983,15 +23968,15 @@ func (m MaterializedFeature) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m MaterializedFeature) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron_schedule_trigger": reflect.TypeOf(CronSchedule{}),
-		"external_trigger":      reflect.TypeOf(ExternalTrigger{}),
-		"notifications":         reflect.TypeOf(MaterializationNotifications{}),
-		"offline_store_config":  reflect.TypeOf(OfflineStoreConfig{}),
-		"online_store_config":   reflect.TypeOf(OnlineStoreConfig{}),
-		"operations":            reflect.TypeOf(MaterializedFeatureOperations{}),
-		"streaming_mode":        reflect.TypeOf(StreamingMode{}),
-		"table_trigger":         reflect.TypeOf(TableTrigger{}),
-		"tags":                  reflect.TypeOf(types.String{}),
+		"cron_schedule_trigger": reflect.TypeFor[CronSchedule](),
+		"external_trigger":      reflect.TypeFor[ExternalTrigger](),
+		"notifications":         reflect.TypeFor[MaterializationNotifications](),
+		"offline_store_config":  reflect.TypeFor[OfflineStoreConfig](),
+		"online_store_config":   reflect.TypeFor[OnlineStoreConfig](),
+		"operations":            reflect.TypeFor[MaterializedFeatureOperations](),
+		"streaming_mode":        reflect.TypeFor[StreamingMode](),
+		"table_trigger":         reflect.TypeFor[TableTrigger](),
+		"tags":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -24700,8 +24685,8 @@ func (m Model) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Model) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_versions": reflect.TypeOf(ModelVersion{}),
-		"tags":            reflect.TypeOf(ModelTag{}),
+		"latest_versions": reflect.TypeFor[ModelVersion](),
+		"tags":            reflect.TypeFor[ModelTag](),
 	}
 }
 
@@ -24917,8 +24902,8 @@ func (m ModelDatabricks) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m ModelDatabricks) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_versions": reflect.TypeOf(ModelVersion{}),
-		"tags":            reflect.TypeOf(ModelTag{}),
+		"latest_versions": reflect.TypeFor[ModelVersion](),
+		"tags":            reflect.TypeFor[ModelTag](),
 	}
 }
 
@@ -25283,7 +25268,7 @@ func (m ModelVersion) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ModelVersion) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelVersionTag{}),
+		"tags": reflect.TypeFor[ModelVersionTag](),
 	}
 }
 
@@ -25533,9 +25518,9 @@ func (m ModelVersionDatabricks) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ModelVersionDatabricks) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_list":  reflect.TypeOf(FeatureList{}),
-		"open_requests": reflect.TypeOf(Activity{}),
-		"tags":          reflect.TypeOf(ModelVersionTag{}),
+		"feature_list":  reflect.TypeFor[FeatureList](),
+		"open_requests": reflect.TypeFor[Activity](),
+		"tags":          reflect.TypeFor[ModelVersionTag](),
 	}
 }
 
@@ -25838,9 +25823,9 @@ func (m MtlsConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m MtlsConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_password_ref":        reflect.TypeOf(SecretScopeReference{}),
-		"keystore_password_ref":   reflect.TypeOf(SecretScopeReference{}),
-		"truststore_password_ref": reflect.TypeOf(SecretScopeReference{}),
+		"key_password_ref":        reflect.TypeFor[SecretScopeReference](),
+		"keystore_password_ref":   reflect.TypeFor[SecretScopeReference](),
+		"truststore_password_ref": reflect.TypeFor[SecretScopeReference](),
 	}
 }
 
@@ -26247,7 +26232,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -26385,7 +26370,7 @@ func (m PipRequirements) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PipRequirements) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requirements": reflect.TypeOf(types.String{}),
+		"requirements": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26564,7 +26549,7 @@ func (m PublishSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m PublishSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26672,7 +26657,7 @@ func (m PublishTableRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PublishTableRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"publish_spec": reflect.TypeOf(PublishSpec{}),
+		"publish_spec": reflect.TypeFor[PublishSpec](),
 	}
 }
 
@@ -26835,7 +26820,7 @@ func (m PurgeFeatureEntitiesMetadata) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PurgeFeatureEntitiesMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(types.String{}),
+		"features": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26975,8 +26960,8 @@ func (m PurgeFeatureEntitiesRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m PurgeFeatureEntitiesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(types.String{}),
-		"tags":     reflect.TypeOf(types.String{}),
+		"features": reflect.TypeFor[types.String](),
+		"tags":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -27174,9 +27159,9 @@ func (m PurgeFeatureEntitiesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PurgeFeatureEntitiesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":    reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
-		"metadata": reflect.TypeOf(PurgeFeatureEntitiesMetadata{}),
-		"results":  reflect.TypeOf(PurgeFeatureEntitiesResult{}),
+		"error":    reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
+		"metadata": reflect.TypeFor[PurgeFeatureEntitiesMetadata](),
+		"results":  reflect.TypeFor[PurgeFeatureEntitiesResult](),
 	}
 }
 
@@ -27337,7 +27322,7 @@ func (m PurgeFeatureEntitiesResult) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m PurgeFeatureEntitiesResult) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -27530,7 +27515,7 @@ func (m RegisteredModelAccessControlResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m RegisteredModelAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(RegisteredModelPermission{}),
+		"all_permissions": reflect.TypeFor[RegisteredModelPermission](),
 	}
 }
 
@@ -27633,7 +27618,7 @@ func (m RegisteredModelPermission) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m RegisteredModelPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -27757,7 +27742,7 @@ func (m RegisteredModelPermissions) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m RegisteredModelPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RegisteredModelAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[RegisteredModelAccessControlResponse](),
 	}
 }
 
@@ -27930,7 +27915,7 @@ func (m RegisteredModelPermissionsRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m RegisteredModelPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RegisteredModelAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[RegisteredModelAccessControlRequest](),
 	}
 }
 
@@ -28112,9 +28097,9 @@ func (m RegistryWebhook) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RegistryWebhook) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpecWithoutSecret{}),
-		"job_spec":      reflect.TypeOf(JobSpecWithoutSecret{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpecWithoutSecret](),
+		"job_spec":      reflect.TypeFor[JobSpecWithoutSecret](),
 	}
 }
 
@@ -28348,7 +28333,7 @@ func (m RejectTransitionRequestResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m RejectTransitionRequestResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity{}),
+		"activity": reflect.TypeFor[Activity](),
 	}
 }
 
@@ -28492,7 +28477,7 @@ func (m RenameModelResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RenameModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model{}),
+		"registered_model": reflect.TypeFor[Model](),
 	}
 }
 
@@ -28645,7 +28630,7 @@ func (m RequestSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RequestSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"flat_schema": reflect.TypeOf(FlatSchema{}),
+		"flat_schema": reflect.TypeFor[FlatSchema](),
 	}
 }
 
@@ -29125,9 +29110,9 @@ func (m Run) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 // SDK values.
 func (m Run) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data":   reflect.TypeOf(RunData{}),
-		"info":   reflect.TypeOf(RunInfo{}),
-		"inputs": reflect.TypeOf(RunInputs{}),
+		"data":   reflect.TypeFor[RunData](),
+		"info":   reflect.TypeFor[RunInfo](),
+		"inputs": reflect.TypeFor[RunInputs](),
 	}
 }
 
@@ -29374,9 +29359,9 @@ func (m RunData) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m RunData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric{}),
-		"params":  reflect.TypeOf(Param{}),
-		"tags":    reflect.TypeOf(RunTag{}),
+		"metrics": reflect.TypeFor[Metric](),
+		"params":  reflect.TypeFor[Param](),
+		"tags":    reflect.TypeFor[RunTag](),
 	}
 }
 
@@ -29691,8 +29676,8 @@ func (m RunInputs) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m RunInputs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataset_inputs": reflect.TypeOf(DatasetInput{}),
-		"model_inputs":   reflect.TypeOf(ModelInput{}),
+		"dataset_inputs": reflect.TypeFor[DatasetInput](),
+		"model_inputs":   reflect.TypeFor[ModelInput](),
 	}
 }
 
@@ -29942,7 +29927,7 @@ func (m SchemaConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m SchemaConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"proto_schema": reflect.TypeOf(ProtoSchemaSpec{}),
+		"proto_schema": reflect.TypeFor[ProtoSchemaSpec](),
 	}
 }
 
@@ -30043,7 +30028,7 @@ func (m SchemaLocator) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m SchemaLocator) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"confluent_schema": reflect.TypeOf(SchemaLocatorConfluentSchema{}),
+		"confluent_schema": reflect.TypeFor[SchemaLocatorConfluentSchema](),
 	}
 }
 
@@ -30242,9 +30227,9 @@ func (m SchemaRegistryConfig) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SchemaRegistryConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_secret_ref":         reflect.TypeOf(SecretScopeReference{}),
-		"key_schema_locator":     reflect.TypeOf(SchemaLocator{}),
-		"payload_schema_locator": reflect.TypeOf(SchemaLocator{}),
+		"api_secret_ref":         reflect.TypeFor[SecretScopeReference](),
+		"key_schema_locator":     reflect.TypeFor[SchemaLocator](),
+		"payload_schema_locator": reflect.TypeFor[SchemaLocator](),
 	}
 }
 
@@ -30428,7 +30413,7 @@ func (m SdpSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m SdpSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_tables": reflect.TypeOf(types.String{}),
+		"input_tables": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -30554,7 +30539,7 @@ func (m SearchExperiments) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SearchExperiments) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -30681,7 +30666,7 @@ func (m SearchExperimentsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SearchExperimentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiments": reflect.TypeOf(Experiment{}),
+		"experiments": reflect.TypeFor[Experiment](),
 	}
 }
 
@@ -30870,10 +30855,10 @@ func (m SearchIssuesRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SearchIssuesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories":  reflect.TypeOf(types.String{}),
-		"severities":  reflect.TypeOf(types.String{}),
-		"statuses":    reflect.TypeOf(types.String{}),
-		"tag_filters": reflect.TypeOf(IssueTagFilter{}),
+		"categories":  reflect.TypeFor[types.String](),
+		"severities":  reflect.TypeFor[types.String](),
+		"statuses":    reflect.TypeFor[types.String](),
+		"tag_filters": reflect.TypeFor[IssueTagFilter](),
 	}
 }
 
@@ -31099,7 +31084,7 @@ func (m SearchIssuesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SearchIssuesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issues": reflect.TypeOf(Issue{}),
+		"issues": reflect.TypeFor[Issue](),
 	}
 }
 
@@ -31414,9 +31399,9 @@ func (m SearchLoggedModelsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SearchLoggedModelsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets":       reflect.TypeOf(SearchLoggedModelsDataset{}),
-		"experiment_ids": reflect.TypeOf(types.String{}),
-		"order_by":       reflect.TypeOf(SearchLoggedModelsOrderBy{}),
+		"datasets":       reflect.TypeFor[SearchLoggedModelsDataset](),
+		"experiment_ids": reflect.TypeFor[types.String](),
+		"order_by":       reflect.TypeFor[SearchLoggedModelsOrderBy](),
 	}
 }
 
@@ -31600,7 +31585,7 @@ func (m SearchLoggedModelsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SearchLoggedModelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"models": reflect.TypeOf(LoggedModel{}),
+		"models": reflect.TypeFor[LoggedModel](),
 	}
 }
 
@@ -31709,7 +31694,7 @@ func (m SearchModelVersionsRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SearchModelVersionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -31834,7 +31819,7 @@ func (m SearchModelVersionsResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m SearchModelVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_versions": reflect.TypeOf(ModelVersion{}),
+		"model_versions": reflect.TypeFor[ModelVersion](),
 	}
 }
 
@@ -31939,7 +31924,7 @@ func (m SearchModelsRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SearchModelsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -32063,7 +32048,7 @@ func (m SearchModelsResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SearchModelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_models": reflect.TypeOf(Model{}),
+		"registered_models": reflect.TypeFor[Model](),
 	}
 }
 
@@ -32199,8 +32184,8 @@ func (m SearchRuns) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SearchRuns) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment_ids": reflect.TypeOf(types.String{}),
-		"order_by":       reflect.TypeOf(types.String{}),
+		"experiment_ids": reflect.TypeFor[types.String](),
+		"order_by":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -32356,7 +32341,7 @@ func (m SearchRunsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SearchRunsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(Run{}),
+		"runs": reflect.TypeFor[Run](),
 	}
 }
 
@@ -32466,7 +32451,7 @@ func (m SecondaryKeys) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m SecondaryKeys) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(FeatureReference{}),
+		"feature": reflect.TypeFor[FeatureReference](),
 	}
 }
 
@@ -32740,7 +32725,7 @@ func (m SetLoggedModelTagsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SetLoggedModelTagsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(LoggedModelTag{}),
+		"tags": reflect.TypeFor[LoggedModelTag](),
 	}
 }
 
@@ -33543,11 +33528,11 @@ func (m Stream) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Stream) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connection_config": reflect.TypeOf(StreamConnectionConfig{}),
-		"excluded_columns":  reflect.TypeOf(types.String{}),
-		"ingestion_config":  reflect.TypeOf(IngestionConfig{}),
-		"schema_config":     reflect.TypeOf(StreamSchemaConfig{}),
-		"source_config":     reflect.TypeOf(StreamSourceConfig{}),
+		"connection_config": reflect.TypeFor[StreamConnectionConfig](),
+		"excluded_columns":  reflect.TypeFor[types.String](),
+		"ingestion_config":  reflect.TypeFor[IngestionConfig](),
+		"schema_config":     reflect.TypeFor[StreamSchemaConfig](),
+		"source_config":     reflect.TypeFor[StreamSourceConfig](),
 	}
 }
 
@@ -33763,7 +33748,7 @@ func (m StreamArnList) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m StreamArnList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"arns": reflect.TypeOf(types.String{}),
+		"arns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33864,7 +33849,7 @@ func (m StreamConnectionConfig) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m StreamConnectionConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_mtls_config": reflect.TypeOf(DirectMtlsConfig{}),
+		"direct_mtls_config": reflect.TypeFor[DirectMtlsConfig](),
 	}
 }
 
@@ -33954,7 +33939,7 @@ func (m StreamNameList) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m StreamNameList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -34071,8 +34056,8 @@ func (m StreamSchemaConfig) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m StreamSchemaConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_schemas":         reflect.TypeOf(DirectSchemas{}),
-		"schema_registry_config": reflect.TypeOf(SchemaRegistryConfig{}),
+		"direct_schemas":         reflect.TypeFor[DirectSchemas](),
+		"schema_registry_config": reflect.TypeFor[SchemaRegistryConfig](),
 	}
 }
 
@@ -34279,8 +34264,8 @@ func (m StreamSourceConfig) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m StreamSourceConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_stream_config":   reflect.TypeOf(KafkaStreamConfig{}),
-		"kinesis_stream_config": reflect.TypeOf(KinesisStreamConfig{}),
+		"kafka_stream_config":   reflect.TypeFor[KafkaStreamConfig](),
+		"kinesis_stream_config": reflect.TypeFor[KinesisStreamConfig](),
 	}
 }
 
@@ -34857,11 +34842,11 @@ func (m TimeWindow) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m TimeWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous": reflect.TypeOf(ContinuousWindow{}),
-		"rolling":    reflect.TypeOf(RollingWindow{}),
-		"sawtooth":   reflect.TypeOf(SawtoothWindow{}),
-		"sliding":    reflect.TypeOf(SlidingWindow{}),
-		"tumbling":   reflect.TypeOf(TumblingWindow{}),
+		"continuous": reflect.TypeFor[ContinuousWindow](),
+		"rolling":    reflect.TypeFor[RollingWindow](),
+		"sawtooth":   reflect.TypeFor[SawtoothWindow](),
+		"sliding":    reflect.TypeFor[SlidingWindow](),
+		"tumbling":   reflect.TypeFor[TumblingWindow](),
 	}
 }
 
@@ -35216,7 +35201,7 @@ func (m TransitionRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TransitionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_actions": reflect.TypeOf(types.String{}),
+		"available_actions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -35319,7 +35304,7 @@ func (m TransitionStageResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TransitionStageResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version_databricks": reflect.TypeOf(ModelVersionDatabricks{}),
+		"model_version_databricks": reflect.TypeFor[ModelVersionDatabricks](),
 	}
 }
 
@@ -35375,7 +35360,8 @@ type TriggerMaterializationSetRequest struct {
 	// Idempotency token in UUID format. Reusing it returns the original
 	// operation without starting additional runs, even if the request differs
 	// or the operation has finished. If omitted, each request triggers
-	// independently.
+	// independently. Supply a token to recover an uncertain submission by
+	// retrying with the same request_id; requests without one cannot resume it.
 	RequestId types.String `tfsdk:"request_id"`
 }
 
@@ -35703,7 +35689,7 @@ func (m UpdateCommentResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateCommentResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comment": reflect.TypeOf(CommentObject{}),
+		"comment": reflect.TypeFor[CommentObject](),
 	}
 }
 
@@ -35898,7 +35884,7 @@ func (m UpdateFeatureRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateFeatureRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(Feature{}),
+		"feature": reflect.TypeFor[Feature](),
 	}
 }
 
@@ -36005,7 +35991,7 @@ func (m UpdateFeatureTagRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateFeatureTagRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tag": reflect.TypeOf(FeatureTag{}),
+		"feature_tag": reflect.TypeFor[FeatureTag](),
 	}
 }
 
@@ -36121,7 +36107,7 @@ func (m UpdateIssueRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateIssueRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issue": reflect.TypeOf(Issue{}),
+		"issue": reflect.TypeFor[Issue](),
 	}
 }
 
@@ -36225,7 +36211,7 @@ func (m UpdateKafkaConfigRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateKafkaConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_config": reflect.TypeOf(KafkaConfig{}),
+		"kafka_config": reflect.TypeFor[KafkaConfig](),
 	}
 }
 
@@ -36350,7 +36336,7 @@ func (m UpdateMaterializationSetRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateMaterializationSetRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialization_set": reflect.TypeOf(MaterializationSet{}),
+		"materialization_set": reflect.TypeFor[MaterializationSet](),
 	}
 }
 
@@ -36455,7 +36441,7 @@ func (m UpdateMaterializedFeatureRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateMaterializedFeatureRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_feature": reflect.TypeOf(MaterializedFeature{}),
+		"materialized_feature": reflect.TypeFor[MaterializedFeature](),
 	}
 }
 
@@ -36603,7 +36589,7 @@ func (m UpdateModelResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdateModelResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model{}),
+		"registered_model": reflect.TypeFor[Model](),
 	}
 }
 
@@ -36753,7 +36739,7 @@ func (m UpdateModelVersionResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateModelVersionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion{}),
+		"model_version": reflect.TypeFor[ModelVersion](),
 	}
 }
 
@@ -36852,7 +36838,7 @@ func (m UpdateOnlineStoreRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateOnlineStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_store": reflect.TypeOf(OnlineStore{}),
+		"online_store": reflect.TypeFor[OnlineStore](),
 	}
 }
 
@@ -37027,9 +37013,9 @@ func (m UpdateRegistryWebhook) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateRegistryWebhook) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpec{}),
-		"job_spec":      reflect.TypeOf(JobSpec{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpec](),
+		"job_spec":      reflect.TypeFor[JobSpec](),
 	}
 }
 
@@ -37253,7 +37239,7 @@ func (m UpdateRunResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateRunResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run_info": reflect.TypeOf(RunInfo{}),
+		"run_info": reflect.TypeFor[RunInfo](),
 	}
 }
 
@@ -37351,7 +37337,7 @@ func (m UpdateStreamRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdateStreamRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stream": reflect.TypeOf(Stream{}),
+		"stream": reflect.TypeFor[Stream](),
 	}
 }
 
@@ -37446,7 +37432,7 @@ func (m UpdateWebhookResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateWebhookResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhook": reflect.TypeOf(RegistryWebhook{}),
+		"webhook": reflect.TypeFor[RegistryWebhook](),
 	}
 }
 

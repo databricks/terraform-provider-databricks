@@ -136,8 +136,8 @@ type ManagedMemoryStoreData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ManagedMemoryStoreData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"storage_backend": reflect.TypeOf(agentkit_tf.StorageBackend{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"storage_backend": reflect.TypeFor[agentkit_tf.StorageBackend](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

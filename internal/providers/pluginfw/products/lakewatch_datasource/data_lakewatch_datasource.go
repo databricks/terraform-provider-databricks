@@ -225,17 +225,17 @@ type DatasourceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DatasourceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"annotations":              reflect.TypeOf(types.String{}),
-		"autoloader":               reflect.TypeOf(lakewatch_tf.AutoLoader{}),
-		"created_by":               reflect.TypeOf(lakewatch_tf.Principal{}),
-		"existing_table":           reflect.TypeOf(lakewatch_tf.ExistingTable{}),
-		"owner":                    reflect.TypeOf(lakewatch_tf.Principal{}),
-		"parsers":                  reflect.TypeOf(lakewatch_tf.ParserRef{}),
-		"schedule":                 reflect.TypeOf(lakewatch_tf.Schedule{}),
-		"status":                   reflect.TypeOf(lakewatch_tf.DatasourceStatus{}),
-		"unity_catalog_connection": reflect.TypeOf(lakewatch_tf.UnityCatalogConnection{}),
-		"updated_by":               reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config":          reflect.TypeOf(ProviderConfigData{}),
+		"annotations":              reflect.TypeFor[types.String](),
+		"autoloader":               reflect.TypeFor[lakewatch_tf.AutoLoader](),
+		"created_by":               reflect.TypeFor[lakewatch_tf.Principal](),
+		"existing_table":           reflect.TypeFor[lakewatch_tf.ExistingTable](),
+		"owner":                    reflect.TypeFor[lakewatch_tf.Principal](),
+		"parsers":                  reflect.TypeFor[lakewatch_tf.ParserRef](),
+		"schedule":                 reflect.TypeFor[lakewatch_tf.Schedule](),
+		"status":                   reflect.TypeFor[lakewatch_tf.DatasourceStatus](),
+		"unity_catalog_connection": reflect.TypeFor[lakewatch_tf.UnityCatalogConnection](),
+		"updated_by":               reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config":          reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

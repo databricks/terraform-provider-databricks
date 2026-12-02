@@ -40,8 +40,8 @@ type EndpointsData struct {
 
 func (EndpointsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints":       reflect.TypeOf(EndpointData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"endpoints":       reflect.TypeFor[EndpointData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

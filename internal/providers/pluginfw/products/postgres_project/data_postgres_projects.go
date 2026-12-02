@@ -29,8 +29,12 @@ func DataSourceProjects() datasource.DataSource {
 // ProjectsData extends the main model with additional fields.
 type ProjectsData struct {
 	Postgres types.List `tfsdk:"projects"`
-	// Upper bound for the number of projects returned. Cannot be negative.
-	// Values above the maximum page size are reduced to that maximum.
+	// The requested number of projects in one page. Cannot be negative. If not
+	// set or 0, the default is 10. A value above 100 is lowered to 100 without
+	// an error. A page can contain fewer projects, or none, while
+	// `next_page_token` is set; keep reading pages until `next_page_token` is
+	// empty. A page can contain more projects than this number when several
+	// projects were created at the same time.
 	PageSize types.Int64 `tfsdk:"page_size"`
 	// Whether to include soft-deleted projects in the response. When true,
 	// soft-deleted projects are included alongside active projects.
@@ -41,8 +45,8 @@ type ProjectsData struct {
 
 func (ProjectsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"projects":        reflect.TypeOf(ProjectData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"projects":        reflect.TypeFor[ProjectData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -119,7 +119,7 @@ func (m CreateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -213,7 +213,7 @@ func (m CreateSupervisorAgentRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateSupervisorAgentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"supervisor_agent": reflect.TypeOf(SupervisorAgent{}),
+		"supervisor_agent": reflect.TypeFor[SupervisorAgent](),
 	}
 }
 
@@ -313,7 +313,7 @@ func (m CreateToolRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateToolRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tool": reflect.TypeOf(Tool{}),
+		"tool": reflect.TypeFor[Tool](),
 	}
 }
 
@@ -551,7 +551,7 @@ func (m Example) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Example) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"guidelines": reflect.TypeOf(types.String{}),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -818,7 +818,7 @@ func (m GetSupervisorAgentPermissionLevelsResponse) ApplySchemaCustomizations(at
 // SDK values.
 func (m GetSupervisorAgentPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(SupervisorAgentPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[SupervisorAgentPermissionsDescription](),
 	}
 }
 
@@ -1198,7 +1198,7 @@ func (m ListExamplesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListExamplesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"examples": reflect.TypeOf(Example{}),
+		"examples": reflect.TypeFor[Example](),
 	}
 }
 
@@ -1376,7 +1376,7 @@ func (m ListSupervisorAgentsResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListSupervisorAgentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"supervisor_agents": reflect.TypeOf(SupervisorAgent{}),
+		"supervisor_agents": reflect.TypeFor[SupervisorAgent](),
 	}
 }
 
@@ -1553,7 +1553,7 @@ func (m ListToolsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListToolsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tools": reflect.TypeOf(Tool{}),
+		"tools": reflect.TypeFor[Tool](),
 	}
 }
 
@@ -1855,7 +1855,7 @@ func (m SupervisorAgentAccessControlResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m SupervisorAgentAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(SupervisorAgentPermission{}),
+		"all_permissions": reflect.TypeFor[SupervisorAgentPermission](),
 	}
 }
 
@@ -1958,7 +1958,7 @@ func (m SupervisorAgentPermission) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SupervisorAgentPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2082,7 +2082,7 @@ func (m SupervisorAgentPermissions) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SupervisorAgentPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(SupervisorAgentAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[SupervisorAgentAccessControlResponse](),
 	}
 }
 
@@ -2255,7 +2255,7 @@ func (m SupervisorAgentPermissionsRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m SupervisorAgentPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(SupervisorAgentAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[SupervisorAgentAccessControlRequest](),
 	}
 }
 
@@ -2474,12 +2474,12 @@ func (m Tool) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 // SDK values.
 func (m Tool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app":                 reflect.TypeOf(App{}),
-		"genie_space":         reflect.TypeOf(GenieSpace{}),
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant{}),
-		"uc_connection":       reflect.TypeOf(UcConnection{}),
-		"uc_function":         reflect.TypeOf(UcFunction{}),
-		"volume":              reflect.TypeOf(Volume{}),
+		"app":                 reflect.TypeFor[App](),
+		"genie_space":         reflect.TypeFor[GenieSpace](),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant](),
+		"uc_connection":       reflect.TypeFor[UcConnection](),
+		"uc_function":         reflect.TypeFor[UcFunction](),
+		"volume":              reflect.TypeFor[Volume](),
 	}
 }
 
@@ -2819,7 +2819,7 @@ func (m UpdateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -2926,7 +2926,7 @@ func (m UpdateSupervisorAgentRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateSupervisorAgentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"supervisor_agent": reflect.TypeOf(SupervisorAgent{}),
+		"supervisor_agent": reflect.TypeFor[SupervisorAgent](),
 	}
 }
 
@@ -3029,7 +3029,7 @@ func (m UpdateToolRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateToolRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tool": reflect.TypeOf(Tool{}),
+		"tool": reflect.TypeFor[Tool](),
 	}
 }
 

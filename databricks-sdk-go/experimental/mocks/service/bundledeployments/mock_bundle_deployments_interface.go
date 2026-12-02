@@ -48,6 +48,142 @@ func (_m *MockBundleDeploymentsInterface) EXPECT() *MockBundleDeploymentsInterfa
 	return &MockBundleDeploymentsInterface_Expecter{mock: &_m.Mock}
 }
 
+// BatchUpdateOperations provides a mock function for the type MockBundleDeploymentsInterface
+func (_mock *MockBundleDeploymentsInterface) BatchUpdateOperations(ctx context.Context, request bundledeployments.BatchUpdateOperationsRequest) (*bundledeployments.BatchUpdateOperationsResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for BatchUpdateOperations")
+	}
+
+	var r0 *bundledeployments.BatchUpdateOperationsResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bundledeployments.BatchUpdateOperationsRequest) (*bundledeployments.BatchUpdateOperationsResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bundledeployments.BatchUpdateOperationsRequest) *bundledeployments.BatchUpdateOperationsResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*bundledeployments.BatchUpdateOperationsResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, bundledeployments.BatchUpdateOperationsRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockBundleDeploymentsInterface_BatchUpdateOperations_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BatchUpdateOperations'
+type MockBundleDeploymentsInterface_BatchUpdateOperations_Call struct {
+	*mock.Call
+}
+
+// BatchUpdateOperations is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request bundledeployments.BatchUpdateOperationsRequest
+func (_e *MockBundleDeploymentsInterface_Expecter) BatchUpdateOperations(ctx any, request any) *MockBundleDeploymentsInterface_BatchUpdateOperations_Call {
+	return &MockBundleDeploymentsInterface_BatchUpdateOperations_Call{Call: _e.mock.On("BatchUpdateOperations", ctx, request)}
+}
+
+func (_c *MockBundleDeploymentsInterface_BatchUpdateOperations_Call) Run(run func(ctx context.Context, request bundledeployments.BatchUpdateOperationsRequest)) *MockBundleDeploymentsInterface_BatchUpdateOperations_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 bundledeployments.BatchUpdateOperationsRequest
+		if args[1] != nil {
+			arg1 = args[1].(bundledeployments.BatchUpdateOperationsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockBundleDeploymentsInterface_BatchUpdateOperations_Call) Return(batchUpdateOperationsResponse *bundledeployments.BatchUpdateOperationsResponse, err error) *MockBundleDeploymentsInterface_BatchUpdateOperations_Call {
+	_c.Call.Return(batchUpdateOperationsResponse, err)
+	return _c
+}
+
+func (_c *MockBundleDeploymentsInterface_BatchUpdateOperations_Call) RunAndReturn(run func(ctx context.Context, request bundledeployments.BatchUpdateOperationsRequest) (*bundledeployments.BatchUpdateOperationsResponse, error)) *MockBundleDeploymentsInterface_BatchUpdateOperations_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CheckEnrollments provides a mock function for the type MockBundleDeploymentsInterface
+func (_mock *MockBundleDeploymentsInterface) CheckEnrollments(ctx context.Context, request bundledeployments.CheckEnrollmentsRequest) (*bundledeployments.CheckEnrollmentsResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckEnrollments")
+	}
+
+	var r0 *bundledeployments.CheckEnrollmentsResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bundledeployments.CheckEnrollmentsRequest) (*bundledeployments.CheckEnrollmentsResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, bundledeployments.CheckEnrollmentsRequest) *bundledeployments.CheckEnrollmentsResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*bundledeployments.CheckEnrollmentsResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, bundledeployments.CheckEnrollmentsRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockBundleDeploymentsInterface_CheckEnrollments_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckEnrollments'
+type MockBundleDeploymentsInterface_CheckEnrollments_Call struct {
+	*mock.Call
+}
+
+// CheckEnrollments is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request bundledeployments.CheckEnrollmentsRequest
+func (_e *MockBundleDeploymentsInterface_Expecter) CheckEnrollments(ctx any, request any) *MockBundleDeploymentsInterface_CheckEnrollments_Call {
+	return &MockBundleDeploymentsInterface_CheckEnrollments_Call{Call: _e.mock.On("CheckEnrollments", ctx, request)}
+}
+
+func (_c *MockBundleDeploymentsInterface_CheckEnrollments_Call) Run(run func(ctx context.Context, request bundledeployments.CheckEnrollmentsRequest)) *MockBundleDeploymentsInterface_CheckEnrollments_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 bundledeployments.CheckEnrollmentsRequest
+		if args[1] != nil {
+			arg1 = args[1].(bundledeployments.CheckEnrollmentsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockBundleDeploymentsInterface_CheckEnrollments_Call) Return(checkEnrollmentsResponse *bundledeployments.CheckEnrollmentsResponse, err error) *MockBundleDeploymentsInterface_CheckEnrollments_Call {
+	_c.Call.Return(checkEnrollmentsResponse, err)
+	return _c
+}
+
+func (_c *MockBundleDeploymentsInterface_CheckEnrollments_Call) RunAndReturn(run func(ctx context.Context, request bundledeployments.CheckEnrollmentsRequest) (*bundledeployments.CheckEnrollmentsResponse, error)) *MockBundleDeploymentsInterface_CheckEnrollments_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CompleteVersion provides a mock function for the type MockBundleDeploymentsInterface
 func (_mock *MockBundleDeploymentsInterface) CompleteVersion(ctx context.Context, request bundledeployments.CompleteVersionRequest) (*bundledeployments.Version, error) {
 	ret := _mock.Called(ctx, request)

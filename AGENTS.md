@@ -135,7 +135,7 @@ Some Unity Catalog resources (e.g., storage credentials, external locations) wor
 - don't make changes in files that have `DO NOT EDIT` in the first line
 - Functions should fit on a 13" screen (max 40 lines, except tests)
 - No unnecessary package exports (avoid public structs/types unless needed outside package)
-- Use `qa.EnvironmentTemplate()` instead of complex `fmt.Sprintf` with >4 placeholders
+- In acceptance tests, put HCL in `acceptance.Step.Template` and use its `{var.RANDOM}`, `{var.STICKY_RANDOM}`, `{var.RANDOM_UUID}` and `{env.NAME}` variables instead of complex `fmt.Sprintf` with >4 placeholders
 
 ### Writing unit tests for resources and data sources
 

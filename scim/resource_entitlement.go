@@ -119,7 +119,6 @@ func patchEntitlements(ctx context.Context, d *schema.ResourceData, c *common.Da
 	groupId := d.Get("group_id").(string)
 	userId := d.Get("user_id").(string)
 	spnId := d.Get("service_principal_id").(string)
-	noEntitlementMessage := "invalidPath No such attribute with the name : entitlements in the current resource"
 	entitlements := readEntitlementsFromData(d)
 	if len(entitlements) == 1 && entitlements[0].Value == "" && op == "remove" {
 		// No updates are needed, so return early
@@ -135,23 +134,29 @@ func patchEntitlements(ctx context.Context, d *schema.ResourceData, c *common.Da
 	if groupId != "" {
 		groupsAPI := NewGroupsAPI(ctx, c, "")
 		err := groupsAPI.UpdateEntitlements(groupId, request)
-		if err != nil && !strings.Contains(err.Error(), noEntitlementMessage) {
+		if err != nil && !isNoEntitlementsError(err) {
 			return err
 		}
 	}
 	if userId != "" {
 		usersAPI := NewUsersAPI(ctx, c, "")
 		err := usersAPI.UpdateEntitlements(userId, request)
-		if err != nil && !strings.Contains(err.Error(), noEntitlementMessage) {
+		if err != nil && !isNoEntitlementsError(err) {
 			return err
 		}
 	}
 	if spnId != "" {
 		spnAPI := NewServicePrincipalsAPI(ctx, c, "")
 		err := spnAPI.UpdateEntitlements(spnId, request)
-		if err != nil && !strings.Contains(err.Error(), noEntitlementMessage) {
+		if err != nil && !isNoEntitlementsError(err) {
 			return err
 		}
 	}
 	return nil
+}
+
+// isNoEntitlementsError reports whether err is the SCIM API error for an
+// entitlements patch on a principal that has no entitlements.
+func isNoEntitlementsError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "invalidPath No such attribute with the name : entitlements in the current resource")
 }

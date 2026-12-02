@@ -73,10 +73,10 @@ type UserPreference struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m UserPreference) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val":           reflect.TypeOf(settingsv2_tf.BooleanMessage{}),
-		"effective_boolean_val": reflect.TypeOf(settingsv2_tf.BooleanMessage{}),
-		"effective_string_val":  reflect.TypeOf(settingsv2_tf.StringMessage{}),
-		"string_val":            reflect.TypeOf(settingsv2_tf.StringMessage{}),
+		"boolean_val":           reflect.TypeFor[settingsv2_tf.BooleanMessage](),
+		"effective_boolean_val": reflect.TypeFor[settingsv2_tf.BooleanMessage](),
+		"effective_string_val":  reflect.TypeFor[settingsv2_tf.StringMessage](),
+		"string_val":            reflect.TypeFor[settingsv2_tf.StringMessage](),
 	}
 }
 

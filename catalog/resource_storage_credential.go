@@ -64,15 +64,15 @@ func parseStorageCredentialId(d *schema.ResourceData) (metastoreId, storageCrede
 		// Update the resource ID to just the storage credential name
 		d.SetId(storageCredentialName)
 		return metastoreId, storageCredentialName, nil
-	} else if len(parts) == 1 {
+	}
+	if len(parts) == 1 {
 		// Workspace-level format: just the storage credential name
 		// Get metastore_id from the existing state
 		metastoreId = d.Get("metastore_id").(string)
 		storageCredentialName = id
 		return metastoreId, storageCredentialName, nil
-	} else {
-		return "", "", fmt.Errorf("invalid storage credential ID format: expected 'name' or 'metastore_id|name', got '%s'", id)
 	}
+	return "", "", fmt.Errorf("invalid storage credential ID format: expected 'name' or 'metastore_id|name', got '%s'", id)
 }
 
 func ResourceStorageCredential() common.Resource {

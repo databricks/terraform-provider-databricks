@@ -151,8 +151,8 @@ type GenieAgentData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m GenieAgentData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"definition":      reflect.TypeOf(genieagents_tf.GenieAgentDefinition{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"definition":      reflect.TypeFor[genieagents_tf.GenieAgentDefinition](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -10,6 +10,56 @@ import (
 	"github.com/databricks/databricks-sdk-go/marshal"
 )
 
+// A request to update operations in a single version atomically.
+type BatchUpdateOperationsRequest struct {
+	// The parent version. Format:
+	// deployments/{deployment_id}/versions/{version_id}
+	Parent string `json:"-" url:"-"`
+	// Provide between 1 and 20 updates. Operations must be distinct and belong
+	// to parent. Clients should keep the total serialized request size below 1
+	// MiB.
+	Requests []UpdateOperationRequest `json:"requests"`
+}
+
+func (s *BatchUpdateOperationsRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// The response contains updated operations in request order after every update
+// succeeds.
+type BatchUpdateOperationsResponse struct {
+	// The updated operations in the same order as the requests. Like
+	// UpdateOperation, returned operations omit state; read it from Resources.
+	Operations []Operation `json:"operations,omitempty"`
+}
+
+func (s *BatchUpdateOperationsResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+type CheckEnrollmentsRequest struct {
+	// Names of the features to check, for example `record_history_auto`.
+	// Provide at least 1 and at most 100 names. Duplicates are ignored.
+	Features []string `json:"-" url:"features"`
+}
+
+func (s *CheckEnrollmentsRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Reports, for each requested feature that the service recognizes, whether the
+// calling workspace is enrolled in it.
+type CheckEnrollmentsResponse struct {
+	// Whether the workspace is enrolled in each requested feature that the
+	// service recognizes, keyed by feature name. A feature the service does not
+	// recognize is omitted; clients must treat a missing key as not enrolled.
+	Enrollments map[string]bool `json:"enrollments,omitempty"`
+}
+
+func (s *CheckEnrollmentsResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // A request to complete a Version.
 type CompleteVersionRequest struct {
 	// The reason for completing the version. Must be VERSION_COMPLETE_SUCCESS
@@ -918,6 +968,8 @@ func (s *UpdateDeploymentRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// A request to update an Operation. Only `state`, `error_message`,
+// `resource_id`, `status`, and `dashboard_metadata` may be updated.
 type UpdateOperationRequest struct {
 	// Resource name of the operation. Format:
 	// deployments/{deployment_id}/versions/{version_id}/operations/{resource_key}
@@ -930,7 +982,19 @@ type UpdateOperationRequest struct {
 	// The set of fields to update. Required; supported paths are `state`,
 	// `error_message`, `resource_id`, `status`, and `dashboard_metadata`. An
 	// empty mask or any other path is rejected with INVALID_PARAMETER_VALUE.
-	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
+	//
+	// The field mask must be a single string, with multiple fields separated by
+	// commas (no spaces). The field path is relative to the resource object,
+	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
+	// Specification of elements in sequence or map fields is not allowed, as
+	// only the entire collection field can be specified. Field names must
+	// exactly match the resource field names.
+	//
+	// A field mask of `*` indicates full replacement. It’s recommended to
+	// always explicitly list the fields being updated and avoid using `*`
+	// wildcards, as it can lead to unintended results if the API changes in the
+	// future.
+	UpdateMask fieldmask.FieldMask `json:"update_mask" url:"update_mask"`
 }
 
 func (s *UpdateOperationRequest) UnmarshalJSON(b []byte) error {

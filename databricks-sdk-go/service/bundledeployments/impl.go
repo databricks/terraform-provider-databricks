@@ -19,6 +19,35 @@ type bundleDeploymentsImpl struct {
 	client *client.DatabricksClient
 }
 
+func (a *bundleDeploymentsImpl) BatchUpdateOperations(ctx context.Context, request BatchUpdateOperationsRequest) (*BatchUpdateOperationsResponse, error) {
+	var batchUpdateOperationsResponse BatchUpdateOperationsResponse
+	path := fmt.Sprintf("/api/2.0/bundle/%v/operations:batchUpdate", request.Parent)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &batchUpdateOperationsResponse)
+	return &batchUpdateOperationsResponse, err
+}
+
+func (a *bundleDeploymentsImpl) CheckEnrollments(ctx context.Context, request CheckEnrollmentsRequest) (*CheckEnrollmentsResponse, error) {
+	var checkEnrollmentsResponse CheckEnrollmentsResponse
+	path := "/api/2.0/bundle/enrollments:check"
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &checkEnrollmentsResponse)
+	return &checkEnrollmentsResponse, err
+}
+
 func (a *bundleDeploymentsImpl) CompleteVersion(ctx context.Context, request CompleteVersionRequest) (*Version, error) {
 	var version Version
 	path := fmt.Sprintf("/api/2.0/bundle/%v/complete", request.Name)

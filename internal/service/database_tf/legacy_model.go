@@ -70,7 +70,7 @@ func (m CreateDatabaseCatalogRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateDatabaseCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"catalog": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -166,7 +166,7 @@ func (m CreateDatabaseInstanceRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateDatabaseInstanceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instance": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -267,7 +267,7 @@ func (m CreateDatabaseInstanceRoleRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m CreateDatabaseInstanceRoleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance_role": reflect.TypeOf(DatabaseInstanceRole_SdkV2{}),
+		"database_instance_role": reflect.TypeFor[DatabaseInstanceRole_SdkV2](),
 	}
 }
 
@@ -366,7 +366,7 @@ func (m CreateDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table": reflect.TypeOf(DatabaseTable_SdkV2{}),
+		"table": reflect.TypeFor[DatabaseTable_SdkV2](),
 	}
 }
 
@@ -461,7 +461,7 @@ func (m CreateSyncedDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateSyncedDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_table": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 
@@ -1061,10 +1061,10 @@ func (m DatabaseInstance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DatabaseInstance_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"child_instance_refs":   reflect.TypeOf(DatabaseInstanceRef_SdkV2{}),
-		"custom_tags":           reflect.TypeOf(CustomTag_SdkV2{}),
-		"effective_custom_tags": reflect.TypeOf(CustomTag_SdkV2{}),
-		"parent_instance_ref":   reflect.TypeOf(DatabaseInstanceRef_SdkV2{}),
+		"child_instance_refs":   reflect.TypeFor[DatabaseInstanceRef_SdkV2](),
+		"custom_tags":           reflect.TypeFor[CustomTag_SdkV2](),
+		"effective_custom_tags": reflect.TypeFor[CustomTag_SdkV2](),
+		"parent_instance_ref":   reflect.TypeFor[DatabaseInstanceRef_SdkV2](),
 	}
 }
 
@@ -1431,8 +1431,8 @@ func (m DatabaseInstanceRole_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DatabaseInstanceRole_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":           reflect.TypeOf(DatabaseInstanceRoleAttributes_SdkV2{}),
-		"effective_attributes": reflect.TypeOf(DatabaseInstanceRoleAttributes_SdkV2{}),
+		"attributes":           reflect.TypeFor[DatabaseInstanceRoleAttributes_SdkV2](),
+		"effective_attributes": reflect.TypeFor[DatabaseInstanceRoleAttributes_SdkV2](),
 	}
 }
 
@@ -2129,8 +2129,8 @@ func (m GenerateDatabaseCredentialRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenerateDatabaseCredentialRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"claims":         reflect.TypeOf(RequestedClaims_SdkV2{}),
-		"instance_names": reflect.TypeOf(types.String{}),
+		"claims":         reflect.TypeFor[RequestedClaims_SdkV2](),
+		"instance_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2584,7 +2584,7 @@ func (m ListDatabaseCatalogsResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListDatabaseCatalogsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_catalogs": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"database_catalogs": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -2762,7 +2762,7 @@ func (m ListDatabaseInstanceRolesResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m ListDatabaseInstanceRolesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance_roles": reflect.TypeOf(DatabaseInstanceRole_SdkV2{}),
+		"database_instance_roles": reflect.TypeFor[DatabaseInstanceRole_SdkV2](),
 	}
 }
 
@@ -2937,7 +2937,7 @@ func (m ListDatabaseInstancesResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListDatabaseInstancesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instances": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instances": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -3116,7 +3116,7 @@ func (m ListSyncedDatabaseTablesResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListSyncedDatabaseTablesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_tables": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_tables": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 
@@ -3309,7 +3309,7 @@ func (m RequestedClaims_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RequestedClaims_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(RequestedResource_SdkV2{}),
+		"resources": reflect.TypeFor[RequestedResource_SdkV2](),
 	}
 }
 
@@ -3556,8 +3556,8 @@ func (m SyncedDatabaseTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SyncedDatabaseTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_synchronization_status": reflect.TypeOf(SyncedTableStatus_SdkV2{}),
-		"spec":                        reflect.TypeOf(SyncedTableSpec_SdkV2{}),
+		"data_synchronization_status": reflect.TypeFor[SyncedTableStatus_SdkV2](),
+		"spec":                        reflect.TypeFor[SyncedTableSpec_SdkV2](),
 	}
 }
 
@@ -3706,7 +3706,7 @@ func (m SyncedTableContinuousUpdateStatus_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m SyncedTableContinuousUpdateStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -3952,7 +3952,7 @@ func (m SyncedTablePosition_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SyncedTablePosition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_sync_info": reflect.TypeOf(DeltaTableSyncInfo_SdkV2{}),
+		"delta_table_sync_info": reflect.TypeFor[DeltaTableSyncInfo_SdkV2](),
 	}
 }
 
@@ -4055,7 +4055,7 @@ func (m SyncedTableProvisioningStatus_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m SyncedTableProvisioningStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -4298,9 +4298,9 @@ func (m SyncedTableSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SyncedTableSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_pipeline_spec":   reflect.TypeOf(NewPipelineSpec_SdkV2{}),
-		"primary_key_columns": reflect.TypeOf(types.String{}),
-		"type_overrides":      reflect.TypeOf(SyncedTableSpecTypeOverride_SdkV2{}),
+		"new_pipeline_spec":   reflect.TypeFor[NewPipelineSpec_SdkV2](),
+		"primary_key_columns": reflect.TypeFor[types.String](),
+		"type_overrides":      reflect.TypeFor[SyncedTableSpecTypeOverride_SdkV2](),
 	}
 }
 
@@ -4650,11 +4650,11 @@ func (m SyncedTableStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m SyncedTableStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous_update_status": reflect.TypeOf(SyncedTableContinuousUpdateStatus_SdkV2{}),
-		"failed_status":            reflect.TypeOf(SyncedTableFailedStatus_SdkV2{}),
-		"last_sync":                reflect.TypeOf(SyncedTablePosition_SdkV2{}),
-		"provisioning_status":      reflect.TypeOf(SyncedTableProvisioningStatus_SdkV2{}),
-		"triggered_update_status":  reflect.TypeOf(SyncedTableTriggeredUpdateStatus_SdkV2{}),
+		"continuous_update_status": reflect.TypeFor[SyncedTableContinuousUpdateStatus_SdkV2](),
+		"failed_status":            reflect.TypeFor[SyncedTableFailedStatus_SdkV2](),
+		"last_sync":                reflect.TypeFor[SyncedTablePosition_SdkV2](),
+		"provisioning_status":      reflect.TypeFor[SyncedTableProvisioningStatus_SdkV2](),
+		"triggered_update_status":  reflect.TypeFor[SyncedTableTriggeredUpdateStatus_SdkV2](),
 	}
 }
 
@@ -4887,7 +4887,7 @@ func (m SyncedTableTriggeredUpdateStatus_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m SyncedTableTriggeredUpdateStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"triggered_update_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"triggered_update_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -4993,7 +4993,7 @@ func (m UpdateDatabaseCatalogRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateDatabaseCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_catalog": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"database_catalog": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -5103,7 +5103,7 @@ func (m UpdateDatabaseInstanceRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateDatabaseInstanceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instance": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -5210,7 +5210,7 @@ func (m UpdateSyncedDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateSyncedDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_table": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 

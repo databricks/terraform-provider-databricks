@@ -128,10 +128,10 @@ type SandboxData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SandboxData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata":        reflect.TypeOf(sandbox_tf.SandboxMetadata{}),
-		"spec":            reflect.TypeOf(sandbox_tf.SandboxSpec{}),
-		"status":          reflect.TypeOf(sandbox_tf.SandboxStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"metadata":        reflect.TypeFor[sandbox_tf.SandboxMetadata](),
+		"spec":            reflect.TypeFor[sandbox_tf.SandboxSpec](),
+		"status":          reflect.TypeFor[sandbox_tf.SandboxStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

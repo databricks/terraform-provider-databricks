@@ -131,9 +131,9 @@ type DatabaseData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DatabaseData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(postgres_tf.DatabaseDatabaseSpec{}),
-		"status":          reflect.TypeOf(postgres_tf.DatabaseDatabaseStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spec":            reflect.TypeFor[postgres_tf.DatabaseDatabaseSpec](),
+		"status":          reflect.TypeFor[postgres_tf.DatabaseDatabaseStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

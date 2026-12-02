@@ -79,8 +79,8 @@ type WorkspaceAssignment struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m WorkspaceAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_entitlements": reflect.TypeOf(types.String{}),
-		"entitlements":           reflect.TypeOf(types.String{}),
+		"effective_entitlements": reflect.TypeFor[types.String](),
+		"entitlements":           reflect.TypeFor[types.String](),
 	}
 }
 

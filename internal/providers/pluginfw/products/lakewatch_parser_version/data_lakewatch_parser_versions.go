@@ -42,8 +42,8 @@ type ParserVersionsData struct {
 
 func (ParserVersionsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parser_versions": reflect.TypeOf(ParserVersionData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"parser_versions": reflect.TypeFor[ParserVersionData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

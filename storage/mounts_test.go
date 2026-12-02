@@ -74,9 +74,9 @@ func testMountFuncHelper(t *testing.T, mountFunc func(mp MountPoint, mount Mount
 
 type mockMount struct{}
 
-func (t mockMount) Source(_ *common.DatabricksClient) string { return "fake-mount" }
-func (t mockMount) Name() string                             { return "fake-mount" }
-func (t mockMount) Config(client *common.DatabricksClient) map[string]string {
+func (m mockMount) Source(_ *common.DatabricksClient) string { return "fake-mount" }
+func (m mockMount) Name() string                             { return "fake-mount" }
+func (m mockMount) Config(client *common.DatabricksClient) map[string]string {
 	return map[string]string{"fake-key": "fake-value"}
 }
 func (m mockMount) ValidateAndApplyDefaults(d *schema.ResourceData, client *common.DatabricksClient) error {

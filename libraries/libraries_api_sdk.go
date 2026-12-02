@@ -20,8 +20,8 @@ func WaitForLibrariesInstalledSdk(ctx context.Context, w *databricks.WorkspaceCl
 	err = resource.RetryContext(ctx, timeout, func() *resource.RetryError {
 		libsClusterStatus, err := w.Libraries.ClusterStatusByClusterId(ctx, wait.ClusterID)
 		if err != nil {
-			var apiErr *apierr.APIError
-			if !errors.As(err, &apiErr) {
+			apiErr, ok := errors.AsType[*apierr.APIError](err)
+			if !ok {
 				return resource.NonRetryableError(err)
 			}
 			if apiErr.StatusCode != 404 && strings.Contains(apiErr.Message,

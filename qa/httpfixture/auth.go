@@ -23,9 +23,9 @@ type offlineAuthTransport struct {
 	local http.RoundTripper
 }
 
-func (transport offlineAuthTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+func (tr offlineAuthTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	if net.ParseIP(request.URL.Hostname()).IsLoopback() {
-		return transport.local.RoundTrip(request)
+		return tr.local.RoundTrip(request)
 	}
 	if request.Method == http.MethodGet &&
 		(request.URL.Path == "/.well-known/databricks-config" ||
@@ -39,6 +39,6 @@ func (transport offlineAuthTransport) RoundTrip(request *http.Request) (*http.Re
 		}, nil
 	}
 	err := fmt.Errorf("unexpected request outside local auth fixtures: %s %s", request.Method, request.URL)
-	transport.t.Error(err)
+	tr.t.Error(err)
 	return nil, err
 }

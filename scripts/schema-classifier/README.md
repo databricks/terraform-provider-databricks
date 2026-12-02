@@ -1,6 +1,6 @@
 # schema-classifier
 
-Classifies deltas between two `terraform providers schema -json` dumps as **breaking** or **non-breaking** and exits non-zero on any breaking change. Invoked by `scripts/diff-schema.sh` after the existing `jd` JSON diff and gated by the `breaking-schema-check` workflow on every PR.
+Classifies deltas between two `terraform providers schema -json` dumps as **breaking** or **non-breaking** and exits non-zero on any breaking change. Invoked by `scripts/diff-schema.sh` after the existing `jd` JSON diff.
 
 ## Scope
 
@@ -10,7 +10,7 @@ The classifier looks **only** at what Terraform Core sees in the JSON schema dum
 
 Every rule below is encoded in `classify.go` and pinned by a unit test in `classify_test.go`. The rationale column says why we landed on the verdict.
 
-### Breaking — these fail the `breaking-schema-check` job
+### Breaking — these make the classifier exit non-zero
 
 | Rule | Path-level signal | Rationale |
 |---|---|---|
@@ -56,16 +56,6 @@ These are real concerns but invisible in `terraform providers schema -json`. Rev
 | `Default` value changes | Materialized at apply time on the provider side, not in the dump |
 | `DiffSuppressFunc` changes | Provider-side, not in the dump |
 | Resource rename | Indistinguishable from delete + add in the dump |
-
-## Bypass
-
-To land an intentional breaking change, add this line anywhere in the PR description and push a new commit so the `synchronize` event re-captures the body:
-
-```
-ALLOW_SCHEMA_BREAKING_CHANGE=true
-```
-
-The workflow reads the directive from `${{ github.event.pull_request.body }}` (no GitHub API call, so no IP-allowlist issues). Editing the PR description alone does not re-trigger the workflow — a new commit is required.
 
 ## Local use
 

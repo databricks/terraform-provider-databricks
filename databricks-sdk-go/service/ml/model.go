@@ -4636,8 +4636,8 @@ func (s LogParam) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
-// A logged model message includes logged model attributes, tags, registration
-// info, params, and linked run metrics.
+// A logged model message includes logged model attributes, tags, params, and
+// linked run metrics.
 type LoggedModel struct {
 	// The params and metrics attached to the logged model.
 	Data *LoggedModelData `json:"data,omitempty"`
@@ -4661,8 +4661,7 @@ func (s *LoggedModelData) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// A LoggedModelInfo includes logged model attributes, tags, and registration
-// info.
+// A LoggedModelInfo includes logged model attributes and tags.
 type LoggedModelInfo struct {
 	// The URI of the directory where model artifacts are stored.
 	ArtifactUri string `json:"artifact_uri,omitempty"`
@@ -4810,35 +4809,16 @@ type MaterializationFailureNotification struct {
 	DestinationIds []string `json:"destination_ids,omitempty"`
 	// Email addresses to notify.
 	EmailAddresses []string `json:"email_addresses,omitempty"`
-	// If true, notify only when the final attempt of a run fails. If false or
-	// unset, notify on every failed attempt, including attempts that will be
-	// retried.
-	//
-	// Batch materialization does not retry failures that need a fix on your
-	// side, such as missing permissions or invalid configuration, so the first
-	// attempt is the final one. Other batch failures are retried up to twice.
-	//
-	// Streaming materialization restarts a failed update indefinitely unless
-	// the error cannot be retried. With this set, a streaming materialized
-	// feature notifies only on errors that cannot be retried, and never on
-	// failures that are restarted.
-	FinalAttemptOnly bool `json:"final_attempt_only,omitempty"`
-
-	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *MaterializationFailureNotification) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-func (s MaterializationFailureNotification) MarshalJSON() ([]byte, error) {
-	return marshal.Marshal(s)
-}
-
 // Notifications for the jobs and pipelines that materialize features, one field
 // per trigger.
 type MaterializationNotifications struct {
-	// Who to notify when a run fails, and on which attempts.
+	// Who to notify when a run fails.
 	OnFailure *MaterializationFailureNotification `json:"on_failure,omitempty"`
 	// Who to notify when a run succeeds.
 	OnSuccess *MaterializationSuccessNotification `json:"on_success,omitempty"`
@@ -5024,7 +5004,9 @@ func (f *MaterializationSetOperationMetadataState) Type() string {
 }
 
 // Progress and outcomes of the runs requested by `TriggerMaterializationSet`.
-// Entries remain available after the operation finishes.
+// Run outcomes are read from Jobs, including after the operation finishes. If
+// Jobs no longer provides a run's status, reading the operation returns a
+// status-read error.
 //
 // Once all requested runs have finished, the operation fails if any run failed.
 // Otherwise, it is cancelled if any run was cancelled, and succeeds if all runs
@@ -8318,7 +8300,8 @@ type TriggerMaterializationSetRequest struct {
 	// Idempotency token in UUID format. Reusing it returns the original
 	// operation without starting additional runs, even if the request differs
 	// or the operation has finished. If omitted, each request triggers
-	// independently.
+	// independently. Supply a token to recover an uncertain submission by
+	// retrying with the same request_id; requests without one cannot resume it.
 	RequestId string `json:"request_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

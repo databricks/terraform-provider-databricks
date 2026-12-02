@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -27,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
@@ -35,6 +37,7 @@ const resourceName = "lakewatch_parser"
 
 var _ resource.ResourceWithConfigure = &ParserResource{}
 var _ resource.ResourceWithModifyPlan = &ParserResource{}
+var _ resource.ResourceWithIdentity = &ParserResource{}
 
 func ResourceParser() resource.Resource {
 	return &ParserResource{}
@@ -167,9 +170,9 @@ type Parser struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Parser) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"created_by":      reflect.TypeOf(lakewatch_tf.Principal{}),
-		"owner":           reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"created_by":      reflect.TypeFor[lakewatch_tf.Principal](),
+		"owner":           reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -380,6 +383,11 @@ func (m *Parser) SetOwner(ctx context.Context, v lakewatch_tf.Principal) {
 
 func (r *ParserResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *ParserResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -404,6 +412,27 @@ func (r *ParserResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *ParserResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *ParserResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *ParserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -461,6 +490,10 @@ func (r *ParserResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *ParserResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -495,6 +528,9 @@ func (r *ParserResource) Read(ctx context.Context, req resource.ReadRequest, res
 	response, err := client.Lakewatch.GetParser(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -515,6 +551,10 @@ func (r *ParserResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *ParserResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -566,14 +606,19 @@ func (r *ParserResource) Delete(ctx context.Context, req resource.DeleteRequest,
 var _ resource.ResourceWithImportState = &ParserResource{}
 
 func (r *ParserResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -581,4 +626,6 @@ func (r *ParserResource) ImportState(ctx context.Context, req resource.ImportSta
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

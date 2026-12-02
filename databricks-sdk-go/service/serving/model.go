@@ -2907,7 +2907,8 @@ func (f *ServingModelWorkloadType) Type() string {
 
 type TelemetryConfig struct {
 	// The telemetry signals to enable for this endpoint. If empty or omitted,
-	// all signals are enabled; otherwise only the listed signals are enabled.
+	// all signals except opt-in ones are enabled; otherwise only the listed
+	// signals are enabled.
 	EnabledTelemetryFeatures []TelemetryFeature `json:"enabled_telemetry_features,omitempty"`
 	// Configuration for inference table payload logging, including sampling.
 	InferenceTableConfig *TelemetryInferenceTableConfig `json:"inference_table_config,omitempty"`

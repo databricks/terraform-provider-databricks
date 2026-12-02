@@ -33,6 +33,7 @@ const resourceName = "rfa_access_request_destinations"
 
 var _ resource.ResourceWithConfigure = &AccessRequestDestinationResource{}
 var _ resource.ResourceWithModifyPlan = &AccessRequestDestinationResource{}
+var _ resource.ResourceWithIdentity = &AccessRequestDestinationResource{}
 
 func ResourceAccessRequestDestination() resource.Resource {
 	return &AccessRequestDestinationResource{}
@@ -150,11 +151,11 @@ type AccessRequestDestinations struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccessRequestDestinations) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_source_securable": reflect.TypeOf(catalog_tf.Securable{}),
-		"destinations":                 reflect.TypeOf(catalog_tf.NotificationDestination{}),
-		"securable":                    reflect.TypeOf(catalog_tf.Securable{}),
-		"url_configuration":            reflect.TypeOf(catalog_tf.UrlConfiguration{}),
-		"provider_config":              reflect.TypeOf(ProviderConfig{}),
+		"destination_source_securable": reflect.TypeFor[catalog_tf.Securable](),
+		"destinations":                 reflect.TypeFor[catalog_tf.NotificationDestination](),
+		"securable":                    reflect.TypeFor[catalog_tf.Securable](),
+		"url_configuration":            reflect.TypeFor[catalog_tf.UrlConfiguration](),
+		"provider_config":              reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -399,6 +400,11 @@ func (m *AccessRequestDestinations) SetUrlConfiguration(ctx context.Context, v c
 
 func (r *AccessRequestDestinationResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *AccessRequestDestinationResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -425,6 +431,31 @@ func (r *AccessRequestDestinationResource) ModifyPlan(ctx context.Context, req r
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
 }
 
+func (r *AccessRequestDestinationResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *AccessRequestDestinationResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var securableType types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("securable_type"), &securableType)...)
+	importIDParts = append(importIDParts, securableType.ValueString())
+
+	var fullName types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("full_name"), &fullName)...)
+	importIDParts = append(importIDParts, fullName.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
+}
+
 func (r *AccessRequestDestinationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	ctx = pluginfwcontext.SetUserAgentInResourceContext(ctx, resourceName)
 
@@ -439,6 +470,10 @@ func (r *AccessRequestDestinationResource) Create(ctx context.Context, req resou
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -473,6 +508,9 @@ func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resourc
 	response, err := client.Rfa.GetAccessRequestDestinations(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -493,6 +531,10 @@ func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resourc
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) update(ctx context.Context, plan AccessRequestDestinations, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -550,6 +592,12 @@ func (r *AccessRequestDestinationResource) Update(ctx context.Context, req resou
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -558,14 +606,19 @@ func (r *AccessRequestDestinationResource) Delete(ctx context.Context, req resou
 var _ resource.ResourceWithImportState = &AccessRequestDestinationResource{}
 
 func (r *AccessRequestDestinationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: securable_type,full_name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -575,4 +628,6 @@ func (r *AccessRequestDestinationResource) ImportState(ctx context.Context, req 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("securable_type"), securableType)...)
 	fullName := parts[1]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("full_name"), fullName)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

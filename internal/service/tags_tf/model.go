@@ -65,7 +65,7 @@ func (m CreateTagAssignmentRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -156,7 +156,7 @@ func (m CreateTagPolicyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateTagPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy{}),
+		"tag_policy": reflect.TypeFor[TagPolicy](),
 	}
 }
 
@@ -555,7 +555,7 @@ func (m ListTagAssignmentsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListTagAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignments": reflect.TypeOf(TagAssignment{}),
+		"tag_assignments": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -730,7 +730,7 @@ func (m ListTagPoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListTagPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policies": reflect.TypeOf(TagPolicy{}),
+		"tag_policies": reflect.TypeFor[TagPolicy](),
 	}
 }
 
@@ -924,7 +924,7 @@ func (m TagPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m TagPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(Value{}),
+		"values": reflect.TypeFor[Value](),
 	}
 }
 
@@ -1049,7 +1049,7 @@ func (m UpdateTagAssignmentRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -1158,7 +1158,7 @@ func (m UpdateTagPolicyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateTagPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy{}),
+		"tag_policy": reflect.TypeFor[TagPolicy](),
 	}
 }
 

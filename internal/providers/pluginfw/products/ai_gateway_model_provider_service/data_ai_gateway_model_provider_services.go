@@ -47,8 +47,8 @@ type ModelProviderServicesData struct {
 
 func (ModelProviderServicesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_provider_services": reflect.TypeOf(ModelProviderServiceData{}),
-		"provider_config":         reflect.TypeOf(ProviderConfigData{}),
+		"model_provider_services": reflect.TypeFor[ModelProviderServiceData](),
+		"provider_config":         reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

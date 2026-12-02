@@ -75,7 +75,7 @@ func (m CreateGenieAgentRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateGenieAgentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"genie_agent": reflect.TypeOf(GenieAgent_SdkV2{}),
+		"genie_agent": reflect.TypeFor[GenieAgent_SdkV2](),
 	}
 }
 
@@ -276,7 +276,7 @@ func (m GenieAgent_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GenieAgent_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"definition": reflect.TypeOf(GenieAgentDefinition_SdkV2{}),
+		"definition": reflect.TypeFor[GenieAgentDefinition_SdkV2](),
 	}
 }
 
@@ -475,7 +475,7 @@ func (m GenieAgentBenchmarkQuestion_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GenieAgentBenchmarkQuestion_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"answer": reflect.TypeOf(GenieAgentBenchmarkAnswer_SdkV2{}),
+		"answer": reflect.TypeFor[GenieAgentBenchmarkAnswer_SdkV2](),
 	}
 }
 
@@ -597,7 +597,7 @@ func (m GenieAgentBenchmarks_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m GenieAgentBenchmarks_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"questions": reflect.TypeOf(GenieAgentBenchmarkQuestion_SdkV2{}),
+		"questions": reflect.TypeFor[GenieAgentBenchmarkQuestion_SdkV2](),
 	}
 }
 
@@ -709,7 +709,7 @@ func (m GenieAgentColumnConfig_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GenieAgentColumnConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synonyms": reflect.TypeOf(types.String{}),
+		"synonyms": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -838,7 +838,7 @@ func (m GenieAgentConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GenieAgentConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sample_questions": reflect.TypeOf(GenieAgentSampleQuestion_SdkV2{}),
+		"sample_questions": reflect.TypeFor[GenieAgentSampleQuestion_SdkV2](),
 	}
 }
 
@@ -999,10 +999,10 @@ func (m GenieAgentDefinition_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m GenieAgentDefinition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"benchmarks":   reflect.TypeOf(GenieAgentBenchmarks_SdkV2{}),
-		"config":       reflect.TypeOf(GenieAgentConfig_SdkV2{}),
-		"instructions": reflect.TypeOf(GenieAgentInstructions_SdkV2{}),
-		"resources":    reflect.TypeOf(GenieAgentResources_SdkV2{}),
+		"benchmarks":   reflect.TypeFor[GenieAgentBenchmarks_SdkV2](),
+		"config":       reflect.TypeFor[GenieAgentConfig_SdkV2](),
+		"instructions": reflect.TypeFor[GenieAgentInstructions_SdkV2](),
+		"resources":    reflect.TypeFor[GenieAgentResources_SdkV2](),
 	}
 }
 
@@ -1221,7 +1221,7 @@ func (m GenieAgentExampleQuestionSql_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GenieAgentExampleQuestionSql_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(GenieAgentSqlParameter_SdkV2{}),
+		"parameters": reflect.TypeFor[GenieAgentSqlParameter_SdkV2](),
 	}
 }
 
@@ -1427,10 +1427,10 @@ func (m GenieAgentInstructions_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GenieAgentInstructions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example_question_sqls": reflect.TypeOf(GenieAgentExampleQuestionSql_SdkV2{}),
-		"join_specs":            reflect.TypeOf(GenieAgentJoinSpec_SdkV2{}),
-		"sql_snippets":          reflect.TypeOf(GenieAgentSqlSnippets_SdkV2{}),
-		"text_instruction":      reflect.TypeOf(GenieAgentTextInstruction_SdkV2{}),
+		"example_question_sqls": reflect.TypeFor[GenieAgentExampleQuestionSql_SdkV2](),
+		"join_specs":            reflect.TypeFor[GenieAgentJoinSpec_SdkV2](),
+		"sql_snippets":          reflect.TypeFor[GenieAgentSqlSnippets_SdkV2](),
+		"text_instruction":      reflect.TypeFor[GenieAgentTextInstruction_SdkV2](),
 	}
 }
 
@@ -1708,8 +1708,8 @@ func (m GenieAgentJoinSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GenieAgentJoinSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"left":  reflect.TypeOf(GenieAgentJoinSource_SdkV2{}),
-		"right": reflect.TypeOf(GenieAgentJoinSource_SdkV2{}),
+		"left":  reflect.TypeFor[GenieAgentJoinSource_SdkV2](),
+		"right": reflect.TypeFor[GenieAgentJoinSource_SdkV2](),
 	}
 }
 
@@ -2036,10 +2036,10 @@ func (m GenieAgentResources_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieAgentResources_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mcp_connections": reflect.TypeOf(GenieAgentMcpConnection_SdkV2{}),
-		"sql_functions":   reflect.TypeOf(GenieAgentSqlFunction_SdkV2{}),
-		"tables":          reflect.TypeOf(GenieAgentTable_SdkV2{}),
-		"volumes":         reflect.TypeOf(GenieAgentVolume_SdkV2{}),
+		"mcp_connections": reflect.TypeFor[GenieAgentMcpConnection_SdkV2](),
+		"sql_functions":   reflect.TypeFor[GenieAgentSqlFunction_SdkV2](),
+		"tables":          reflect.TypeFor[GenieAgentTable_SdkV2](),
+		"volumes":         reflect.TypeFor[GenieAgentVolume_SdkV2](),
 	}
 }
 
@@ -2291,7 +2291,7 @@ func (m GenieAgentSqlExpression_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m GenieAgentSqlExpression_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synonyms": reflect.TypeOf(types.String{}),
+		"synonyms": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2405,7 +2405,7 @@ func (m GenieAgentSqlFilter_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieAgentSqlFilter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synonyms": reflect.TypeOf(types.String{}),
+		"synonyms": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2576,7 +2576,7 @@ func (m GenieAgentSqlMeasure_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m GenieAgentSqlMeasure_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synonyms": reflect.TypeOf(types.String{}),
+		"synonyms": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2692,7 +2692,7 @@ func (m GenieAgentSqlParameter_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GenieAgentSqlParameter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_value": reflect.TypeOf(GenieAgentSqlParameterDefaultValue_SdkV2{}),
+		"default_value": reflect.TypeFor[GenieAgentSqlParameterDefaultValue_SdkV2](),
 	}
 }
 
@@ -2864,8 +2864,8 @@ func (m GenieAgentSqlParameterDefaultValue_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m GenieAgentSqlParameterDefaultValue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value_range": reflect.TypeOf(GenieAgentSqlParameterDefaultRange_SdkV2{}),
-		"values":      reflect.TypeOf(types.String{}),
+		"value_range": reflect.TypeFor[GenieAgentSqlParameterDefaultRange_SdkV2](),
+		"values":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3091,9 +3091,9 @@ func (m GenieAgentSqlSnippets_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GenieAgentSqlSnippets_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"expressions": reflect.TypeOf(GenieAgentSqlExpression_SdkV2{}),
-		"filters":     reflect.TypeOf(GenieAgentSqlFilter_SdkV2{}),
-		"measures":    reflect.TypeOf(GenieAgentSqlMeasure_SdkV2{}),
+		"expressions": reflect.TypeFor[GenieAgentSqlExpression_SdkV2](),
+		"filters":     reflect.TypeFor[GenieAgentSqlFilter_SdkV2](),
+		"measures":    reflect.TypeFor[GenieAgentSqlMeasure_SdkV2](),
 	}
 }
 
@@ -3275,7 +3275,7 @@ func (m GenieAgentTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m GenieAgentTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_configs": reflect.TypeOf(GenieAgentColumnConfig_SdkV2{}),
+		"column_configs": reflect.TypeFor[GenieAgentColumnConfig_SdkV2](),
 	}
 }
 
@@ -3642,8 +3642,8 @@ func (m ListGenieAgentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListGenieAgentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"genie_agents": reflect.TypeOf(GenieAgent_SdkV2{}),
-		"unreachable":  reflect.TypeOf(types.String{}),
+		"genie_agents": reflect.TypeFor[GenieAgent_SdkV2](),
+		"unreachable":  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3802,7 +3802,7 @@ func (m UpdateGenieAgentRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateGenieAgentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"genie_agent": reflect.TypeOf(GenieAgent_SdkV2{}),
+		"genie_agent": reflect.TypeFor[GenieAgent_SdkV2](),
 	}
 }
 

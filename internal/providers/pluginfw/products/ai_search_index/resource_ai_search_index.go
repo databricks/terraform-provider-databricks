@@ -19,12 +19,14 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/service/aisearch_tf"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
@@ -33,6 +35,7 @@ const resourceName = "ai_search_index"
 
 var _ resource.ResourceWithConfigure = &IndexResource{}
 var _ resource.ResourceWithModifyPlan = &IndexResource{}
+var _ resource.ResourceWithIdentity = &IndexResource{}
 
 func ResourceIndex() resource.Resource {
 	return &IndexResource{}
@@ -160,10 +163,10 @@ type Index struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Index) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_sync_index_spec":    reflect.TypeOf(aisearch_tf.DeltaSyncIndexSpec{}),
-		"direct_access_index_spec": reflect.TypeOf(aisearch_tf.DirectAccessIndexSpec{}),
-		"status":                   reflect.TypeOf(aisearch_tf.IndexStatus{}),
-		"provider_config":          reflect.TypeOf(ProviderConfig{}),
+		"delta_sync_index_spec":    reflect.TypeFor[aisearch_tf.DeltaSyncIndexSpec](),
+		"direct_access_index_spec": reflect.TypeFor[aisearch_tf.DirectAccessIndexSpec](),
+		"status":                   reflect.TypeFor[aisearch_tf.IndexStatus](),
+		"provider_config":          reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -405,6 +408,11 @@ func (m *Index) SetStatus(ctx context.Context, v aisearch_tf.IndexStatus) {
 
 func (r *IndexResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *IndexResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -429,6 +437,27 @@ func (r *IndexResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *IndexResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *IndexResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *IndexResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -488,6 +517,10 @@ func (r *IndexResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -525,6 +558,9 @@ func (r *IndexResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	response, err := client.AiSearch.GetIndex(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -545,10 +581,19 @@ func (r *IndexResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *IndexResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	if tfschema.AdoptImportedCreateFields(ctx, req, resp, "index_id", "parent") {
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		// Terraform rejects an update that returns no identity.
+		resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 		if !resp.Diagnostics.HasError() {
 			resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 		}
@@ -602,14 +647,19 @@ func (r *IndexResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 var _ resource.ResourceWithImportState = &IndexResource{}
 
 func (r *IndexResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -617,4 +667,6 @@ func (r *IndexResource) ImportState(ctx context.Context, req resource.ImportStat
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

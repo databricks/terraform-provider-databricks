@@ -40,7 +40,7 @@ type StableUrlsData struct {
 
 func (StableUrlsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_urls": reflect.TypeOf(StableUrlData{}),
+		"stable_urls": reflect.TypeFor[StableUrlData](),
 	}
 }
 

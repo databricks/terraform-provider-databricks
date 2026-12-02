@@ -162,8 +162,8 @@ func (m CreateCustomLlmRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateCustomLlmRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets":   reflect.TypeOf(Dataset_SdkV2{}),
-		"guidelines": reflect.TypeOf(types.String{}),
+		"datasets":   reflect.TypeFor[Dataset_SdkV2](),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -354,8 +354,8 @@ func (m CustomLlm_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CustomLlm_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets":   reflect.TypeOf(Dataset_SdkV2{}),
-		"guidelines": reflect.TypeOf(types.String{}),
+		"datasets":   reflect.TypeFor[Dataset_SdkV2](),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -496,7 +496,7 @@ func (m Dataset_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Dataset_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table": reflect.TypeOf(Table_SdkV2{}),
+		"table": reflect.TypeFor[Table_SdkV2](),
 	}
 }
 
@@ -813,7 +813,7 @@ func (m UpdateCustomLlmRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateCustomLlmRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_llm": reflect.TypeOf(CustomLlm_SdkV2{}),
+		"custom_llm": reflect.TypeFor[CustomLlm_SdkV2](),
 	}
 }
 

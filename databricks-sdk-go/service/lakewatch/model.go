@@ -1411,7 +1411,9 @@ type ResourceStatus struct {
 	JobId string `json:"job_id,omitempty"`
 	// When the most recent run completed. Pairs with `run_state = SUCCEEDED`.
 	LastCompleteTime *time.Time `json:"last_complete_time,omitempty"`
-	// Most recent error message, if any. Pairs with `run_state = FAILED`.
+	// Most recent error message or inactive event recovery capture diagnostic,
+	// if any. A capture diagnostic does not change the job or pipeline's
+	// `run_state`.
 	LastErrorMessage string `json:"last_error_message,omitempty"`
 	// When the most recent run started. Pairs with `run_state = RUNNING`.
 	LastStartTime *time.Time `json:"last_start_time,omitempty"`

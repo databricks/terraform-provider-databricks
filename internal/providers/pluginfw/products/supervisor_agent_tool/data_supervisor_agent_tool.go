@@ -139,13 +139,13 @@ type ToolData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ToolData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app":                 reflect.TypeOf(supervisoragents_tf.App{}),
-		"genie_space":         reflect.TypeOf(supervisoragents_tf.GenieSpace{}),
-		"knowledge_assistant": reflect.TypeOf(supervisoragents_tf.KnowledgeAssistant{}),
-		"uc_connection":       reflect.TypeOf(supervisoragents_tf.UcConnection{}),
-		"uc_function":         reflect.TypeOf(supervisoragents_tf.UcFunction{}),
-		"volume":              reflect.TypeOf(supervisoragents_tf.Volume{}),
-		"provider_config":     reflect.TypeOf(ProviderConfigData{}),
+		"app":                 reflect.TypeFor[supervisoragents_tf.App](),
+		"genie_space":         reflect.TypeFor[supervisoragents_tf.GenieSpace](),
+		"knowledge_assistant": reflect.TypeFor[supervisoragents_tf.KnowledgeAssistant](),
+		"uc_connection":       reflect.TypeFor[supervisoragents_tf.UcConnection](),
+		"uc_function":         reflect.TypeFor[supervisoragents_tf.UcFunction](),
+		"volume":              reflect.TypeFor[supervisoragents_tf.Volume](),
+		"provider_config":     reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

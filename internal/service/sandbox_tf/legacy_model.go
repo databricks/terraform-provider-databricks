@@ -80,7 +80,7 @@ func (m Command_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Command_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"args": reflect.TypeOf(types.String{}),
+		"args": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -143,10 +143,20 @@ func (m *Command_SdkV2) SetArgs(ctx context.Context, v []types.String) {
 }
 
 type ComputeSpec_SdkV2 struct {
+	// Requested vCPUs, for example 8. If this is unset and memory_mib is set,
+	// the sandbox gets one vCPU per 4096 MiB. Currently, CPU must be a whole
+	// number and CPU and memory must match a supported regional configuration
+	// at this ratio. Supported only for Lakebox MicroVM sandboxes. Cannot be
+	// combined with sandbox_size. Both fields are create-only. Reads return
+	// both resolved values for explicitly sized sandboxes.
+	Cpu types.Float64 `tfsdk:"cpu"`
 	// Idle time after which the sandbox is automatically stopped. Unset or 0
 	// disables inactivity auto-stop. Negative values are rejected. Can be
 	// changed on an existing sandbox with UpdateSandbox.
 	InactivityTimeout timetypes.GoDuration `tfsdk:"inactivity_timeout"`
+	// Requested memory in MiB. If this is unset and cpu is set, the sandbox
+	// gets 4096 MiB per vCPU. The same restrictions apply as for cpu.
+	MemoryMib types.Int64 `tfsdk:"memory_mib"`
 }
 
 func (to *ComputeSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ComputeSpec_SdkV2) {
@@ -156,7 +166,9 @@ func (to *ComputeSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Comp
 }
 
 func (m ComputeSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["cpu"] = attrs["cpu"].SetOptional()
 	attrs["inactivity_timeout"] = attrs["inactivity_timeout"].SetOptional()
+	attrs["memory_mib"] = attrs["memory_mib"].SetOptional()
 
 	return attrs
 }
@@ -179,7 +191,9 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"cpu":                m.Cpu,
 			"inactivity_timeout": m.InactivityTimeout,
+			"memory_mib":         m.MemoryMib,
 		})
 }
 
@@ -187,7 +201,9 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 func (m ComputeSpec_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"cpu":                types.Float64Type,
 			"inactivity_timeout": timetypes.GoDuration{}.Type(ctx),
+			"memory_mib":         types.Int64Type,
 		},
 	}
 }
@@ -343,7 +359,7 @@ func (m CreateSandboxRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateSandboxRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandbox": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandbox": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 
@@ -837,8 +853,8 @@ func (m ExecuteCommandSyncRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ExecuteCommandSyncRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"args": reflect.TypeOf(types.String{}),
-		"envs": reflect.TypeOf(types.String{}),
+		"args": reflect.TypeFor[types.String](),
+		"envs": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1104,7 +1120,7 @@ func (m GetMetadataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetMetadataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file": reflect.TypeOf(SandboxFileInfo_SdkV2{}),
+		"file": reflect.TypeFor[SandboxFileInfo_SdkV2](),
 	}
 }
 
@@ -1332,7 +1348,7 @@ func (m ListCommandsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListCommandsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(Command_SdkV2{}),
+		"commands": reflect.TypeFor[Command_SdkV2](),
 	}
 }
 
@@ -1518,7 +1534,7 @@ func (m ListDirectoryContentsResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListDirectoryContentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"contents": reflect.TypeOf(SandboxFileInfo_SdkV2{}),
+		"contents": reflect.TypeFor[SandboxFileInfo_SdkV2](),
 	}
 }
 
@@ -1696,7 +1712,7 @@ func (m ListSandboxesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListSandboxesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandboxes": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandboxes": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 
@@ -2011,9 +2027,9 @@ func (m Sandbox_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Sandbox_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(SandboxMetadata_SdkV2{}),
-		"spec":     reflect.TypeOf(SandboxSpec_SdkV2{}),
-		"status":   reflect.TypeOf(SandboxStatus_SdkV2{}),
+		"metadata": reflect.TypeFor[SandboxMetadata_SdkV2](),
+		"spec":     reflect.TypeFor[SandboxSpec_SdkV2](),
+		"status":   reflect.TypeFor[SandboxStatus_SdkV2](),
 	}
 }
 
@@ -2267,7 +2283,7 @@ func (m SandboxMetadata_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SandboxMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(types.String{}),
+		"custom_tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2428,10 +2444,10 @@ func (m SandboxSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SandboxSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute":     reflect.TypeOf(ComputeSpec_SdkV2{}),
-		"environment": reflect.TypeOf(EnvironmentSpec_SdkV2{}),
-		"network":     reflect.TypeOf(NetworkSpec_SdkV2{}),
-		"storage":     reflect.TypeOf(StorageSpec_SdkV2{}),
+		"compute":     reflect.TypeFor[ComputeSpec_SdkV2](),
+		"environment": reflect.TypeFor[EnvironmentSpec_SdkV2](),
+		"network":     reflect.TypeFor[NetworkSpec_SdkV2](),
+		"storage":     reflect.TypeFor[StorageSpec_SdkV2](),
 	}
 }
 
@@ -2837,7 +2853,7 @@ func (m UpdateSandboxRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateSandboxRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandbox": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandbox": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 

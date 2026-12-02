@@ -78,7 +78,8 @@ func createOrValidateClusterForGoogleStorage(ctx context.Context, m any,
 			return fmt.Errorf("cluster %s must have GCP service account attached", clusterID)
 		}
 		return nil
-	} else if serviceAccount != "" {
+	}
+	if serviceAccount != "" {
 		cluster, err := GetOrCreateMountingClusterWithGcpServiceAccount(clustersAPI, serviceAccount)
 		if err != nil {
 			return fmt.Errorf("cannot create mounting cluster: %w", err)

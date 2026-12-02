@@ -53,7 +53,7 @@ func ResourceSecretACL() common.Resource {
 			}
 			var req workspace.PutAcl
 			common.DataToStructPointer(d, s, &req)
-			if err := robustPutACL(w.Secrets, ctx, req, defaultTimeout); err != nil {
+			if err := robustPutACL(ctx, w.Secrets, req, defaultTimeout); err != nil {
 				return err
 			}
 			p.Pack(d)
@@ -123,7 +123,7 @@ type secretsClient interface {
 // See [issue-4195] for reference.
 //
 // [issue-4195]: https://github.com/databricks/terraform-provider-databricks/issues/4195
-func robustPutACL(sc secretsClient, ctx context.Context, req workspace.PutAcl, timeout time.Duration) error {
+func robustPutACL(ctx context.Context, sc secretsClient, req workspace.PutAcl, timeout time.Duration) error {
 	return retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		if err := sc.PutAcl(ctx, req); err != nil {
 			return retry.NonRetryableError(fmt.Errorf("failed to create Secret ACL: %w", err))

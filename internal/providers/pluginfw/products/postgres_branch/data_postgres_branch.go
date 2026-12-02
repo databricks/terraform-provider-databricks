@@ -137,9 +137,9 @@ type BranchData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m BranchData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(postgres_tf.BranchSpec{}),
-		"status":          reflect.TypeOf(postgres_tf.BranchStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spec":            reflect.TypeFor[postgres_tf.BranchSpec](),
+		"status":          reflect.TypeFor[postgres_tf.BranchStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

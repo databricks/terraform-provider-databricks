@@ -32,7 +32,7 @@ type AccountNetworkPoliciesData struct {
 
 func (AccountNetworkPoliciesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(AccountNetworkPolicyData{}),
+		"items": reflect.TypeFor[AccountNetworkPolicyData](),
 	}
 }
 

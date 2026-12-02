@@ -2149,8 +2149,9 @@ type CreateSkillRequest struct {
 	// `{...}` component is capped at 255 characters individually.
 	Parent string `json:"-" url:"parent"`
 	// The skill to create. `comment` is the only accepted client input and may
-	// be omitted. Do not set `name`; the server derives it from `parent` and
-	// `skill_id`.
+	// be omitted. CreateSkill rejects `owner`; use UpdateSkill with `owner` in
+	// the `update_mask` to transfer ownership. Do not set `name`; the server
+	// derives it from `parent` and `skill_id`.
 	Skill Skill `json:"skill"`
 	// Name of the skill within the parent schema. The name must not contain
 	// periods, spaces, forward slashes, percent signs, or control characters,
@@ -5320,6 +5321,10 @@ func (s *GrantOptions) UnmarshalJSON(b []byte) error {
 // inference table. When this configuration is present, payload logging is
 // enabled by default.
 type InferenceTableConfig struct {
+	// Whether payload logging is disabled. Logging is enabled by default. Set
+	// this to `true` to pause logging without deleting the inference table or
+	// its configuration. `parent` remains required when logging is disabled.
+	Disabled bool `json:"disabled,omitempty"`
 	// Whether the referenced inference table has been deleted. The
 	// configuration remains visible so you can identify the broken dependency.
 	// Payload logging cannot continue until the table is restored or the
@@ -12033,10 +12038,10 @@ type UpdateSecretRequest struct {
 	Secret Secret `json:"secret"`
 	// The field mask specifying which fields of the secret to update. - If
 	// **update_mask** is **"*"**, all fields specified in **secret** are
-	// updated. - If **update_mask** specifies one or more fields, only those
-	// fields are updated. Each specified field must be set in **secret**.
-	// Supported fields: **value**, **comment**, **owner**, **expire_time**. To
-	// change the secret name, delete and recreate the secret.
+	// updated. - To update individual fields, list them in **update_mask** and
+	// supply their values in **secret**. Supported fields: **value**,
+	// **comment**, **owner**, **expire_time**. To change the secret name,
+	// delete and recreate the secret.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 }
 

@@ -369,7 +369,7 @@ func (m CreateMigrationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateMigrationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration_SdkV2{}),
+		"migration": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -574,7 +574,7 @@ func (m ListMigrationsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListMigrationsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"states": reflect.TypeOf(types.String{}),
+		"states": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -700,7 +700,7 @@ func (m ListMigrationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListMigrationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migrations": reflect.TypeOf(Migration_SdkV2{}),
+		"migrations": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -970,12 +970,12 @@ func (m Migration_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Migration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"baking_config":     reflect.TypeOf(BakingConfig_SdkV2{}),
-		"baking_report":     reflect.TypeOf(BakingReport_SdkV2{}),
-		"initiator":         reflect.TypeOf(MigrationInitiator_SdkV2{}),
-		"migration_report":  reflect.TypeOf(MigrationReport_SdkV2{}),
-		"state_history":     reflect.TypeOf(MigrationStateTransition_SdkV2{}),
-		"validation_report": reflect.TypeOf(ValidationReport_SdkV2{}),
+		"baking_config":     reflect.TypeFor[BakingConfig_SdkV2](),
+		"baking_report":     reflect.TypeFor[BakingReport_SdkV2](),
+		"initiator":         reflect.TypeFor[MigrationInitiator_SdkV2](),
+		"migration_report":  reflect.TypeFor[MigrationReport_SdkV2](),
+		"state_history":     reflect.TypeFor[MigrationStateTransition_SdkV2](),
+		"validation_report": reflect.TypeFor[ValidationReport_SdkV2](),
 	}
 }
 
@@ -1397,8 +1397,8 @@ func (m MigrationReport_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m MigrationReport_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"primary_asset":    reflect.TypeOf(MigrationAsset_SdkV2{}),
-		"secondary_assets": reflect.TypeOf(MigrationAsset_SdkV2{}),
+		"primary_asset":    reflect.TypeFor[MigrationAsset_SdkV2](),
+		"secondary_assets": reflect.TypeFor[MigrationAsset_SdkV2](),
 	}
 }
 

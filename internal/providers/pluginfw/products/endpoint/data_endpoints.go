@@ -37,7 +37,7 @@ type EndpointsData struct {
 
 func (EndpointsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(EndpointData{}),
+		"items": reflect.TypeFor[EndpointData](),
 	}
 }
 

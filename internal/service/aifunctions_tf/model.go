@@ -150,7 +150,7 @@ func (m AiClassifyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiClassifyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiClassifyOptions{}),
+		"options": reflect.TypeFor[AiClassifyOptions](),
 	}
 }
 
@@ -253,7 +253,7 @@ func (m AiClassifyResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m AiClassifyResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiClassifyResponseMetadata{}),
+		"metadata": reflect.TypeFor[AiClassifyResponseMetadata](),
 	}
 }
 
@@ -512,7 +512,7 @@ func (m AiDecideRequest) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AiDecideRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiDecideOptions{}),
+		"options": reflect.TypeFor[AiDecideOptions](),
 	}
 }
 
@@ -647,7 +647,7 @@ func (m AiDecideResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AiDecideResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiDecideResponseMetadata{}),
+		"metadata": reflect.TypeFor[AiDecideResponseMetadata](),
 	}
 }
 
@@ -788,7 +788,7 @@ func (m AiExtractBbox) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AiExtractBbox) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"coord": reflect.TypeOf(types.Int64{}),
+		"coord": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -920,7 +920,7 @@ func (m AiExtractCitation) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiExtractCitation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"bbox": reflect.TypeOf(AiExtractBbox{}),
+		"bbox": reflect.TypeFor[AiExtractBbox](),
 	}
 }
 
@@ -1125,7 +1125,7 @@ func (m AiExtractRequest) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AiExtractRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiExtractOptions{}),
+		"options": reflect.TypeFor[AiExtractOptions](),
 	}
 }
 
@@ -1226,7 +1226,7 @@ func (m AiExtractResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiExtractResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiExtractResponseMetadata{}),
+		"metadata": reflect.TypeFor[AiExtractResponseMetadata](),
 	}
 }
 
@@ -1351,7 +1351,7 @@ func (m AiExtractResponseMetadata) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AiExtractResponseMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"citations": reflect.TypeOf(AiExtractCitation{}),
+		"citations": reflect.TypeFor[AiExtractCitation](),
 	}
 }
 
@@ -1648,7 +1648,7 @@ func (m AiParseDocumentRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AiParseDocumentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiParseDocumentOptions{}),
+		"options": reflect.TypeFor[AiParseDocumentOptions](),
 	}
 }
 
@@ -1787,8 +1787,8 @@ func (m AiParseDocumentResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AiParseDocumentResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_status": reflect.TypeOf(AiParseDocumentPageError{}),
-		"metadata":     reflect.TypeOf(AiParseDocumentResponseMetadata{}),
+		"error_status": reflect.TypeFor[AiParseDocumentPageError](),
+		"metadata":     reflect.TypeFor[AiParseDocumentResponseMetadata](),
 	}
 }
 
@@ -1918,7 +1918,7 @@ func (m AiParseDocumentResponseMetadata) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AiParseDocumentResponseMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_metadata": reflect.TypeOf(AiParseDocumentFileMetadata{}),
+		"file_metadata": reflect.TypeFor[AiParseDocumentFileMetadata](),
 	}
 }
 
@@ -2076,8 +2076,8 @@ func (m Batch) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Batch) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params":         reflect.TypeOf(types.Object{}),
-		"request_counts": reflect.TypeOf(BatchRequestCounts{}),
+		"params":         reflect.TypeFor[types.Object](),
+		"request_counts": reflect.TypeFor[BatchRequestCounts](),
 	}
 }
 
@@ -2362,7 +2362,7 @@ func (m CreateBatchRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateBatchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"batch": reflect.TypeOf(Batch{}),
+		"batch": reflect.TypeFor[Batch](),
 	}
 }
 
@@ -2579,7 +2579,7 @@ func (m ListBatchesResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListBatchesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"batches": reflect.TypeOf(Batch{}),
+		"batches": reflect.TypeFor[Batch](),
 	}
 }
 

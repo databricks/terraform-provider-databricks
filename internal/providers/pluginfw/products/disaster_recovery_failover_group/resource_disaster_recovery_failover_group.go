@@ -112,10 +112,10 @@ type FailoverGroup struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m FailoverGroup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_replication_progress": reflect.TypeOf(disasterrecovery_tf.InitialReplicationProgress{}),
-		"regions":                      reflect.TypeOf(types.String{}),
-		"unity_catalog_assets":         reflect.TypeOf(disasterrecovery_tf.UcReplicationConfig{}),
-		"workspace_sets":               reflect.TypeOf(disasterrecovery_tf.WorkspaceSet{}),
+		"initial_replication_progress": reflect.TypeFor[disasterrecovery_tf.InitialReplicationProgress](),
+		"regions":                      reflect.TypeFor[types.String](),
+		"unity_catalog_assets":         reflect.TypeFor[disasterrecovery_tf.UcReplicationConfig](),
+		"workspace_sets":               reflect.TypeFor[disasterrecovery_tf.WorkspaceSet](),
 	}
 }
 

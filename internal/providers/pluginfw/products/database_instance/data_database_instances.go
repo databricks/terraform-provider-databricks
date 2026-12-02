@@ -37,8 +37,8 @@ type DatabaseInstancesData struct {
 
 func (DatabaseInstancesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instances": reflect.TypeOf(DatabaseInstanceData{}),
-		"provider_config":    reflect.TypeOf(ProviderConfigData{}),
+		"database_instances": reflect.TypeFor[DatabaseInstanceData](),
+		"provider_config":    reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

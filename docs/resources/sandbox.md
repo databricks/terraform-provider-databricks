@@ -43,9 +43,16 @@ The following arguments are supported:
 * `workspace_id` (string,optional) - Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 
 ### ComputeSpec
+* `cpu` (number, optional) - Requested vCPUs, for example 8. If this is unset and memory_mib is set, the sandbox gets one
+  vCPU per 4096 MiB. Currently, CPU must be a whole number and CPU and memory must match a
+  supported regional configuration at this ratio. Supported only for Lakebox MicroVM
+  sandboxes. Cannot be combined with sandbox_size.
+  Both fields are create-only. Reads return both resolved values for explicitly sized sandboxes
 * `inactivity_timeout` (string, optional) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
   auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
   UpdateSandbox
+* `memory_mib` (integer, optional) - Requested memory in MiB. If this is unset and cpu is set, the sandbox gets 4096 MiB per vCPU.
+  The same restrictions apply as for cpu
 
 ### EnvironmentSpec
 * `image_uri` (string, optional) - The Unity Catalog container image to run the sandbox from, in the form
@@ -106,4 +113,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_sandbox.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_sandbox.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_sandbox" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

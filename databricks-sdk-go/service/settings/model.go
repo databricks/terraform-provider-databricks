@@ -182,6 +182,71 @@ func (s AibiDashboardEmbeddingApprovedDomainsSetting) MarshalJSON() ([]byte, err
 	return marshal.Marshal(s)
 }
 
+// Configures an Asana destination. Each notification either creates a task in a
+// project or runs an Asana rule. Databricks authenticates with an Asana
+// personal access token, so the token's user needs access to the project, rule
+// and task.
+type AsanaConfig struct {
+	// [Input-Only] Asana personal access token used to authenticate
+	// notifications. Use a token from a dedicated Asana user that can access
+	// only the target project, rule and task.
+	PersonalAccessToken string `json:"personal_access_token,omitempty"`
+	// [Output-Only] Whether personal access token is set.
+	PersonalAccessTokenSet bool `json:"personal_access_token_set,omitempty"`
+	// Runs an existing Asana rule for each notification.
+	RuleTrigger *AsanaRuleTriggerTarget `json:"rule_trigger,omitempty"`
+	// Creates a task in an Asana project for each notification.
+	TaskCreation *AsanaTaskCreationTarget `json:"task_creation,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *AsanaConfig) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s AsanaConfig) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Asana rule that an Asana destination runs for each notification. The rule
+// must have an incoming web request trigger. Retries can run the rule again, so
+// its actions should handle repeated notifications.
+type AsanaRuleTriggerTarget struct {
+	// Numeric ID of an existing task that the rule runs against. Asana requires
+	// one even when the rule's actions don't use it.
+	AnchorTaskGid string `json:"anchor_task_gid,omitempty"`
+	// Numeric ID of the rule's incoming web request trigger.
+	RuleTriggerGid string `json:"rule_trigger_gid,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *AsanaRuleTriggerTarget) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s AsanaRuleTriggerTarget) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Asana project that an Asana destination adds a task to for each notification.
+// The task's title and notes are derived from the notification.
+type AsanaTaskCreationTarget struct {
+	// Numeric ID of the Asana project.
+	ProjectGid string `json:"project_gid,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *AsanaTaskCreationTarget) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s AsanaTaskCreationTarget) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 type AutomaticClusterUpdateSetting struct {
 	AutomaticClusterUpdateWorkspace ClusterAutoRestartMessage `json:"automatic_cluster_update_workspace"`
 	// etag used for versioning. The response is at least as fresh as the eTag
@@ -560,6 +625,8 @@ func (f *ComplianceStandard) Type() string {
 // Holds the destination-specific configuration. Exactly one of the nested
 // configs is set.
 type Config struct {
+	// Configures an Asana destination.
+	Asana *AsanaConfig `json:"asana,omitempty"`
 	// Configures a Slack channel reached through the Databricks Genie app for
 	// Slack.
 	DatabricksAppSlack *DatabricksAppSlackConfig `json:"databricks_app_slack,omitempty"`
@@ -574,6 +641,8 @@ type Config struct {
 	MicrosoftTeams *MicrosoftTeamsConfig `json:"microsoft_teams,omitempty"`
 	// Configures a PagerDuty destination.
 	Pagerduty *PagerdutyConfig `json:"pagerduty,omitempty"`
+	// Configures a ServiceNow destination.
+	ServiceNow *ServiceNowConfig `json:"service_now,omitempty"`
 	// Configures a Slack incoming webhook destination.
 	Slack *SlackConfig `json:"slack,omitempty"`
 }
@@ -2311,6 +2380,8 @@ func (s *DeleteTokenManagementRequest) UnmarshalJSON(b []byte) error {
 // The kind of destination that notifications are sent to.
 type DestinationType string
 
+const DestinationTypeAsana DestinationType = `ASANA`
+
 const DestinationTypeDatabricksAppSlack DestinationType = `DATABRICKS_APP_SLACK`
 
 const DestinationTypeDatabricksAppTeams DestinationType = `DATABRICKS_APP_TEAMS`
@@ -2320,6 +2391,8 @@ const DestinationTypeEmail DestinationType = `EMAIL`
 const DestinationTypeMicrosoftTeams DestinationType = `MICROSOFT_TEAMS`
 
 const DestinationTypePagerduty DestinationType = `PAGERDUTY`
+
+const DestinationTypeServiceNow DestinationType = `SERVICE_NOW`
 
 const DestinationTypeSlack DestinationType = `SLACK`
 
@@ -2333,11 +2406,11 @@ func (f *DestinationType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *DestinationType) Set(v string) error {
 	switch v {
-	case `DATABRICKS_APP_SLACK`, `DATABRICKS_APP_TEAMS`, `EMAIL`, `MICROSOFT_TEAMS`, `PAGERDUTY`, `SLACK`, `WEBHOOK`:
+	case `ASANA`, `DATABRICKS_APP_SLACK`, `DATABRICKS_APP_TEAMS`, `EMAIL`, `MICROSOFT_TEAMS`, `PAGERDUTY`, `SERVICE_NOW`, `SLACK`, `WEBHOOK`:
 		*f = DestinationType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "DATABRICKS_APP_SLACK", "DATABRICKS_APP_TEAMS", "EMAIL", "MICROSOFT_TEAMS", "PAGERDUTY", "SLACK", "WEBHOOK"`, v)
+		return fmt.Errorf(`value "%s" is not one of "ASANA", "DATABRICKS_APP_SLACK", "DATABRICKS_APP_TEAMS", "EMAIL", "MICROSOFT_TEAMS", "PAGERDUTY", "SERVICE_NOW", "SLACK", "WEBHOOK"`, v)
 	}
 }
 
@@ -2346,11 +2419,13 @@ func (f *DestinationType) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *DestinationType) Values() []DestinationType {
 	return []DestinationType{
+		DestinationTypeAsana,
 		DestinationTypeDatabricksAppSlack,
 		DestinationTypeDatabricksAppTeams,
 		DestinationTypeEmail,
 		DestinationTypeMicrosoftTeams,
 		DestinationTypePagerduty,
+		DestinationTypeServiceNow,
 		DestinationTypeSlack,
 		DestinationTypeWebhook,
 	}
@@ -4999,6 +5074,81 @@ type RevokeTokenRequest struct {
 
 func (s *RevokeTokenRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// Configures a ServiceNow destination. Notifications are posted as records to
+// the table at url through the ServiceNow Table API. Databricks authenticates
+// with an access token that it obtains from oauth_token_url using the OAuth 2.0
+// client credentials grant.
+type ServiceNowConfig struct {
+	// [Input-Only] OAuth 2.0 client ID of the ServiceNow OAuth application.
+	OauthClientId string `json:"oauth_client_id,omitempty"`
+	// [Output-Only] Whether OAuth client ID is set.
+	OauthClientIdSet bool `json:"oauth_client_id_set,omitempty"`
+	// [Input-Only] OAuth 2.0 client secret of the ServiceNow OAuth application.
+	OauthClientSecret string `json:"oauth_client_secret,omitempty"`
+	// [Output-Only] Whether OAuth client secret is set.
+	OauthClientSecretSet bool `json:"oauth_client_secret_set,omitempty"`
+	// [Input-Only] HTTPS token endpoint of the ServiceNow OAuth application.
+	// Must not contain credentials.
+	OauthTokenUrl string `json:"oauth_token_url,omitempty"`
+	// [Output-Only] Whether OAuth token URL is set.
+	OauthTokenUrlSet bool `json:"oauth_token_url_set,omitempty"`
+	// Scope of the table at url. Unset means application-scoped.
+	TableScope ServiceNowTableScope `json:"table_scope,omitempty"`
+	// [Input-Only] HTTPS Table API URL of the table that receives the records.
+	// Must not contain credentials.
+	Url string `json:"url,omitempty"`
+	// [Output-Only] Whether URL is set.
+	UrlSet bool `json:"url_set,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceNowConfig) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceNowConfig) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Scope of the ServiceNow table that a ServiceNow destination posts records to.
+type ServiceNowTableScope string
+
+const ServiceNowTableScopeServiceNowTableScopeApplication ServiceNowTableScope = `SERVICE_NOW_TABLE_SCOPE_APPLICATION`
+
+const ServiceNowTableScopeServiceNowTableScopeGlobal ServiceNowTableScope = `SERVICE_NOW_TABLE_SCOPE_GLOBAL`
+
+// String representation for [fmt.Print]
+func (f *ServiceNowTableScope) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceNowTableScope) Set(v string) error {
+	switch v {
+	case `SERVICE_NOW_TABLE_SCOPE_APPLICATION`, `SERVICE_NOW_TABLE_SCOPE_GLOBAL`:
+		*f = ServiceNowTableScope(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "SERVICE_NOW_TABLE_SCOPE_APPLICATION", "SERVICE_NOW_TABLE_SCOPE_GLOBAL"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceNowTableScope.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceNowTableScope) Values() []ServiceNowTableScope {
+	return []ServiceNowTableScope{
+		ServiceNowTableScopeServiceNowTableScopeApplication,
+		ServiceNowTableScopeServiceNowTableScopeGlobal,
+	}
+}
+
+// Type always returns ServiceNowTableScope to satisfy [pflag.Value] interface
+func (f *ServiceNowTableScope) Type() string {
+	return "ServiceNowTableScope"
 }
 
 // Configures a Slack destination. Notifications are posted to the incoming

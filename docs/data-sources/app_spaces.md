@@ -48,6 +48,7 @@ This data source exports a single attribute, `spaces`. It is a list of resources
 * `service_principal_client_id` (string) - OAuth client ID of the app space's service principal
 * `service_principal_id` (integer) - Numeric ID of the app space's service principal
 * `service_principal_name` (string) - Display name of the app space's service principal
+* `sharing_policy` (string) - Decides what the creator of an app in this space is granted on it. Set only at space creation. Possible values are: `CREATOR_CANNOT_SHARE`
 * `space_type` (string) - The kind of app space. A default space is available to every workspace user and can't be
   updated or deleted. Possible values are: `SPACE_TYPE_DEFAULT`, `SPACE_TYPE_STANDARD`
 * `status` (SpaceStatus) - The status of the app space

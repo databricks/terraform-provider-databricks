@@ -38,8 +38,8 @@ type SandboxesData struct {
 
 func (SandboxesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandboxes":       reflect.TypeOf(SandboxData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"sandboxes":       reflect.TypeFor[SandboxData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

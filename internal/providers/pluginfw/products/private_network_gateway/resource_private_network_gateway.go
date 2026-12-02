@@ -84,10 +84,10 @@ type PrivateNetworkGateway struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m PrivateNetworkGateway) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_cloud_connection":   reflect.TypeOf(networking_tf.PrivateNetworkGatewayAwsCloudConnection{}),
-		"azure_cloud_connection": reflect.TypeOf(networking_tf.PrivateNetworkGatewayAzureCloudConnection{}),
-		"destinations":           reflect.TypeOf(networking_tf.PrivateNetworkGatewayDestination{}),
-		"private_dns_resolvers":  reflect.TypeOf(networking_tf.PrivateNetworkGatewayPrivateDnsResolver{}),
+		"aws_cloud_connection":   reflect.TypeFor[networking_tf.PrivateNetworkGatewayAwsCloudConnection](),
+		"azure_cloud_connection": reflect.TypeFor[networking_tf.PrivateNetworkGatewayAzureCloudConnection](),
+		"destinations":           reflect.TypeFor[networking_tf.PrivateNetworkGatewayDestination](),
+		"private_dns_resolvers":  reflect.TypeFor[networking_tf.PrivateNetworkGatewayPrivateDnsResolver](),
 	}
 }
 

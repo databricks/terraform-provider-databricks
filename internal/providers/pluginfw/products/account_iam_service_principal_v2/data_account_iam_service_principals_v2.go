@@ -41,7 +41,7 @@ type ServicePrincipalsData struct {
 
 func (ServicePrincipalsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principals": reflect.TypeOf(ServicePrincipalData{}),
+		"service_principals": reflect.TypeFor[ServicePrincipalData](),
 	}
 }
 

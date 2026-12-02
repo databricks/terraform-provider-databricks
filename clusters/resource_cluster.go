@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -675,10 +674,9 @@ func resourceClusterUpdate(ctx context.Context, d *schema.ResourceData, c *commo
 				if err == nil {
 					return nil
 				}
-				var apiErr *apierr.APIError
 				// Only Running and Terminated clusters can be modified. In particular, autoscaling clusters cannot be modified
 				// while the resizing is ongoing. We retry in this case. Scaling can take several minutes.
-				if errors.As(err, &apiErr) && apiErr.ErrorCode == "INVALID_STATE" {
+				if apiErr, ok := errors.AsType[*apierr.APIError](err); ok && apiErr.ErrorCode == "INVALID_STATE" {
 					return retry.RetryableError(fmt.Errorf("cluster %s cannot be modified in its current state", clusterId))
 				}
 				return retry.NonRetryableError(err)
@@ -759,7 +757,7 @@ func resourceClusterDelete(ctx context.Context, d *schema.ResourceData, c *commo
 	if err == nil || apierr.IsMissing(err) {
 		return nil
 	}
-	if !strings.Contains(err.Error(), "unpin the cluster first") {
+	if !isPinnedClusterError(err) {
 		return err
 	}
 	err = w.Clusters.UnpinByClusterId(ctx, d.Id())

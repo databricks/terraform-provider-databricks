@@ -141,11 +141,11 @@ type AccessRequestDestinationsData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccessRequestDestinationsData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_source_securable": reflect.TypeOf(catalog_tf.Securable{}),
-		"destinations":                 reflect.TypeOf(catalog_tf.NotificationDestination{}),
-		"securable":                    reflect.TypeOf(catalog_tf.Securable{}),
-		"url_configuration":            reflect.TypeOf(catalog_tf.UrlConfiguration{}),
-		"provider_config":              reflect.TypeOf(ProviderConfigData{}),
+		"destination_source_securable": reflect.TypeFor[catalog_tf.Securable](),
+		"destinations":                 reflect.TypeFor[catalog_tf.NotificationDestination](),
+		"securable":                    reflect.TypeFor[catalog_tf.Securable](),
+		"url_configuration":            reflect.TypeFor[catalog_tf.UrlConfiguration](),
+		"provider_config":              reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -47,8 +47,8 @@ type McpServicesData struct {
 
 func (McpServicesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mcp_services":    reflect.TypeOf(McpServiceData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"mcp_services":    reflect.TypeFor[McpServiceData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

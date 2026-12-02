@@ -38,8 +38,8 @@ type SupervisorAgentsData struct {
 
 func (SupervisorAgentsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"supervisor_agents": reflect.TypeOf(SupervisorAgentData{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"supervisor_agents": reflect.TypeFor[SupervisorAgentData](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

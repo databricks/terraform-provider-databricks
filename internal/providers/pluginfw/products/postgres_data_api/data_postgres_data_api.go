@@ -125,9 +125,9 @@ type DataApiData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DataApiData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(postgres_tf.DataApiDataApiSpec{}),
-		"status":          reflect.TypeOf(postgres_tf.DataApiDataApiStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spec":            reflect.TypeFor[postgres_tf.DataApiDataApiSpec](),
+		"status":          reflect.TypeFor[postgres_tf.DataApiDataApiStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -45,7 +45,7 @@ func Create(w *databricks.WorkspaceClient, ctx context.Context, d *schema.Resour
 		return err
 	}
 	id := createdPipeline.PipelineId
-	err = waitForState(w, ctx, id, timeout, pipelines.PipelineStateRunning)
+	err = waitForState(ctx, w, id, timeout, pipelines.PipelineStateRunning)
 	if err != nil {
 		log.Printf("[INFO] Pipeline creation failed, attempting to clean up pipeline %s", id)
 		err2 := Delete(w, ctx, id, timeout)
@@ -75,7 +75,7 @@ func Update(w *databricks.WorkspaceClient, ctx context.Context, d *schema.Resour
 	if err != nil {
 		return err
 	}
-	return waitForState(w, ctx, d.Id(), timeout, pipelines.PipelineStateRunning)
+	return waitForState(ctx, w, d.Id(), timeout, pipelines.PipelineStateRunning)
 }
 
 func Delete(w *databricks.WorkspaceClient, ctx context.Context, id string, timeout time.Duration) error {
@@ -100,7 +100,7 @@ func Delete(w *databricks.WorkspaceClient, ctx context.Context, id string, timeo
 		})
 }
 
-func waitForState(w *databricks.WorkspaceClient, ctx context.Context, id string, timeout time.Duration, desiredState pipelines.PipelineState) error {
+func waitForState(ctx context.Context, w *databricks.WorkspaceClient, id string, timeout time.Duration, desiredState pipelines.PipelineState) error {
 	return retry.RetryContext(ctx, timeout,
 		func() *retry.RetryError {
 			i, err := Read(w, ctx, id)

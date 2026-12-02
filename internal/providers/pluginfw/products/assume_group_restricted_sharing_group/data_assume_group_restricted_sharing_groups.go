@@ -38,8 +38,8 @@ type RestrictedSharingGroupsData struct {
 
 func (RestrictedSharingGroupsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"restricted_sharing_groups": reflect.TypeOf(RestrictedSharingGroupData{}),
-		"provider_config":           reflect.TypeOf(ProviderConfigData{}),
+		"restricted_sharing_groups": reflect.TypeFor[RestrictedSharingGroupData](),
+		"provider_config":           reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

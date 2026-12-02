@@ -37,8 +37,8 @@ type OnlineStoresData struct {
 
 func (OnlineStoresData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_stores":   reflect.TypeOf(OnlineStoreData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"online_stores":   reflect.TypeFor[OnlineStoreData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

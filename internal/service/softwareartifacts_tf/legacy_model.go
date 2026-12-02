@@ -408,7 +408,7 @@ func (m ListSoftwareArtifactVersionsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListSoftwareArtifactVersionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_versions": reflect.TypeOf(SoftwareArtifactVersion_SdkV2{}),
+		"software_artifact_versions": reflect.TypeFor[SoftwareArtifactVersion_SdkV2](),
 	}
 }
 
@@ -592,7 +592,7 @@ func (m ListSoftwareArtifactsResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListSoftwareArtifactsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifacts": reflect.TypeOf(SoftwareArtifact_SdkV2{}),
+		"software_artifacts": reflect.TypeFor[SoftwareArtifact_SdkV2](),
 	}
 }
 
@@ -749,7 +749,7 @@ func (m ResolveSoftwareArtifactVersionResponse_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m ResolveSoftwareArtifactVersionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_version": reflect.TypeOf(SoftwareArtifactVersion_SdkV2{}),
+		"software_artifact_version": reflect.TypeFor[SoftwareArtifactVersion_SdkV2](),
 	}
 }
 
@@ -970,8 +970,8 @@ func (m SoftwareArtifactVersion_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m SoftwareArtifactVersion_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"image_acceleration_details": reflect.TypeOf(ImageAccelerationDetail_SdkV2{}),
-		"tags":                       reflect.TypeOf(types.String{}),
+		"image_acceleration_details": reflect.TypeFor[ImageAccelerationDetail_SdkV2](),
+		"tags":                       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1119,7 +1119,7 @@ func (m UpdateSoftwareArtifactRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateSoftwareArtifactRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact": reflect.TypeOf(SoftwareArtifact_SdkV2{}),
+		"software_artifact": reflect.TypeFor[SoftwareArtifact_SdkV2](),
 	}
 }
 

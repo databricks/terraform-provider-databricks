@@ -84,7 +84,7 @@ func (m AppendSessionItemsRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AppendSessionItemsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(SessionItem_SdkV2{}),
+		"items": reflect.TypeFor[SessionItem_SdkV2](),
 	}
 }
 
@@ -202,7 +202,7 @@ func (m AppendSessionItemsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m AppendSessionItemsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_items": reflect.TypeOf(SessionItem_SdkV2{}),
+		"session_items": reflect.TypeFor[SessionItem_SdkV2](),
 	}
 }
 
@@ -399,7 +399,7 @@ func (m CreateManagedMemoryEntryRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateManagedMemoryEntryRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
 	}
 }
 
@@ -506,7 +506,7 @@ func (m CreateManagedMemoryStoreRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateManagedMemoryStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_store": reflect.TypeOf(ManagedMemoryStore_SdkV2{}),
+		"managed_memory_store": reflect.TypeFor[ManagedMemoryStore_SdkV2](),
 	}
 }
 
@@ -615,7 +615,7 @@ func (m CreateSessionRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateSessionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session_SdkV2{}),
+		"session": reflect.TypeFor[Session_SdkV2](),
 	}
 }
 
@@ -720,7 +720,7 @@ func (m CreateSessionStoreRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateSessionStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store": reflect.TypeOf(SessionStore_SdkV2{}),
+		"session_store": reflect.TypeFor[SessionStore_SdkV2](),
 	}
 }
 
@@ -1109,7 +1109,7 @@ func (m ExtractMemoriesResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ExtractMemoriesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entries": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
+		"entries": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
 	}
 }
 
@@ -1222,7 +1222,7 @@ func (m ForkSessionRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ForkSessionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1329,7 +1329,7 @@ func (m ForkSessionResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ForkSessionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session_SdkV2{}),
+		"session": reflect.TypeFor[Session_SdkV2](),
 	}
 }
 
@@ -1731,7 +1731,7 @@ func (m GrantMemoryStorePermissionRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GrantMemoryStorePermissionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -1881,7 +1881,7 @@ func (m GrantSessionStorePermissionRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m GrantSessionStorePermissionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -2134,7 +2134,7 @@ func (m ListManagedMemoryEntriesResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListManagedMemoryEntriesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entries": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
+		"managed_memory_entries": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
 	}
 }
 
@@ -2311,7 +2311,7 @@ func (m ListManagedMemoryStoresResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListManagedMemoryStoresResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_stores": reflect.TypeOf(ManagedMemoryStore_SdkV2{}),
+		"managed_memory_stores": reflect.TypeFor[ManagedMemoryStore_SdkV2](),
 	}
 }
 
@@ -2493,7 +2493,7 @@ func (m ListMemoryStorePermissionsResponse_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m ListMemoryStorePermissionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"memory_store_permissions": reflect.TypeOf(MemoryStorePermission_SdkV2{}),
+		"memory_store_permissions": reflect.TypeFor[MemoryStorePermission_SdkV2](),
 	}
 }
 
@@ -2682,7 +2682,7 @@ func (m ListSessionItemsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListSessionItemsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_items": reflect.TypeOf(SessionItem_SdkV2{}),
+		"session_items": reflect.TypeFor[SessionItem_SdkV2](),
 	}
 }
 
@@ -2864,7 +2864,7 @@ func (m ListSessionStorePermissionsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m ListSessionStorePermissionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store_permissions": reflect.TypeOf(SessionStorePermission_SdkV2{}),
+		"session_store_permissions": reflect.TypeFor[SessionStorePermission_SdkV2](),
 	}
 }
 
@@ -3039,7 +3039,7 @@ func (m ListSessionStoresResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListSessionStoresResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_stores": reflect.TypeOf(SessionStore_SdkV2{}),
+		"session_stores": reflect.TypeFor[SessionStore_SdkV2](),
 	}
 }
 
@@ -3236,7 +3236,7 @@ func (m ListSessionsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListSessionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sessions": reflect.TypeOf(Session_SdkV2{}),
+		"sessions": reflect.TypeFor[Session_SdkV2](),
 	}
 }
 
@@ -3443,7 +3443,7 @@ func (m ManagedMemoryEntrySearchResult_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ManagedMemoryEntrySearchResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
 	}
 }
 
@@ -3578,7 +3578,7 @@ func (m ManagedMemoryStore_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ManagedMemoryStore_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"storage_backend": reflect.TypeOf(StorageBackend_SdkV2{}),
+		"storage_backend": reflect.TypeFor[StorageBackend_SdkV2](),
 	}
 }
 
@@ -3695,7 +3695,7 @@ func (m MemoryStorePermission_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m MemoryStorePermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -3844,7 +3844,7 @@ func (m PopSessionItemResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PopSessionItemResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"item": reflect.TypeOf(SessionItem_SdkV2{}),
+		"item": reflect.TypeFor[SessionItem_SdkV2](),
 	}
 }
 
@@ -3945,7 +3945,7 @@ func (m RevokeMemoryStorePermissionRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m RevokeMemoryStorePermissionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -4090,7 +4090,7 @@ func (m RevokeSessionStorePermissionRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m RevokeSessionStorePermissionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -4397,8 +4397,8 @@ func (m SearchManagedMemoryEntriesResponse_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m SearchManagedMemoryEntriesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entries": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
-		"results":                reflect.TypeOf(ManagedMemoryEntrySearchResult_SdkV2{}),
+		"managed_memory_entries": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
+		"results":                reflect.TypeFor[ManagedMemoryEntrySearchResult_SdkV2](),
 	}
 }
 
@@ -4558,7 +4558,7 @@ func (m Session_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Session_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4746,7 +4746,7 @@ func (m SessionStore_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SessionStore_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4857,7 +4857,7 @@ func (m SessionStorePermission_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SessionStorePermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal_SdkV2{}),
+		"principal": reflect.TypeFor[StorePrincipal_SdkV2](),
 	}
 }
 
@@ -5077,7 +5077,7 @@ func (m UpdateManagedMemoryEntryRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateManagedMemoryEntryRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry_SdkV2{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry_SdkV2](),
 	}
 }
 
@@ -5185,7 +5185,7 @@ func (m UpdateManagedMemoryStoreRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateManagedMemoryStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_store": reflect.TypeOf(ManagedMemoryStore_SdkV2{}),
+		"managed_memory_store": reflect.TypeFor[ManagedMemoryStore_SdkV2](),
 	}
 }
 
@@ -5293,7 +5293,7 @@ func (m UpdateSessionRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateSessionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session_SdkV2{}),
+		"session": reflect.TypeFor[Session_SdkV2](),
 	}
 }
 
@@ -5400,7 +5400,7 @@ func (m UpdateSessionStoreRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateSessionStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store": reflect.TypeOf(SessionStore_SdkV2{}),
+		"session_store": reflect.TypeFor[SessionStore_SdkV2](),
 	}
 }
 

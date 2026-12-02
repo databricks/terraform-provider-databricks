@@ -38,8 +38,8 @@ type DatabaseCatalogsData struct {
 
 func (DatabaseCatalogsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_catalogs": reflect.TypeOf(DatabaseCatalogData{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"database_catalogs": reflect.TypeFor[DatabaseCatalogData](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

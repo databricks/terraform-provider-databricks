@@ -874,8 +874,8 @@ func wrapMissingJobError(err error, id string) error {
 	if err == nil {
 		return nil
 	}
-	var apiErr *apierr.APIError
-	if !errors.As(err, &apiErr) {
+	apiErr, ok := errors.AsType[*apierr.APIError](err)
+	if !ok {
 		return err
 	}
 	if apiErr.IsMissing() {
@@ -1141,20 +1141,19 @@ func ResourceJob() common.Resource {
 				}
 				d.SetId(fmt.Sprintf("%d", jobId))
 				return getJobLifecycleManagerGoSdk(d, c).OnCreate(ctx)
-			} else {
-				// Api 2.0
-				// TODO: Deprecate and remove this code path
-				var js JobSettings
-				common.DataToStructPointer(d, jobsGoSdkSchema, &js)
-
-				jobsAPI := NewJobsAPI(ctx, c)
-				job, err := jobsAPI.Create(js)
-				if err != nil {
-					return err
-				}
-				d.SetId(job.ID())
-				return getJobLifecycleManager(d, c).OnCreate(ctx)
 			}
+			// Api 2.0
+			// TODO: Deprecate and remove this code path
+			var js JobSettings
+			common.DataToStructPointer(d, jobsGoSdkSchema, &js)
+
+			jobsAPI := NewJobsAPI(ctx, c)
+			job, err := jobsAPI.Create(js)
+			if err != nil {
+				return err
+			}
+			d.SetId(job.ID())
+			return getJobLifecycleManager(d, c).OnCreate(ctx)
 		},
 		Read: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			var jsr JobSettingsResource
@@ -1162,16 +1161,15 @@ func ResourceJob() common.Resource {
 			if jsr.isMultiTask() || ctx.Value(common.Api) == common.API_2_1 {
 				// Api 2.2 (via Go SDK)
 				return readJobGoSdk(ctx, d, c)
-			} else {
-				// Api 2.0
-				// TODO: Deprecate and remove this code path
-				job, err := NewJobsAPI(ctx, c).Read(d.Id())
-				if err != nil {
-					return err
-				}
-				d.Set("url", c.FormatURL("#job/", d.Id()))
-				return common.StructToData(*job.Settings, jobsGoSdkSchema, d)
 			}
+			// Api 2.0
+			// TODO: Deprecate and remove this code path
+			job, err := NewJobsAPI(ctx, c).Read(d.Id())
+			if err != nil {
+				return err
+			}
+			d.Set("url", c.FormatURL("#job/", d.Id()))
+			return common.StructToData(*job.Settings, jobsGoSdkSchema, d)
 		},
 		Update: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			var jsr JobSettingsResource
@@ -1195,21 +1193,20 @@ func ResourceJob() common.Resource {
 					return err
 				}
 				return getJobLifecycleManagerGoSdk(d, c).OnUpdate(ctx)
-			} else {
-				// Api 2.0
-				// TODO: Deprecate and remove this code path
-				var js JobSettings
-				common.DataToStructPointer(d, jobsGoSdkSchema, &js)
-
-				prepareJobSettingsForUpdate(d, js)
-
-				jobsAPI := NewJobsAPI(ctx, c)
-				err := jobsAPI.Update(d.Id(), js)
-				if err != nil {
-					return err
-				}
-				return getJobLifecycleManager(d, c).OnUpdate(ctx)
 			}
+			// Api 2.0
+			// TODO: Deprecate and remove this code path
+			var js JobSettings
+			common.DataToStructPointer(d, jobsGoSdkSchema, &js)
+
+			prepareJobSettingsForUpdate(d, js)
+
+			jobsAPI := NewJobsAPI(ctx, c)
+			err := jobsAPI.Update(d.Id(), js)
+			if err != nil {
+				return err
+			}
+			return getJobLifecycleManager(d, c).OnUpdate(ctx)
 		},
 		Delete: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			ctx = getReadCtx(ctx, d)

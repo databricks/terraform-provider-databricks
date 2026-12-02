@@ -130,10 +130,10 @@ type CatalogConfigData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m CatalogConfigData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_tag_configs": reflect.TypeOf(dataclassification_tf.AutoTaggingConfig{}),
-		"excluded_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"included_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"provider_config":  reflect.TypeOf(ProviderConfigData{}),
+		"auto_tag_configs": reflect.TypeFor[dataclassification_tf.AutoTaggingConfig](),
+		"excluded_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"included_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"provider_config":  reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

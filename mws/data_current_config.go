@@ -23,9 +23,11 @@ var validCloudValues = []string{"aws", "azure", "gcp"}
 func cloudTypeFromConfig(cfg *config.Config) string {
 	if cfg.IsAws() {
 		return "aws"
-	} else if cfg.IsAzure() {
+	}
+	if cfg.IsAzure() {
 		return "azure"
-	} else if cfg.IsGcp() {
+	}
+	if cfg.IsGcp() {
 		return "gcp"
 	}
 	return "unknown"

@@ -150,11 +150,11 @@ type RuleConfigData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m RuleConfigData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_schedule":               reflect.TypeOf(lakewatch_tf.RuleSchedule{}),
-		"detection_categories":           reflect.TypeOf(types.String{}),
-		"effective_detection_categories": reflect.TypeOf(types.String{}),
-		"updated_by":                     reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config":                reflect.TypeOf(ProviderConfigData{}),
+		"default_schedule":               reflect.TypeFor[lakewatch_tf.RuleSchedule](),
+		"detection_categories":           reflect.TypeFor[types.String](),
+		"effective_detection_categories": reflect.TypeFor[types.String](),
+		"updated_by":                     reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config":                reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

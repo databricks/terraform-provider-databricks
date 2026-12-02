@@ -32,6 +32,7 @@ const resourceName = "workspace_entity_tag_assignment"
 
 var _ resource.ResourceWithConfigure = &TagAssignmentResource{}
 var _ resource.ResourceWithModifyPlan = &TagAssignmentResource{}
+var _ resource.ResourceWithIdentity = &TagAssignmentResource{}
 
 func ResourceTagAssignment() resource.Resource {
 	return &TagAssignmentResource{}
@@ -130,7 +131,7 @@ type TagAssignment struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m TagAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -204,6 +205,11 @@ func (m TagAssignment) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 
 func (r *TagAssignmentResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *TagAssignmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -228,6 +234,35 @@ func (r *TagAssignmentResource) ModifyPlan(ctx context.Context, req resource.Mod
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *TagAssignmentResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *TagAssignmentResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var entityType types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("entity_type"), &entityType)...)
+	importIDParts = append(importIDParts, entityType.ValueString())
+
+	var entityId types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("entity_id"), &entityId)...)
+	importIDParts = append(importIDParts, entityId.ValueString())
+
+	var tagKey types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("tag_key"), &tagKey)...)
+	importIDParts = append(importIDParts, tagKey.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *TagAssignmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -285,6 +320,10 @@ func (r *TagAssignmentResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *TagAssignmentResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -319,6 +358,9 @@ func (r *TagAssignmentResource) Read(ctx context.Context, req resource.ReadReque
 	response, err := client.WorkspaceEntityTagAssignments.GetTagAssignment(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -339,6 +381,10 @@ func (r *TagAssignmentResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *TagAssignmentResource) update(ctx context.Context, plan TagAssignment, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -399,6 +445,12 @@ func (r *TagAssignmentResource) Update(ctx context.Context, req resource.UpdateR
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *TagAssignmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -445,14 +497,19 @@ func (r *TagAssignmentResource) Delete(ctx context.Context, req resource.DeleteR
 var _ resource.ResourceWithImportState = &TagAssignmentResource{}
 
 func (r *TagAssignmentResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: entity_type,entity_id,tag_key. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -464,4 +521,6 @@ func (r *TagAssignmentResource) ImportState(ctx context.Context, req resource.Im
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("entity_id"), entityId)...)
 	tagKey := parts[2]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("tag_key"), tagKey)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

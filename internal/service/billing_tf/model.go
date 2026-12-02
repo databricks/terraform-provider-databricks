@@ -215,8 +215,8 @@ func (m AlertConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m AlertConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_configurations": reflect.TypeOf(ActionConfiguration{}),
-		"principal_overrides":   reflect.TypeOf(PrincipalOverride{}),
+		"action_configurations": reflect.TypeFor[ActionConfiguration](),
+		"principal_overrides":   reflect.TypeFor[PrincipalOverride](),
 	}
 }
 
@@ -522,8 +522,8 @@ func (m BudgetConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m BudgetConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(AlertConfiguration{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter{}),
+		"alert_configurations": reflect.TypeFor[AlertConfiguration](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter](),
 	}
 }
 
@@ -701,8 +701,8 @@ func (m BudgetConfigurationFilter) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m BudgetConfigurationFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":         reflect.TypeOf(BudgetConfigurationFilterTagClause{}),
-		"workspace_id": reflect.TypeOf(BudgetConfigurationFilterWorkspaceIdClause{}),
+		"tags":         reflect.TypeFor[BudgetConfigurationFilterTagClause](),
+		"workspace_id": reflect.TypeFor[BudgetConfigurationFilterWorkspaceIdClause](),
 	}
 }
 
@@ -823,7 +823,7 @@ func (m BudgetConfigurationFilterClause) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m BudgetConfigurationFilterClause) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.String{}),
+		"values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -925,7 +925,7 @@ func (m BudgetConfigurationFilterTagClause) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m BudgetConfigurationFilterTagClause) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(BudgetConfigurationFilterClause{}),
+		"value": reflect.TypeFor[BudgetConfigurationFilterClause](),
 	}
 }
 
@@ -1019,7 +1019,7 @@ func (m BudgetConfigurationFilterWorkspaceIdClause) ApplySchemaCustomizations(at
 // SDK values.
 func (m BudgetConfigurationFilterWorkspaceIdClause) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.Int64{}),
+		"values": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -1167,8 +1167,8 @@ func (m BudgetPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m BudgetPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"binding_workspace_ids": reflect.TypeOf(types.Int64{}),
-		"custom_tags":           reflect.TypeOf(compute_tf.CustomPolicyTag{}),
+		"binding_workspace_ids": reflect.TypeFor[types.Int64](),
+		"custom_tags":           reflect.TypeFor[compute_tf.CustomPolicyTag](),
 	}
 }
 
@@ -1326,7 +1326,7 @@ func (m BudgetSpendStatus) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m BudgetSpendStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_spend_statuses": reflect.TypeOf(AlertSpendStatus{}),
+		"alert_spend_statuses": reflect.TypeFor[AlertSpendStatus](),
 	}
 }
 
@@ -1611,8 +1611,8 @@ func (m CreateBudgetConfigurationBudget) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateBudgetConfigurationBudget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(CreateBudgetConfigurationBudgetAlertConfigurations{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter{}),
+		"alert_configurations": reflect.TypeFor[CreateBudgetConfigurationBudgetAlertConfigurations](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter](),
 	}
 }
 
@@ -1883,8 +1883,8 @@ func (m CreateBudgetConfigurationBudgetAlertConfigurations) ApplySchemaCustomiza
 // SDK values.
 func (m CreateBudgetConfigurationBudgetAlertConfigurations) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_configurations": reflect.TypeOf(CreateBudgetConfigurationBudgetActionConfigurations{}),
-		"principal_overrides":   reflect.TypeOf(PrincipalOverride{}),
+		"action_configurations": reflect.TypeFor[CreateBudgetConfigurationBudgetActionConfigurations](),
+		"principal_overrides":   reflect.TypeFor[PrincipalOverride](),
 	}
 }
 
@@ -2020,7 +2020,7 @@ func (m CreateBudgetConfigurationRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateBudgetConfigurationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(CreateBudgetConfigurationBudget{}),
+		"budget": reflect.TypeFor[CreateBudgetConfigurationBudget](),
 	}
 }
 
@@ -2112,7 +2112,7 @@ func (m CreateBudgetConfigurationResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateBudgetConfigurationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration{}),
+		"budget": reflect.TypeFor[BudgetConfiguration](),
 	}
 }
 
@@ -2213,7 +2213,7 @@ func (m CreateBudgetPolicyRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateBudgetPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(BudgetPolicy{}),
+		"policy": reflect.TypeFor[BudgetPolicy](),
 	}
 }
 
@@ -2374,7 +2374,7 @@ func (m CreateLogDeliveryConfigurationParams) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m CreateLogDeliveryConfigurationParams) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_ids_filter": reflect.TypeOf(types.Int64{}),
+		"workspace_ids_filter": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -2962,7 +2962,7 @@ func (m GetBudgetConfigurationResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetBudgetConfigurationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration{}),
+		"budget": reflect.TypeFor[BudgetConfiguration](),
 	}
 }
 
@@ -3153,7 +3153,7 @@ func (m GetLogDeliveryConfigurationResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m GetLogDeliveryConfigurationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(LogDeliveryConfiguration{}),
+		"log_delivery_configuration": reflect.TypeFor[LogDeliveryConfiguration](),
 	}
 }
 
@@ -3411,7 +3411,7 @@ func (m ListBudgetConfigurationsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListBudgetConfigurationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budgets": reflect.TypeOf(BudgetConfiguration{}),
+		"budgets": reflect.TypeFor[BudgetConfiguration](),
 	}
 }
 
@@ -3543,8 +3543,8 @@ func (m ListBudgetPoliciesRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListBudgetPoliciesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(Filter{}),
-		"sort_spec": reflect.TypeOf(SortSpec{}),
+		"filter_by": reflect.TypeFor[Filter](),
+		"sort_spec": reflect.TypeFor[SortSpec](),
 	}
 }
 
@@ -3696,7 +3696,7 @@ func (m ListBudgetPoliciesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListBudgetPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(BudgetPolicy{}),
+		"policies": reflect.TypeFor[BudgetPolicy](),
 	}
 }
 
@@ -3900,7 +3900,7 @@ func (m ListBudgetSpendStatusesResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListBudgetSpendStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget_spend_statuses": reflect.TypeOf(BudgetSpendStatus{}),
+		"budget_spend_statuses": reflect.TypeFor[BudgetSpendStatus](),
 	}
 }
 
@@ -4164,8 +4164,8 @@ func (m LogDeliveryConfiguration) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m LogDeliveryConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_status":  reflect.TypeOf(LogDeliveryStatus{}),
-		"workspace_ids_filter": reflect.TypeOf(types.Int64{}),
+		"log_delivery_status":  reflect.TypeFor[LogDeliveryStatus](),
+		"workspace_ids_filter": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -4614,8 +4614,8 @@ func (m UpdateBudgetConfigurationBudget) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateBudgetConfigurationBudget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(AlertConfiguration{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter{}),
+		"alert_configurations": reflect.TypeFor[AlertConfiguration](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter](),
 	}
 }
 
@@ -4753,7 +4753,7 @@ func (m UpdateBudgetConfigurationRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateBudgetConfigurationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(UpdateBudgetConfigurationBudget{}),
+		"budget": reflect.TypeFor[UpdateBudgetConfigurationBudget](),
 	}
 }
 
@@ -4847,7 +4847,7 @@ func (m UpdateBudgetConfigurationResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateBudgetConfigurationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration{}),
+		"budget": reflect.TypeFor[BudgetConfiguration](),
 	}
 }
 
@@ -4966,8 +4966,8 @@ func (m UpdateBudgetPolicyRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateBudgetPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"limit_config": reflect.TypeOf(LimitConfig{}),
-		"policy":       reflect.TypeOf(BudgetPolicy{}),
+		"limit_config": reflect.TypeFor[LimitConfig](),
+		"policy":       reflect.TypeFor[BudgetPolicy](),
 	}
 }
 
@@ -5148,7 +5148,7 @@ func (m WrappedCreateLogDeliveryConfiguration) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m WrappedCreateLogDeliveryConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(CreateLogDeliveryConfigurationParams{}),
+		"log_delivery_configuration": reflect.TypeFor[CreateLogDeliveryConfigurationParams](),
 	}
 }
 
@@ -5240,7 +5240,7 @@ func (m WrappedLogDeliveryConfiguration) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m WrappedLogDeliveryConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(LogDeliveryConfiguration{}),
+		"log_delivery_configuration": reflect.TypeFor[LogDeliveryConfiguration](),
 	}
 }
 
@@ -5356,7 +5356,7 @@ func (m WrappedLogDeliveryConfigurations) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m WrappedLogDeliveryConfigurations) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configurations": reflect.TypeOf(LogDeliveryConfiguration{}),
+		"log_delivery_configurations": reflect.TypeFor[LogDeliveryConfiguration](),
 	}
 }
 

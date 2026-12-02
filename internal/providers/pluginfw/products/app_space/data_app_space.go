@@ -130,6 +130,9 @@ type SpaceData struct {
 	ServicePrincipalId types.Int64 `tfsdk:"service_principal_id"`
 	// Display name of the app space's service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
+	// Decides what the creator of an app in this space is granted on it. Set
+	// only at space creation.
+	SharingPolicy types.String `tfsdk:"sharing_policy"`
 	// The kind of app space. A default space is available to every workspace
 	// user and can't be updated or deleted.
 	SpaceType types.String `tfsdk:"space_type"`
@@ -156,11 +159,11 @@ type SpaceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SpaceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_user_api_scopes": reflect.TypeOf(types.String{}),
-		"resources":                 reflect.TypeOf(apps_tf.AppResource{}),
-		"status":                    reflect.TypeOf(apps_tf.SpaceStatus{}),
-		"user_api_scopes":           reflect.TypeOf(types.String{}),
-		"provider_config":           reflect.TypeOf(ProviderConfigData{}),
+		"effective_user_api_scopes": reflect.TypeFor[types.String](),
+		"resources":                 reflect.TypeFor[apps_tf.AppResource](),
+		"status":                    reflect.TypeFor[apps_tf.SpaceStatus](),
+		"user_api_scopes":           reflect.TypeFor[types.String](),
+		"provider_config":           reflect.TypeFor[ProviderConfigData](),
 	}
 }
 
@@ -186,6 +189,7 @@ func (m SpaceData) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"service_principal_client_id": m.ServicePrincipalClientId,
 			"service_principal_id":        m.ServicePrincipalId,
 			"service_principal_name":      m.ServicePrincipalName,
+			"sharing_policy":              m.SharingPolicy,
 			"space_type":                  m.SpaceType,
 			"status":                      m.Status,
 			"update_time":                 m.UpdateTime,
@@ -219,6 +223,7 @@ func (m SpaceData) Type(ctx context.Context) attr.Type {
 			"service_principal_client_id": types.StringType,
 			"service_principal_id":        types.Int64Type,
 			"service_principal_name":      types.StringType,
+			"sharing_policy":              types.StringType,
 			"space_type":                  types.StringType,
 			"status":                      apps_tf.SpaceStatus{}.Type(ctx),
 			"update_time":                 timetypes.RFC3339{}.Type(ctx),
@@ -246,6 +251,7 @@ func (m SpaceData) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["service_principal_client_id"] = attrs["service_principal_client_id"].SetComputed()
 	attrs["service_principal_id"] = attrs["service_principal_id"].SetComputed()
 	attrs["service_principal_name"] = attrs["service_principal_name"].SetComputed()
+	attrs["sharing_policy"] = attrs["sharing_policy"].SetComputed()
 	attrs["space_type"] = attrs["space_type"].SetComputed()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()

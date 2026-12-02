@@ -280,8 +280,6 @@ func (s *DeleteProjectRequest) UnmarshalJSON(b []byte) error {
 // Destination asset kind for a converted file.
 type DestinationKind string
 
-const DestinationKindDestinationKindDesignerFile DestinationKind = `DESTINATION_KIND_DESIGNER_FILE`
-
 const DestinationKindDestinationKindFile DestinationKind = `DESTINATION_KIND_FILE`
 
 const DestinationKindDestinationKindNotebook DestinationKind = `DESTINATION_KIND_NOTEBOOK`
@@ -296,11 +294,11 @@ func (f *DestinationKind) String() string {
 // Set raw string value and validate it against allowed values
 func (f *DestinationKind) Set(v string) error {
 	switch v {
-	case `DESTINATION_KIND_DESIGNER_FILE`, `DESTINATION_KIND_FILE`, `DESTINATION_KIND_NOTEBOOK`, `DESTINATION_KIND_QUERY`:
+	case `DESTINATION_KIND_FILE`, `DESTINATION_KIND_NOTEBOOK`, `DESTINATION_KIND_QUERY`:
 		*f = DestinationKind(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "DESTINATION_KIND_DESIGNER_FILE", "DESTINATION_KIND_FILE", "DESTINATION_KIND_NOTEBOOK", "DESTINATION_KIND_QUERY"`, v)
+		return fmt.Errorf(`value "%s" is not one of "DESTINATION_KIND_FILE", "DESTINATION_KIND_NOTEBOOK", "DESTINATION_KIND_QUERY"`, v)
 	}
 }
 
@@ -309,7 +307,6 @@ func (f *DestinationKind) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *DestinationKind) Values() []DestinationKind {
 	return []DestinationKind{
-		DestinationKindDestinationKindDesignerFile,
 		DestinationKindDestinationKindFile,
 		DestinationKindDestinationKindNotebook,
 		DestinationKindDestinationKindQuery,
@@ -837,7 +834,6 @@ type Project struct {
 	// `CreateProject` and `UpdateProject` responses.
 	CreateTime *time.Time `json:"create_time,omitempty"`
 	// The display name of the project. Required on create, and can't be blank.
-	// Changing it renames the project.
 	DisplayName string `json:"display_name"`
 	// The workspace folder that contains the project, in the format
 	// `folders/{folder_id}`. For example, `folders/456`. If omitted on create,
@@ -1007,19 +1003,13 @@ func (s *ReviewProjectFilesResponse) UnmarshalJSON(b []byte) error {
 // Source dialect of the files in a migration project.
 type SourceDialect string
 
-const SourceDialectSourceDialectAlteryx SourceDialect = `SOURCE_DIALECT_ALTERYX`
-
 const SourceDialectSourceDialectBigquery SourceDialect = `SOURCE_DIALECT_BIGQUERY`
-
-const SourceDialectSourceDialectInformatica SourceDialect = `SOURCE_DIALECT_INFORMATICA`
 
 const SourceDialectSourceDialectOracle SourceDialect = `SOURCE_DIALECT_ORACLE`
 
 const SourceDialectSourceDialectRedshift SourceDialect = `SOURCE_DIALECT_REDSHIFT`
 
 const SourceDialectSourceDialectSnowflake SourceDialect = `SOURCE_DIALECT_SNOWFLAKE`
-
-const SourceDialectSourceDialectSsis SourceDialect = `SOURCE_DIALECT_SSIS`
 
 const SourceDialectSourceDialectTeradata SourceDialect = `SOURCE_DIALECT_TERADATA`
 
@@ -1033,11 +1023,11 @@ func (f *SourceDialect) String() string {
 // Set raw string value and validate it against allowed values
 func (f *SourceDialect) Set(v string) error {
 	switch v {
-	case `SOURCE_DIALECT_ALTERYX`, `SOURCE_DIALECT_BIGQUERY`, `SOURCE_DIALECT_INFORMATICA`, `SOURCE_DIALECT_ORACLE`, `SOURCE_DIALECT_REDSHIFT`, `SOURCE_DIALECT_SNOWFLAKE`, `SOURCE_DIALECT_SSIS`, `SOURCE_DIALECT_TERADATA`, `SOURCE_DIALECT_T_SQL`:
+	case `SOURCE_DIALECT_BIGQUERY`, `SOURCE_DIALECT_ORACLE`, `SOURCE_DIALECT_REDSHIFT`, `SOURCE_DIALECT_SNOWFLAKE`, `SOURCE_DIALECT_TERADATA`, `SOURCE_DIALECT_T_SQL`:
 		*f = SourceDialect(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "SOURCE_DIALECT_ALTERYX", "SOURCE_DIALECT_BIGQUERY", "SOURCE_DIALECT_INFORMATICA", "SOURCE_DIALECT_ORACLE", "SOURCE_DIALECT_REDSHIFT", "SOURCE_DIALECT_SNOWFLAKE", "SOURCE_DIALECT_SSIS", "SOURCE_DIALECT_TERADATA", "SOURCE_DIALECT_T_SQL"`, v)
+		return fmt.Errorf(`value "%s" is not one of "SOURCE_DIALECT_BIGQUERY", "SOURCE_DIALECT_ORACLE", "SOURCE_DIALECT_REDSHIFT", "SOURCE_DIALECT_SNOWFLAKE", "SOURCE_DIALECT_TERADATA", "SOURCE_DIALECT_T_SQL"`, v)
 	}
 }
 
@@ -1046,13 +1036,10 @@ func (f *SourceDialect) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *SourceDialect) Values() []SourceDialect {
 	return []SourceDialect{
-		SourceDialectSourceDialectAlteryx,
 		SourceDialectSourceDialectBigquery,
-		SourceDialectSourceDialectInformatica,
 		SourceDialectSourceDialectOracle,
 		SourceDialectSourceDialectRedshift,
 		SourceDialectSourceDialectSnowflake,
-		SourceDialectSourceDialectSsis,
 		SourceDialectSourceDialectTeradata,
 		SourceDialectSourceDialectTSql,
 	}
@@ -1082,11 +1069,7 @@ func (s *SourceFileRef) UnmarshalJSON(b []byte) error {
 // Output framework of the converted files in a migration project.
 type TargetFramework string
 
-const TargetFrameworkTargetFrameworkDesigner TargetFramework = `TARGET_FRAMEWORK_DESIGNER`
-
 const TargetFrameworkTargetFrameworkPyspark TargetFramework = `TARGET_FRAMEWORK_PYSPARK`
-
-const TargetFrameworkTargetFrameworkSparkDeclarativePipelines TargetFramework = `TARGET_FRAMEWORK_SPARK_DECLARATIVE_PIPELINES`
 
 const TargetFrameworkTargetFrameworkSql TargetFramework = `TARGET_FRAMEWORK_SQL`
 
@@ -1098,11 +1081,11 @@ func (f *TargetFramework) String() string {
 // Set raw string value and validate it against allowed values
 func (f *TargetFramework) Set(v string) error {
 	switch v {
-	case `TARGET_FRAMEWORK_DESIGNER`, `TARGET_FRAMEWORK_PYSPARK`, `TARGET_FRAMEWORK_SPARK_DECLARATIVE_PIPELINES`, `TARGET_FRAMEWORK_SQL`:
+	case `TARGET_FRAMEWORK_PYSPARK`, `TARGET_FRAMEWORK_SQL`:
 		*f = TargetFramework(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "TARGET_FRAMEWORK_DESIGNER", "TARGET_FRAMEWORK_PYSPARK", "TARGET_FRAMEWORK_SPARK_DECLARATIVE_PIPELINES", "TARGET_FRAMEWORK_SQL"`, v)
+		return fmt.Errorf(`value "%s" is not one of "TARGET_FRAMEWORK_PYSPARK", "TARGET_FRAMEWORK_SQL"`, v)
 	}
 }
 
@@ -1111,9 +1094,7 @@ func (f *TargetFramework) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *TargetFramework) Values() []TargetFramework {
 	return []TargetFramework{
-		TargetFrameworkTargetFrameworkDesigner,
 		TargetFrameworkTargetFrameworkPyspark,
-		TargetFrameworkTargetFrameworkSparkDeclarativePipelines,
 		TargetFrameworkTargetFrameworkSql,
 	}
 }

@@ -83,7 +83,7 @@ func (m AddProjectFilesRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AddProjectFilesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sources": reflect.TypeOf(SourceFileRef{}),
+		"sources": reflect.TypeFor[SourceFileRef](),
 	}
 }
 
@@ -203,7 +203,7 @@ func (m AddProjectFilesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AddProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(ProjectFile{}),
+		"files": reflect.TypeFor[ProjectFile](),
 	}
 }
 
@@ -404,8 +404,8 @@ func (m ConversionRun) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ConversionRun) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files":       reflect.TypeOf(ConversionRunFile{}),
-		"skill_paths": reflect.TypeOf(types.String{}),
+		"files":       reflect.TypeFor[ConversionRunFile](),
+		"skill_paths": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -628,8 +628,8 @@ func (m ConvertProjectFilesRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ConvertProjectFilesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names":       reflect.TypeOf(types.String{}),
-		"skill_paths": reflect.TypeOf(types.String{}),
+		"names":       reflect.TypeFor[types.String](),
+		"skill_paths": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -760,7 +760,7 @@ func (m ConvertProjectFilesResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ConvertProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run": reflect.TypeOf(ConversionRun{}),
+		"run": reflect.TypeFor[ConversionRun](),
 	}
 }
 
@@ -852,7 +852,7 @@ func (m CreateProjectRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateProjectRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project{}),
+		"project": reflect.TypeFor[Project](),
 	}
 }
 
@@ -948,7 +948,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -1386,7 +1386,7 @@ func (m ListProjectFilesResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project_files": reflect.TypeOf(ProjectFile{}),
+		"project_files": reflect.TypeFor[ProjectFile](),
 	}
 }
 
@@ -1571,7 +1571,7 @@ func (m ListProjectsResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListProjectsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"projects": reflect.TypeOf(Project{}),
+		"projects": reflect.TypeFor[Project](),
 	}
 }
 
@@ -1671,7 +1671,7 @@ func (m Location) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Location) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace": reflect.TypeOf(WorkspaceLocation{}),
+		"workspace": reflect.TypeFor[WorkspaceLocation](),
 	}
 }
 
@@ -1783,7 +1783,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -1851,7 +1851,6 @@ type Project struct {
 	// `CreateProject` and `UpdateProject` responses.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The display name of the project. Required on create, and can't be blank.
-	// Changing it renames the project.
 	DisplayName types.String `tfsdk:"display_name"`
 	// The workspace folder that contains the project, in the format
 	// `folders/{folder_id}`. For example, `folders/456`. If omitted on create,
@@ -1917,7 +1916,7 @@ func (m Project) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Project) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project_config": reflect.TypeOf(ProjectConfig{}),
+		"project_config": reflect.TypeFor[ProjectConfig](),
 	}
 }
 
@@ -2055,8 +2054,8 @@ func (m ProjectConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ProjectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_location": reflect.TypeOf(Location{}),
-		"lineage_location":     reflect.TypeOf(Location{}),
+		"destination_location": reflect.TypeFor[Location](),
+		"lineage_location":     reflect.TypeFor[Location](),
 	}
 }
 
@@ -2332,14 +2331,14 @@ func (m ProjectFile) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ProjectFile) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"blockers":             reflect.TypeOf(types.String{}),
-		"changes":              reflect.TypeOf(types.String{}),
-		"derived_from":         reflect.TypeOf(Location{}),
-		"destination":          reflect.TypeOf(Location{}),
-		"destination_resource": reflect.TypeOf(DestinationResource{}),
-		"notes":                reflect.TypeOf(types.String{}),
-		"source":               reflect.TypeOf(Location{}),
-		"todos":                reflect.TypeOf(types.String{}),
+		"blockers":             reflect.TypeFor[types.String](),
+		"changes":              reflect.TypeFor[types.String](),
+		"derived_from":         reflect.TypeFor[Location](),
+		"destination":          reflect.TypeFor[Location](),
+		"destination_resource": reflect.TypeFor[DestinationResource](),
+		"notes":                reflect.TypeFor[types.String](),
+		"source":               reflect.TypeFor[Location](),
+		"todos":                reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2646,7 +2645,7 @@ func (m RemoveProjectFilesRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m RemoveProjectFilesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2765,7 +2764,7 @@ func (m RemoveProjectFilesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m RemoveProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(ProjectFile{}),
+		"files": reflect.TypeFor[ProjectFile](),
 	}
 }
 
@@ -2851,7 +2850,7 @@ func (m ReviewProjectFilesRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ReviewProjectFilesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2970,7 +2969,7 @@ func (m ReviewProjectFilesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ReviewProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project_files": reflect.TypeOf(ProjectFile{}),
+		"project_files": reflect.TypeFor[ProjectFile](),
 	}
 }
 
@@ -3090,8 +3089,8 @@ func (m SourceFileRef) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m SourceFileRef) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"derived_from": reflect.TypeOf(Location{}),
-		"workspace":    reflect.TypeOf(WorkspaceLocation{}),
+		"derived_from": reflect.TypeFor[Location](),
+		"workspace":    reflect.TypeFor[WorkspaceLocation](),
 	}
 }
 
@@ -3201,7 +3200,7 @@ func (m UnreviewProjectFilesRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UnreviewProjectFilesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3320,7 +3319,7 @@ func (m UnreviewProjectFilesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UnreviewProjectFilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project_files": reflect.TypeOf(ProjectFile{}),
+		"project_files": reflect.TypeFor[ProjectFile](),
 	}
 }
 
@@ -3426,7 +3425,7 @@ func (m UpdateProjectRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateProjectRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project{}),
+		"project": reflect.TypeFor[Project](),
 	}
 }
 

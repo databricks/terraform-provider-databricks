@@ -98,8 +98,8 @@ func (m AnomalyDetectionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AnomalyDetectionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_table_full_names": reflect.TypeOf(types.String{}),
-		"notification_settings":     reflect.TypeOf(NotificationSettings_SdkV2{}),
+		"excluded_table_full_names": reflect.TypeFor[types.String](),
+		"notification_settings":     reflect.TypeFor[NotificationSettings_SdkV2](),
 	}
 }
 
@@ -299,7 +299,7 @@ func (m CancelRefreshResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CancelRefreshResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -395,7 +395,7 @@ func (m CreateMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitor": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -511,7 +511,7 @@ func (m CreateRefreshRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateRefreshRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -913,13 +913,13 @@ func (m DataProfilingConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m DataProfilingConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":        reflect.TypeOf(DataProfilingCustomMetric_SdkV2{}),
-		"inference_log":         reflect.TypeOf(InferenceLogConfig_SdkV2{}),
-		"notification_settings": reflect.TypeOf(NotificationSettings_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"slicing_exprs":         reflect.TypeOf(types.String{}),
-		"snapshot":              reflect.TypeOf(SnapshotConfig_SdkV2{}),
-		"time_series":           reflect.TypeOf(TimeSeriesConfig_SdkV2{}),
+		"custom_metrics":        reflect.TypeFor[DataProfilingCustomMetric_SdkV2](),
+		"inference_log":         reflect.TypeFor[InferenceLogConfig_SdkV2](),
+		"notification_settings": reflect.TypeFor[NotificationSettings_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"slicing_exprs":         reflect.TypeFor[types.String](),
+		"snapshot":              reflect.TypeFor[SnapshotConfig_SdkV2](),
+		"time_series":           reflect.TypeFor[TimeSeriesConfig_SdkV2](),
 	}
 }
 
@@ -1227,7 +1227,7 @@ func (m DataProfilingCustomMetric_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m DataProfilingCustomMetric_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_columns": reflect.TypeOf(types.String{}),
+		"input_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1611,7 +1611,7 @@ func (m InferenceLogConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m InferenceLogConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1793,7 +1793,7 @@ func (m ListMonitorResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListMonitorResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitors": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitors": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -1990,7 +1990,7 @@ func (m ListRefreshResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListRefreshResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refreshes": reflect.TypeOf(Refresh_SdkV2{}),
+		"refreshes": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -2136,8 +2136,8 @@ func (m Monitor_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Monitor_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(AnomalyDetectionConfig_SdkV2{}),
-		"data_profiling_config":    reflect.TypeOf(DataProfilingConfig_SdkV2{}),
+		"anomaly_detection_config": reflect.TypeFor[AnomalyDetectionConfig_SdkV2](),
+		"data_profiling_config":    reflect.TypeFor[DataProfilingConfig_SdkV2](),
 	}
 }
 
@@ -2301,9 +2301,9 @@ func (m NotificationDestination_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m NotificationDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids":      reflect.TypeOf(types.String{}),
-		"destination_user_ids": reflect.TypeOf(types.Int64{}),
-		"email_addresses":      reflect.TypeOf(types.String{}),
+		"destination_ids":      reflect.TypeFor[types.String](),
+		"destination_user_ids": reflect.TypeFor[types.Int64](),
+		"email_addresses":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2485,8 +2485,8 @@ func (m NotificationSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m NotificationSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure":         reflect.TypeOf(NotificationDestination_SdkV2{}),
-		"on_unhealthy_table": reflect.TypeOf(NotificationDestination_SdkV2{}),
+		"on_failure":         reflect.TypeFor[NotificationDestination_SdkV2](),
+		"on_unhealthy_table": reflect.TypeFor[NotificationDestination_SdkV2](),
 	}
 }
 
@@ -2742,7 +2742,7 @@ func (m TimeSeriesConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m TimeSeriesConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2866,7 +2866,7 @@ func (m UpdateMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitor": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -2994,7 +2994,7 @@ func (m UpdateRefreshRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateRefreshRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 

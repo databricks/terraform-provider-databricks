@@ -146,8 +146,8 @@ type WorkspaceBaseEnvironmentData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m WorkspaceBaseEnvironmentData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(environments_tf.EnvironmentSpec{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spec":            reflect.TypeFor[environments_tf.EnvironmentSpec](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

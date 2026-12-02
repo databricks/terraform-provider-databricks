@@ -191,12 +191,12 @@ type AlertV2Data struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AlertV2Data) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_run_as": reflect.TypeOf(sql_tf.AlertV2RunAs{}),
-		"evaluation":       reflect.TypeOf(sql_tf.AlertV2Evaluation{}),
-		"parameters":       reflect.TypeOf(sql_tf.AlertStatementParameter{}),
-		"run_as":           reflect.TypeOf(sql_tf.AlertV2RunAs{}),
-		"schedule":         reflect.TypeOf(sql_tf.CronSchedule{}),
-		"provider_config":  reflect.TypeOf(ProviderConfigData{}),
+		"effective_run_as": reflect.TypeFor[sql_tf.AlertV2RunAs](),
+		"evaluation":       reflect.TypeFor[sql_tf.AlertV2Evaluation](),
+		"parameters":       reflect.TypeFor[sql_tf.AlertStatementParameter](),
+		"run_as":           reflect.TypeFor[sql_tf.AlertV2RunAs](),
+		"schedule":         reflect.TypeFor[sql_tf.CronSchedule](),
+		"provider_config":  reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

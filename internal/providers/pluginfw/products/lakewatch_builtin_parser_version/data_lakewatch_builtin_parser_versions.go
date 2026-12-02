@@ -40,8 +40,8 @@ type BuiltinParserVersionsData struct {
 
 func (BuiltinParserVersionsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"builtin_parser_versions": reflect.TypeOf(BuiltinParserVersionData{}),
-		"provider_config":         reflect.TypeOf(ProviderConfigData{}),
+		"builtin_parser_versions": reflect.TypeFor[BuiltinParserVersionData](),
+		"provider_config":         reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

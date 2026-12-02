@@ -211,7 +211,7 @@ type ExperimentsInterface interface {
 	// Logs params for a logged model. A param is a key-value pair (string key,
 	// string value). Examples include hyperparameters used for ML model training. A
 	// param can be logged only once for a logged model, and attempting to overwrite
-	// an existing param with a different value will result in an error
+	// an existing param with a different value will result in an error.
 	LogLoggedModelParams(ctx context.Context, request LogLoggedModelParamsRequest) error
 
 	// Log a metric for a run. A metric is a key-value pair (string key, float

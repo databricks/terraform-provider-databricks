@@ -261,8 +261,8 @@ func (m AllowedComputeProducts) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AllowedComputeProducts) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"automated": reflect.TypeOf(AutomatedConstraints{}),
-		"lakebase":  reflect.TypeOf(LakebaseConstraints{}),
+		"automated": reflect.TypeFor[AutomatedConstraints](),
+		"lakebase":  reflect.TypeFor[LakebaseConstraints](),
 	}
 }
 
@@ -439,7 +439,7 @@ func (m AutomatedConstraints) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AutomatedConstraints) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"per_workload_max": reflect.TypeOf(RateLimitConfig{}),
+		"per_workload_max": reflect.TypeFor[RateLimitConfig](),
 	}
 }
 
@@ -727,7 +727,7 @@ func (m AzureAttributes) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AzureAttributes) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_analytics_info": reflect.TypeOf(LogAnalyticsInfo{}),
+		"log_analytics_info": reflect.TypeFor[LogAnalyticsInfo](),
 	}
 }
 
@@ -1215,7 +1215,7 @@ func (m CloudProviderNodeInfo) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CloudProviderNodeInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"status": reflect.TypeOf(types.String{}),
+		"status": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1405,7 +1405,7 @@ func (m ClusterAccessControlResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ClusterAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ClusterPermission{}),
+		"all_permissions": reflect.TypeFor[ClusterPermission](),
 	}
 }
 
@@ -1930,19 +1930,19 @@ func (m ClusterAttributes) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterAttributes) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -2437,8 +2437,8 @@ func (m ClusterCompliance) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterCompliance) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_enforcement": reflect.TypeOf(PendingEnforcement{}),
-		"violations":          reflect.TypeOf(types.String{}),
+		"pending_enforcement": reflect.TypeFor[PendingEnforcement](),
+		"violations":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3222,26 +3222,26 @@ func (m ClusterDetails) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ClusterDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"cluster_log_status":           reflect.TypeOf(LogSyncStatus{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"default_tags":                 reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver":                       reflect.TypeOf(SparkNode{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"executors":                    reflect.TypeOf(SparkNode{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"spec":                         reflect.TypeOf(ClusterSpec{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"termination_reason":           reflect.TypeOf(TerminationReason{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"cluster_log_status":           reflect.TypeFor[LogSyncStatus](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"default_tags":                 reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver":                       reflect.TypeFor[SparkNode](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"executors":                    reflect.TypeFor[SparkNode](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"spec":                         reflect.TypeFor[ClusterSpec](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"termination_reason":           reflect.TypeFor[TerminationReason](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -3965,8 +3965,8 @@ func (m ClusterEvent) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ClusterEvent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_plane_event_details": reflect.TypeOf(DataPlaneEventDetails{}),
-		"details":                  reflect.TypeOf(EventDetails{}),
+		"data_plane_event_details": reflect.TypeFor[DataPlaneEventDetails](),
+		"details":                  reflect.TypeFor[EventDetails](),
 	}
 }
 
@@ -4114,7 +4114,7 @@ func (m ClusterLibraryStatuses) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ClusterLibraryStatuses) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library_statuses": reflect.TypeOf(LibraryFullStatus{}),
+		"library_statuses": reflect.TypeFor[LibraryFullStatus](),
 	}
 }
 
@@ -4258,9 +4258,9 @@ func (m ClusterLogConf) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ClusterLogConf) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbfs":    reflect.TypeOf(DbfsStorageInfo{}),
-		"s3":      reflect.TypeOf(S3StorageInfo{}),
-		"volumes": reflect.TypeOf(VolumesStorageInfo{}),
+		"dbfs":    reflect.TypeFor[DbfsStorageInfo](),
+		"s3":      reflect.TypeFor[S3StorageInfo](),
+		"volumes": reflect.TypeFor[VolumesStorageInfo](),
 	}
 }
 
@@ -4406,7 +4406,7 @@ func (m ClusterPermission) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4530,7 +4530,7 @@ func (m ClusterPermissions) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ClusterPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ClusterAccessControlResponse](),
 	}
 }
 
@@ -4703,7 +4703,7 @@ func (m ClusterPermissionsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ClusterPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ClusterAccessControlRequest](),
 	}
 }
 
@@ -4895,7 +4895,7 @@ func (m ClusterPolicyAccessControlResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ClusterPolicyAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ClusterPolicyPermission{}),
+		"all_permissions": reflect.TypeFor[ClusterPolicyPermission](),
 	}
 }
 
@@ -4998,7 +4998,7 @@ func (m ClusterPolicyPermission) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ClusterPolicyPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5122,7 +5122,7 @@ func (m ClusterPolicyPermissions) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ClusterPolicyPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterPolicyAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ClusterPolicyAccessControlResponse](),
 	}
 }
 
@@ -5295,7 +5295,7 @@ func (m ClusterPolicyPermissionsRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ClusterPolicyPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterPolicyAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ClusterPolicyAccessControlRequest](),
 	}
 }
 
@@ -5472,7 +5472,7 @@ func (m ClusterSize) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ClusterSize) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale": reflect.TypeOf(AutoScale{}),
+		"autoscale": reflect.TypeFor[AutoScale](),
 	}
 }
 
@@ -6027,20 +6027,20 @@ func (m ClusterSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ClusterSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -6724,7 +6724,7 @@ func (m CommandStatusResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CommandStatusResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Results{}),
+		"results": reflect.TypeFor[Results](),
 	}
 }
 
@@ -6862,8 +6862,8 @@ func (m ComputePolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ComputePolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_compute_products": reflect.TypeOf(AllowedComputeProducts{}),
-		"tags":                     reflect.TypeOf(types.String{}),
+		"allowed_compute_products": reflect.TypeFor[AllowedComputeProducts](),
+		"tags":                     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7586,21 +7586,21 @@ func (m CreateCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CreateCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"clone_from":                   reflect.TypeOf(CloneCluster{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"clone_from":                   reflect.TypeFor[CloneCluster](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -8174,7 +8174,7 @@ func (m CreateComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute_policy": reflect.TypeOf(ComputePolicy{}),
+		"compute_policy": reflect.TypeFor[ComputePolicy](),
 	}
 }
 
@@ -8541,14 +8541,14 @@ func (m CreateInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8959,7 +8959,7 @@ func (m CreatePolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CreatePolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -9914,7 +9914,7 @@ func (m DiskSpec) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m DiskSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"disk_type": reflect.TypeOf(DiskType{}),
+		"disk_type": reflect.TypeFor[DiskType](),
 	}
 }
 
@@ -10123,7 +10123,7 @@ func (m DockerImage) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m DockerImage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"basic_auth": reflect.TypeOf(DockerBasicAuth{}),
+		"basic_auth": reflect.TypeFor[DockerBasicAuth](),
 	}
 }
 
@@ -10679,20 +10679,20 @@ func (m EditCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m EditCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -11282,7 +11282,7 @@ func (m EditInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m EditInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(types.String{}),
+		"custom_tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11494,7 +11494,7 @@ func (m EditPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m EditPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -11784,7 +11784,7 @@ func (m EnforceClusterComplianceResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m EnforceClusterComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(ClusterSettingsChange{}),
+		"changes": reflect.TypeFor[ClusterSettingsChange](),
 	}
 }
 
@@ -12337,20 +12337,20 @@ func (m EnforcePolicyComplianceForClusterResponseClusterSettings) ApplySchemaCus
 // SDK values.
 func (m EnforcePolicyComplianceForClusterResponseClusterSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -12909,8 +12909,8 @@ func (m Environment) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Environment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies":      reflect.TypeOf(types.String{}),
-		"java_dependencies": reflect.TypeOf(types.String{}),
+		"dependencies":      reflect.TypeFor[types.String](),
+		"java_dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13197,12 +13197,12 @@ func (m EventDetails) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EventDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":            reflect.TypeOf(ClusterAttributes{}),
-		"cluster_size":          reflect.TypeOf(ClusterSize{}),
-		"init_scripts":          reflect.TypeOf(InitScriptEventDetails{}),
-		"previous_attributes":   reflect.TypeOf(ClusterAttributes{}),
-		"previous_cluster_size": reflect.TypeOf(ClusterSize{}),
-		"reason":                reflect.TypeOf(TerminationReason{}),
+		"attributes":            reflect.TypeFor[ClusterAttributes](),
+		"cluster_size":          reflect.TypeFor[ClusterSize](),
+		"init_scripts":          reflect.TypeFor[InitScriptEventDetails](),
+		"previous_attributes":   reflect.TypeFor[ClusterAttributes](),
+		"previous_cluster_size": reflect.TypeFor[ClusterSize](),
+		"reason":                reflect.TypeFor[TerminationReason](),
 	}
 }
 
@@ -13691,8 +13691,8 @@ func (m GetClusterComplianceResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GetClusterComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_enforcement": reflect.TypeOf(PendingEnforcement{}),
-		"violations":          reflect.TypeOf(types.String{}),
+		"pending_enforcement": reflect.TypeFor[PendingEnforcement](),
+		"violations":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13884,7 +13884,7 @@ func (m GetClusterPermissionLevelsResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GetClusterPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ClusterPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ClusterPermissionsDescription](),
 	}
 }
 
@@ -14095,7 +14095,7 @@ func (m GetClusterPolicyPermissionLevelsResponse) ApplySchemaCustomizations(attr
 // SDK values.
 func (m GetClusterPolicyPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ClusterPolicyPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ClusterPolicyPermissionsDescription](),
 	}
 }
 
@@ -14417,7 +14417,7 @@ func (m GetEvents) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m GetEvents) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"event_types": reflect.TypeOf(types.String{}),
+		"event_types": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14587,8 +14587,8 @@ func (m GetEventsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GetEventsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":    reflect.TypeOf(ClusterEvent{}),
-		"next_page": reflect.TypeOf(GetEvents{}),
+		"events":    reflect.TypeFor[ClusterEvent](),
+		"next_page": reflect.TypeFor[GetEvents](),
 	}
 }
 
@@ -15053,17 +15053,17 @@ func (m GetInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GetInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"default_tags":             reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
-		"stats":                    reflect.TypeOf(InstancePoolStats{}),
-		"status":                   reflect.TypeOf(InstancePoolStatus{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"default_tags":             reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
+		"stats":                    reflect.TypeFor[InstancePoolStats](),
+		"status":                   reflect.TypeFor[InstancePoolStatus](),
 	}
 }
 
@@ -15525,7 +15525,7 @@ func (m GetInstancePoolPermissionLevelsResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetInstancePoolPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(InstancePoolPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[InstancePoolPermissionsDescription](),
 	}
 }
 
@@ -15790,7 +15790,7 @@ func (m GetSparkVersionsResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetSparkVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"versions": reflect.TypeOf(SparkVersion{}),
+		"versions": reflect.TypeFor[SparkVersion](),
 	}
 }
 
@@ -16288,8 +16288,8 @@ func (m InitScriptEventDetails) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m InitScriptEventDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster": reflect.TypeOf(InitScriptInfoAndExecutionDetails{}),
-		"global":  reflect.TypeOf(InitScriptInfoAndExecutionDetails{}),
+		"cluster": reflect.TypeFor[InitScriptInfoAndExecutionDetails](),
+		"global":  reflect.TypeFor[InitScriptInfoAndExecutionDetails](),
 	}
 }
 
@@ -16547,13 +16547,13 @@ func (m InitScriptInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m InitScriptInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"abfss":     reflect.TypeOf(Adlsgen2Info{}),
-		"dbfs":      reflect.TypeOf(DbfsStorageInfo{}),
-		"file":      reflect.TypeOf(LocalFileInfo{}),
-		"gcs":       reflect.TypeOf(GcsStorageInfo{}),
-		"s3":        reflect.TypeOf(S3StorageInfo{}),
-		"volumes":   reflect.TypeOf(VolumesStorageInfo{}),
-		"workspace": reflect.TypeOf(WorkspaceStorageInfo{}),
+		"abfss":     reflect.TypeFor[Adlsgen2Info](),
+		"dbfs":      reflect.TypeFor[DbfsStorageInfo](),
+		"file":      reflect.TypeFor[LocalFileInfo](),
+		"gcs":       reflect.TypeFor[GcsStorageInfo](),
+		"s3":        reflect.TypeFor[S3StorageInfo](),
+		"volumes":   reflect.TypeFor[VolumesStorageInfo](),
+		"workspace": reflect.TypeFor[WorkspaceStorageInfo](),
 	}
 }
 
@@ -16952,13 +16952,13 @@ func (m InitScriptInfoAndExecutionDetails) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m InitScriptInfoAndExecutionDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"abfss":     reflect.TypeOf(Adlsgen2Info{}),
-		"dbfs":      reflect.TypeOf(DbfsStorageInfo{}),
-		"file":      reflect.TypeOf(LocalFileInfo{}),
-		"gcs":       reflect.TypeOf(GcsStorageInfo{}),
-		"s3":        reflect.TypeOf(S3StorageInfo{}),
-		"volumes":   reflect.TypeOf(VolumesStorageInfo{}),
-		"workspace": reflect.TypeOf(WorkspaceStorageInfo{}),
+		"abfss":     reflect.TypeFor[Adlsgen2Info](),
+		"dbfs":      reflect.TypeFor[DbfsStorageInfo](),
+		"file":      reflect.TypeFor[LocalFileInfo](),
+		"gcs":       reflect.TypeFor[GcsStorageInfo](),
+		"s3":        reflect.TypeFor[S3StorageInfo](),
+		"volumes":   reflect.TypeFor[VolumesStorageInfo](),
+		"workspace": reflect.TypeFor[WorkspaceStorageInfo](),
 	}
 }
 
@@ -17231,7 +17231,7 @@ func (m InstallLibraries) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m InstallLibraries) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -17464,7 +17464,7 @@ func (m InstancePoolAccessControlResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m InstancePoolAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(InstancePoolPermission{}),
+		"all_permissions": reflect.TypeFor[InstancePoolPermission](),
 	}
 }
 
@@ -17856,17 +17856,17 @@ func (m InstancePoolAndStats) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m InstancePoolAndStats) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"default_tags":             reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
-		"stats":                    reflect.TypeOf(InstancePoolStats{}),
-		"status":                   reflect.TypeOf(InstancePoolStatus{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"default_tags":             reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
+		"stats":                    reflect.TypeFor[InstancePoolStats](),
+		"status":                   reflect.TypeFor[InstancePoolStatus](),
 	}
 }
 
@@ -18554,7 +18554,7 @@ func (m InstancePoolPermission) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m InstancePoolPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18678,7 +18678,7 @@ func (m InstancePoolPermissions) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m InstancePoolPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(InstancePoolAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[InstancePoolAccessControlResponse](),
 	}
 }
 
@@ -18851,7 +18851,7 @@ func (m InstancePoolPermissionsRequest) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m InstancePoolPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(InstancePoolAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[InstancePoolAccessControlRequest](),
 	}
 }
 
@@ -19034,7 +19034,7 @@ func (m InstancePoolStatus) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m InstancePoolStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_instance_errors": reflect.TypeOf(PendingInstanceError{}),
+		"pending_instance_errors": reflect.TypeFor[PendingInstanceError](),
 	}
 }
 
@@ -19328,9 +19328,9 @@ func (m Library) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Library) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cran":  reflect.TypeOf(RCranLibrary{}),
-		"maven": reflect.TypeOf(MavenLibrary{}),
-		"pypi":  reflect.TypeOf(PythonPyPiLibrary{}),
+		"cran":  reflect.TypeFor[RCranLibrary](),
+		"maven": reflect.TypeFor[MavenLibrary](),
+		"pypi":  reflect.TypeFor[PythonPyPiLibrary](),
 	}
 }
 
@@ -19513,8 +19513,8 @@ func (m LibraryFullStatus) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LibraryFullStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library":  reflect.TypeOf(Library{}),
-		"messages": reflect.TypeOf(types.String{}),
+		"library":  reflect.TypeFor[Library](),
+		"messages": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19701,7 +19701,7 @@ func (m ListAllClusterLibraryStatusesResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListAllClusterLibraryStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statuses": reflect.TypeOf(ClusterLibraryStatuses{}),
+		"statuses": reflect.TypeFor[ClusterLibraryStatuses](),
 	}
 }
 
@@ -19795,7 +19795,7 @@ func (m ListAvailableZonesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListAvailableZonesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"zones": reflect.TypeOf(types.String{}),
+		"zones": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19982,7 +19982,7 @@ func (m ListClusterCompliancesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListClusterCompliancesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters": reflect.TypeOf(ClusterCompliance{}),
+		"clusters": reflect.TypeFor[ClusterCompliance](),
 	}
 }
 
@@ -20153,8 +20153,8 @@ func (m ListClustersFilterBy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListClustersFilterBy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_sources": reflect.TypeOf(types.String{}),
-		"cluster_states":  reflect.TypeOf(types.String{}),
+		"cluster_sources": reflect.TypeFor[types.String](),
+		"cluster_states":  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -20312,8 +20312,8 @@ func (m ListClustersRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListClustersRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(ListClustersFilterBy{}),
-		"sort_by":   reflect.TypeOf(ListClustersSortBy{}),
+		"filter_by": reflect.TypeFor[ListClustersFilterBy](),
+		"sort_by":   reflect.TypeFor[ListClustersSortBy](),
 	}
 }
 
@@ -20464,7 +20464,7 @@ func (m ListClustersResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListClustersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters": reflect.TypeOf(ClusterDetails{}),
+		"clusters": reflect.TypeFor[ClusterDetails](),
 	}
 }
 
@@ -20696,7 +20696,7 @@ func (m ListComputePoliciesResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListComputePoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute_policies": reflect.TypeOf(ComputePolicy{}),
+		"compute_policies": reflect.TypeFor[ComputePolicy](),
 	}
 }
 
@@ -20853,7 +20853,7 @@ func (m ListGlobalInitScriptsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListGlobalInitScriptsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scripts": reflect.TypeOf(GlobalInitScriptDetails{}),
+		"scripts": reflect.TypeFor[GlobalInitScriptDetails](),
 	}
 }
 
@@ -20969,7 +20969,7 @@ func (m ListInstancePools) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListInstancePools) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"instance_pools": reflect.TypeOf(InstancePoolAndStats{}),
+		"instance_pools": reflect.TypeFor[InstancePoolAndStats](),
 	}
 }
 
@@ -21166,7 +21166,7 @@ func (m ListInstanceProfilesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListInstanceProfilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"instance_profiles": reflect.TypeOf(InstanceProfile{}),
+		"instance_profiles": reflect.TypeFor[InstanceProfile](),
 	}
 }
 
@@ -21322,7 +21322,7 @@ func (m ListNodeTypesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListNodeTypesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_types": reflect.TypeOf(NodeType{}),
+		"node_types": reflect.TypeFor[NodeType](),
 	}
 }
 
@@ -21437,7 +21437,7 @@ func (m ListPoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(Policy{}),
+		"policies": reflect.TypeFor[Policy](),
 	}
 }
 
@@ -21609,7 +21609,7 @@ func (m ListPolicyFamiliesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListPolicyFamiliesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy_families": reflect.TypeOf(PolicyFamily{}),
+		"policy_families": reflect.TypeFor[PolicyFamily](),
 	}
 }
 
@@ -21785,7 +21785,7 @@ func (m ListServerlessComputesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListServerlessComputesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"serverless_computes": reflect.TypeOf(ServerlessCompute{}),
+		"serverless_computes": reflect.TypeFor[ServerlessCompute](),
 	}
 }
 
@@ -22088,7 +22088,7 @@ func (m MavenLibrary) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m MavenLibrary) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclusions": reflect.TypeOf(types.String{}),
+		"exclusions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22346,8 +22346,8 @@ func (m NodeType) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m NodeType) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_info":          reflect.TypeOf(CloudProviderNodeInfo{}),
-		"node_instance_type": reflect.TypeOf(NodeInstanceType{}),
+		"node_info":          reflect.TypeFor[CloudProviderNodeInfo](),
+		"node_instance_type": reflect.TypeFor[NodeInstanceType](),
 	}
 }
 
@@ -22504,7 +22504,7 @@ func (m NodeTypeFlexibility) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m NodeTypeFlexibility) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alternate_node_type_ids": reflect.TypeOf(types.String{}),
+		"alternate_node_type_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22657,8 +22657,8 @@ func (m PendingEnforcement) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PendingEnforcement) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"target_changes": reflect.TypeOf(ClusterSettingsChange{}),
-		"target_spec":    reflect.TypeOf(EnforcePolicyComplianceForClusterResponseClusterSettings{}),
+		"target_changes": reflect.TypeFor[ClusterSettingsChange](),
+		"target_spec":    reflect.TypeFor[EnforcePolicyComplianceForClusterResponseClusterSettings](),
 	}
 }
 
@@ -23093,7 +23093,7 @@ func (m Policy) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Policy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -23545,7 +23545,7 @@ func (m ResizeCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ResizeCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale": reflect.TypeOf(AutoScale{}),
+		"autoscale": reflect.TypeFor[AutoScale](),
 	}
 }
 
@@ -23830,8 +23830,8 @@ func (m Results) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Results) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_names": reflect.TypeOf(types.String{}),
-		"schema":     reflect.TypeOf(types.Object{}),
+		"file_names": reflect.TypeFor[types.String](),
+		"schema":     reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -24169,7 +24169,7 @@ func (m SparkNode) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m SparkNode) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_aws_attributes": reflect.TypeOf(SparkNodeAwsAttributes{}),
+		"node_aws_attributes": reflect.TypeFor[SparkNodeAwsAttributes](),
 	}
 }
 
@@ -24511,7 +24511,7 @@ func (m TerminationReason) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TerminationReason) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -24621,7 +24621,7 @@ func (m UninstallLibraries) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UninstallLibraries) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -24866,7 +24866,7 @@ func (m UpdateCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m UpdateCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster": reflect.TypeOf(UpdateClusterResource{}),
+		"cluster": reflect.TypeFor[UpdateClusterResource](),
 	}
 }
 
@@ -25416,20 +25416,20 @@ func (m UpdateClusterResource) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateClusterResource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -25984,7 +25984,7 @@ func (m UpdateComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute_policy": reflect.TypeOf(ComputePolicy{}),
+		"compute_policy": reflect.TypeFor[ComputePolicy](),
 	}
 }
 
@@ -26173,7 +26173,7 @@ func (m WorkloadType) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m WorkloadType) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clients": reflect.TypeOf(ClientsTypes{}),
+		"clients": reflect.TypeFor[ClientsTypes](),
 	}
 }
 

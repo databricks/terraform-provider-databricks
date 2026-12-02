@@ -57,8 +57,8 @@ type DatasourcesData struct {
 
 func (DatasourcesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasources":     reflect.TypeOf(DatasourceData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"datasources":     reflect.TypeFor[DatasourceData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

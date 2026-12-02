@@ -51,8 +51,8 @@ type RulesData struct {
 
 func (RulesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rules":           reflect.TypeOf(RuleData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"rules":           reflect.TypeFor[RuleData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -207,11 +207,11 @@ type DatabaseInstanceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DatabaseInstanceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"child_instance_refs":   reflect.TypeOf(database_tf.DatabaseInstanceRef{}),
-		"custom_tags":           reflect.TypeOf(database_tf.CustomTag{}),
-		"effective_custom_tags": reflect.TypeOf(database_tf.CustomTag{}),
-		"parent_instance_ref":   reflect.TypeOf(database_tf.DatabaseInstanceRef{}),
-		"provider_config":       reflect.TypeOf(ProviderConfigData{}),
+		"child_instance_refs":   reflect.TypeFor[database_tf.DatabaseInstanceRef](),
+		"custom_tags":           reflect.TypeFor[database_tf.CustomTag](),
+		"effective_custom_tags": reflect.TypeFor[database_tf.CustomTag](),
+		"parent_instance_ref":   reflect.TypeFor[database_tf.DatabaseInstanceRef](),
+		"provider_config":       reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

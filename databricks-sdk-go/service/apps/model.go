@@ -907,6 +907,8 @@ func (s AppPermission) MarshalJSON() ([]byte, error) {
 // Permission level
 type AppPermissionLevel string
 
+const AppPermissionLevelCanBuild AppPermissionLevel = `CAN_BUILD`
+
 const AppPermissionLevelCanManage AppPermissionLevel = `CAN_MANAGE`
 
 const AppPermissionLevelCanUse AppPermissionLevel = `CAN_USE`
@@ -919,11 +921,11 @@ func (f *AppPermissionLevel) String() string {
 // Set raw string value and validate it against allowed values
 func (f *AppPermissionLevel) Set(v string) error {
 	switch v {
-	case `CAN_MANAGE`, `CAN_USE`:
+	case `CAN_BUILD`, `CAN_MANAGE`, `CAN_USE`:
 		*f = AppPermissionLevel(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "CAN_MANAGE", "CAN_USE"`, v)
+		return fmt.Errorf(`value "%s" is not one of "CAN_BUILD", "CAN_MANAGE", "CAN_USE"`, v)
 	}
 }
 
@@ -932,6 +934,7 @@ func (f *AppPermissionLevel) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *AppPermissionLevel) Values() []AppPermissionLevel {
 	return []AppPermissionLevel{
+		AppPermissionLevelCanBuild,
 		AppPermissionLevelCanManage,
 		AppPermissionLevelCanUse,
 	}
@@ -2890,6 +2893,9 @@ type Space struct {
 	ServicePrincipalId int64 `json:"service_principal_id,omitempty"`
 	// Display name of the app space's service principal.
 	ServicePrincipalName string `json:"service_principal_name,omitempty"`
+	// Decides what the creator of an app in this space is granted on it. Set
+	// only at space creation.
+	SharingPolicy SpaceSharingPolicy `json:"sharing_policy,omitempty"`
 	// The kind of app space. A default space is available to every workspace
 	// user and can't be updated or deleted.
 	SpaceType SpaceType `json:"space_type,omitempty"`
@@ -2914,6 +2920,40 @@ func (s *Space) UnmarshalJSON(b []byte) error {
 
 func (s Space) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+type SpaceSharingPolicy string
+
+const SpaceSharingPolicyCreatorCannotShare SpaceSharingPolicy = `CREATOR_CANNOT_SHARE`
+
+// String representation for [fmt.Print]
+func (f *SpaceSharingPolicy) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SpaceSharingPolicy) Set(v string) error {
+	switch v {
+	case `CREATOR_CANNOT_SHARE`:
+		*f = SpaceSharingPolicy(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "CREATOR_CANNOT_SHARE"`, v)
+	}
+}
+
+// Values returns all possible values for SpaceSharingPolicy.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SpaceSharingPolicy) Values() []SpaceSharingPolicy {
+	return []SpaceSharingPolicy{
+		SpaceSharingPolicyCreatorCannotShare,
+	}
+}
+
+// Type always returns SpaceSharingPolicy to satisfy [pflag.Value] interface
+func (f *SpaceSharingPolicy) Type() string {
+	return "SpaceSharingPolicy"
 }
 
 type SpaceStatus struct {

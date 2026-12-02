@@ -2031,11 +2031,14 @@ func (f *ErrorCode) Type() string {
 
 type GenerateDatabaseCredentialRequest struct {
 	// The returned token will be scoped to UC tables with the specified
-	// permissions.
+	// permissions. A token that carries claims cannot connect through the
+	// built-in connection pooler, so it needs a direct connection to the
+	// endpoint.
 	Claims []RequestedClaims `json:"claims,omitempty"`
 	// The endpoint resource name for which this credential will be generated.
 	// Format:
-	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id}
+	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id} The
+	// endpoint must exist in the caller's workspace.
 	Endpoint string `json:"endpoint"`
 	// Timestamp in UTC of when this credential should expire. Must be at least
 	// 300 seconds (5 minutes) and at most 1 hour from the current time.
@@ -2539,8 +2542,12 @@ func (s ListMigrationsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListProjectsRequest struct {
-	// Upper bound for the number of projects returned. Cannot be negative.
-	// Values above the maximum page size are reduced to that maximum.
+	// The requested number of projects in one page. Cannot be negative. If not
+	// set or 0, the default is 10. A value above 100 is lowered to 100 without
+	// an error. A page can contain fewer projects, or none, while
+	// `next_page_token` is set; keep reading pages until `next_page_token` is
+	// empty. A page can contain more projects than this number when several
+	// projects were created at the same time.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -3285,8 +3292,11 @@ func (f *ProvisioningPhase) Type() string {
 }
 
 type RequestedClaims struct {
+	// The level of access that the credential grants on the listed resources.
+	// READ_ONLY covers SELECT on each table, along with USE SCHEMA on its
+	// schema and USE CATALOG on its catalog.
 	PermissionSet RequestedClaimsPermissionSet `json:"permission_set,omitempty"`
-
+	// The Unity Catalog tables that the permission set applies to.
 	Resources []RequestedResource `json:"resources,omitempty"`
 }
 
@@ -3329,7 +3339,8 @@ func (f *RequestedClaimsPermissionSet) Type() string {
 }
 
 type RequestedResource struct {
-	// The full Unity Catalog table name.
+	// The full three-level Unity Catalog name of the table, in the form
+	// catalog.schema.table.
 	TableName string `json:"table_name,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

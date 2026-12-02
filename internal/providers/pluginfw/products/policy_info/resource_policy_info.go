@@ -34,6 +34,7 @@ const resourceName = "policy_info"
 
 var _ resource.ResourceWithConfigure = &PolicyInfoResource{}
 var _ resource.ResourceWithModifyPlan = &PolicyInfoResource{}
+var _ resource.ResourceWithIdentity = &PolicyInfoResource{}
 
 func ResourcePolicyInfo() resource.Resource {
 	return &PolicyInfoResource{}
@@ -183,15 +184,15 @@ type PolicyInfo struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m PolicyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_mask":       reflect.TypeOf(catalog_tf.ColumnMaskOptions{}),
-		"deny":              reflect.TypeOf(catalog_tf.DenyOptions{}),
-		"except_principals": reflect.TypeOf(types.String{}),
-		"governed_tags":     reflect.TypeOf(catalog_tf.GovernedTagReference{}),
-		"grant":             reflect.TypeOf(catalog_tf.GrantOptions{}),
-		"match_columns":     reflect.TypeOf(catalog_tf.MatchColumn{}),
-		"row_filter":        reflect.TypeOf(catalog_tf.RowFilterOptions{}),
-		"to_principals":     reflect.TypeOf(types.String{}),
-		"provider_config":   reflect.TypeOf(ProviderConfig{}),
+		"column_mask":       reflect.TypeFor[catalog_tf.ColumnMaskOptions](),
+		"deny":              reflect.TypeFor[catalog_tf.DenyOptions](),
+		"except_principals": reflect.TypeFor[types.String](),
+		"governed_tags":     reflect.TypeFor[catalog_tf.GovernedTagReference](),
+		"grant":             reflect.TypeFor[catalog_tf.GrantOptions](),
+		"match_columns":     reflect.TypeFor[catalog_tf.MatchColumn](),
+		"row_filter":        reflect.TypeFor[catalog_tf.RowFilterOptions](),
+		"to_principals":     reflect.TypeFor[types.String](),
+		"provider_config":   reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -676,6 +677,11 @@ func (m *PolicyInfo) SetToPrincipals(ctx context.Context, v []types.String) {
 
 func (r *PolicyInfoResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *PolicyInfoResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -700,6 +706,35 @@ func (r *PolicyInfoResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *PolicyInfoResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *PolicyInfoResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var onSecurableType types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("on_securable_type"), &onSecurableType)...)
+	importIDParts = append(importIDParts, onSecurableType.ValueString())
+
+	var onSecurableFullname types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("on_securable_fullname"), &onSecurableFullname)...)
+	importIDParts = append(importIDParts, onSecurableFullname.ValueString())
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *PolicyInfoResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -757,6 +792,10 @@ func (r *PolicyInfoResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *PolicyInfoResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -791,6 +830,9 @@ func (r *PolicyInfoResource) Read(ctx context.Context, req resource.ReadRequest,
 	response, err := client.Policies.GetPolicy(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -811,6 +853,10 @@ func (r *PolicyInfoResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *PolicyInfoResource) update(ctx context.Context, plan PolicyInfo, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -871,6 +917,12 @@ func (r *PolicyInfoResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *PolicyInfoResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -917,14 +969,19 @@ func (r *PolicyInfoResource) Delete(ctx context.Context, req resource.DeleteRequ
 var _ resource.ResourceWithImportState = &PolicyInfoResource{}
 
 func (r *PolicyInfoResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: on_securable_type,on_securable_fullname,name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -936,4 +993,6 @@ func (r *PolicyInfoResource) ImportState(ctx context.Context, req resource.Impor
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("on_securable_fullname"), onSecurableFullname)...)
 	name := parts[2]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

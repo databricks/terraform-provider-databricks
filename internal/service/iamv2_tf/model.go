@@ -72,7 +72,7 @@ func (m CreateDirectGroupMemberProxyRequest) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateDirectGroupMemberProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_member": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_member": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -170,7 +170,7 @@ func (m CreateDirectGroupMemberRequest) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateDirectGroupMemberRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_member": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_member": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -269,7 +269,7 @@ func (m CreateGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -367,7 +367,7 @@ func (m CreateGroupRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -471,7 +471,7 @@ func (m CreateIdentityVisibilityFilterRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateIdentityVisibilityFilterRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"identity_visibility_filter": reflect.TypeOf(IdentityVisibilityFilter{}),
+		"identity_visibility_filter": reflect.TypeFor[IdentityVisibilityFilter](),
 	}
 }
 
@@ -572,7 +572,7 @@ func (m CreateServicePrincipalProxyRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateServicePrincipalProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -670,7 +670,7 @@ func (m CreateServicePrincipalRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateServicePrincipalRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -769,7 +769,7 @@ func (m CreateUserProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateUserProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -867,7 +867,7 @@ func (m CreateUserRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateUserRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -961,7 +961,7 @@ func (m CreateWorkspaceAssignmentDetailProxyRequest) ApplySchemaCustomizations(a
 // SDK values.
 func (m CreateWorkspaceAssignmentDetailProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -1058,7 +1058,7 @@ func (m CreateWorkspaceAssignmentDetailRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateWorkspaceAssignmentDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -1157,7 +1157,7 @@ func (m CreateWorkspaceAssignmentProxyRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateWorkspaceAssignmentProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -1255,7 +1255,7 @@ func (m CreateWorkspaceAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateWorkspaceAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -1947,8 +1947,9 @@ func (m DeleteWorkspaceAssignmentRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A user, service principal, or group that's a direct member of a group. To
-// address a membership, put its resource name in the URL: `GET
+// A user, service principal, or group in your Databricks account that's a
+// direct member of a group. To address a membership, put its resource name in
+// the URL: `GET
 // /api/2.0/identity/accounts/{account_id}/groups/{group_id}/direct-members/{principal_id}`
 // in account APIs, or `GET
 // /api/2.0/identity/groups/{group_id}/direct-members/{principal_id}` in
@@ -1960,7 +1961,9 @@ type DirectGroupMember struct {
 	ExternalId types.String `tfsdk:"external_id"`
 	// The Databricks ID of the group.
 	GroupId types.Int64 `tfsdk:"group_id"`
-	// Where the membership comes from.
+	// Where the membership comes from: added in Databricks (in the UI, through
+	// the API, or through SCIM provisioning), or synced from your IdP by
+	// automatic identity management.
 	MembershipSource types.String `tfsdk:"membership_source"`
 	// The resource name of the membership, in one of these formats: - Account
 	// APIs:
@@ -2341,7 +2344,7 @@ func (m ExternalUser) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ExternalUser) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_name": reflect.TypeOf(FullName{}),
+		"full_name": reflect.TypeFor[FullName](),
 	}
 }
 
@@ -3748,9 +3751,9 @@ func (m IdentityVisibilityFilter) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m IdentityVisibilityFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exact":  reflect.TypeOf(ExactMatchRule{}),
-		"prefix": reflect.TypeOf(PrefixMatchRule{}),
-		"regex":  reflect.TypeOf(RegexMatchRule{}),
+		"exact":  reflect.TypeFor[ExactMatchRule](),
+		"prefix": reflect.TypeFor[PrefixMatchRule](),
+		"regex":  reflect.TypeFor[RegexMatchRule](),
 	}
 }
 
@@ -4043,7 +4046,7 @@ func (m ListDirectGroupMembersResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListDirectGroupMembersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_members": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_members": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -4297,7 +4300,7 @@ func (m ListGroupsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"groups": reflect.TypeOf(Group{}),
+		"groups": reflect.TypeFor[Group](),
 	}
 }
 
@@ -4477,7 +4480,7 @@ func (m ListIdentityVisibilityFiltersResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListIdentityVisibilityFiltersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"identity_visibility_filters": reflect.TypeOf(IdentityVisibilityFilter{}),
+		"identity_visibility_filters": reflect.TypeFor[IdentityVisibilityFilter](),
 	}
 }
 
@@ -4731,7 +4734,7 @@ func (m ListServicePrincipalsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListServicePrincipalsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principals": reflect.TypeOf(ServicePrincipal{}),
+		"service_principals": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -4972,7 +4975,7 @@ func (m ListTransitiveParentGroupsResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListTransitiveParentGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"transitive_parent_groups": reflect.TypeOf(TransitiveParentGroup{}),
+		"transitive_parent_groups": reflect.TypeFor[TransitiveParentGroup](),
 	}
 }
 
@@ -5226,7 +5229,7 @@ func (m ListUsersResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListUsersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"users": reflect.TypeOf(User{}),
+		"users": reflect.TypeFor[User](),
 	}
 }
 
@@ -5469,7 +5472,7 @@ func (m ListWorkspaceAssignmentDetailsResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListWorkspaceAssignmentDetailsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_details": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_details": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -5711,7 +5714,7 @@ func (m ListWorkspaceAssignmentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListWorkspaceAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignments": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignments": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -6012,7 +6015,7 @@ func (m ResolveGroupResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResolveGroupResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6206,7 +6209,7 @@ func (m ResolveServicePrincipalResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ResolveServicePrincipalResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -6398,7 +6401,7 @@ func (m ResolveUserResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ResolveUserResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -6547,9 +6550,9 @@ func (m ServicePrincipal) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A group that a principal belongs to, either directly or through another
-// group. To list a principal's parent groups, put the principal's resource name
-// in the URL: `GET
+// A group in your Databricks account that a principal belongs to, either
+// directly or through another group. To list a principal's parent groups, put
+// the principal's resource name in the URL: `GET
 // /api/2.0/identity/accounts/{account_id}/principals/{principal_id}/transitive-parent-groups`
 // in account APIs, or `GET
 // /api/2.0/identity/principals/{principal_id}/transitive-parent-groups` in
@@ -6673,7 +6676,7 @@ func (m UpdateGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6778,7 +6781,7 @@ func (m UpdateGroupRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6885,7 +6888,7 @@ func (m UpdateServicePrincipalProxyRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateServicePrincipalProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -6992,7 +6995,7 @@ func (m UpdateServicePrincipalRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateServicePrincipalRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -7098,7 +7101,7 @@ func (m UpdateUserProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateUserProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -7204,7 +7207,7 @@ func (m UpdateUserRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateUserRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -7306,7 +7309,7 @@ func (m UpdateWorkspaceAssignmentDetailProxyRequest) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateWorkspaceAssignmentDetailProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -7413,7 +7416,7 @@ func (m UpdateWorkspaceAssignmentDetailRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateWorkspaceAssignmentDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -7520,7 +7523,7 @@ func (m UpdateWorkspaceAssignmentProxyRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateWorkspaceAssignmentProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -7625,7 +7628,7 @@ func (m UpdateWorkspaceAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateWorkspaceAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -7730,7 +7733,7 @@ func (m UpdateWorkspaceIdentityDetailRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateWorkspaceIdentityDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_identity_detail": reflect.TypeOf(WorkspaceIdentityDetail{}),
+		"workspace_identity_detail": reflect.TypeFor[WorkspaceIdentityDetail](),
 	}
 }
 
@@ -7859,7 +7862,7 @@ func (m User) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 // SDK values.
 func (m User) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_name": reflect.TypeOf(UserFullName{}),
+		"full_name": reflect.TypeFor[UserFullName](),
 	}
 }
 
@@ -8039,7 +8042,7 @@ func (m WorkspaceAccessDetail) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m WorkspaceAccessDetail) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(types.String{}),
+		"permissions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8209,8 +8212,8 @@ func (m WorkspaceAssignment) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m WorkspaceAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_entitlements": reflect.TypeOf(types.String{}),
-		"entitlements":           reflect.TypeOf(types.String{}),
+		"effective_entitlements": reflect.TypeFor[types.String](),
+		"entitlements":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8398,8 +8401,8 @@ func (m WorkspaceAssignmentDetail) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m WorkspaceAssignmentDetail) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_entitlements": reflect.TypeOf(types.String{}),
-		"entitlements":           reflect.TypeOf(types.String{}),
+		"effective_entitlements": reflect.TypeFor[types.String](),
+		"entitlements":           reflect.TypeFor[types.String](),
 	}
 }
 

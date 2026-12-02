@@ -143,8 +143,8 @@ type McpServiceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m McpServiceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":          reflect.TypeOf(catalog_tf.McpServiceConfig{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"config":          reflect.TypeFor[catalog_tf.McpServiceConfig](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

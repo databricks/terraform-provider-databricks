@@ -41,7 +41,7 @@ type GroupsData struct {
 
 func (GroupsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"groups": reflect.TypeOf(GroupData{}),
+		"groups": reflect.TypeFor[GroupData](),
 	}
 }
 

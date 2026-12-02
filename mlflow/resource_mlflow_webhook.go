@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
-func readWebHook(w *databricks.WorkspaceClient, ctx context.Context, ID string) (ml.RegistryWebhook, error) {
+func readWebHook(ctx context.Context, w *databricks.WorkspaceClient, ID string) (ml.RegistryWebhook, error) {
 	m, err := w.ModelRegistry.ListWebhooksAll(ctx, ml.ListWebhooksRequest{})
 	if err != nil {
 		return ml.RegistryWebhook{}, fmt.Errorf("error reading list of webhooks: %w", err)
@@ -78,7 +78,7 @@ func ResourceMlflowWebhook() common.Resource {
 			if err != nil {
 				return err
 			}
-			m, err := readWebHook(w, ctx, d.Id())
+			m, err := readWebHook(ctx, w, d.Id())
 			if err != nil {
 				return err
 			}

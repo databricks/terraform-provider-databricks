@@ -384,7 +384,7 @@ func (m CreateRepoRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateRepoRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sparse_checkout": reflect.TypeOf(SparseCheckout_SdkV2{}),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout_SdkV2](),
 	}
 }
 
@@ -511,7 +511,7 @@ func (m CreateRepoResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateRepoResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sparse_checkout": reflect.TypeOf(SparseCheckout_SdkV2{}),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout_SdkV2](),
 	}
 }
 
@@ -629,7 +629,7 @@ func (m CreateScope_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateScope_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backend_azure_keyvault": reflect.TypeOf(AzureKeyVaultSecretScopeMetadata_SdkV2{}),
+		"backend_azure_keyvault": reflect.TypeFor[AzureKeyVaultSecretScopeMetadata_SdkV2](),
 	}
 }
 
@@ -1744,7 +1744,7 @@ func (m GetRepoPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GetRepoPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(RepoPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[RepoPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -1964,7 +1964,7 @@ func (m GetRepoResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m GetRepoResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sparse_checkout": reflect.TypeOf(SparseCheckout_SdkV2{}),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout_SdkV2](),
 	}
 }
 
@@ -2303,7 +2303,7 @@ func (m GetWorkspaceObjectPermissionLevelsResponse_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m GetWorkspaceObjectPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(WorkspaceObjectPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[WorkspaceObjectPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -2650,7 +2650,7 @@ func (m ListAclsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListAclsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(AclItem_SdkV2{}),
+		"items": reflect.TypeFor[AclItem_SdkV2](),
 	}
 }
 
@@ -2814,7 +2814,7 @@ func (m ListCredentialsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListCredentialsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credentials": reflect.TypeOf(CredentialInfo_SdkV2{}),
+		"credentials": reflect.TypeFor[CredentialInfo_SdkV2](),
 	}
 }
 
@@ -2990,7 +2990,7 @@ func (m ListReposResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListReposResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"repos": reflect.TypeOf(RepoInfo_SdkV2{}),
+		"repos": reflect.TypeFor[RepoInfo_SdkV2](),
 	}
 }
 
@@ -3107,7 +3107,7 @@ func (m ListResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"objects": reflect.TypeOf(ObjectInfo_SdkV2{}),
+		"objects": reflect.TypeFor[ObjectInfo_SdkV2](),
 	}
 }
 
@@ -3263,7 +3263,7 @@ func (m ListScopesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListScopesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(SecretScope_SdkV2{}),
+		"scopes": reflect.TypeFor[SecretScope_SdkV2](),
 	}
 }
 
@@ -3426,7 +3426,7 @@ func (m ListSecretsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListSecretsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secrets": reflect.TypeOf(SecretMetadata_SdkV2{}),
+		"secrets": reflect.TypeFor[SecretMetadata_SdkV2](),
 	}
 }
 
@@ -3705,7 +3705,7 @@ func (m ObjectInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ObjectInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"directory_info": reflect.TypeOf(DirectoryInfo_SdkV2{}),
+		"directory_info": reflect.TypeFor[DirectoryInfo_SdkV2](),
 	}
 }
 
@@ -4035,7 +4035,7 @@ func (m RepoAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m RepoAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(RepoPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[RepoPermission_SdkV2](),
 	}
 }
 
@@ -4167,7 +4167,7 @@ func (m RepoInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m RepoInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sparse_checkout": reflect.TypeOf(SparseCheckout_SdkV2{}),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout_SdkV2](),
 	}
 }
 
@@ -4274,7 +4274,7 @@ func (m RepoPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RepoPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4398,7 +4398,7 @@ func (m RepoPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RepoPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RepoAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[RepoAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -4571,7 +4571,7 @@ func (m RepoPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m RepoPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RepoAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[RepoAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -4734,7 +4734,7 @@ func (m SecretScope_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SecretScope_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"keyvault_metadata": reflect.TypeOf(AzureKeyVaultSecretScopeMetadata_SdkV2{}),
+		"keyvault_metadata": reflect.TypeFor[AzureKeyVaultSecretScopeMetadata_SdkV2](),
 	}
 }
 
@@ -4832,7 +4832,7 @@ func (m SparseCheckout_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SparseCheckout_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"patterns": reflect.TypeOf(types.String{}),
+		"patterns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4926,7 +4926,7 @@ func (m SparseCheckoutUpdate_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SparseCheckoutUpdate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"patterns": reflect.TypeOf(types.String{}),
+		"patterns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5201,7 +5201,7 @@ func (m UpdateRepoRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateRepoRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sparse_checkout": reflect.TypeOf(SparseCheckoutUpdate_SdkV2{}),
+		"sparse_checkout": reflect.TypeFor[SparseCheckoutUpdate_SdkV2](),
 	}
 }
 
@@ -5442,7 +5442,7 @@ func (m WorkspaceObjectAccessControlResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m WorkspaceObjectAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(WorkspaceObjectPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[WorkspaceObjectPermission_SdkV2](),
 	}
 }
 
@@ -5545,7 +5545,7 @@ func (m WorkspaceObjectPermission_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m WorkspaceObjectPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5669,7 +5669,7 @@ func (m WorkspaceObjectPermissions_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m WorkspaceObjectPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WorkspaceObjectAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[WorkspaceObjectAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -5847,7 +5847,7 @@ func (m WorkspaceObjectPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m WorkspaceObjectPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WorkspaceObjectAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[WorkspaceObjectAccessControlRequest_SdkV2](),
 	}
 }
 

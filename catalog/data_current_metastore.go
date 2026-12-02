@@ -24,10 +24,9 @@ func DataSourceCurrentMetastore() common.Resource {
 				return nil
 			}
 			return err
-		} else {
-			data.Metastore = summary
-			data.Id = summary.MetastoreId
 		}
+		data.Metastore = summary
+		data.Id = summary.MetastoreId
 		return nil
 	})
 }

@@ -156,9 +156,9 @@ type SyncedDatabaseTableData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SyncedDatabaseTableData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_synchronization_status": reflect.TypeOf(database_tf.SyncedTableStatus{}),
-		"spec":                        reflect.TypeOf(database_tf.SyncedTableSpec{}),
-		"provider_config":             reflect.TypeOf(ProviderConfigData{}),
+		"data_synchronization_status": reflect.TypeFor[database_tf.SyncedTableStatus](),
+		"spec":                        reflect.TypeFor[database_tf.SyncedTableSpec](),
+		"provider_config":             reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

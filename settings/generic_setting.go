@@ -288,13 +288,12 @@ func (aw accountWorkspaceSetting[T]) Read(ctx context.Context, c *common.Databri
 			return nil, err
 		}
 		return aw.readAccFunc(ctx, a, etag)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return nil, err
-		}
-		return aw.readWsFunc(ctx, ws, etag)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return nil, err
+	}
+	return aw.readWsFunc(ctx, ws, etag)
 }
 func (aw accountWorkspaceSetting[T]) Update(ctx context.Context, c *common.DatabricksClient, t T) (string, error) {
 	if c.HostTypeForTerraform() == config.AccountHost {
@@ -303,13 +302,12 @@ func (aw accountWorkspaceSetting[T]) Update(ctx context.Context, c *common.Datab
 			return "", err
 		}
 		return aw.updateAccFunc(ctx, a, t)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return "", err
-		}
-		return aw.updateWsFunc(ctx, ws, t)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return "", err
+	}
+	return aw.updateWsFunc(ctx, ws, t)
 }
 func (aw accountWorkspaceSetting[T]) Delete(ctx context.Context, c *common.DatabricksClient, etag string) (string, error) {
 	if c.HostTypeForTerraform() == config.AccountHost {
@@ -318,13 +316,12 @@ func (aw accountWorkspaceSetting[T]) Delete(ctx context.Context, c *common.Datab
 			return "", err
 		}
 		return aw.deleteAccFunc(ctx, a, etag)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return "", err
-		}
-		return aw.deleteWsFunc(ctx, ws, etag)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return "", err
+	}
+	return aw.deleteWsFunc(ctx, ws, etag)
 }
 func (aw accountWorkspaceSetting[T]) GetETag(t *T) string {
 	return getEtag(t)

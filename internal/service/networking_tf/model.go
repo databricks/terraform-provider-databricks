@@ -199,7 +199,7 @@ func (m CreateEndpointRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateEndpointRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint{}),
+		"endpoint": reflect.TypeFor[Endpoint](),
 	}
 }
 
@@ -300,7 +300,7 @@ func (m CreatePrivateNetworkGatewayRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreatePrivateNetworkGatewayRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_network_gateway": reflect.TypeOf(PrivateNetworkGateway{}),
+		"private_network_gateway": reflect.TypeFor[PrivateNetworkGateway](),
 	}
 }
 
@@ -400,7 +400,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -681,9 +681,9 @@ func (m Endpoint) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Endpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_vpc_endpoint_info":       reflect.TypeOf(AwsVpcEndpointInfo{}),
-		"azure_private_endpoint_info": reflect.TypeOf(AzurePrivateEndpointInfo{}),
-		"gcp_psc_endpoint_info":       reflect.TypeOf(GcpPscEndpointInfo{}),
+		"aws_vpc_endpoint_info":       reflect.TypeFor[AwsVpcEndpointInfo](),
+		"azure_private_endpoint_info": reflect.TypeFor[AzurePrivateEndpointInfo](),
+		"gcp_psc_endpoint_info":       reflect.TypeFor[GcpPscEndpointInfo](),
 	}
 }
 
@@ -1147,7 +1147,7 @@ func (m ListEndpointsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListEndpointsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(Endpoint{}),
+		"items": reflect.TypeFor[Endpoint](),
 	}
 }
 
@@ -1321,7 +1321,7 @@ func (m ListPrivateNetworkGatewaysResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListPrivateNetworkGatewaysResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_network_gateways": reflect.TypeOf(PrivateNetworkGateway{}),
+		"private_network_gateways": reflect.TypeFor[PrivateNetworkGateway](),
 	}
 }
 
@@ -1438,7 +1438,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -1668,10 +1668,10 @@ func (m PrivateNetworkGateway) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PrivateNetworkGateway) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_cloud_connection":   reflect.TypeOf(PrivateNetworkGatewayAwsCloudConnection{}),
-		"azure_cloud_connection": reflect.TypeOf(PrivateNetworkGatewayAzureCloudConnection{}),
-		"destinations":           reflect.TypeOf(PrivateNetworkGatewayDestination{}),
-		"private_dns_resolvers":  reflect.TypeOf(PrivateNetworkGatewayPrivateDnsResolver{}),
+		"aws_cloud_connection":   reflect.TypeFor[PrivateNetworkGatewayAwsCloudConnection](),
+		"azure_cloud_connection": reflect.TypeFor[PrivateNetworkGatewayAzureCloudConnection](),
+		"destinations":           reflect.TypeFor[PrivateNetworkGatewayDestination](),
+		"private_dns_resolvers":  reflect.TypeFor[PrivateNetworkGatewayPrivateDnsResolver](),
 	}
 }
 
@@ -1898,9 +1898,9 @@ func (m PrivateNetworkGatewayAwsCloudConnection) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m PrivateNetworkGatewayAwsCloudConnection) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cross_account_role": reflect.TypeOf(PrivateNetworkGatewayAwsCloudConnectionCrossAccountRole{}),
-		"gateway_subnets":    reflect.TypeOf(PrivateNetworkGatewayAwsCloudConnectionAwsGatewaySubnet{}),
-		"security_group_ids": reflect.TypeOf(types.String{}),
+		"cross_account_role": reflect.TypeFor[PrivateNetworkGatewayAwsCloudConnectionCrossAccountRole](),
+		"gateway_subnets":    reflect.TypeFor[PrivateNetworkGatewayAwsCloudConnectionAwsGatewaySubnet](),
+		"security_group_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2151,7 +2151,7 @@ func (m PrivateNetworkGatewayAzureCloudConnection) ApplySchemaCustomizations(att
 // SDK values.
 func (m PrivateNetworkGatewayAzureCloudConnection) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gateway_subnet": reflect.TypeOf(PrivateNetworkGatewayAzureCloudConnectionAzureGatewaySubnet{}),
+		"gateway_subnet": reflect.TypeFor[PrivateNetworkGatewayAzureCloudConnectionAzureGatewaySubnet](),
 	}
 }
 
@@ -2455,7 +2455,7 @@ func (m UpdatePrivateNetworkGatewayRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdatePrivateNetworkGatewayRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_network_gateway": reflect.TypeOf(PrivateNetworkGateway{}),
+		"private_network_gateway": reflect.TypeFor[PrivateNetworkGateway](),
 	}
 }
 

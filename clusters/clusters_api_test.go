@@ -1236,6 +1236,25 @@ func TestWrapMissingClusterError(t *testing.T) {
 	}, "abc"), databricks.ErrResourceDoesNotExist.Error())
 }
 
+func TestIsPinnedClusterError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{name: "nil", err: nil, want: false},
+		{name: "pinned", err: &apierr.APIError{Message: "unpin the cluster first"}, want: true},
+		{name: "pinned with prefix", err: &apierr.APIError{Message: "You should unpin the cluster first"}, want: true},
+		{name: "pinned and wrapped", err: fmt.Errorf("delete cluster abc: %w", &apierr.APIError{Message: "unpin the cluster first"}), want: true},
+		{name: "other error", err: &apierr.APIError{Message: "Cluster abc does not exist"}, want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, isPinnedClusterError(tc.err), "isPinnedClusterError(%v)", tc.err)
+		})
+	}
+}
+
 func TestExpiredClusterAssumedAsRemoved(t *testing.T) {
 	err := wrapMissingClusterError(&apierr.APIError{
 		ErrorCode: "INVALID_STATE",

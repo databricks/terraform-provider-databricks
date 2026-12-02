@@ -139,12 +139,11 @@ func (a PermissionsAPI) readRaw(objectID string, mapping resourcePermissions) (*
 		})
 	})
 
-	var apiErr *apierr.APIError
 	// https://github.com/databricks/terraform-provider-databricks/issues/1227
 	// platform propagates INVALID_STATE error for auto-purged clusters in
 	// the permissions api. this adds "a logical fix" also here, not to introduce
 	// cross-package dependency on "clusters".
-	if errors.As(err, &apiErr) && strings.Contains(apiErr.Message, "Cannot access cluster") && apiErr.StatusCode == 400 {
+	if apiErr, ok := errors.AsType[*apierr.APIError](err); ok && strings.Contains(apiErr.Message, "Cannot access cluster") && apiErr.StatusCode == 400 {
 		apiErr.StatusCode = 404
 		apiErr.ErrorCode = "RESOURCE_DOES_NOT_EXIST"
 		err = apiErr

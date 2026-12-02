@@ -14,9 +14,8 @@ import (
 func userExistsErrorMessage(userName string, isAccount bool) string {
 	if isAccount {
 		return strings.ToLower(fmt.Sprintf("User with email %s already exists in this account", userName))
-	} else {
-		return strings.ToLower(fmt.Sprintf("User with username %s already exists.", userName))
 	}
+	return strings.ToLower(fmt.Sprintf("User with username %s already exists.", userName))
 }
 
 const (
@@ -178,7 +177,7 @@ func ResourceUser() common.Resource {
 				return err
 			}
 			// Handle force delete flags
-			if !isAccount && !isDisable && err == nil {
+			if !isAccount && !isDisable {
 				if isForceDeleteRepos {
 					err = workspace.NewNotebooksAPI(ctx, c).Delete(fmt.Sprintf("/Repos/%v", userName), true)
 					if err != nil && !apierr.IsMissing(err) {

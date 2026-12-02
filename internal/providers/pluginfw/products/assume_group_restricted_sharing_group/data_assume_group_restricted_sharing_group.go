@@ -97,14 +97,14 @@ func (r ProviderConfigData) Type(ctx context.Context) attr.Type {
 
 // RestrictedSharingGroupData extends the main model with additional fields.
 type RestrictedSharingGroupData struct {
-	// The display name of the restricted workspace group.
+	// The display name of the restricted group.
 	GroupDisplayName types.String `tfsdk:"group_display_name"`
 	// The resource name of the restricted sharing group. Format:
 	// `restricted-sharing-groups/{restricted_sharing_group_id}` Example:
 	// `restricted-sharing-groups/123`
 	Name types.String `tfsdk:"name"`
-	// The id of the restricted workspace group: the numeric id of an existing
-	// and non-system workspace group.
+	// The numeric id of the restricted group. The group must belong to the
+	// caller's account and can't be a system group.
 	RestrictedSharingGroupId types.String `tfsdk:"restricted_sharing_group_id"`
 	ProviderConfigData       types.Object `tfsdk:"provider_config"`
 }
@@ -118,7 +118,7 @@ type RestrictedSharingGroupData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m RestrictedSharingGroupData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

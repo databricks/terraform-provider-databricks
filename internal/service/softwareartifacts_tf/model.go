@@ -407,7 +407,7 @@ func (m ListSoftwareArtifactVersionsResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ListSoftwareArtifactVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_versions": reflect.TypeOf(SoftwareArtifactVersion{}),
+		"software_artifact_versions": reflect.TypeFor[SoftwareArtifactVersion](),
 	}
 }
 
@@ -591,7 +591,7 @@ func (m ListSoftwareArtifactsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListSoftwareArtifactsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifacts": reflect.TypeOf(SoftwareArtifact{}),
+		"software_artifacts": reflect.TypeFor[SoftwareArtifact](),
 	}
 }
 
@@ -747,7 +747,7 @@ func (m ResolveSoftwareArtifactVersionResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ResolveSoftwareArtifactVersionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_version": reflect.TypeOf(SoftwareArtifactVersion{}),
+		"software_artifact_version": reflect.TypeFor[SoftwareArtifactVersion](),
 	}
 }
 
@@ -964,8 +964,8 @@ func (m SoftwareArtifactVersion) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m SoftwareArtifactVersion) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"image_acceleration_details": reflect.TypeOf(ImageAccelerationDetail{}),
-		"tags":                       reflect.TypeOf(types.String{}),
+		"image_acceleration_details": reflect.TypeFor[ImageAccelerationDetail](),
+		"tags":                       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1109,7 +1109,7 @@ func (m UpdateSoftwareArtifactRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateSoftwareArtifactRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact": reflect.TypeOf(SoftwareArtifact{}),
+		"software_artifact": reflect.TypeFor[SoftwareArtifact](),
 	}
 }
 

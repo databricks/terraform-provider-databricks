@@ -64,16 +64,14 @@ func DataSourceWarehouse() common.Resource {
 			if len(selected) == 0 {
 				if data.Name != "" {
 					return nil, fmt.Errorf("can't find SQL warehouse with the name '%s'", data.Name)
-				} else {
-					return nil, fmt.Errorf("can't find SQL warehouse with the ID '%s'", data.Id)
 				}
+				return nil, fmt.Errorf("can't find SQL warehouse with the ID '%s'", data.Id)
 			}
 			if len(selected) > 1 {
 				if data.Name != "" {
 					return nil, fmt.Errorf("there are multiple SQL warehouses with the name '%s'", data.Name)
-				} else {
-					return nil, fmt.Errorf("there are multiple SQL warehouses with the ID '%s'", data.Id)
 				}
+				return nil, fmt.Errorf("there are multiple SQL warehouses with the ID '%s'", data.Id)
 			}
 			warehouseId = selected[0].WarehouseId
 			dataSourceId = selected[0].Id

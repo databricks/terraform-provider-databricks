@@ -38,8 +38,8 @@ type EntityTagAssignmentsData struct {
 
 func (EntityTagAssignmentsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignments": reflect.TypeOf(EntityTagAssignmentData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"tag_assignments": reflect.TypeFor[EntityTagAssignmentData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

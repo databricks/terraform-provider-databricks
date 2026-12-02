@@ -125,8 +125,8 @@ type SessionStoreData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SessionStoreData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata":        reflect.TypeOf(types.String{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"metadata":        reflect.TypeFor[types.String](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

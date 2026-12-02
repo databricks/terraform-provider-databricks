@@ -126,8 +126,8 @@ type TagPolicyData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m TagPolicyData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values":          reflect.TypeOf(tags_tf.Value{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"values":          reflect.TypeFor[tags_tf.Value](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

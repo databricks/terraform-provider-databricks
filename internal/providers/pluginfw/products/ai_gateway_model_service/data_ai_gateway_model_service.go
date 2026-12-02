@@ -145,9 +145,9 @@ type ModelServiceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ModelServiceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":              reflect.TypeOf(catalog_tf.ModelServiceConfig{}),
-		"supported_api_types": reflect.TypeOf(types.String{}),
-		"provider_config":     reflect.TypeOf(ProviderConfigData{}),
+		"config":              reflect.TypeFor[catalog_tf.ModelServiceConfig](),
+		"supported_api_types": reflect.TypeFor[types.String](),
+		"provider_config":     reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

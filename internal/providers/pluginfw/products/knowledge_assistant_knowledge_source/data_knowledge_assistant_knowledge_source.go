@@ -141,10 +141,10 @@ type KnowledgeSourceData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m KnowledgeSourceData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_table":      reflect.TypeOf(knowledgeassistants_tf.FileTableSpec{}),
-		"files":           reflect.TypeOf(knowledgeassistants_tf.FilesSpec{}),
-		"index":           reflect.TypeOf(knowledgeassistants_tf.IndexSpec{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"file_table":      reflect.TypeFor[knowledgeassistants_tf.FileTableSpec](),
+		"files":           reflect.TypeFor[knowledgeassistants_tf.FilesSpec](),
+		"index":           reflect.TypeFor[knowledgeassistants_tf.IndexSpec](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

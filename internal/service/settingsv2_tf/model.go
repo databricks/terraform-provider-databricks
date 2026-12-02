@@ -113,7 +113,7 @@ func (m AibiDashboardEmbeddingApprovedDomains) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m AibiDashboardEmbeddingApprovedDomains) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"approved_domains": reflect.TypeOf(types.String{}),
+		"approved_domains": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -206,7 +206,7 @@ func (m AllowedAppsUserApiScopesMessage) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AllowedAppsUserApiScopesMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_scopes": reflect.TypeOf(types.String{}),
+		"allowed_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -387,8 +387,8 @@ func (m ClusterAutoRestartMessage) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ClusterAutoRestartMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"enablement_details": reflect.TypeOf(ClusterAutoRestartMessageEnablementDetails{}),
-		"maintenance_window": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindow{}),
+		"enablement_details": reflect.TypeFor[ClusterAutoRestartMessageEnablementDetails](),
+		"maintenance_window": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindow](),
 	}
 }
 
@@ -579,7 +579,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindow) ApplySchemaCustomizations(at
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"week_day_based_schedule": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule{}),
+		"week_day_based_schedule": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule](),
 	}
 }
 
@@ -678,7 +678,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule) ApplySch
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"window_start_time": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWindowStartTime{}),
+		"window_start_time": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWindowStartTime](),
 	}
 }
 
@@ -1155,16 +1155,16 @@ func (m DashboardTheme) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m DashboardTheme) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"axis_line_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"canvas_background_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"continuous_gradient":     reflect.TypeOf(DashboardThemeContinuousGradient{}),
-		"font_color":              reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"font_settings":           reflect.TypeOf(DashboardThemeFontSettings{}),
-		"grid_line_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"selection_color":         reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"sentiment_colors":        reflect.TypeOf(DashboardThemeSentimentColors{}),
-		"widget_background_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"widget_border_color":     reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"axis_line_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"canvas_background_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"continuous_gradient":     reflect.TypeFor[DashboardThemeContinuousGradient](),
+		"font_color":              reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"font_settings":           reflect.TypeFor[DashboardThemeFontSettings](),
+		"grid_line_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"selection_color":         reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"sentiment_colors":        reflect.TypeFor[DashboardThemeSentimentColors](),
+		"widget_background_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"widget_border_color":     reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -1579,8 +1579,8 @@ func (m DashboardThemeContinuousGradient) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m DashboardThemeContinuousGradient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dark_mode":  reflect.TypeOf(DashboardThemeContinuousGradientGradientValue{}),
-		"light_mode": reflect.TypeOf(DashboardThemeContinuousGradientGradientValue{}),
+		"dark_mode":  reflect.TypeFor[DashboardThemeContinuousGradientGradientValue](),
+		"light_mode": reflect.TypeFor[DashboardThemeContinuousGradientGradientValue](),
 	}
 }
 
@@ -1740,9 +1740,9 @@ func (m DashboardThemeContinuousGradientCustomDivergingRamp) ApplySchemaCustomiz
 // SDK values.
 func (m DashboardThemeContinuousGradientCustomDivergingRamp) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"end":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"mid":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"start": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"end":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"mid":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"start": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -1909,8 +1909,8 @@ func (m DashboardThemeContinuousGradientCustomSequentialRamp) ApplySchemaCustomi
 // SDK values.
 func (m DashboardThemeContinuousGradientCustomSequentialRamp) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"end":   reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"start": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"end":   reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"start": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -2060,8 +2060,8 @@ func (m DashboardThemeContinuousGradientGradientValue) ApplySchemaCustomizations
 // SDK values.
 func (m DashboardThemeContinuousGradientGradientValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_diverging":  reflect.TypeOf(DashboardThemeContinuousGradientCustomDivergingRamp{}),
-		"custom_sequential": reflect.TypeOf(DashboardThemeContinuousGradientCustomSequentialRamp{}),
+		"custom_diverging":  reflect.TypeFor[DashboardThemeContinuousGradientCustomDivergingRamp](),
+		"custom_sequential": reflect.TypeFor[DashboardThemeContinuousGradientCustomSequentialRamp](),
 	}
 }
 
@@ -2263,7 +2263,7 @@ func (m DashboardThemeFontConfig) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DashboardThemeFontConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"font_color": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"font_color": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -2454,11 +2454,11 @@ func (m DashboardThemeFontSettings) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DashboardThemeFontSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base":               reflect.TypeOf(DashboardThemeFontConfig{}),
-		"field_title":        reflect.TypeOf(DashboardThemeFontConfig{}),
-		"field_value":        reflect.TypeOf(DashboardThemeFontConfig{}),
-		"widget_description": reflect.TypeOf(DashboardThemeFontConfig{}),
-		"widget_title":       reflect.TypeOf(DashboardThemeFontConfig{}),
+		"base":               reflect.TypeFor[DashboardThemeFontConfig](),
+		"field_title":        reflect.TypeFor[DashboardThemeFontConfig](),
+		"field_value":        reflect.TypeFor[DashboardThemeFontConfig](),
+		"widget_description": reflect.TypeFor[DashboardThemeFontConfig](),
+		"widget_title":       reflect.TypeFor[DashboardThemeFontConfig](),
 	}
 }
 
@@ -2701,9 +2701,9 @@ func (m DashboardThemeSentimentColors) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m DashboardThemeSentimentColors) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"negative": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"neutral":  reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
-		"positive": reflect.TypeOf(DashboardThemeDashboardThemeColor{}),
+		"negative": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"neutral":  reflect.TypeFor[DashboardThemeDashboardThemeColor](),
+		"positive": reflect.TypeFor[DashboardThemeDashboardThemeColor](),
 	}
 }
 
@@ -2855,7 +2855,7 @@ func (m GetPublicAccountSettingRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetPublicAccountUserPreferenceRequest struct {
-	// User Setting name.
+	// Identifies the user preference to retrieve.
 	Name types.String `tfsdk:"-"`
 	// User ID of the user whose setting is being retrieved.
 	UserId types.String `tfsdk:"-"`
@@ -3132,7 +3132,7 @@ func (m ListAccountSettingsMetadataResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListAccountSettingsMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3320,7 +3320,7 @@ func (m ListAccountUserPreferencesMetadataResponse) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListAccountUserPreferencesMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3502,7 +3502,7 @@ func (m ListWorkspaceSettingsMetadataResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListWorkspaceSettingsMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings_metadata": reflect.TypeOf(SettingsMetadata{}),
+		"settings_metadata": reflect.TypeFor[SettingsMetadata](),
 	}
 }
 
@@ -3652,7 +3652,7 @@ func (m PatchPublicAccountSettingRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m PatchPublicAccountSettingRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(Setting{}),
+		"setting": reflect.TypeFor[Setting](),
 	}
 }
 
@@ -3704,6 +3704,8 @@ func (m *PatchPublicAccountSettingRequest) SetSetting(ctx context.Context, v Set
 }
 
 type PatchPublicAccountUserPreferenceRequest struct {
+	// Identifies the user preference to update. The request body's `name` and
+	// `user_id` are ignored; the path parameters select the preference.
 	Name types.String `tfsdk:"-"`
 
 	Setting types.Object `tfsdk:"setting"`
@@ -3752,7 +3754,7 @@ func (m PatchPublicAccountUserPreferenceRequest) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m PatchPublicAccountUserPreferenceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(UserPreference{}),
+		"setting": reflect.TypeFor[UserPreference](),
 	}
 }
 
@@ -3851,7 +3853,7 @@ func (m PatchPublicWorkspaceSettingRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m PatchPublicWorkspaceSettingRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(Setting{}),
+		"setting": reflect.TypeFor[Setting](),
 	}
 }
 
@@ -3949,6 +3951,53 @@ func (m PersonalComputeMessage) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"value": types.StringType,
+		},
+	}
+}
+
+type ReposAllowListPermissionMessage struct {
+	Permission types.String `tfsdk:"permission"`
+}
+
+func (to *ReposAllowListPermissionMessage) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ReposAllowListPermissionMessage) {
+}
+
+func (to *ReposAllowListPermissionMessage) SyncFieldsDuringRead(ctx context.Context, from ReposAllowListPermissionMessage) {
+}
+
+func (m ReposAllowListPermissionMessage) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["permission"] = attrs["permission"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ReposAllowListPermissionMessage.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ReposAllowListPermissionMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ReposAllowListPermissionMessage
+// only implements ToObjectValue() and Type().
+func (m ReposAllowListPermissionMessage) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"permission": m.Permission,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ReposAllowListPermissionMessage) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"permission": types.StringType,
 		},
 	}
 }
@@ -4081,6 +4130,9 @@ type Setting struct {
 	// Effective setting value for personal_compute setting. This is the final
 	// effective value of setting. To set a value use personal_compute.
 	EffectivePersonalCompute types.Object `tfsdk:"effective_personal_compute"`
+	// Evaluated Git folder allowlist permission. To set a value, use
+	// repo_allowlist_permission.
+	EffectiveRepoAllowlistPermission types.Object `tfsdk:"effective_repo_allowlist_permission"`
 	// Effective setting value for restrict_workspace_admins setting. This is
 	// the final effective value of setting. To set a value use
 	// restrict_workspace_admins.
@@ -4108,6 +4160,9 @@ type Setting struct {
 	// Setting value for personal_compute setting. This is the setting value set
 	// by consumers, check effective_personal_compute for final setting value.
 	PersonalCompute types.Object `tfsdk:"personal_compute"`
+	// Saved Git folder allowlist permission. Check
+	// effective_repo_allowlist_permission for the evaluated value.
+	RepoAllowlistPermission types.Object `tfsdk:"repo_allowlist_permission"`
 	// Setting value for restrict_workspace_admins setting. This is the setting
 	// value set by consumers, check effective_restrict_workspace_admins for
 	// final setting value.
@@ -4260,6 +4315,15 @@ func (to *Setting) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sett
 			}
 		}
 	}
+	if !from.EffectiveRepoAllowlistPermission.IsNull() && !from.EffectiveRepoAllowlistPermission.IsUnknown() {
+		if toEffectiveRepoAllowlistPermission, ok := to.GetEffectiveRepoAllowlistPermission(ctx); ok {
+			if fromEffectiveRepoAllowlistPermission, ok := from.GetEffectiveRepoAllowlistPermission(ctx); ok {
+				// Recursively sync the fields of EffectiveRepoAllowlistPermission
+				toEffectiveRepoAllowlistPermission.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveRepoAllowlistPermission)
+				to.SetEffectiveRepoAllowlistPermission(ctx, toEffectiveRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.EffectiveRestrictWorkspaceAdmins.IsNull() && !from.EffectiveRestrictWorkspaceAdmins.IsUnknown() {
 		if toEffectiveRestrictWorkspaceAdmins, ok := to.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
 			if fromEffectiveRestrictWorkspaceAdmins, ok := from.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
@@ -4320,6 +4384,15 @@ func (to *Setting) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sett
 				// Recursively sync the fields of PersonalCompute
 				toPersonalCompute.SyncFieldsDuringCreateOrUpdate(ctx, fromPersonalCompute)
 				to.SetPersonalCompute(ctx, toPersonalCompute)
+			}
+		}
+	}
+	if !from.RepoAllowlistPermission.IsNull() && !from.RepoAllowlistPermission.IsUnknown() {
+		if toRepoAllowlistPermission, ok := to.GetRepoAllowlistPermission(ctx); ok {
+			if fromRepoAllowlistPermission, ok := from.GetRepoAllowlistPermission(ctx); ok {
+				// Recursively sync the fields of RepoAllowlistPermission
+				toRepoAllowlistPermission.SyncFieldsDuringCreateOrUpdate(ctx, fromRepoAllowlistPermission)
+				to.SetRepoAllowlistPermission(ctx, toRepoAllowlistPermission)
 			}
 		}
 	}
@@ -4482,6 +4555,14 @@ func (to *Setting) SyncFieldsDuringRead(ctx context.Context, from Setting) {
 			}
 		}
 	}
+	if !from.EffectiveRepoAllowlistPermission.IsNull() && !from.EffectiveRepoAllowlistPermission.IsUnknown() {
+		if toEffectiveRepoAllowlistPermission, ok := to.GetEffectiveRepoAllowlistPermission(ctx); ok {
+			if fromEffectiveRepoAllowlistPermission, ok := from.GetEffectiveRepoAllowlistPermission(ctx); ok {
+				toEffectiveRepoAllowlistPermission.SyncFieldsDuringRead(ctx, fromEffectiveRepoAllowlistPermission)
+				to.SetEffectiveRepoAllowlistPermission(ctx, toEffectiveRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.EffectiveRestrictWorkspaceAdmins.IsNull() && !from.EffectiveRestrictWorkspaceAdmins.IsUnknown() {
 		if toEffectiveRestrictWorkspaceAdmins, ok := to.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
 			if fromEffectiveRestrictWorkspaceAdmins, ok := from.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
@@ -4538,6 +4619,14 @@ func (to *Setting) SyncFieldsDuringRead(ctx context.Context, from Setting) {
 			}
 		}
 	}
+	if !from.RepoAllowlistPermission.IsNull() && !from.RepoAllowlistPermission.IsUnknown() {
+		if toRepoAllowlistPermission, ok := to.GetRepoAllowlistPermission(ctx); ok {
+			if fromRepoAllowlistPermission, ok := from.GetRepoAllowlistPermission(ctx); ok {
+				toRepoAllowlistPermission.SyncFieldsDuringRead(ctx, fromRepoAllowlistPermission)
+				to.SetRepoAllowlistPermission(ctx, toRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.RestrictWorkspaceAdmins.IsNull() && !from.RestrictWorkspaceAdmins.IsUnknown() {
 		if toRestrictWorkspaceAdmins, ok := to.GetRestrictWorkspaceAdmins(ctx); ok {
 			if fromRestrictWorkspaceAdmins, ok := from.GetRestrictWorkspaceAdmins(ctx); ok {
@@ -4588,6 +4677,7 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["effective_integer_val"] = attrs["effective_integer_val"].SetComputed()
 	attrs["effective_operational_email_custom_recipient"] = attrs["effective_operational_email_custom_recipient"].SetComputed()
 	attrs["effective_personal_compute"] = attrs["effective_personal_compute"].SetOptional()
+	attrs["effective_repo_allowlist_permission"] = attrs["effective_repo_allowlist_permission"].SetComputed()
 	attrs["effective_restrict_workspace_admins"] = attrs["effective_restrict_workspace_admins"].SetOptional()
 	attrs["effective_string_val"] = attrs["effective_string_val"].SetComputed()
 	attrs["effective_workspace_dashboard_theme"] = attrs["effective_workspace_dashboard_theme"].SetComputed()
@@ -4596,6 +4686,7 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["operational_email_custom_recipient"] = attrs["operational_email_custom_recipient"].SetOptional()
 	attrs["personal_compute"] = attrs["personal_compute"].SetOptional()
+	attrs["repo_allowlist_permission"] = attrs["repo_allowlist_permission"].SetOptional()
 	attrs["restrict_workspace_admins"] = attrs["restrict_workspace_admins"].SetOptional()
 	attrs["string_val"] = attrs["string_val"].SetOptional()
 	attrs["workspace_dashboard_theme"] = attrs["workspace_dashboard_theme"].SetOptional()
@@ -4613,32 +4704,34 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Setting) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aibi_dashboard_embedding_access_policy":              reflect.TypeOf(AibiDashboardEmbeddingAccessPolicy{}),
-		"aibi_dashboard_embedding_approved_domains":           reflect.TypeOf(AibiDashboardEmbeddingApprovedDomains{}),
-		"allowed_apps_user_api_scopes":                        reflect.TypeOf(AllowedAppsUserApiScopesMessage{}),
-		"automatic_cluster_update_workspace":                  reflect.TypeOf(ClusterAutoRestartMessage{}),
-		"boolean_val":                                         reflect.TypeOf(BooleanMessage{}),
-		"collaboration_platform_connectivity":                 reflect.TypeOf(CollaborationPlatformConnectivityMessage{}),
-		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeOf(AibiDashboardEmbeddingAccessPolicy{}),
-		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeOf(AibiDashboardEmbeddingApprovedDomains{}),
-		"effective_allowed_apps_user_api_scopes":              reflect.TypeOf(AllowedAppsUserApiScopesMessage{}),
-		"effective_automatic_cluster_update_workspace":        reflect.TypeOf(ClusterAutoRestartMessage{}),
-		"effective_boolean_val":                               reflect.TypeOf(BooleanMessage{}),
-		"effective_collaboration_platform_connectivity":       reflect.TypeOf(CollaborationPlatformConnectivityMessage{}),
-		"effective_integer_val":                               reflect.TypeOf(IntegerMessage{}),
-		"effective_operational_email_custom_recipient":        reflect.TypeOf(OperationalEmailCustomRecipientMessage{}),
-		"effective_personal_compute":                          reflect.TypeOf(PersonalComputeMessage{}),
-		"effective_restrict_workspace_admins":                 reflect.TypeOf(RestrictWorkspaceAdminsMessage{}),
-		"effective_string_val":                                reflect.TypeOf(StringMessage{}),
-		"effective_workspace_dashboard_theme":                 reflect.TypeOf(DashboardTheme{}),
-		"effective_workspace_label":                           reflect.TypeOf(WorkspaceLabelMessage{}),
-		"integer_val":                                         reflect.TypeOf(IntegerMessage{}),
-		"operational_email_custom_recipient":                  reflect.TypeOf(OperationalEmailCustomRecipientMessage{}),
-		"personal_compute":                                    reflect.TypeOf(PersonalComputeMessage{}),
-		"restrict_workspace_admins":                           reflect.TypeOf(RestrictWorkspaceAdminsMessage{}),
-		"string_val":                                          reflect.TypeOf(StringMessage{}),
-		"workspace_dashboard_theme":                           reflect.TypeOf(DashboardTheme{}),
-		"workspace_label":                                     reflect.TypeOf(WorkspaceLabelMessage{}),
+		"aibi_dashboard_embedding_access_policy":              reflect.TypeFor[AibiDashboardEmbeddingAccessPolicy](),
+		"aibi_dashboard_embedding_approved_domains":           reflect.TypeFor[AibiDashboardEmbeddingApprovedDomains](),
+		"allowed_apps_user_api_scopes":                        reflect.TypeFor[AllowedAppsUserApiScopesMessage](),
+		"automatic_cluster_update_workspace":                  reflect.TypeFor[ClusterAutoRestartMessage](),
+		"boolean_val":                                         reflect.TypeFor[BooleanMessage](),
+		"collaboration_platform_connectivity":                 reflect.TypeFor[CollaborationPlatformConnectivityMessage](),
+		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeFor[AibiDashboardEmbeddingAccessPolicy](),
+		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeFor[AibiDashboardEmbeddingApprovedDomains](),
+		"effective_allowed_apps_user_api_scopes":              reflect.TypeFor[AllowedAppsUserApiScopesMessage](),
+		"effective_automatic_cluster_update_workspace":        reflect.TypeFor[ClusterAutoRestartMessage](),
+		"effective_boolean_val":                               reflect.TypeFor[BooleanMessage](),
+		"effective_collaboration_platform_connectivity":       reflect.TypeFor[CollaborationPlatformConnectivityMessage](),
+		"effective_integer_val":                               reflect.TypeFor[IntegerMessage](),
+		"effective_operational_email_custom_recipient":        reflect.TypeFor[OperationalEmailCustomRecipientMessage](),
+		"effective_personal_compute":                          reflect.TypeFor[PersonalComputeMessage](),
+		"effective_repo_allowlist_permission":                 reflect.TypeFor[ReposAllowListPermissionMessage](),
+		"effective_restrict_workspace_admins":                 reflect.TypeFor[RestrictWorkspaceAdminsMessage](),
+		"effective_string_val":                                reflect.TypeFor[StringMessage](),
+		"effective_workspace_dashboard_theme":                 reflect.TypeFor[DashboardTheme](),
+		"effective_workspace_label":                           reflect.TypeFor[WorkspaceLabelMessage](),
+		"integer_val":                                         reflect.TypeFor[IntegerMessage](),
+		"operational_email_custom_recipient":                  reflect.TypeFor[OperationalEmailCustomRecipientMessage](),
+		"personal_compute":                                    reflect.TypeFor[PersonalComputeMessage](),
+		"repo_allowlist_permission":                           reflect.TypeFor[ReposAllowListPermissionMessage](),
+		"restrict_workspace_admins":                           reflect.TypeFor[RestrictWorkspaceAdminsMessage](),
+		"string_val":                                          reflect.TypeFor[StringMessage](),
+		"workspace_dashboard_theme":                           reflect.TypeFor[DashboardTheme](),
+		"workspace_label":                                     reflect.TypeFor[WorkspaceLabelMessage](),
 	}
 }
 
@@ -4664,6 +4757,7 @@ func (m Setting) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"effective_integer_val":                               m.EffectiveIntegerVal,
 			"effective_operational_email_custom_recipient":        m.EffectiveOperationalEmailCustomRecipient,
 			"effective_personal_compute":                          m.EffectivePersonalCompute,
+			"effective_repo_allowlist_permission":                 m.EffectiveRepoAllowlistPermission,
 			"effective_restrict_workspace_admins":                 m.EffectiveRestrictWorkspaceAdmins,
 			"effective_string_val":                                m.EffectiveStringVal,
 			"effective_workspace_dashboard_theme":                 m.EffectiveWorkspaceDashboardTheme,
@@ -4672,6 +4766,7 @@ func (m Setting) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"name":                                                m.Name,
 			"operational_email_custom_recipient":                  m.OperationalEmailCustomRecipient,
 			"personal_compute":                                    m.PersonalCompute,
+			"repo_allowlist_permission":                           m.RepoAllowlistPermission,
 			"restrict_workspace_admins":                           m.RestrictWorkspaceAdmins,
 			"string_val":                                          m.StringVal,
 			"workspace_dashboard_theme":                           m.WorkspaceDashboardTheme,
@@ -4698,6 +4793,7 @@ func (m Setting) Type(ctx context.Context) attr.Type {
 			"effective_integer_val":                               IntegerMessage{}.Type(ctx),
 			"effective_operational_email_custom_recipient":        OperationalEmailCustomRecipientMessage{}.Type(ctx),
 			"effective_personal_compute":                          PersonalComputeMessage{}.Type(ctx),
+			"effective_repo_allowlist_permission":                 ReposAllowListPermissionMessage{}.Type(ctx),
 			"effective_restrict_workspace_admins":                 RestrictWorkspaceAdminsMessage{}.Type(ctx),
 			"effective_string_val":                                StringMessage{}.Type(ctx),
 			"effective_workspace_dashboard_theme":                 DashboardTheme{}.Type(ctx),
@@ -4706,6 +4802,7 @@ func (m Setting) Type(ctx context.Context) attr.Type {
 			"name":                                                types.StringType,
 			"operational_email_custom_recipient":                  OperationalEmailCustomRecipientMessage{}.Type(ctx),
 			"personal_compute":                                    PersonalComputeMessage{}.Type(ctx),
+			"repo_allowlist_permission":                           ReposAllowListPermissionMessage{}.Type(ctx),
 			"restrict_workspace_admins":                           RestrictWorkspaceAdminsMessage{}.Type(ctx),
 			"string_val":                                          StringMessage{}.Type(ctx),
 			"workspace_dashboard_theme":                           DashboardTheme{}.Type(ctx),
@@ -5089,6 +5186,31 @@ func (m *Setting) SetEffectivePersonalCompute(ctx context.Context, v PersonalCom
 	m.EffectivePersonalCompute = vs
 }
 
+// GetEffectiveRepoAllowlistPermission returns the value of the EffectiveRepoAllowlistPermission field in Setting as
+// a ReposAllowListPermissionMessage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Setting) GetEffectiveRepoAllowlistPermission(ctx context.Context) (ReposAllowListPermissionMessage, bool) {
+	var e ReposAllowListPermissionMessage
+	if m.EffectiveRepoAllowlistPermission.IsNull() || m.EffectiveRepoAllowlistPermission.IsUnknown() {
+		return e, false
+	}
+	var v ReposAllowListPermissionMessage
+	d := m.EffectiveRepoAllowlistPermission.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveRepoAllowlistPermission sets the value of the EffectiveRepoAllowlistPermission field in Setting.
+func (m *Setting) SetEffectiveRepoAllowlistPermission(ctx context.Context, v ReposAllowListPermissionMessage) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveRepoAllowlistPermission = vs
+}
+
 // GetEffectiveRestrictWorkspaceAdmins returns the value of the EffectiveRestrictWorkspaceAdmins field in Setting as
 // a RestrictWorkspaceAdminsMessage value.
 // If the field is unknown or null, the boolean return value is false.
@@ -5262,6 +5384,31 @@ func (m *Setting) GetPersonalCompute(ctx context.Context) (PersonalComputeMessag
 func (m *Setting) SetPersonalCompute(ctx context.Context, v PersonalComputeMessage) {
 	vs := v.ToObjectValue(ctx)
 	m.PersonalCompute = vs
+}
+
+// GetRepoAllowlistPermission returns the value of the RepoAllowlistPermission field in Setting as
+// a ReposAllowListPermissionMessage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Setting) GetRepoAllowlistPermission(ctx context.Context) (ReposAllowListPermissionMessage, bool) {
+	var e ReposAllowListPermissionMessage
+	if m.RepoAllowlistPermission.IsNull() || m.RepoAllowlistPermission.IsUnknown() {
+		return e, false
+	}
+	var v ReposAllowListPermissionMessage
+	d := m.RepoAllowlistPermission.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRepoAllowlistPermission sets the value of the RepoAllowlistPermission field in Setting.
+func (m *Setting) SetRepoAllowlistPermission(ctx context.Context, v ReposAllowListPermissionMessage) {
+	vs := v.ToObjectValue(ctx)
+	m.RepoAllowlistPermission = vs
 }
 
 // GetRestrictWorkspaceAdmins returns the value of the RestrictWorkspaceAdmins field in Setting as
@@ -5493,16 +5640,26 @@ func (m StringMessage) Type(ctx context.Context) attr.Type {
 // all users, user preferences allow personal customization (e.g., UI theme,
 // editor preferences) without affecting other users.
 type UserPreference struct {
+	// Holds the value that the user set for a boolean preference. Each
+	// preference uses either `boolean_val` or `string_val`, depending on its
+	// type. Responses omit the user-set value when the user has not set one.
 	BooleanVal types.Object `tfsdk:"boolean_val"`
-
+	// Holds the value that takes effect for a boolean preference. The server
+	// evaluates it from the user-set value and the preference's policy, so it
+	// can differ from `boolean_val`. When the user has not set a value, it
+	// reflects the preference's default.
 	EffectiveBooleanVal types.Object `tfsdk:"effective_boolean_val"`
-
+	// Holds the value that takes effect for a string preference, as evaluated
+	// by the server.
 	EffectiveStringVal types.Object `tfsdk:"effective_string_val"`
-	// Name of the setting.
+	// Identifies the user preference. The "List user preferences and their
+	// metadata" method returns the valid names.
 	Name types.String `tfsdk:"name"`
-
+	// Holds the value that the user set for a string preference.
 	StringVal types.Object `tfsdk:"string_val"`
-	// User ID of the user.
+	// Identifies the user that the preference belongs to. The value is the
+	// numeric account user ID that the Account Users API
+	// (https://docs.databricks.com/api/account/accountusersv2/list) returns.
 	UserId types.String `tfsdk:"user_id"`
 }
 
@@ -5600,10 +5757,10 @@ func (m UserPreference) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m UserPreference) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val":           reflect.TypeOf(BooleanMessage{}),
-		"effective_boolean_val": reflect.TypeOf(BooleanMessage{}),
-		"effective_string_val":  reflect.TypeOf(StringMessage{}),
-		"string_val":            reflect.TypeOf(StringMessage{}),
+		"boolean_val":           reflect.TypeFor[BooleanMessage](),
+		"effective_boolean_val": reflect.TypeFor[BooleanMessage](),
+		"effective_string_val":  reflect.TypeFor[StringMessage](),
+		"string_val":            reflect.TypeFor[StringMessage](),
 	}
 }
 

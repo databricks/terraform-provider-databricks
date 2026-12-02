@@ -126,8 +126,8 @@ type CustomTemplateData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m CustomTemplateData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest":        reflect.TypeOf(apps_tf.AppManifest{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"manifest":        reflect.TypeFor[apps_tf.AppManifest](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

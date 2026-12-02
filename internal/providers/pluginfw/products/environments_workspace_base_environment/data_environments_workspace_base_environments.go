@@ -36,8 +36,8 @@ type WorkspaceBaseEnvironmentsData struct {
 
 func (WorkspaceBaseEnvironmentsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environments": reflect.TypeOf(WorkspaceBaseEnvironmentData{}),
-		"provider_config":             reflect.TypeOf(ProviderConfigData{}),
+		"workspace_base_environments": reflect.TypeFor[WorkspaceBaseEnvironmentData](),
+		"provider_config":             reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

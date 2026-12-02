@@ -56,13 +56,15 @@ func defaultSmallestNodeType(nodeTypes *compute.ListNodeTypesResponse, request N
 				return "rgd-fleet.xlarge"
 			}
 			return "m6g.xlarge"
-		} else if IsAzure(nodeTypes) {
+		}
+		if IsAzure(nodeTypes) {
 			return "Standard_D4pds_v6"
 		}
 	}
 	if IsAzure(nodeTypes) {
 		return "Standard_D4ds_v5"
-	} else if IsGcp(nodeTypes) {
+	}
+	if IsGcp(nodeTypes) {
 		return "n1-standard-4"
 	}
 	if request.Fleet {

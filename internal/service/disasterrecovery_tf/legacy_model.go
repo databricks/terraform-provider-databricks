@@ -80,7 +80,7 @@ func (m CreateFailoverGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateFailoverGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_group": reflect.TypeOf(FailoverGroup_SdkV2{}),
+		"failover_group": reflect.TypeFor[FailoverGroup_SdkV2](),
 	}
 }
 
@@ -192,7 +192,7 @@ func (m CreateStableUrlRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateStableUrlRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_url": reflect.TypeOf(StableUrl_SdkV2{}),
+		"stable_url": reflect.TypeFor[StableUrl_SdkV2](),
 	}
 }
 
@@ -589,10 +589,10 @@ func (m FailoverGroup_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m FailoverGroup_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_replication_progress": reflect.TypeOf(InitialReplicationProgress_SdkV2{}),
-		"regions":                      reflect.TypeOf(types.String{}),
-		"unity_catalog_assets":         reflect.TypeOf(UcReplicationConfig_SdkV2{}),
-		"workspace_sets":               reflect.TypeOf(WorkspaceSet_SdkV2{}),
+		"initial_replication_progress": reflect.TypeFor[InitialReplicationProgress_SdkV2](),
+		"regions":                      reflect.TypeFor[types.String](),
+		"unity_catalog_assets":         reflect.TypeFor[UcReplicationConfig_SdkV2](),
+		"workspace_sets":               reflect.TypeFor[WorkspaceSet_SdkV2](),
 	}
 }
 
@@ -1033,7 +1033,7 @@ func (m ListFailoverGroupsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListFailoverGroupsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_groups": reflect.TypeOf(FailoverGroup_SdkV2{}),
+		"failover_groups": reflect.TypeFor[FailoverGroup_SdkV2](),
 	}
 }
 
@@ -1218,7 +1218,7 @@ func (m ListStableUrlsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListStableUrlsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_urls": reflect.TypeOf(StableUrl_SdkV2{}),
+		"stable_urls": reflect.TypeFor[StableUrl_SdkV2](),
 	}
 }
 
@@ -1329,7 +1329,7 @@ func (m LocationMapping_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m LocationMapping_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"uri_by_region": reflect.TypeOf(LocationMappingEntry_SdkV2{}),
+		"uri_by_region": reflect.TypeFor[LocationMappingEntry_SdkV2](),
 	}
 }
 
@@ -1696,8 +1696,8 @@ func (m UcReplicationConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UcReplicationConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalogs":          reflect.TypeOf(UcCatalog_SdkV2{}),
-		"location_mappings": reflect.TypeOf(LocationMapping_SdkV2{}),
+		"catalogs":          reflect.TypeFor[UcCatalog_SdkV2](),
+		"location_mappings": reflect.TypeFor[LocationMapping_SdkV2](),
 	}
 }
 
@@ -1842,7 +1842,7 @@ func (m UpdateFailoverGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateFailoverGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_group": reflect.TypeOf(FailoverGroup_SdkV2{}),
+		"failover_group": reflect.TypeFor[FailoverGroup_SdkV2](),
 	}
 }
 
@@ -1960,8 +1960,8 @@ func (m WorkspaceSet_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m WorkspaceSet_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_url_names": reflect.TypeOf(types.String{}),
-		"workspace_ids":    reflect.TypeOf(types.String{}),
+		"stable_url_names": reflect.TypeFor[types.String](),
+		"workspace_ids":    reflect.TypeFor[types.String](),
 	}
 }
 

@@ -93,7 +93,7 @@ func (m AiClassifyFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m AiClassifyFunction_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inline_labels": reflect.TypeOf(AiClassifyFunctionInlineLabels_SdkV2{}),
+		"inline_labels": reflect.TypeFor[AiClassifyFunctionInlineLabels_SdkV2](),
 	}
 }
 
@@ -208,7 +208,7 @@ func (m AiClassifyFunctionInlineLabels_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m AiClassifyFunctionInlineLabels_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"labels": reflect.TypeOf(AiClassifyFunctionLabel_SdkV2{}),
+		"labels": reflect.TypeFor[AiClassifyFunctionLabel_SdkV2](),
 	}
 }
 
@@ -550,12 +550,12 @@ func (m AiFunctionTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AiFunctionTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_classify":       reflect.TypeOf(AiClassifyFunction_SdkV2{}),
-		"ai_extract":        reflect.TypeOf(AiExtractFunction_SdkV2{}),
-		"ai_parse_document": reflect.TypeOf(AiParseDocumentFunction_SdkV2{}),
-		"delta_table":       reflect.TypeOf(DeltaTableSource_SdkV2{}),
-		"output":            reflect.TypeOf(QualifiedName_SdkV2{}),
-		"volume":            reflect.TypeOf(VolumeSource_SdkV2{}),
+		"ai_classify":       reflect.TypeFor[AiClassifyFunction_SdkV2](),
+		"ai_extract":        reflect.TypeFor[AiExtractFunction_SdkV2](),
+		"ai_parse_document": reflect.TypeFor[AiParseDocumentFunction_SdkV2](),
+		"delta_table":       reflect.TypeFor[DeltaTableSource_SdkV2](),
+		"output":            reflect.TypeFor[QualifiedName_SdkV2](),
+		"volume":            reflect.TypeFor[VolumeSource_SdkV2](),
 	}
 }
 
@@ -822,7 +822,7 @@ func (m AiFunctionTaskOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AiFunctionTaskOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"output_table": reflect.TypeOf(QualifiedName_SdkV2{}),
+		"output_table": reflect.TypeFor[QualifiedName_SdkV2](),
 	}
 }
 
@@ -935,7 +935,7 @@ func (m AiParseDocumentFunction_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AiParseDocumentFunction_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"description_element_types": reflect.TypeOf(types.String{}),
+		"description_element_types": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1101,7 +1101,7 @@ func (m AiRuntimeTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AiRuntimeTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deployments": reflect.TypeOf(DeploymentSpec_SdkV2{}),
+		"deployments": reflect.TypeFor[DeploymentSpec_SdkV2](),
 	}
 }
 
@@ -1335,8 +1335,8 @@ func (m AlertTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AlertTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":  reflect.TypeOf(types.String{}),
-		"subscribers": reflect.TypeOf(AlertTaskSubscriber_SdkV2{}),
+		"parameters":  reflect.TypeFor[types.String](),
+		"subscribers": reflect.TypeFor[AlertTaskSubscriber_SdkV2](),
 	}
 }
 
@@ -1665,9 +1665,9 @@ func (m BaseJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m BaseJob_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings":        reflect.TypeOf(JobSettings_SdkV2{}),
-		"trigger_details": reflect.TypeOf(TriggerDetails_SdkV2{}),
-		"trigger_state":   reflect.TypeOf(TriggerStateProto_SdkV2{}),
+		"settings":        reflect.TypeFor[JobSettings_SdkV2](),
+		"trigger_details": reflect.TypeFor[TriggerDetails_SdkV2](),
+		"trigger_state":   reflect.TypeFor[TriggerStateProto_SdkV2](),
 	}
 }
 
@@ -1883,7 +1883,8 @@ type BaseRun_SdkV2 struct {
 	JobClusters types.List `tfsdk:"job_clusters"`
 	// The canonical identifier of the job that contains this run.
 	JobId types.Int64 `tfsdk:"job_id"`
-	// Job-level parameters used in the run
+	// Job-level parameters used in the run. Each entry carries the parameter's
+	// name, its default, and the value used in this run.
 	JobParameters types.List `tfsdk:"job_parameters"`
 	// ID of the job run that this run belongs to. For legacy and single-task
 	// job runs the field is populated with the job run ID. For task runs, the
@@ -1933,7 +1934,8 @@ type BaseRun_SdkV2 struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.List `tfsdk:"state"`
-
+	// The current status of the run. Use this field instead of the deprecated
+	// `state` field.
 	Status types.List `tfsdk:"status"`
 	// The list of tasks performed by the run. Each task has its own `run_id`
 	// which you can use to call `JobsGetOutput` to retrieve the run results. If
@@ -1943,7 +1945,8 @@ type BaseRun_SdkV2 struct {
 	Tasks types.List `tfsdk:"tasks"`
 
 	Trigger types.String `tfsdk:"trigger"`
-
+	// Additional details about the trigger that fired the run. The fields that
+	// are populated depend on the value of `trigger`.
 	TriggerInfo types.List `tfsdk:"trigger_info"`
 	// ID of the deployment version that produced the job when this run was
 	// created. Identifies a specific snapshot of the deployment in the
@@ -2339,19 +2342,19 @@ func (m BaseRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m BaseRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_instance":      reflect.TypeOf(ClusterInstance_SdkV2{}),
-		"cluster_spec":          reflect.TypeOf(ClusterSpec_SdkV2{}),
-		"environment_variables": reflect.TypeOf(JobEnvironmentVariables_SdkV2{}),
-		"git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"job_clusters":          reflect.TypeOf(JobCluster_SdkV2{}),
-		"job_parameters":        reflect.TypeOf(JobParameter_SdkV2{}),
-		"overriding_parameters": reflect.TypeOf(RunParameters_SdkV2{}),
-		"repair_history":        reflect.TypeOf(RepairHistoryItem_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"state":                 reflect.TypeOf(RunState_SdkV2{}),
-		"status":                reflect.TypeOf(RunStatus_SdkV2{}),
-		"tasks":                 reflect.TypeOf(RunTask_SdkV2{}),
-		"trigger_info":          reflect.TypeOf(TriggerInfo_SdkV2{}),
+		"cluster_instance":      reflect.TypeFor[ClusterInstance_SdkV2](),
+		"cluster_spec":          reflect.TypeFor[ClusterSpec_SdkV2](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables_SdkV2](),
+		"git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"job_clusters":          reflect.TypeFor[JobCluster_SdkV2](),
+		"job_parameters":        reflect.TypeFor[JobParameter_SdkV2](),
+		"overriding_parameters": reflect.TypeFor[RunParameters_SdkV2](),
+		"repair_history":        reflect.TypeFor[RepairHistoryItem_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"state":                 reflect.TypeFor[RunState_SdkV2](),
+		"status":                reflect.TypeFor[RunStatus_SdkV2](),
+		"tasks":                 reflect.TypeFor[RunTask_SdkV2](),
+		"trigger_info":          reflect.TypeFor[TriggerInfo_SdkV2](),
 	}
 }
 
@@ -2868,7 +2871,7 @@ func (m CancelAllRuns_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type CancelRun_SdkV2 struct {
-	// This field is required.
+	// The canonical identifier of the run to cancel.
 	RunId types.Int64 `tfsdk:"run_id"`
 }
 
@@ -3024,7 +3027,7 @@ func (m CleanRoomsNotebookTask_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CleanRoomsNotebookTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"notebook_base_parameters": reflect.TypeOf(types.String{}),
+		"notebook_base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3168,9 +3171,9 @@ func (m CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) ApplySchemaCus
 // SDK values.
 func (m CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clean_room_job_run_state": reflect.TypeOf(CleanRoomTaskRunState_SdkV2{}),
-		"notebook_output":          reflect.TypeOf(NotebookOutput_SdkV2{}),
-		"output_schema_info":       reflect.TypeOf(OutputSchemaInfo_SdkV2{}),
+		"clean_room_job_run_state": reflect.TypeFor[CleanRoomTaskRunState_SdkV2](),
+		"notebook_output":          reflect.TypeFor[NotebookOutput_SdkV2](),
+		"output_schema_info":       reflect.TypeFor[OutputSchemaInfo_SdkV2](),
 	}
 }
 
@@ -3445,8 +3448,8 @@ func (m ClusterSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library":     reflect.TypeOf(compute_tf.Library_SdkV2{}),
-		"new_cluster": reflect.TypeOf(compute_tf.ClusterSpec_SdkV2{}),
+		"library":     reflect.TypeFor[compute_tf.Library_SdkV2](),
+		"new_cluster": reflect.TypeFor[compute_tf.ClusterSpec_SdkV2](),
 	}
 }
 
@@ -3896,7 +3899,7 @@ func (m Continuous_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Continuous_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"maintenance_window": reflect.TypeOf(MaintenanceWindow_SdkV2{}),
+		"maintenance_window": reflect.TypeFor[MaintenanceWindow_SdkV2](),
 	}
 }
 
@@ -4003,7 +4006,7 @@ func (m ContinuousTriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ContinuousTriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"maintenance_window": reflect.TypeOf(MaintenanceWindow_SdkV2{}),
+		"maintenance_window": reflect.TypeFor[MaintenanceWindow_SdkV2](),
 	}
 }
 
@@ -4793,25 +4796,25 @@ func (m CreateJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CreateJob_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list":   reflect.TypeOf(JobAccessControlRequest_SdkV2{}),
-		"continuous":            reflect.TypeOf(Continuous_SdkV2{}),
-		"deployment":            reflect.TypeOf(JobDeployment_SdkV2{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications_SdkV2{}),
-		"environment_variables": reflect.TypeOf(JobEnvironmentVariables_SdkV2{}),
-		"environment":           reflect.TypeOf(JobEnvironment_SdkV2{}),
-		"git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"health":                reflect.TypeOf(JobsHealthRules_SdkV2{}),
-		"job_cluster":           reflect.TypeOf(JobCluster_SdkV2{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings_SdkV2{}),
-		"parameter":             reflect.TypeOf(JobParameterDefinition_SdkV2{}),
-		"queue":                 reflect.TypeOf(QueueSettings_SdkV2{}),
-		"run_as":                reflect.TypeOf(JobRunAs_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"tags":                  reflect.TypeOf(types.String{}),
-		"task":                  reflect.TypeOf(Task_SdkV2{}),
-		"trigger":               reflect.TypeOf(TriggerSettings_SdkV2{}),
-		"triggers":              reflect.TypeOf(TriggerConfiguration_SdkV2{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"access_control_list":   reflect.TypeFor[JobAccessControlRequest_SdkV2](),
+		"continuous":            reflect.TypeFor[Continuous_SdkV2](),
+		"deployment":            reflect.TypeFor[JobDeployment_SdkV2](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications_SdkV2](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables_SdkV2](),
+		"environment":           reflect.TypeFor[JobEnvironment_SdkV2](),
+		"git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"health":                reflect.TypeFor[JobsHealthRules_SdkV2](),
+		"job_cluster":           reflect.TypeFor[JobCluster_SdkV2](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings_SdkV2](),
+		"parameter":             reflect.TypeFor[JobParameterDefinition_SdkV2](),
+		"queue":                 reflect.TypeFor[QueueSettings_SdkV2](),
+		"run_as":                reflect.TypeFor[JobRunAs_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"tags":                  reflect.TypeFor[types.String](),
+		"task":                  reflect.TypeFor[Task_SdkV2](),
+		"trigger":               reflect.TypeFor[TriggerSettings_SdkV2](),
+		"triggers":              reflect.TypeFor[TriggerConfiguration_SdkV2](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -5535,7 +5538,7 @@ func (m CronSchedule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CronSchedule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_condition": reflect.TypeOf(SqlConditionConfiguration_SdkV2{}),
+		"sql_condition": reflect.TypeFor[SqlConditionConfiguration_SdkV2](),
 	}
 }
 
@@ -5720,7 +5723,7 @@ func (m DashboardPageSnapshot_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DashboardPageSnapshot_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"widget_error_details": reflect.TypeOf(WidgetErrorDetail_SdkV2{}),
+		"widget_error_details": reflect.TypeFor[WidgetErrorDetail_SdkV2](),
 	}
 }
 
@@ -5851,8 +5854,8 @@ func (m DashboardTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m DashboardTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters":      reflect.TypeOf(types.String{}),
-		"subscription": reflect.TypeOf(Subscription_SdkV2{}),
+		"filters":      reflect.TypeFor[types.String](),
+		"subscription": reflect.TypeFor[Subscription_SdkV2](),
 	}
 }
 
@@ -6001,7 +6004,7 @@ func (m DashboardTaskOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m DashboardTaskOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"page_snapshots": reflect.TypeOf(DashboardPageSnapshot_SdkV2{}),
+		"page_snapshots": reflect.TypeFor[DashboardPageSnapshot_SdkV2](),
 	}
 }
 
@@ -6243,7 +6246,7 @@ func (m DbtCloudTaskOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DbtCloudTaskOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_cloud_job_run_output": reflect.TypeOf(DbtCloudJobRunStep_SdkV2{}),
+		"dbt_cloud_job_run_output": reflect.TypeFor[DbtCloudJobRunStep_SdkV2](),
 	}
 }
 
@@ -6343,7 +6346,7 @@ func (m DbtOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m DbtOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"artifacts_headers": reflect.TypeOf(types.String{}),
+		"artifacts_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6602,7 +6605,7 @@ func (m DbtPlatformTaskOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DbtPlatformTaskOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_platform_job_run_output": reflect.TypeOf(DbtPlatformJobRunStep_SdkV2{}),
+		"dbt_platform_job_run_output": reflect.TypeFor[DbtPlatformJobRunStep_SdkV2](),
 	}
 }
 
@@ -6724,7 +6727,7 @@ func (m DbtTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m DbtTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(types.String{}),
+		"commands": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6936,7 +6939,7 @@ func (m DeltaTableSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DeltaTableSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"merge_key_columns": reflect.TypeOf(types.String{}),
+		"merge_key_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7063,7 +7066,7 @@ func (m DeploymentSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DeploymentSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute": reflect.TypeOf(ComputeSpec_SdkV2{}),
+		"compute": reflect.TypeFor[ComputeSpec_SdkV2](),
 	}
 }
 
@@ -7335,8 +7338,8 @@ func (m EnforcePolicyComplianceResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m EnforcePolicyComplianceResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_cluster_changes": reflect.TypeOf(EnforcePolicyComplianceForJobResponseJobClusterSettingsChange_SdkV2{}),
-		"settings":            reflect.TypeOf(JobSettings_SdkV2{}),
+		"job_cluster_changes": reflect.TypeFor[EnforcePolicyComplianceForJobResponseJobClusterSettingsChange_SdkV2](),
+		"settings":            reflect.TypeFor[JobSettings_SdkV2](),
 	}
 }
 
@@ -7486,7 +7489,7 @@ func (m ExportRunOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ExportRunOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"views": reflect.TypeOf(ViewItem_SdkV2{}),
+		"views": reflect.TypeFor[ViewItem_SdkV2](),
 	}
 }
 
@@ -7788,8 +7791,8 @@ func (m ForEachStats_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ForEachStats_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_message_stats": reflect.TypeOf(ForEachTaskErrorMessageStats_SdkV2{}),
-		"task_run_stats":      reflect.TypeOf(ForEachTaskTaskRunStats_SdkV2{}),
+		"error_message_stats": reflect.TypeFor[ForEachTaskErrorMessageStats_SdkV2](),
+		"task_run_stats":      reflect.TypeFor[ForEachTaskTaskRunStats_SdkV2](),
 	}
 }
 
@@ -7924,7 +7927,7 @@ func (m ForEachTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ForEachTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"task": reflect.TypeOf(Task_SdkV2{}),
+		"task": reflect.TypeFor[Task_SdkV2](),
 	}
 }
 
@@ -8198,7 +8201,7 @@ func (m GenAiComputeTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GenAiComputeTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute": reflect.TypeOf(ComputeConfig_SdkV2{}),
+		"compute": reflect.TypeFor[ComputeConfig_SdkV2](),
 	}
 }
 
@@ -8375,7 +8378,7 @@ func (m GetJobPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetJobPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(JobPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[JobPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -8632,7 +8635,7 @@ func (m GetPolicyComplianceResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GetPolicyComplianceResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"violations": reflect.TypeOf(types.String{}),
+		"violations": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8969,9 +8972,9 @@ func (m GitSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GitSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_snapshot":    reflect.TypeOf(GitSnapshot_SdkV2{}),
-		"job_source":      reflect.TypeOf(JobSource_SdkV2{}),
-		"sparse_checkout": reflect.TypeOf(SparseCheckout_SdkV2{}),
+		"git_snapshot":    reflect.TypeFor[GitSnapshot_SdkV2](),
+		"job_source":      reflect.TypeFor[JobSource_SdkV2](),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout_SdkV2](),
 	}
 }
 
@@ -9245,9 +9248,9 @@ func (m Job_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Job_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings":        reflect.TypeOf(JobSettings_SdkV2{}),
-		"trigger_details": reflect.TypeOf(TriggerDetails_SdkV2{}),
-		"trigger_state":   reflect.TypeOf(TriggerStateProto_SdkV2{}),
+		"settings":        reflect.TypeFor[JobSettings_SdkV2](),
+		"trigger_details": reflect.TypeFor[TriggerDetails_SdkV2](),
+		"trigger_state":   reflect.TypeFor[TriggerStateProto_SdkV2](),
 	}
 }
 
@@ -9513,7 +9516,7 @@ func (m JobAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m JobAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(JobPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[JobPermission_SdkV2](),
 	}
 }
 
@@ -9651,8 +9654,8 @@ func (m JobCluster_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m JobCluster_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_cluster":        reflect.TypeOf(compute_tf.ClusterSpec_SdkV2{}),
-		"serverless_compute": reflect.TypeOf(JobClusterServerlessCompute_SdkV2{}),
+		"new_cluster":        reflect.TypeFor[compute_tf.ClusterSpec_SdkV2](),
+		"serverless_compute": reflect.TypeFor[JobClusterServerlessCompute_SdkV2](),
 	}
 }
 
@@ -9846,7 +9849,7 @@ func (m JobCompletionTriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m JobCompletionTriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jobs": reflect.TypeOf(JobCompletionTriggerConfigurationMonitoredJob_SdkV2{}),
+		"jobs": reflect.TypeFor[JobCompletionTriggerConfigurationMonitoredJob_SdkV2](),
 	}
 }
 
@@ -9959,6 +9962,8 @@ func (m JobCompletionTriggerConfigurationMonitoredJob_SdkV2) Type(ctx context.Co
 // Contains the immutable set of upstream completions that triggered the run, in
 // configured jobs order
 type JobCompletionTriggerRunInfoDetails_SdkV2 struct {
+	// The upstream job completions that fired the trigger, in the order in
+	// which the jobs are configured on the trigger.
 	CompletedJobs types.List `tfsdk:"completed_jobs"`
 }
 
@@ -10020,7 +10025,7 @@ func (m JobCompletionTriggerRunInfoDetails_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m JobCompletionTriggerRunInfoDetails_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"completed_jobs": reflect.TypeOf(CompletedJob_SdkV2{}),
+		"completed_jobs": reflect.TypeFor[CompletedJob_SdkV2](),
 	}
 }
 
@@ -10136,7 +10141,7 @@ func (m JobCompletionTriggerState_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m JobCompletionTriggerState_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitored_job_states": reflect.TypeOf(JobCompletionTriggerStateMonitoredJobState_SdkV2{}),
+		"monitored_job_states": reflect.TypeFor[JobCompletionTriggerStateMonitoredJobState_SdkV2](),
 	}
 }
 
@@ -10197,7 +10202,9 @@ type JobCompletionTriggerStateMonitoredJobState_SdkV2 struct {
 	// may become stale while the trigger is paused or evaluation cannot access
 	// the upstream job.
 	IsDeleted types.Bool `tfsdk:"is_deleted"`
-	// The ID of the upstream job.
+	// The ID of the upstream job. For a job monitored by name, the ID of the
+	// job that the name last resolved to. Omitted until the name resolves to a
+	// job.
 	JobId types.String `tfsdk:"job_id"`
 	// The completion time of the latest matching upstream run observed by the
 	// trigger.
@@ -10327,7 +10334,7 @@ func (m JobCompliance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m JobCompliance_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"violations": reflect.TypeOf(types.String{}),
+		"violations": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10607,13 +10614,13 @@ func (m JobEmailNotifications_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m JobEmailNotifications_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(types.String{}),
-		"on_failure":                             reflect.TypeOf(types.String{}),
-		"on_maintenance_complete":                reflect.TypeOf(types.String{}),
-		"on_maintenance_start":                   reflect.TypeOf(types.String{}),
-		"on_start":                               reflect.TypeOf(types.String{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(types.String{}),
-		"on_success":                             reflect.TypeOf(types.String{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[types.String](),
+		"on_failure":                             reflect.TypeFor[types.String](),
+		"on_maintenance_complete":                reflect.TypeFor[types.String](),
+		"on_maintenance_start":                   reflect.TypeFor[types.String](),
+		"on_start":                               reflect.TypeFor[types.String](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[types.String](),
+		"on_success":                             reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10895,7 +10902,7 @@ func (m JobEnvironment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m JobEnvironment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec": reflect.TypeOf(compute_tf.Environment_SdkV2{}),
+		"spec": reflect.TypeFor[compute_tf.Environment_SdkV2](),
 	}
 }
 
@@ -11002,7 +11009,7 @@ func (m JobEnvironmentVariables_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m JobEnvironmentVariables_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec": reflect.TypeOf(JobEnvironmentVariablesSpec_SdkV2{}),
+		"spec": reflect.TypeFor[JobEnvironmentVariablesSpec_SdkV2](),
 	}
 }
 
@@ -11136,8 +11143,8 @@ func (m JobEnvironmentVariablesSpec_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m JobEnvironmentVariablesSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files":     reflect.TypeOf(types.String{}),
-		"variables": reflect.TypeOf(types.String{}),
+		"files":     reflect.TypeFor[types.String](),
+		"variables": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11429,7 +11436,7 @@ func (m JobPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m JobPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11553,7 +11560,7 @@ func (m JobPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m JobPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(JobAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[JobAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -11726,7 +11733,7 @@ func (m JobPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m JobPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(JobAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[JobAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -12483,24 +12490,24 @@ func (m JobSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m JobSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":            reflect.TypeOf(Continuous_SdkV2{}),
-		"deployment":            reflect.TypeOf(JobDeployment_SdkV2{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications_SdkV2{}),
-		"environment_variables": reflect.TypeOf(JobEnvironmentVariables_SdkV2{}),
-		"environment":           reflect.TypeOf(JobEnvironment_SdkV2{}),
-		"git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"health":                reflect.TypeOf(JobsHealthRules_SdkV2{}),
-		"job_cluster":           reflect.TypeOf(JobCluster_SdkV2{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings_SdkV2{}),
-		"parameter":             reflect.TypeOf(JobParameterDefinition_SdkV2{}),
-		"queue":                 reflect.TypeOf(QueueSettings_SdkV2{}),
-		"run_as":                reflect.TypeOf(JobRunAs_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"tags":                  reflect.TypeOf(types.String{}),
-		"task":                  reflect.TypeOf(Task_SdkV2{}),
-		"trigger":               reflect.TypeOf(TriggerSettings_SdkV2{}),
-		"triggers":              reflect.TypeOf(TriggerConfiguration_SdkV2{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"continuous":            reflect.TypeFor[Continuous_SdkV2](),
+		"deployment":            reflect.TypeFor[JobDeployment_SdkV2](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications_SdkV2](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables_SdkV2](),
+		"environment":           reflect.TypeFor[JobEnvironment_SdkV2](),
+		"git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"health":                reflect.TypeFor[JobsHealthRules_SdkV2](),
+		"job_cluster":           reflect.TypeFor[JobCluster_SdkV2](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings_SdkV2](),
+		"parameter":             reflect.TypeFor[JobParameterDefinition_SdkV2](),
+		"queue":                 reflect.TypeFor[QueueSettings_SdkV2](),
+		"run_as":                reflect.TypeFor[JobRunAs_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"tags":                  reflect.TypeFor[types.String](),
+		"task":                  reflect.TypeFor[Task_SdkV2](),
+		"trigger":               reflect.TypeFor[TriggerSettings_SdkV2](),
+		"triggers":              reflect.TypeFor[TriggerConfiguration_SdkV2](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -13287,7 +13294,7 @@ func (m JobsHealthRules_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m JobsHealthRules_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rules": reflect.TypeOf(JobsHealthRule_SdkV2{}),
+		"rules": reflect.TypeFor[JobsHealthRule_SdkV2](),
 	}
 }
 
@@ -13412,7 +13419,7 @@ func (m ListJobComplianceForPolicyResponse_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m ListJobComplianceForPolicyResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jobs": reflect.TypeOf(JobCompliance_SdkV2{}),
+		"jobs": reflect.TypeFor[JobCompliance_SdkV2](),
 	}
 }
 
@@ -13679,7 +13686,7 @@ func (m ListJobsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListJobsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jobs": reflect.TypeOf(BaseJob_SdkV2{}),
+		"jobs": reflect.TypeFor[BaseJob_SdkV2](),
 	}
 }
 
@@ -13754,8 +13761,8 @@ type ListRunsRequest_SdkV2 struct {
 	// The job for which to list runs. If omitted, the Jobs service lists runs
 	// from all jobs.
 	JobId types.Int64 `tfsdk:"-"`
-	// The number of runs to return. This value must be greater than 0 and less
-	// than 25. The default value is 20. If a request specifies a limit of 0,
+	// The number of runs to return. This value must be greater than 0 and at
+	// most 25. The default value is 20. If a request specifies a limit of 0,
 	// the service instead uses the maximum limit.
 	Limit types.Int64 `tfsdk:"-"`
 	// The offset of the first run to return, relative to the most recent run.
@@ -13924,7 +13931,7 @@ func (m ListRunsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListRunsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(BaseRun_SdkV2{}),
+		"runs": reflect.TypeFor[BaseRun_SdkV2](),
 	}
 }
 
@@ -14107,7 +14114,7 @@ func (m ModelTriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ModelTriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases": reflect.TypeOf(types.String{}),
+		"aliases": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14345,7 +14352,7 @@ func (m NotebookTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m NotebookTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base_parameters": reflect.TypeOf(types.String{}),
+		"base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14663,14 +14670,14 @@ func (m PerTriggerState_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PerTriggerState_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":     reflect.TypeOf(ContinuousTriggerState_SdkV2{}),
-		"file_arrival":   reflect.TypeOf(FileArrivalTriggerState_SdkV2{}),
-		"job_completion": reflect.TypeOf(JobCompletionTriggerState_SdkV2{}),
-		"model":          reflect.TypeOf(ModelTriggerState_SdkV2{}),
-		"periodic":       reflect.TypeOf(PeriodicTriggerState_SdkV2{}),
-		"schedule":       reflect.TypeOf(ScheduleTriggerState_SdkV2{}),
-		"sql_condition":  reflect.TypeOf(SqlConditionState_SdkV2{}),
-		"table_update":   reflect.TypeOf(TableTriggerState_SdkV2{}),
+		"continuous":     reflect.TypeFor[ContinuousTriggerState_SdkV2](),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerState_SdkV2](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerState_SdkV2](),
+		"model":          reflect.TypeFor[ModelTriggerState_SdkV2](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerState_SdkV2](),
+		"schedule":       reflect.TypeFor[ScheduleTriggerState_SdkV2](),
+		"sql_condition":  reflect.TypeFor[SqlConditionState_SdkV2](),
+		"table_update":   reflect.TypeFor[TableTriggerState_SdkV2](),
 	}
 }
 
@@ -15124,10 +15131,10 @@ func (m PipelineParams_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m PipelineParams_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":     reflect.TypeOf(types.String{}),
-		"refresh_flow_selection":     reflect.TypeOf(types.String{}),
-		"refresh_selection":          reflect.TypeOf(types.String{}),
-		"reset_checkpoint_selection": reflect.TypeOf(types.String{}),
+		"full_refresh_selection":     reflect.TypeFor[types.String](),
+		"refresh_flow_selection":     reflect.TypeFor[types.String](),
+		"refresh_selection":          reflect.TypeFor[types.String](),
+		"reset_checkpoint_selection": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15378,11 +15385,11 @@ func (m PipelineTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PipelineTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":     reflect.TypeOf(types.String{}),
-		"parameters":                 reflect.TypeOf(types.String{}),
-		"refresh_flow_selection":     reflect.TypeOf(types.String{}),
-		"refresh_selection":          reflect.TypeOf(types.String{}),
-		"reset_checkpoint_selection": reflect.TypeOf(types.String{}),
+		"full_refresh_selection":     reflect.TypeFor[types.String](),
+		"parameters":                 reflect.TypeFor[types.String](),
+		"refresh_flow_selection":     reflect.TypeFor[types.String](),
+		"refresh_selection":          reflect.TypeFor[types.String](),
+		"reset_checkpoint_selection": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15783,8 +15790,8 @@ func (m PowerBiTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PowerBiTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"power_bi_model": reflect.TypeOf(PowerBiModel_SdkV2{}),
-		"tables":         reflect.TypeOf(PowerBiTable_SdkV2{}),
+		"power_bi_model": reflect.TypeFor[PowerBiModel_SdkV2](),
+		"tables":         reflect.TypeFor[PowerBiTable_SdkV2](),
 	}
 }
 
@@ -15876,8 +15883,7 @@ type PythonOperatorTask_SdkV2 struct {
 	// Fully qualified name of the main class or function. For example,
 	// `my_project.my_function` or `my_project.MyOperator`.
 	Main types.String `tfsdk:"main"`
-	// An ordered list of task parameters. TODO(JOBS-30885): Add limits for
-	// parameters.
+	// An ordered list of task parameters.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
@@ -15940,7 +15946,7 @@ func (m PythonOperatorTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PythonOperatorTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(PythonOperatorTaskParameter_SdkV2{}),
+		"parameters": reflect.TypeFor[PythonOperatorTaskParameter_SdkV2](),
 	}
 }
 
@@ -16110,8 +16116,8 @@ func (m PythonWheelTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PythonWheelTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"named_parameters": reflect.TypeOf(types.String{}),
-		"parameters":       reflect.TypeOf(types.String{}),
+		"named_parameters": reflect.TypeFor[types.String](),
+		"parameters":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16370,16 +16376,20 @@ type RepairHistoryItem_SdkV2 struct {
 	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
 	// selected target duration time. Must provide a duration target.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
-	// The end time of the (repaired) run.
+	// The end time of this repair history item in epoch milliseconds
+	// (milliseconds since 1/1/1970 UTC).
 	EndTime types.Int64 `tfsdk:"end_time"`
 	// The ID of the repair. Only returned for the items that represent a repair
 	// in `repair_history`.
 	Id types.Int64 `tfsdk:"id"`
-	// The start time of the (repaired) run.
+	// The start time of this repair history item in epoch milliseconds
+	// (milliseconds since 1/1/1970 UTC).
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.List `tfsdk:"state"`
-
+	// The status of the run at the end of this repair history item, or its
+	// current status for the latest item. Use this field instead of the
+	// deprecated `state` field.
 	Status types.List `tfsdk:"status"`
 	// The run IDs of the task runs that ran as part of this repair history
 	// item.
@@ -16465,9 +16475,9 @@ func (m RepairHistoryItem_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RepairHistoryItem_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"state":        reflect.TypeOf(RunState_SdkV2{}),
-		"status":       reflect.TypeOf(RunStatus_SdkV2{}),
-		"task_run_ids": reflect.TypeOf(types.Int64{}),
+		"state":        reflect.TypeFor[RunState_SdkV2](),
+		"status":       reflect.TypeFor[RunStatus_SdkV2](),
+		"task_run_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -16619,8 +16629,8 @@ type RepairRun_SdkV2 struct {
 	//
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	JarParams types.List `tfsdk:"jar_params"`
-	// Job-level parameters used in the run. for example `"param":
-	// "overriding_val"`
+	// Job-level parameters used in the run, for example `"param":
+	// "overriding_val"`.
 	JobParameters types.Map `tfsdk:"job_parameters"`
 	// The ID of the latest repair. This parameter is not required when
 	// repairing a run for the first time, but must be provided on subsequent
@@ -16882,16 +16892,16 @@ func (m RepairRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RepairRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams_SdkV2{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"rerun_tasks":         reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams_SdkV2](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"rerun_tasks":         reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17326,7 +17336,7 @@ func (m ResetJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ResetJob_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_settings": reflect.TypeOf(JobSettings_SdkV2{}),
+		"new_settings": reflect.TypeFor[JobSettings_SdkV2](),
 	}
 }
 
@@ -17381,8 +17391,11 @@ func (m *ResetJob_SdkV2) SetNewSettings(ctx context.Context, v JobSettings_SdkV2
 }
 
 type ResolvedConditionTaskValues_SdkV2 struct {
+	// The left operand of the condition with dynamic value references replaced
+	// by their concrete values.
 	Left types.String `tfsdk:"left"`
-
+	// The right operand of the condition with dynamic value references replaced
+	// by their concrete values.
 	Right types.String `tfsdk:"right"`
 }
 
@@ -17433,6 +17446,8 @@ func (m ResolvedConditionTaskValues_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ResolvedDbtTaskValues_SdkV2 struct {
+	// The dbt commands with dynamic value references replaced by their concrete
+	// values.
 	Commands types.List `tfsdk:"commands"`
 }
 
@@ -17469,7 +17484,7 @@ func (m ResolvedDbtTaskValues_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ResolvedDbtTaskValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(types.String{}),
+		"commands": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17522,6 +17537,8 @@ func (m *ResolvedDbtTaskValues_SdkV2) SetCommands(ctx context.Context, v []types
 }
 
 type ResolvedNotebookTaskValues_SdkV2 struct {
+	// The notebook parameters with dynamic value references replaced by their
+	// concrete values.
 	BaseParameters types.Map `tfsdk:"base_parameters"`
 }
 
@@ -17558,7 +17575,7 @@ func (m ResolvedNotebookTaskValues_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ResolvedNotebookTaskValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base_parameters": reflect.TypeOf(types.String{}),
+		"base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17611,6 +17628,8 @@ func (m *ResolvedNotebookTaskValues_SdkV2) SetBaseParameters(ctx context.Context
 }
 
 type ResolvedParamPairValues_SdkV2 struct {
+	// The query parameters with dynamic value references replaced by their
+	// concrete values.
 	Parameters types.Map `tfsdk:"parameters"`
 }
 
@@ -17647,7 +17666,7 @@ func (m ResolvedParamPairValues_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ResolvedParamPairValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17738,7 +17757,7 @@ func (m ResolvedPipelineTaskValues_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ResolvedPipelineTaskValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17791,8 +17810,11 @@ func (m *ResolvedPipelineTaskValues_SdkV2) SetParameters(ctx context.Context, v 
 }
 
 type ResolvedPythonWheelTaskValues_SdkV2 struct {
+	// The named parameters with dynamic value references replaced by their
+	// concrete values.
 	NamedParameters types.Map `tfsdk:"named_parameters"`
-
+	// The positional parameters with dynamic value references replaced by their
+	// concrete values.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
@@ -17842,8 +17864,8 @@ func (m ResolvedPythonWheelTaskValues_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ResolvedPythonWheelTaskValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"named_parameters": reflect.TypeOf(types.String{}),
-		"parameters":       reflect.TypeOf(types.String{}),
+		"named_parameters": reflect.TypeFor[types.String](),
+		"parameters":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17926,6 +17948,8 @@ func (m *ResolvedPythonWheelTaskValues_SdkV2) SetParameters(ctx context.Context,
 }
 
 type ResolvedRunJobTaskValues_SdkV2 struct {
+	// The job-level parameters passed to the triggered job with dynamic value
+	// references replaced by their concrete values.
 	JobParameters types.Map `tfsdk:"job_parameters"`
 
 	Parameters types.Map `tfsdk:"parameters"`
@@ -17977,8 +18001,8 @@ func (m ResolvedRunJobTaskValues_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ResolvedRunJobTaskValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_parameters": reflect.TypeOf(types.String{}),
-		"parameters":     reflect.TypeOf(types.String{}),
+		"job_parameters": reflect.TypeFor[types.String](),
+		"parameters":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18061,6 +18085,8 @@ func (m *ResolvedRunJobTaskValues_SdkV2) SetParameters(ctx context.Context, v ma
 }
 
 type ResolvedStringParamsValues_SdkV2 struct {
+	// The parameters passed to the main class with dynamic value references
+	// replaced by their concrete values.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
@@ -18097,7 +18123,7 @@ func (m ResolvedStringParamsValues_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ResolvedStringParamsValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18157,27 +18183,27 @@ type ResolvedValues_SdkV2 struct {
 	// `{{tasks.<key>.values.<name>}}` references substituted to concrete values
 	// before submission to the training service.
 	AiRuntimeTask types.List `tfsdk:"ai_runtime_task"`
-
+	// Resolved operands of a condition task.
 	ConditionTask types.List `tfsdk:"condition_task"`
-
+	// Resolved commands of a dbt task.
 	DbtTask types.List `tfsdk:"dbt_task"`
-
+	// Resolved parameters of a notebook task.
 	NotebookTask types.List `tfsdk:"notebook_task"`
-
+	// Resolved parameters of a pipeline task.
 	PipelineTask types.List `tfsdk:"pipeline_task"`
-
+	// Resolved parameters of a Python wheel task.
 	PythonWheelTask types.List `tfsdk:"python_wheel_task"`
-
+	// Resolved parameters of a Run Job task.
 	RunJobTask types.List `tfsdk:"run_job_task"`
 
 	SimulationTask types.List `tfsdk:"simulation_task"`
-
+	// Resolved parameters of a JAR task.
 	SparkJarTask types.List `tfsdk:"spark_jar_task"`
-
+	// Resolved parameters of a Python script task.
 	SparkPythonTask types.List `tfsdk:"spark_python_task"`
-
+	// Resolved parameters of a spark-submit task.
 	SparkSubmitTask types.List `tfsdk:"spark_submit_task"`
-
+	// Resolved parameters of a SQL task.
 	SqlTask types.List `tfsdk:"sql_task"`
 }
 
@@ -18448,19 +18474,19 @@ func (m ResolvedValues_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResolvedValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_function_task":  reflect.TypeOf(ResolvedValuesAiFunctionTaskResolvedValues_SdkV2{}),
-		"ai_runtime_task":   reflect.TypeOf(ResolvedValuesAiRuntimeTaskResolvedValues_SdkV2{}),
-		"condition_task":    reflect.TypeOf(ResolvedConditionTaskValues_SdkV2{}),
-		"dbt_task":          reflect.TypeOf(ResolvedDbtTaskValues_SdkV2{}),
-		"notebook_task":     reflect.TypeOf(ResolvedNotebookTaskValues_SdkV2{}),
-		"pipeline_task":     reflect.TypeOf(ResolvedPipelineTaskValues_SdkV2{}),
-		"python_wheel_task": reflect.TypeOf(ResolvedPythonWheelTaskValues_SdkV2{}),
-		"run_job_task":      reflect.TypeOf(ResolvedRunJobTaskValues_SdkV2{}),
-		"simulation_task":   reflect.TypeOf(ResolvedParamPairValues_SdkV2{}),
-		"spark_jar_task":    reflect.TypeOf(ResolvedStringParamsValues_SdkV2{}),
-		"spark_python_task": reflect.TypeOf(ResolvedStringParamsValues_SdkV2{}),
-		"spark_submit_task": reflect.TypeOf(ResolvedStringParamsValues_SdkV2{}),
-		"sql_task":          reflect.TypeOf(ResolvedParamPairValues_SdkV2{}),
+		"ai_function_task":  reflect.TypeFor[ResolvedValuesAiFunctionTaskResolvedValues_SdkV2](),
+		"ai_runtime_task":   reflect.TypeFor[ResolvedValuesAiRuntimeTaskResolvedValues_SdkV2](),
+		"condition_task":    reflect.TypeFor[ResolvedConditionTaskValues_SdkV2](),
+		"dbt_task":          reflect.TypeFor[ResolvedDbtTaskValues_SdkV2](),
+		"notebook_task":     reflect.TypeFor[ResolvedNotebookTaskValues_SdkV2](),
+		"pipeline_task":     reflect.TypeFor[ResolvedPipelineTaskValues_SdkV2](),
+		"python_wheel_task": reflect.TypeFor[ResolvedPythonWheelTaskValues_SdkV2](),
+		"run_job_task":      reflect.TypeFor[ResolvedRunJobTaskValues_SdkV2](),
+		"simulation_task":   reflect.TypeFor[ResolvedParamPairValues_SdkV2](),
+		"spark_jar_task":    reflect.TypeFor[ResolvedStringParamsValues_SdkV2](),
+		"spark_python_task": reflect.TypeFor[ResolvedStringParamsValues_SdkV2](),
+		"spark_submit_task": reflect.TypeFor[ResolvedStringParamsValues_SdkV2](),
+		"sql_task":          reflect.TypeFor[ResolvedParamPairValues_SdkV2](),
 	}
 }
 
@@ -18919,7 +18945,7 @@ func (m ResolvedValuesAiFunctionTaskResolvedValues_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m ResolvedValuesAiFunctionTaskResolvedValues_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table": reflect.TypeOf(DeltaTableSource_SdkV2{}),
+		"delta_table": reflect.TypeFor[DeltaTableSource_SdkV2](),
 	}
 }
 
@@ -19110,7 +19136,8 @@ type Run_SdkV2 struct {
 	JobClusters types.List `tfsdk:"job_clusters"`
 	// The canonical identifier of the job that contains this run.
 	JobId types.Int64 `tfsdk:"job_id"`
-	// Job-level parameters used in the run
+	// Job-level parameters used in the run. Each entry carries the parameter's
+	// name, its default, and the value used in this run.
 	JobParameters types.List `tfsdk:"job_parameters"`
 	// ID of the job run that this run belongs to. For legacy and single-task
 	// job runs the field is populated with the job run ID. For task runs, the
@@ -19162,7 +19189,8 @@ type Run_SdkV2 struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.List `tfsdk:"state"`
-
+	// The current status of the run. Use this field instead of the deprecated
+	// `state` field.
 	Status types.List `tfsdk:"status"`
 	// The list of tasks performed by the run. Each task has its own `run_id`
 	// which you can use to call `JobsGetOutput` to retrieve the run results. If
@@ -19172,7 +19200,8 @@ type Run_SdkV2 struct {
 	Tasks types.List `tfsdk:"tasks"`
 
 	Trigger types.String `tfsdk:"trigger"`
-
+	// Additional details about the trigger that fired the run. The fields that
+	// are populated depend on the value of `trigger`.
 	TriggerInfo types.List `tfsdk:"trigger_info"`
 	// ID of the deployment version that produced the job when this run was
 	// created. Identifies a specific snapshot of the deployment in the
@@ -19607,20 +19636,20 @@ func (m Run_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Run_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_instance":      reflect.TypeOf(ClusterInstance_SdkV2{}),
-		"cluster_spec":          reflect.TypeOf(ClusterSpec_SdkV2{}),
-		"environment_variables": reflect.TypeOf(JobEnvironmentVariables_SdkV2{}),
-		"git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"iterations":            reflect.TypeOf(RunTask_SdkV2{}),
-		"job_clusters":          reflect.TypeOf(JobCluster_SdkV2{}),
-		"job_parameters":        reflect.TypeOf(JobParameter_SdkV2{}),
-		"overriding_parameters": reflect.TypeOf(RunParameters_SdkV2{}),
-		"repair_history":        reflect.TypeOf(RepairHistoryItem_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"state":                 reflect.TypeOf(RunState_SdkV2{}),
-		"status":                reflect.TypeOf(RunStatus_SdkV2{}),
-		"tasks":                 reflect.TypeOf(RunTask_SdkV2{}),
-		"trigger_info":          reflect.TypeOf(TriggerInfo_SdkV2{}),
+		"cluster_instance":      reflect.TypeFor[ClusterInstance_SdkV2](),
+		"cluster_spec":          reflect.TypeFor[ClusterSpec_SdkV2](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables_SdkV2](),
+		"git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"iterations":            reflect.TypeFor[RunTask_SdkV2](),
+		"job_clusters":          reflect.TypeFor[JobCluster_SdkV2](),
+		"job_parameters":        reflect.TypeFor[JobParameter_SdkV2](),
+		"overriding_parameters": reflect.TypeFor[RunParameters_SdkV2](),
+		"repair_history":        reflect.TypeFor[RepairHistoryItem_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"state":                 reflect.TypeFor[RunState_SdkV2](),
+		"status":                reflect.TypeFor[RunStatus_SdkV2](),
+		"tasks":                 reflect.TypeFor[RunTask_SdkV2](),
+		"trigger_info":          reflect.TypeFor[TriggerInfo_SdkV2](),
 	}
 }
 
@@ -20264,8 +20293,8 @@ func (m RunForEachTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RunForEachTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stats": reflect.TypeOf(ForEachStats_SdkV2{}),
-		"task":  reflect.TypeOf(Task_SdkV2{}),
+		"stats": reflect.TypeFor[ForEachStats_SdkV2](),
+		"task":  reflect.TypeFor[Task_SdkV2](),
 	}
 }
 
@@ -20642,15 +20671,15 @@ func (m RunJobTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m RunJobTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams_SdkV2{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams_SdkV2](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21263,17 +21292,17 @@ func (m RunNow_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m RunNow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"only":                reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams_SdkV2{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"queue":               reflect.TypeOf(QueueSettings_SdkV2{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"only":                reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams_SdkV2](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"queue":               reflect.TypeFor[QueueSettings_SdkV2](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21999,18 +22028,18 @@ func (m RunOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RunOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_function_task_output":     reflect.TypeOf(AiFunctionTaskOutput_SdkV2{}),
-		"ai_runtime_task_output":      reflect.TypeOf(AiRuntimeTaskOutput_SdkV2{}),
-		"alert_output":                reflect.TypeOf(AlertTaskOutput_SdkV2{}),
-		"clean_rooms_notebook_output": reflect.TypeOf(CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2{}),
-		"dashboard_output":            reflect.TypeOf(DashboardTaskOutput_SdkV2{}),
-		"dbt_cloud_output":            reflect.TypeOf(DbtCloudTaskOutput_SdkV2{}),
-		"dbt_output":                  reflect.TypeOf(DbtOutput_SdkV2{}),
-		"dbt_platform_output":         reflect.TypeOf(DbtPlatformTaskOutput_SdkV2{}),
-		"metadata":                    reflect.TypeOf(Run_SdkV2{}),
-		"notebook_output":             reflect.TypeOf(NotebookOutput_SdkV2{}),
-		"run_job_output":              reflect.TypeOf(RunJobOutput_SdkV2{}),
-		"sql_output":                  reflect.TypeOf(SqlOutput_SdkV2{}),
+		"ai_function_task_output":     reflect.TypeFor[AiFunctionTaskOutput_SdkV2](),
+		"ai_runtime_task_output":      reflect.TypeFor[AiRuntimeTaskOutput_SdkV2](),
+		"alert_output":                reflect.TypeFor[AlertTaskOutput_SdkV2](),
+		"clean_rooms_notebook_output": reflect.TypeFor[CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2](),
+		"dashboard_output":            reflect.TypeFor[DashboardTaskOutput_SdkV2](),
+		"dbt_cloud_output":            reflect.TypeFor[DbtCloudTaskOutput_SdkV2](),
+		"dbt_output":                  reflect.TypeFor[DbtOutput_SdkV2](),
+		"dbt_platform_output":         reflect.TypeFor[DbtPlatformTaskOutput_SdkV2](),
+		"metadata":                    reflect.TypeFor[Run_SdkV2](),
+		"notebook_output":             reflect.TypeFor[NotebookOutput_SdkV2](),
+		"run_job_output":              reflect.TypeFor[RunJobOutput_SdkV2](),
+		"sql_output":                  reflect.TypeFor[SqlOutput_SdkV2](),
 	}
 }
 
@@ -22627,14 +22656,14 @@ func (m RunParameters_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RunParameters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams_SdkV2{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams_SdkV2](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23041,8 +23070,8 @@ func (m RunStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RunStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"queue_details":       reflect.TypeOf(QueueDetails_SdkV2{}),
-		"termination_details": reflect.TypeOf(TerminationDetails_SdkV2{}),
+		"queue_details":       reflect.TypeFor[QueueDetails_SdkV2](),
+		"termination_details": reflect.TypeFor[TerminationDetails_SdkV2](),
 	}
 }
 
@@ -23298,7 +23327,7 @@ type RunTask_SdkV2 struct {
 	RunIf types.String `tfsdk:"run_if"`
 	// The task triggers another job when the `run_job_task` field is present.
 	RunJobTask types.List `tfsdk:"run_job_task"`
-
+	// The URL to the detail page of the task run.
 	RunPageUrl types.String `tfsdk:"run_page_url"`
 	// The time in milliseconds it took to set up the cluster. For runs that run
 	// on new clusters this is the cluster creation time, for runs that run on
@@ -23327,7 +23356,8 @@ type RunTask_SdkV2 struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.List `tfsdk:"state"`
-
+	// The current status of the task run. Use this field instead of the
+	// deprecated `state` field.
 	Status types.List `tfsdk:"status"`
 	// A unique name for the task. This field is used to refer to this task from
 	// other tasks. This field is required and must be unique within its parent
@@ -24062,39 +24092,39 @@ func (m RunTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RunTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_function_task":          reflect.TypeOf(AiFunctionTask_SdkV2{}),
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask_SdkV2{}),
-		"alert_task":                reflect.TypeOf(AlertTask_SdkV2{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask_SdkV2{}),
-		"cluster_instance":          reflect.TypeOf(ClusterInstance_SdkV2{}),
-		"compute":                   reflect.TypeOf(Compute_SdkV2{}),
-		"condition_task":            reflect.TypeOf(RunConditionTask_SdkV2{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask_SdkV2{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask_SdkV2{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask_SdkV2{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask_SdkV2{}),
-		"depends_on":                reflect.TypeOf(TaskDependency_SdkV2{}),
-		"email_notifications":       reflect.TypeOf(JobEmailNotifications_SdkV2{}),
-		"for_each_task":             reflect.TypeOf(RunForEachTask_SdkV2{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask_SdkV2{}),
-		"git_source":                reflect.TypeOf(GitSource_SdkV2{}),
-		"library":                   reflect.TypeOf(compute_tf.Library_SdkV2{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec_SdkV2{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask_SdkV2{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings_SdkV2{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask_SdkV2{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask_SdkV2{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask_SdkV2{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask_SdkV2{}),
-		"resolved_values":           reflect.TypeOf(ResolvedValues_SdkV2{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask_SdkV2{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask_SdkV2{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask_SdkV2{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask_SdkV2{}),
-		"sql_task":                  reflect.TypeOf(SqlTask_SdkV2{}),
-		"state":                     reflect.TypeOf(RunState_SdkV2{}),
-		"status":                    reflect.TypeOf(RunStatus_SdkV2{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask_SdkV2](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask_SdkV2](),
+		"alert_task":                reflect.TypeFor[AlertTask_SdkV2](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask_SdkV2](),
+		"cluster_instance":          reflect.TypeFor[ClusterInstance_SdkV2](),
+		"compute":                   reflect.TypeFor[Compute_SdkV2](),
+		"condition_task":            reflect.TypeFor[RunConditionTask_SdkV2](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask_SdkV2](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask_SdkV2](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask_SdkV2](),
+		"dbt_task":                  reflect.TypeFor[DbtTask_SdkV2](),
+		"depends_on":                reflect.TypeFor[TaskDependency_SdkV2](),
+		"email_notifications":       reflect.TypeFor[JobEmailNotifications_SdkV2](),
+		"for_each_task":             reflect.TypeFor[RunForEachTask_SdkV2](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask_SdkV2](),
+		"git_source":                reflect.TypeFor[GitSource_SdkV2](),
+		"library":                   reflect.TypeFor[compute_tf.Library_SdkV2](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec_SdkV2](),
+		"notebook_task":             reflect.TypeFor[NotebookTask_SdkV2](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings_SdkV2](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask_SdkV2](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask_SdkV2](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask_SdkV2](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask_SdkV2](),
+		"resolved_values":           reflect.TypeFor[ResolvedValues_SdkV2](),
+		"run_job_task":              reflect.TypeFor[RunJobTask_SdkV2](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask_SdkV2](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask_SdkV2](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask_SdkV2](),
+		"sql_task":                  reflect.TypeFor[SqlTask_SdkV2](),
+		"state":                     reflect.TypeFor[RunState_SdkV2](),
+		"status":                    reflect.TypeFor[RunStatus_SdkV2](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -25258,7 +25288,7 @@ func (m SparkJarTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SparkJarTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -25377,7 +25407,7 @@ func (m SparkPythonTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SparkPythonTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -25476,7 +25506,7 @@ func (m SparkSubmitTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SparkSubmitTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -25567,7 +25597,7 @@ func (m SparseCheckout_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SparseCheckout_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"patterns": reflect.TypeOf(types.String{}),
+		"patterns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -25694,7 +25724,7 @@ func (m SqlAlertOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SqlAlertOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_statements": reflect.TypeOf(SqlStatementOutput_SdkV2{}),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput_SdkV2](),
 	}
 }
 
@@ -26011,7 +26041,7 @@ func (m SqlDashboardOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m SqlDashboardOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"widgets": reflect.TypeOf(SqlDashboardWidgetOutput_SdkV2{}),
+		"widgets": reflect.TypeFor[SqlDashboardWidgetOutput_SdkV2](),
 	}
 }
 
@@ -26127,7 +26157,7 @@ func (m SqlDashboardWidgetOutput_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m SqlDashboardWidgetOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(SqlOutputError_SdkV2{}),
+		"error": reflect.TypeFor[SqlOutputError_SdkV2](),
 	}
 }
 
@@ -26298,10 +26328,10 @@ func (m SqlOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m SqlOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_output":     reflect.TypeOf(SqlAlertOutput_SdkV2{}),
-		"dashboard_output": reflect.TypeOf(SqlDashboardOutput_SdkV2{}),
-		"file_output":      reflect.TypeOf(SqlTaskSqlFileOutput_SdkV2{}),
-		"query_output":     reflect.TypeOf(SqlQueryOutput_SdkV2{}),
+		"alert_output":     reflect.TypeFor[SqlAlertOutput_SdkV2](),
+		"dashboard_output": reflect.TypeFor[SqlDashboardOutput_SdkV2](),
+		"file_output":      reflect.TypeFor[SqlTaskSqlFileOutput_SdkV2](),
+		"query_output":     reflect.TypeFor[SqlQueryOutput_SdkV2](),
 	}
 }
 
@@ -26567,7 +26597,7 @@ func (m SqlQueryOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SqlQueryOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_statements": reflect.TypeOf(SqlStatementOutput_SdkV2{}),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput_SdkV2](),
 	}
 }
 
@@ -26781,8 +26811,8 @@ func (m SqlStatementQueryResult_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m SqlStatementQueryResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(SqlStatementQueryResultColumn_SdkV2{}),
-		"rows":    reflect.TypeOf(SqlStatementQueryResultRow_SdkV2{}),
+		"columns": reflect.TypeFor[SqlStatementQueryResultColumn_SdkV2](),
+		"rows":    reflect.TypeFor[SqlStatementQueryResultRow_SdkV2](),
 	}
 }
 
@@ -26977,7 +27007,7 @@ func (m SqlStatementQueryResultRow_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m SqlStatementQueryResultRow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(SqlStatementQueryResultRowRowValue_SdkV2{}),
+		"values": reflect.TypeFor[SqlStatementQueryResultRowRowValue_SdkV2](),
 	}
 }
 
@@ -27207,11 +27237,11 @@ func (m SqlTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m SqlTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert":      reflect.TypeOf(SqlTaskAlert_SdkV2{}),
-		"dashboard":  reflect.TypeOf(SqlTaskDashboard_SdkV2{}),
-		"file":       reflect.TypeOf(SqlTaskFile_SdkV2{}),
-		"parameters": reflect.TypeOf(types.String{}),
-		"query":      reflect.TypeOf(SqlTaskQuery_SdkV2{}),
+		"alert":      reflect.TypeFor[SqlTaskAlert_SdkV2](),
+		"dashboard":  reflect.TypeFor[SqlTaskDashboard_SdkV2](),
+		"file":       reflect.TypeFor[SqlTaskFile_SdkV2](),
+		"parameters": reflect.TypeFor[types.String](),
+		"query":      reflect.TypeFor[SqlTaskQuery_SdkV2](),
 	}
 }
 
@@ -27454,7 +27484,7 @@ func (m SqlTaskAlert_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SqlTaskAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(SqlTaskSubscription_SdkV2{}),
+		"subscriptions": reflect.TypeFor[SqlTaskSubscription_SdkV2](),
 	}
 }
 
@@ -27583,7 +27613,7 @@ func (m SqlTaskDashboard_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SqlTaskDashboard_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(SqlTaskSubscription_SdkV2{}),
+		"subscriptions": reflect.TypeFor[SqlTaskSubscription_SdkV2](),
 	}
 }
 
@@ -27840,8 +27870,8 @@ func (m SqlTaskSqlFileOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SqlTaskSqlFileOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query_result":   reflect.TypeOf(SqlStatementQueryResult_SdkV2{}),
-		"sql_statements": reflect.TypeOf(SqlStatementOutput_SdkV2{}),
+		"query_result":   reflect.TypeFor[SqlStatementQueryResult_SdkV2](),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput_SdkV2](),
 	}
 }
 
@@ -28404,17 +28434,17 @@ func (m SubmitRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m SubmitRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list":   reflect.TypeOf(JobAccessControlRequest_SdkV2{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications_SdkV2{}),
-		"environment_variables": reflect.TypeOf(JobEnvironmentVariables_SdkV2{}),
-		"environments":          reflect.TypeOf(JobEnvironment_SdkV2{}),
-		"git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"health":                reflect.TypeOf(JobsHealthRules_SdkV2{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings_SdkV2{}),
-		"queue":                 reflect.TypeOf(QueueSettings_SdkV2{}),
-		"run_as":                reflect.TypeOf(JobRunAs_SdkV2{}),
-		"tasks":                 reflect.TypeOf(SubmitTask_SdkV2{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"access_control_list":   reflect.TypeFor[JobAccessControlRequest_SdkV2](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications_SdkV2](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables_SdkV2](),
+		"environments":          reflect.TypeFor[JobEnvironment_SdkV2](),
+		"git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"health":                reflect.TypeFor[JobsHealthRules_SdkV2](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings_SdkV2](),
+		"queue":                 reflect.TypeFor[QueueSettings_SdkV2](),
+		"run_as":                reflect.TypeFor[JobRunAs_SdkV2](),
+		"tasks":                 reflect.TypeFor[SubmitTask_SdkV2](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -29598,35 +29628,35 @@ func (m SubmitTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SubmitTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_function_task":          reflect.TypeOf(AiFunctionTask_SdkV2{}),
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask_SdkV2{}),
-		"alert_task":                reflect.TypeOf(AlertTask_SdkV2{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask_SdkV2{}),
-		"compute":                   reflect.TypeOf(Compute_SdkV2{}),
-		"condition_task":            reflect.TypeOf(ConditionTask_SdkV2{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask_SdkV2{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask_SdkV2{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask_SdkV2{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask_SdkV2{}),
-		"depends_on":                reflect.TypeOf(TaskDependency_SdkV2{}),
-		"email_notifications":       reflect.TypeOf(JobEmailNotifications_SdkV2{}),
-		"for_each_task":             reflect.TypeOf(ForEachTask_SdkV2{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask_SdkV2{}),
-		"health":                    reflect.TypeOf(JobsHealthRules_SdkV2{}),
-		"library":                   reflect.TypeOf(compute_tf.Library_SdkV2{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec_SdkV2{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask_SdkV2{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings_SdkV2{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask_SdkV2{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask_SdkV2{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask_SdkV2{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask_SdkV2{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask_SdkV2{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask_SdkV2{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask_SdkV2{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask_SdkV2{}),
-		"sql_task":                  reflect.TypeOf(SqlTask_SdkV2{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask_SdkV2](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask_SdkV2](),
+		"alert_task":                reflect.TypeFor[AlertTask_SdkV2](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask_SdkV2](),
+		"compute":                   reflect.TypeFor[Compute_SdkV2](),
+		"condition_task":            reflect.TypeFor[ConditionTask_SdkV2](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask_SdkV2](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask_SdkV2](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask_SdkV2](),
+		"dbt_task":                  reflect.TypeFor[DbtTask_SdkV2](),
+		"depends_on":                reflect.TypeFor[TaskDependency_SdkV2](),
+		"email_notifications":       reflect.TypeFor[JobEmailNotifications_SdkV2](),
+		"for_each_task":             reflect.TypeFor[ForEachTask_SdkV2](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask_SdkV2](),
+		"health":                    reflect.TypeFor[JobsHealthRules_SdkV2](),
+		"library":                   reflect.TypeFor[compute_tf.Library_SdkV2](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec_SdkV2](),
+		"notebook_task":             reflect.TypeFor[NotebookTask_SdkV2](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings_SdkV2](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask_SdkV2](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask_SdkV2](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask_SdkV2](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask_SdkV2](),
+		"run_job_task":              reflect.TypeFor[RunJobTask_SdkV2](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask_SdkV2](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask_SdkV2](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask_SdkV2](),
+		"sql_task":                  reflect.TypeFor[SqlTask_SdkV2](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -30637,8 +30667,8 @@ func (m Subscription_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m Subscription_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attachment":  reflect.TypeOf(SubscriptionAttachment_SdkV2{}),
-		"subscribers": reflect.TypeOf(SubscriptionSubscriber_SdkV2{}),
+		"attachment":  reflect.TypeFor[SubscriptionAttachment_SdkV2](),
+		"subscribers": reflect.TypeFor[SubscriptionSubscriber_SdkV2](),
 	}
 }
 
@@ -30796,8 +30826,8 @@ func (m SubscriptionAttachment_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SubscriptionAttachment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_attachment": reflect.TypeOf(SubscriptionAttachmentDataAttachment_SdkV2{}),
-		"page_attachment": reflect.TypeOf(SubscriptionAttachmentPageAttachment_SdkV2{}),
+		"data_attachment": reflect.TypeFor[SubscriptionAttachmentDataAttachment_SdkV2](),
+		"page_attachment": reflect.TypeFor[SubscriptionAttachmentPageAttachment_SdkV2](),
 	}
 }
 
@@ -30942,7 +30972,7 @@ func (m SubscriptionAttachmentDataAttachment_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m SubscriptionAttachmentDataAttachment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"widgets": reflect.TypeOf(SubscriptionAttachmentDataAttachmentWidget_SdkV2{}),
+		"widgets": reflect.TypeFor[SubscriptionAttachmentDataAttachmentWidget_SdkV2](),
 	}
 }
 
@@ -31111,7 +31141,7 @@ func (m SubscriptionAttachmentPageAttachment_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m SubscriptionAttachmentPageAttachment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"page_ids": reflect.TypeOf(types.String{}),
+		"page_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -31341,7 +31371,7 @@ func (m TableTriggerState_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TableTriggerState_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_seen_table_states": reflect.TypeOf(TableState_SdkV2{}),
+		"last_seen_table_states": reflect.TypeFor[TableState_SdkV2](),
 	}
 }
 
@@ -31436,7 +31466,7 @@ func (m TableUpdateTriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m TableUpdateTriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table_names": reflect.TypeOf(types.String{}),
+		"table_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -32262,35 +32292,35 @@ func (m Task_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Task_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_function_task":          reflect.TypeOf(AiFunctionTask_SdkV2{}),
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask_SdkV2{}),
-		"alert_task":                reflect.TypeOf(AlertTask_SdkV2{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask_SdkV2{}),
-		"compute":                   reflect.TypeOf(Compute_SdkV2{}),
-		"condition_task":            reflect.TypeOf(ConditionTask_SdkV2{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask_SdkV2{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask_SdkV2{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask_SdkV2{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask_SdkV2{}),
-		"depends_on":                reflect.TypeOf(TaskDependency_SdkV2{}),
-		"email_notifications":       reflect.TypeOf(TaskEmailNotifications_SdkV2{}),
-		"for_each_task":             reflect.TypeOf(ForEachTask_SdkV2{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask_SdkV2{}),
-		"health":                    reflect.TypeOf(JobsHealthRules_SdkV2{}),
-		"library":                   reflect.TypeOf(compute_tf.Library_SdkV2{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec_SdkV2{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask_SdkV2{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings_SdkV2{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask_SdkV2{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask_SdkV2{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask_SdkV2{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask_SdkV2{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask_SdkV2{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask_SdkV2{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask_SdkV2{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask_SdkV2{}),
-		"sql_task":                  reflect.TypeOf(SqlTask_SdkV2{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications_SdkV2{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask_SdkV2](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask_SdkV2](),
+		"alert_task":                reflect.TypeFor[AlertTask_SdkV2](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask_SdkV2](),
+		"compute":                   reflect.TypeFor[Compute_SdkV2](),
+		"condition_task":            reflect.TypeFor[ConditionTask_SdkV2](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask_SdkV2](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask_SdkV2](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask_SdkV2](),
+		"dbt_task":                  reflect.TypeFor[DbtTask_SdkV2](),
+		"depends_on":                reflect.TypeFor[TaskDependency_SdkV2](),
+		"email_notifications":       reflect.TypeFor[TaskEmailNotifications_SdkV2](),
+		"for_each_task":             reflect.TypeFor[ForEachTask_SdkV2](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask_SdkV2](),
+		"health":                    reflect.TypeFor[JobsHealthRules_SdkV2](),
+		"library":                   reflect.TypeFor[compute_tf.Library_SdkV2](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec_SdkV2](),
+		"notebook_task":             reflect.TypeFor[NotebookTask_SdkV2](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings_SdkV2](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask_SdkV2](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask_SdkV2](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask_SdkV2](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask_SdkV2](),
+		"run_job_task":              reflect.TypeFor[RunJobTask_SdkV2](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask_SdkV2](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask_SdkV2](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask_SdkV2](),
+		"sql_task":                  reflect.TypeFor[SqlTask_SdkV2](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications_SdkV2](),
 	}
 }
 
@@ -33416,13 +33446,13 @@ func (m TaskEmailNotifications_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m TaskEmailNotifications_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(types.String{}),
-		"on_failure":                             reflect.TypeOf(types.String{}),
-		"on_maintenance_complete":                reflect.TypeOf(types.String{}),
-		"on_maintenance_start":                   reflect.TypeOf(types.String{}),
-		"on_start":                               reflect.TypeOf(types.String{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(types.String{}),
-		"on_success":                             reflect.TypeOf(types.String{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[types.String](),
+		"on_failure":                             reflect.TypeFor[types.String](),
+		"on_maintenance_complete":                reflect.TypeFor[types.String](),
+		"on_maintenance_start":                   reflect.TypeFor[types.String](),
+		"on_start":                               reflect.TypeFor[types.String](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[types.String](),
+		"on_success":                             reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33978,14 +34008,14 @@ func (m TriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m TriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":     reflect.TypeOf(ContinuousTriggerConfiguration_SdkV2{}),
-		"file_arrival":   reflect.TypeOf(FileArrivalTriggerConfiguration_SdkV2{}),
-		"job_completion": reflect.TypeOf(JobCompletionTriggerConfiguration_SdkV2{}),
-		"model":          reflect.TypeOf(ModelTriggerConfiguration_SdkV2{}),
-		"periodic":       reflect.TypeOf(PeriodicTriggerConfiguration_SdkV2{}),
-		"schedule":       reflect.TypeOf(CronTriggerConfiguration_SdkV2{}),
-		"sql_condition":  reflect.TypeOf(SqlConditionConfiguration_SdkV2{}),
-		"table_update":   reflect.TypeOf(TableUpdateTriggerConfiguration_SdkV2{}),
+		"continuous":     reflect.TypeFor[ContinuousTriggerConfiguration_SdkV2](),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration_SdkV2](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration_SdkV2](),
+		"model":          reflect.TypeFor[ModelTriggerConfiguration_SdkV2](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration_SdkV2](),
+		"schedule":       reflect.TypeFor[CronTriggerConfiguration_SdkV2](),
+		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration_SdkV2](),
+		"table_update":   reflect.TypeFor[TableUpdateTriggerConfiguration_SdkV2](),
 	}
 }
 
@@ -34320,8 +34350,8 @@ func (m TriggerDetails_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m TriggerDetails_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"history": reflect.TypeOf(TriggerHistory_SdkV2{}),
-		"state":   reflect.TypeOf(PerTriggerState_SdkV2{}),
+		"history": reflect.TypeFor[TriggerHistory_SdkV2](),
+		"state":   reflect.TypeFor[PerTriggerState_SdkV2](),
 	}
 }
 
@@ -34549,9 +34579,9 @@ func (m TriggerHistory_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m TriggerHistory_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_failed":        reflect.TypeOf(TriggerEvaluation_SdkV2{}),
-		"last_not_triggered": reflect.TypeOf(TriggerEvaluation_SdkV2{}),
-		"last_triggered":     reflect.TypeOf(TriggerEvaluation_SdkV2{}),
+		"last_failed":        reflect.TypeFor[TriggerEvaluation_SdkV2](),
+		"last_not_triggered": reflect.TypeFor[TriggerEvaluation_SdkV2](),
+		"last_triggered":     reflect.TypeFor[TriggerEvaluation_SdkV2](),
 	}
 }
 
@@ -34733,8 +34763,8 @@ func (m TriggerInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TriggerInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_completion": reflect.TypeOf(JobCompletionTriggerRunInfoDetails_SdkV2{}),
-		"sql_condition":  reflect.TypeOf(SqlConditionRunInfoDetails_SdkV2{}),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerRunInfoDetails_SdkV2](),
+		"sql_condition":  reflect.TypeFor[SqlConditionRunInfoDetails_SdkV2](),
 	}
 }
 
@@ -34972,12 +35002,12 @@ func (m TriggerSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m TriggerSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_arrival":   reflect.TypeOf(FileArrivalTriggerConfiguration_SdkV2{}),
-		"job_completion": reflect.TypeOf(JobCompletionTriggerConfiguration_SdkV2{}),
-		"model":          reflect.TypeOf(ModelTriggerConfiguration_SdkV2{}),
-		"periodic":       reflect.TypeOf(PeriodicTriggerConfiguration_SdkV2{}),
-		"sql_condition":  reflect.TypeOf(SqlConditionConfiguration_SdkV2{}),
-		"table_update":   reflect.TypeOf(TableUpdateTriggerConfiguration_SdkV2{}),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration_SdkV2](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration_SdkV2](),
+		"model":          reflect.TypeFor[ModelTriggerConfiguration_SdkV2](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration_SdkV2](),
+		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration_SdkV2](),
+		"table_update":   reflect.TypeFor[TableUpdateTriggerConfiguration_SdkV2](),
 	}
 }
 
@@ -35294,10 +35324,10 @@ func (m TriggerStateProto_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TriggerStateProto_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_arrival":   reflect.TypeOf(FileArrivalTriggerState_SdkV2{}),
-		"job_completion": reflect.TypeOf(JobCompletionTriggerState_SdkV2{}),
-		"sql_condition":  reflect.TypeOf(SqlConditionState_SdkV2{}),
-		"table":          reflect.TypeOf(TableTriggerState_SdkV2{}),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerState_SdkV2](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerState_SdkV2](),
+		"sql_condition":  reflect.TypeFor[SqlConditionState_SdkV2](),
+		"table":          reflect.TypeFor[TableTriggerState_SdkV2](),
 	}
 }
 
@@ -35515,8 +35545,8 @@ func (m UpdateJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m UpdateJob_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fields_to_remove": reflect.TypeOf(types.String{}),
-		"new_settings":     reflect.TypeOf(JobSettings_SdkV2{}),
+		"fields_to_remove": reflect.TypeFor[types.String](),
+		"new_settings":     reflect.TypeFor[JobSettings_SdkV2](),
 	}
 }
 
@@ -36080,13 +36110,13 @@ func (m WebhookNotifications_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m WebhookNotifications_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(Webhook_SdkV2{}),
-		"on_failure":                             reflect.TypeOf(Webhook_SdkV2{}),
-		"on_maintenance_complete":                reflect.TypeOf(Webhook_SdkV2{}),
-		"on_maintenance_start":                   reflect.TypeOf(Webhook_SdkV2{}),
-		"on_start":                               reflect.TypeOf(Webhook_SdkV2{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(Webhook_SdkV2{}),
-		"on_success":                             reflect.TypeOf(Webhook_SdkV2{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[Webhook_SdkV2](),
+		"on_failure":                             reflect.TypeFor[Webhook_SdkV2](),
+		"on_maintenance_complete":                reflect.TypeFor[Webhook_SdkV2](),
+		"on_maintenance_start":                   reflect.TypeFor[Webhook_SdkV2](),
+		"on_start":                               reflect.TypeFor[Webhook_SdkV2](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[Webhook_SdkV2](),
+		"on_success":                             reflect.TypeFor[Webhook_SdkV2](),
 	}
 }
 

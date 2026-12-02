@@ -50,8 +50,8 @@ type ParsersData struct {
 
 func (ParsersData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parsers":         reflect.TypeOf(ParserData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"parsers":         reflect.TypeFor[ParserData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

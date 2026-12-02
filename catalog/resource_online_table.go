@@ -16,7 +16,7 @@ import (
 
 const onlineTableDefaultProvisionTimeout = 90 * time.Minute
 
-func waitForOnlineTableDeletion(w *databricks.WorkspaceClient, ctx context.Context, onlineTableName string) error {
+func waitForOnlineTableDeletion(ctx context.Context, w *databricks.WorkspaceClient, onlineTableName string) error {
 	return retry.RetryContext(ctx, onlineTableDefaultProvisionTimeout, func() *retry.RetryError {
 		_, err := w.OnlineTables.GetByName(ctx, onlineTableName)
 		if err == nil {
@@ -98,7 +98,7 @@ func ResourceOnlineTable() common.Resource {
 			if err != nil {
 				return err
 			}
-			return waitForOnlineTableDeletion(w, ctx, d.Id())
+			return waitForOnlineTableDeletion(ctx, w, d.Id())
 		},
 		StateUpgraders: []schema.StateUpgrader{},
 		Schema:         s,

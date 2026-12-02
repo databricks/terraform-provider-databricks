@@ -38,8 +38,8 @@ type ExternalMetadatasData struct {
 
 func (ExternalMetadatasData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_metadata": reflect.TypeOf(ExternalMetadataData{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"external_metadata": reflect.TypeFor[ExternalMetadataData](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

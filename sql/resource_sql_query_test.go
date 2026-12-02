@@ -87,6 +87,36 @@ func TestSqlQueryCreateWithMultipleSchedules(t *testing.T) {
 	}.ExpectError(t, "invalid config supplied. [schedule.#.continuous] Conflicting configuration arguments. [schedule.#.daily] Conflicting configuration arguments. [schedule] Argument is deprecated. Deprecated Resource")
 }
 
+func TestSqlQueryCreateWithUntypedParameter(t *testing.T) {
+	// The message is what the user reads to fix the configuration.
+	qa.ResourceFixture{
+		Resource: ResourceSqlQuery(),
+		Create:   true,
+		HCL: `
+			data_source_id = "xyz"
+			name = "Query name"
+			query = "SELECT {{ p1 }}"
+
+			parameter {
+				name = "p1"
+				title = "Title for p1"
+			}
+		`,
+	}.ExpectError(t, `parameter "p1" has no type: set one of text, number, enum, query, date, datetime, datetimesec, date_range, datetime_range, or datetimesec_range`)
+}
+
+func TestQueryEntityFromAPIObjectWithUnsupportedParameterType(t *testing.T) {
+	r := ResourceSqlQuery()
+	aq := &api.Query{
+		Options: &api.QueryOptions{
+			Parameters: []any{api.QueryParameterText{Value: "v"}},
+		},
+	}
+	var q QueryEntity
+	err := q.fromAPIObject(aq, r.Schema, r.ToResource().TestResourceData())
+	assert.Error(t, err, "fromAPIObject(%v)", aq.Options.Parameters)
+}
+
 func TestSqlQueryCreateWithContinuousSchedule(t *testing.T) {
 	intervalSeconds := 3600
 	untilDate := "2021-04-21"

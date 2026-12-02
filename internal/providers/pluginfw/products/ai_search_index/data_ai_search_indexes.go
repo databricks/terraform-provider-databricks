@@ -40,8 +40,8 @@ type IndexesData struct {
 
 func (IndexesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"indexes":         reflect.TypeOf(IndexData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"indexes":         reflect.TypeFor[IndexData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

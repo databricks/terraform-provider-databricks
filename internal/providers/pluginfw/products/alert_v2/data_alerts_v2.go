@@ -37,8 +37,8 @@ type AlertsV2Data struct {
 
 func (AlertsV2Data) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alerts":          reflect.TypeOf(AlertV2Data{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"alerts":          reflect.TypeFor[AlertV2Data](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

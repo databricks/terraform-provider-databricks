@@ -21,7 +21,9 @@ The following arguments are supported:
   Paths must begin with `/` and must not contain empty, `.` or `..` segments
 * `content` (string, optional) - Optional free-form memory content
 * `description` (string, optional) - Human-readable description of the memory entry
-* `managed_memory_entry_id` (string, optional) - Optional caller-selected memory entry ID. The service generates an ID when omitted
+* `managed_memory_entry_id` (string, optional) - Caller-selected memory entry ID. It must contain 1-255 letters, digits, hyphens, or
+  underscores, and it becomes the last segment of the entry's `name`. The service generates a
+  UUID when it is omitted
 * `session_id` (string, optional, deprecated) - Deprecated: memory entries will be identified by `(actor_id, path)`, and the service will
   ignore this field on writes and omit it from responses. Until then, an omitted value means the
   entry applies across the actor's sessions
@@ -52,4 +54,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_agent_kit_managed_memory_entry.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_agent_kit_managed_memory_entry.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_agent_kit_managed_memory_entry" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

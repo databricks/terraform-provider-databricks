@@ -78,3 +78,21 @@ If you are using an older version of Terraform, import the resource using the `t
 ```sh
 terraform import databricks_entity_tag_assignment.this "entity_type,entity_name,tag_key"
 ```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_entity_tag_assignment.this
+  identity = {
+    id           = "entity_type,entity_name,tag_key"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_entity_tag_assignment" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
+```

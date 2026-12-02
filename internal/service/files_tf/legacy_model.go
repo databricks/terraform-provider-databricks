@@ -1183,7 +1183,7 @@ func (m ListDirectoryResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListDirectoryResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"contents": reflect.TypeOf(DirectoryEntry_SdkV2{}),
+		"contents": reflect.TypeFor[DirectoryEntry_SdkV2](),
 	}
 }
 
@@ -1301,7 +1301,7 @@ func (m ListStatusResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListStatusResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(FileInfo_SdkV2{}),
+		"files": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 

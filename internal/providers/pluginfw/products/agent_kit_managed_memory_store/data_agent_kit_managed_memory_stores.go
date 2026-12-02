@@ -37,8 +37,8 @@ type ManagedMemoryStoresData struct {
 
 func (ManagedMemoryStoresData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_stores": reflect.TypeOf(ManagedMemoryStoreData{}),
-		"provider_config":       reflect.TypeOf(ProviderConfigData{}),
+		"managed_memory_stores": reflect.TypeFor[ManagedMemoryStoreData](),
+		"provider_config":       reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

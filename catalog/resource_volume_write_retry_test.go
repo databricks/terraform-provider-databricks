@@ -67,7 +67,7 @@ func newScriptedVolumeAPI(t *testing.T, responses ...volumeResponse) *scriptedVo
 	return &scriptedVolumeAPI{t: t, responses: responses}
 }
 
-func (api *scriptedVolumeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (a *scriptedVolumeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(r.URL.Path, volumesAPIPath) {
 		http.NotFound(w, r)
 		return
@@ -76,38 +76,38 @@ func (api *scriptedVolumeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	if r.Body != nil {
 		var err error
 		if body, err = io.ReadAll(r.Body); err != nil {
-			api.t.Errorf("cannot read the %s %s body: %v", r.Method, r.URL, err)
+			a.t.Errorf("cannot read the %s %s body: %v", r.Method, r.URL, err)
 		}
 	}
-	api.mu.Lock()
+	a.mu.Lock()
 	request := volumeRequest{r.Method, r.URL.RequestURI(), string(body)}
-	api.received = append(api.received, request)
+	a.received = append(a.received, request)
 	response := volumeResponse{
 		status: http.StatusInternalServerError,
 		body:   `{"error_code": "INTERNAL_ERROR", "message": "unexpected request"}`,
 	}
-	if len(api.responses) > 0 {
-		response, api.responses = api.responses[0], api.responses[1:]
+	if len(a.responses) > 0 {
+		response, a.responses = a.responses[0], a.responses[1:]
 	}
-	api.mu.Unlock()
+	a.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(response.status)
 	_, _ = w.Write([]byte(response.body))
 }
 
 // RoundTrip serves the API in memory, which a synctest bubble needs.
-func (api *scriptedVolumeAPI) RoundTrip(req *http.Request) (*http.Response, error) {
+func (a *scriptedVolumeAPI) RoundTrip(req *http.Request) (*http.Response, error) {
 	recorder := httptest.NewRecorder()
-	api.ServeHTTP(recorder, req)
+	a.ServeHTTP(recorder, req)
 	resp := recorder.Result()
 	resp.Request = req
 	return resp, nil
 }
 
-func (api *scriptedVolumeAPI) requests() []volumeRequest {
-	api.mu.Lock()
-	defer api.mu.Unlock()
-	return append([]volumeRequest(nil), api.received...)
+func (a *scriptedVolumeAPI) requests() []volumeRequest {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]volumeRequest(nil), a.received...)
 }
 
 // assertVolumeRequests compares methods and URIs exactly and bodies as JSON.

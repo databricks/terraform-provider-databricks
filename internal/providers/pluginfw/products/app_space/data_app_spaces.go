@@ -36,8 +36,8 @@ type SpacesData struct {
 
 func (SpacesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spaces":          reflect.TypeOf(SpaceData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spaces":          reflect.TypeFor[SpaceData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

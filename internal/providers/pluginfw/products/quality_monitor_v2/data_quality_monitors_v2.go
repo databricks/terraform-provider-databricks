@@ -36,8 +36,8 @@ type QualityMonitorsData struct {
 
 func (QualityMonitorsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quality_monitors": reflect.TypeOf(QualityMonitorData{}),
-		"provider_config":  reflect.TypeOf(ProviderConfigData{}),
+		"quality_monitors": reflect.TypeFor[QualityMonitorData](),
+		"provider_config":  reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

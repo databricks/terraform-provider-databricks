@@ -138,8 +138,8 @@ func TestWaitForLibrariesInstalledSdk(t *testing.T) {
 			ClusterID: "1005-abcd", Libraries: []compute.Library{}, IsRunning: false, IsRefresh: false,
 		}, 50*time.Millisecond)
 
-		var ae *apierr.APIError
-		assert.True(t, errors.As(err, &ae))
+		ae, ok := errors.AsType[*apierr.APIError](err)
+		assert.True(t, ok)
 		assert.Equal(t, 404, ae.StatusCode)
 		assert.Equal(t, "Cluster 1005-abcd does not exist", ae.Message)
 	})

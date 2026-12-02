@@ -39,15 +39,26 @@ The following attributes are exported:
 * `update_time` (string) - Output only. The last update time of the sandbox metadata and spec
 
 ### ComputeSpec
+* `cpu` (number) - Requested vCPUs, for example 8. If this is unset and memory_mib is set, the sandbox gets one
+  vCPU per 4096 MiB. Currently, CPU must be a whole number and CPU and memory must match a
+  supported regional configuration at this ratio. Supported only for Lakebox MicroVM
+  sandboxes. Cannot be combined with sandbox_size.
+  Both fields are create-only. Reads return both resolved values for explicitly sized sandboxes
 * `inactivity_timeout` (string) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
   auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
   UpdateSandbox
+* `memory_mib` (integer) - Requested memory in MiB. If this is unset and cpu is set, the sandbox gets 4096 MiB per vCPU.
+  The same restrictions apply as for cpu
 
 ### EnvironmentSpec
 * `image_uri` (string) - The Unity Catalog container image to run the sandbox from, in the form
   `catalog.schema.artifact:tag`, or `catalog.schema.artifact@sha256:<digest>` to pin an
   exact version. When omitted, the sandbox runs the default sandbox image. See
   [custom images](https://docs.databricks.com/en/compute/serverless/sandbox-custom-image)
+
+### NetworkSpec
+* `internet_access` (boolean) - Whether the sandbox can reach the public internet. Defaults to true. Control-plane,
+  PrivateLink, and workspace/UC/Delta-shared storage stay reachable either way
 
 ### SandboxMetadata
 * `custom_tags` (object) - Key-value tags associated with the sandbox. Supports up to 54 tags. Keys must be between
@@ -56,6 +67,8 @@ The following attributes are exported:
 ### SandboxSpec
 * `compute` (ComputeSpec) - Compute settings requested for the sandbox, such as the inactivity timeout
 * `environment` (EnvironmentSpec) - Software environment for the sandbox, such as the container image it runs
+* `network` (NetworkSpec) - Network configuration requested for the sandbox
+* `storage` (StorageSpec) - Persistence configuration requested for the sandbox at creation time
 
 ### SandboxStatus
 * `state` (string) - Lifecycle state of the sandbox.
@@ -68,3 +81,10 @@ The following attributes are exported:
   - `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request, inactivity auto-stop,
   or a failed provisioning. Its home directory is kept and it can be started again with
   StartSandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+
+### StorageSpec
+* `persistence_enabled` (boolean) - Whether sandbox files persist across stop and start.
+  If omitted, the service selects a default for the workspace and sandbox creator.
+  This setting is fixed when the sandbox is created.
+  When false, no persistent volume is allocated, and StopSandbox and StartSandbox
+  are unavailable. Use CreateSandbox and DeleteSandbox for these sandboxes

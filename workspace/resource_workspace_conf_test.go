@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/databricks/databricks-sdk-go/apierr"
+	"github.com/databricks/databricks-sdk-go/experimental/mocks"
+	"github.com/databricks/databricks-sdk-go/service/settings"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/stretchr/testify/assert"
 )
@@ -335,4 +337,80 @@ func TestWorkspaceConfUpdateOnInvalidConf(t *testing.T) {
 	assert.Equal(t, map[string]any{
 		"some-valid-conf": "bar",
 	}, config)
+}
+
+func TestSafeGetStatus(t *testing.T) {
+	type getStatusCall struct {
+		keys string
+		conf *map[string]string
+		err  error
+	}
+	invalidKeyErr := &apierr.APIError{Message: `Invalid keys: ["invalidKey"]`}
+	tests := []struct {
+		name    string
+		keys    []string
+		calls   []getStatusCall
+		want    map[string]string
+		wantErr bool
+	}{
+		{
+			name:  "valid keys",
+			keys:  []string{"enableIpAccessLists"},
+			calls: []getStatusCall{{keys: "enableIpAccessLists", conf: &map[string]string{"enableIpAccessLists": "true"}}},
+			want:  map[string]string{"enableIpAccessLists": "true"},
+		},
+		{
+			name: "invalid key is removed and the read is retried",
+			keys: []string{"enableIpAccessLists", "invalidKey"},
+			calls: []getStatusCall{
+				{keys: "enableIpAccessLists,invalidKey", err: invalidKeyErr},
+				{keys: "enableIpAccessLists", conf: &map[string]string{"enableIpAccessLists": "true"}},
+			},
+			want: map[string]string{"enableIpAccessLists": "true"},
+		},
+		{
+			name:    "all keys are invalid",
+			keys:    []string{"invalidKey"},
+			calls:   []getStatusCall{{keys: "invalidKey", err: invalidKeyErr}},
+			wantErr: true,
+		},
+		{
+			name: "retry fails",
+			keys: []string{"enableIpAccessLists", "invalidKey"},
+			calls: []getStatusCall{
+				{keys: "enableIpAccessLists,invalidKey", err: invalidKeyErr},
+				{keys: "enableIpAccessLists", err: &apierr.APIError{StatusCode: 500, Message: "internal error"}},
+			},
+			wantErr: true,
+		},
+		{
+			name:    "other API error",
+			keys:    []string{"enableIpAccessLists"},
+			calls:   []getStatusCall{{keys: "enableIpAccessLists", err: &apierr.APIError{StatusCode: 403, Message: "permission denied"}}},
+			wantErr: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			w := mocks.NewMockWorkspaceClient(t)
+			// The mock matches the context argument, so a call that does not
+			// pass the caller's context is an unexpected call.
+			for _, c := range tc.calls {
+				w.GetMockWorkspaceConfAPI().EXPECT().
+					GetStatus(ctx, settings.GetStatusRequest{Keys: c.keys}).
+					Return(c.conf, c.err).
+					Once()
+			}
+
+			got, err := SafeGetStatus(ctx, w.WorkspaceClient, tc.keys)
+
+			if tc.wantErr {
+				assert.Error(t, err, "SafeGetStatus(%q)", tc.keys)
+				return
+			}
+			assert.NoError(t, err, "SafeGetStatus(%q)", tc.keys)
+			assert.Equal(t, tc.want, got, "SafeGetStatus(%q)", tc.keys)
+		})
+	}
 }

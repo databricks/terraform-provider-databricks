@@ -29,7 +29,8 @@ func DataSourceDomains() datasource.DataSource {
 // DomainsData extends the main model with additional fields.
 type DomainsData struct {
 	Domains types.List `tfsdk:"domains"`
-
+	// Maximum number of domains to return in a single page. Must be positive
+	// and at most 1000; defaults to 1000 when omitted.
 	PageSize types.Int64 `tfsdk:"page_size"`
 	// Filter by parent domain. - Absent: return all domains regardless of
 	// hierarchy. - Present: return only direct children of the specified
@@ -40,8 +41,8 @@ type DomainsData struct {
 
 func (DomainsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domains":         reflect.TypeOf(DomainData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"domains":         reflect.TypeFor[DomainData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -129,8 +129,8 @@ type BuiltinParserVersionData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m BuiltinParserVersionData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":            reflect.TypeOf(lakewatch_tf.ParserTag{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"tags":            reflect.TypeFor[lakewatch_tf.ParserTag](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

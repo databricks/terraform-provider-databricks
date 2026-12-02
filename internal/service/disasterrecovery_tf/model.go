@@ -78,7 +78,7 @@ func (m CreateFailoverGroupRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateFailoverGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_group": reflect.TypeOf(FailoverGroup{}),
+		"failover_group": reflect.TypeFor[FailoverGroup](),
 	}
 }
 
@@ -186,7 +186,7 @@ func (m CreateStableUrlRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateStableUrlRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_url": reflect.TypeOf(StableUrl{}),
+		"stable_url": reflect.TypeFor[StableUrl](),
 	}
 }
 
@@ -578,10 +578,10 @@ func (m FailoverGroup) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m FailoverGroup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_replication_progress": reflect.TypeOf(InitialReplicationProgress{}),
-		"regions":                      reflect.TypeOf(types.String{}),
-		"unity_catalog_assets":         reflect.TypeOf(UcReplicationConfig{}),
-		"workspace_sets":               reflect.TypeOf(WorkspaceSet{}),
+		"initial_replication_progress": reflect.TypeFor[InitialReplicationProgress](),
+		"regions":                      reflect.TypeFor[types.String](),
+		"unity_catalog_assets":         reflect.TypeFor[UcReplicationConfig](),
+		"workspace_sets":               reflect.TypeFor[WorkspaceSet](),
 	}
 }
 
@@ -1016,7 +1016,7 @@ func (m ListFailoverGroupsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListFailoverGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_groups": reflect.TypeOf(FailoverGroup{}),
+		"failover_groups": reflect.TypeFor[FailoverGroup](),
 	}
 }
 
@@ -1201,7 +1201,7 @@ func (m ListStableUrlsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListStableUrlsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_urls": reflect.TypeOf(StableUrl{}),
+		"stable_urls": reflect.TypeFor[StableUrl](),
 	}
 }
 
@@ -1312,7 +1312,7 @@ func (m LocationMapping) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m LocationMapping) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"uri_by_region": reflect.TypeOf(LocationMappingEntry{}),
+		"uri_by_region": reflect.TypeFor[LocationMappingEntry](),
 	}
 }
 
@@ -1679,8 +1679,8 @@ func (m UcReplicationConfig) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UcReplicationConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalogs":          reflect.TypeOf(UcCatalog{}),
-		"location_mappings": reflect.TypeOf(LocationMapping{}),
+		"catalogs":          reflect.TypeFor[UcCatalog](),
+		"location_mappings": reflect.TypeFor[LocationMapping](),
 	}
 }
 
@@ -1824,7 +1824,7 @@ func (m UpdateFailoverGroupRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateFailoverGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_group": reflect.TypeOf(FailoverGroup{}),
+		"failover_group": reflect.TypeFor[FailoverGroup](),
 	}
 }
 
@@ -1939,8 +1939,8 @@ func (m WorkspaceSet) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m WorkspaceSet) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stable_url_names": reflect.TypeOf(types.String{}),
-		"workspace_ids":    reflect.TypeOf(types.String{}),
+		"stable_url_names": reflect.TypeFor[types.String](),
+		"workspace_ids":    reflect.TypeFor[types.String](),
 	}
 }
 

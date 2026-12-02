@@ -35,7 +35,7 @@ type FederationPoliciesData struct {
 
 func (FederationPoliciesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicyData{}),
+		"policies": reflect.TypeFor[FederationPolicyData](),
 	}
 }
 

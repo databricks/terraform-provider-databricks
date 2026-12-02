@@ -58,7 +58,7 @@ func (g groupsResponse) NumResources() int {
 	return len(g.Resources)
 }
 
-func (u groupsResponse) Empty() any {
+func (g groupsResponse) Empty() any {
 	return new(iam.ListGroupsResponse)
 }
 

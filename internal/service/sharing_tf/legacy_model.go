@@ -73,7 +73,7 @@ func (m CreateFederationPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateFederationPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -285,8 +285,8 @@ func (m CreateRecipient_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateRecipient_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList_SdkV2{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs_SdkV2{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList_SdkV2](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs_SdkV2](),
 	}
 }
 
@@ -389,7 +389,9 @@ type CreateShare_SdkV2 struct {
 	Comment types.String `tfsdk:"comment"`
 	// Name of the share.
 	Name types.String `tfsdk:"name"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
 }
 
@@ -705,8 +707,8 @@ func (m DeltaSharingDependency_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m DeltaSharingDependency_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"function": reflect.TypeOf(DeltaSharingFunctionDependency_SdkV2{}),
-		"table":    reflect.TypeOf(DeltaSharingTableDependency_SdkV2{}),
+		"function": reflect.TypeFor[DeltaSharingFunctionDependency_SdkV2](),
+		"table":    reflect.TypeFor[DeltaSharingTableDependency_SdkV2](),
 	}
 }
 
@@ -852,7 +854,7 @@ func (m DeltaSharingDependencyList_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m DeltaSharingDependencyList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(DeltaSharingDependency_SdkV2{}),
+		"dependencies": reflect.TypeFor[DeltaSharingDependency_SdkV2](),
 	}
 }
 
@@ -1085,10 +1087,10 @@ func (m DeltaSharingFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DeltaSharingFunction_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases":         reflect.TypeOf(RegisteredModelAlias_SdkV2{}),
-		"dependency_list": reflect.TypeOf(DeltaSharingDependencyList_SdkV2{}),
-		"input_params":    reflect.TypeOf(FunctionParameterInfos_SdkV2{}),
-		"tags":            reflect.TypeOf(catalog_tf.TagKeyValue_SdkV2{}),
+		"aliases":         reflect.TypeFor[RegisteredModelAlias_SdkV2](),
+		"dependency_list": reflect.TypeFor[DeltaSharingDependencyList_SdkV2](),
+		"input_params":    reflect.TypeFor[FunctionParameterInfos_SdkV2](),
+		"tags":            reflect.TypeFor[catalog_tf.TagKeyValue_SdkV2](),
 	}
 }
 
@@ -1424,7 +1426,7 @@ func (m FederationPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m FederationPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(OidcFederationPolicy_SdkV2{}),
+		"oidc_policy": reflect.TypeFor[OidcFederationPolicy_SdkV2](),
 	}
 }
 
@@ -1654,7 +1656,7 @@ func (m FunctionParameterInfos_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m FunctionParameterInfos_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(FunctionParameterInfo_SdkV2{}),
+		"parameters": reflect.TypeFor[FunctionParameterInfo_SdkV2](),
 	}
 }
 
@@ -2013,7 +2015,7 @@ func (m GetRecipientSharePermissionsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m GetRecipientSharePermissionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions_out": reflect.TypeOf(ShareToPrivilegeAssignment_SdkV2{}),
+		"permissions_out": reflect.TypeFor[ShareToPrivilegeAssignment_SdkV2](),
 	}
 }
 
@@ -2135,7 +2137,7 @@ func (m GetSharePermissionsResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GetSharePermissionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment_SdkV2{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment_SdkV2](),
 	}
 }
 
@@ -2190,7 +2192,8 @@ func (m *GetSharePermissionsResponse_SdkV2) SetPrivilegeAssignments(ctx context.
 }
 
 type GetShareRequest_SdkV2 struct {
-	// Query for data to include in the share.
+	// Whether to include the share's data objects in the response. When false
+	// or omitted, the response omits `objects`.
 	IncludeSharedData types.Bool `tfsdk:"-"`
 	// The name of the share.
 	Name types.String `tfsdk:"-"`
@@ -2280,7 +2283,7 @@ func (m IpAccessList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m IpAccessList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_ip_addresses": reflect.TypeOf(types.String{}),
+		"allowed_ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2455,7 +2458,7 @@ func (m ListFederationPoliciesResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ListFederationPoliciesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policies": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -2833,12 +2836,12 @@ func (m ListProviderShareAssetsResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListProviderShareAssetsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"functions": reflect.TypeOf(DeltaSharingFunction_SdkV2{}),
-		"notebooks": reflect.TypeOf(NotebookFile_SdkV2{}),
-		"share":     reflect.TypeOf(Share_SdkV2{}),
-		"skills":    reflect.TypeOf(Skill_SdkV2{}),
-		"tables":    reflect.TypeOf(Table_SdkV2{}),
-		"volumes":   reflect.TypeOf(Volume_SdkV2{}),
+		"functions": reflect.TypeFor[DeltaSharingFunction_SdkV2](),
+		"notebooks": reflect.TypeFor[NotebookFile_SdkV2](),
+		"share":     reflect.TypeFor[Share_SdkV2](),
+		"skills":    reflect.TypeFor[Skill_SdkV2](),
+		"tables":    reflect.TypeFor[Table_SdkV2](),
+		"volumes":   reflect.TypeFor[Volume_SdkV2](),
 	}
 }
 
@@ -3108,7 +3111,7 @@ func (m ListProviderSharesResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListProviderSharesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ProviderShare_SdkV2{}),
+		"shares": reflect.TypeFor[ProviderShare_SdkV2](),
 	}
 }
 
@@ -3297,7 +3300,7 @@ func (m ListProvidersResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListProvidersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"providers": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -3486,7 +3489,7 @@ func (m ListRecipientsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListRecipientsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipients": reflect.TypeOf(RecipientInfo_SdkV2{}),
+		"recipients": reflect.TypeFor[RecipientInfo_SdkV2](),
 	}
 }
 
@@ -3674,7 +3677,7 @@ func (m ListSharesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListSharesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ShareInfo_SdkV2{}),
+		"shares": reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -3806,7 +3809,7 @@ func (m NotebookFile_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m NotebookFile_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue_SdkV2{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue_SdkV2](),
 	}
 }
 
@@ -3938,7 +3941,7 @@ func (m OidcFederationPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m OidcFederationPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"audiences": reflect.TypeOf(types.String{}),
+		"audiences": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3997,7 +4000,9 @@ func (m *OidcFederationPolicy_SdkV2) SetAudiences(ctx context.Context, v []types
 }
 
 type Partition_SdkV2 struct {
-	// An array of partition values.
+	// An array of partition values. A row belongs to the partition when it
+	// matches every value in the array, and each `name` must appear at most
+	// once in the array.
 	Values types.List `tfsdk:"value"`
 }
 
@@ -4059,7 +4064,7 @@ func (m Partition_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Partition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(PartitionValue_SdkV2{}),
+		"value": reflect.TypeFor[PartitionValue_SdkV2](),
 	}
 }
 
@@ -4114,7 +4119,8 @@ func (m *Partition_SdkV2) SetValues(ctx context.Context, v []PartitionValue_SdkV
 type PartitionValue_SdkV2 struct {
 	// The name of the partition column.
 	Name types.String `tfsdk:"name"`
-	// The operator to apply for the value.
+	// The operator to apply for the value. **EQUAL** matches the partition
+	// value exactly; **LIKE** matches it against a SQL `LIKE` pattern.
 	Op types.String `tfsdk:"op"`
 	// The key of a Delta Sharing recipient's property. For example
 	// "databricks-account-id". When this field is set, field `value` can not be
@@ -4181,8 +4187,7 @@ func (m PartitionValue_SdkV2) Type(ctx context.Context) attr.Type {
 type PermissionsChange_SdkV2 struct {
 	// The set of privileges to add.
 	Add types.List `tfsdk:"add"`
-	// The principal whose privileges we are changing. Only one of principal or
-	// principal_id should be specified, never both at the same time.
+	// The principal whose privileges we are changing.
 	Principal types.String `tfsdk:"principal"`
 	// The set of privileges to remove.
 	Remove types.List `tfsdk:"remove"`
@@ -4235,8 +4240,8 @@ func (m PermissionsChange_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m PermissionsChange_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add":    reflect.TypeOf(types.String{}),
-		"remove": reflect.TypeOf(types.String{}),
+		"add":    reflect.TypeFor[types.String](),
+		"remove": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4321,8 +4326,7 @@ func (m *PermissionsChange_SdkV2) SetRemove(ctx context.Context, v []types.Strin
 }
 
 type PrivilegeAssignment_SdkV2 struct {
-	// The principal (user email address or group name). For deleted principals,
-	// `principal` is empty while `principal_id` is populated.
+	// The principal (user email address or group name).
 	Principal types.String `tfsdk:"principal"`
 	// The privileges assigned to the principal.
 	Privileges types.List `tfsdk:"privileges"`
@@ -4362,7 +4366,7 @@ func (m PrivilegeAssignment_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m PrivilegeAssignment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4505,7 +4509,7 @@ func (m ProviderInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ProviderInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipient_profile": reflect.TypeOf(RecipientProfile_SdkV2{}),
+		"recipient_profile": reflect.TypeFor[RecipientProfile_SdkV2](),
 	}
 }
 
@@ -4799,9 +4803,9 @@ func (m RecipientInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RecipientInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList_SdkV2{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs_SdkV2{}),
-		"tokens":             reflect.TypeOf(RecipientTokenInfo_SdkV2{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList_SdkV2](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs_SdkV2](),
+		"tokens":             reflect.TypeFor[RecipientTokenInfo_SdkV2](),
 	}
 }
 
@@ -5332,7 +5336,7 @@ func (m SecurablePropertiesKvPairs_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m SecurablePropertiesKvPairs_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeOf(types.String{}),
+		"properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5436,6 +5440,11 @@ func (m Share_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A share is a named collection of data and AI assets from a single Unity
+// Catalog metastore that a provider makes available to recipients through Delta
+// Sharing. A share is created empty; tables, views, volumes, models, notebook
+// files, or whole schemas are added to it with **update**, and recipients are
+// granted access to it through share permissions.
 type ShareInfo_SdkV2 struct {
 	// User-provided free-form text description.
 	Comment types.String `tfsdk:"comment"`
@@ -5450,9 +5459,12 @@ type ShareInfo_SdkV2 struct {
 	// Username of current owner of share.
 	Owner          types.String `tfsdk:"owner"`
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
-	// Storage Location URL (full path) for the share.
+	// Full storage path, derived from `storage_root`, where the share's
+	// notebook files are stored.
 	StorageLocation types.String `tfsdk:"storage_location"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
 	// Time at which this share was updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
@@ -5534,7 +5546,7 @@ func (m ShareInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m ShareInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object": reflect.TypeOf(SharedDataObject_SdkV2{}),
+		"object": reflect.TypeFor[SharedDataObject_SdkV2](),
 	}
 }
 
@@ -5737,7 +5749,7 @@ func (m ShareToPrivilegeAssignment_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ShareToPrivilegeAssignment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment_SdkV2{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment_SdkV2](),
 	}
 }
 
@@ -5797,7 +5809,9 @@ type SharedDataObject_SdkV2 struct {
 	AddedAt types.Int64 `tfsdk:"added_at"`
 	// Username of the sharer.
 	AddedBy types.String `tfsdk:"added_by"`
-	// Whether to enable cdf or indicate if cdf is enabled on the shared object.
+	// Whether to share the table's change data feed (CDF) with recipients.
+	// Requires change data feed to be enabled on the source table, and
+	// implicitly enables history sharing. Only applies to tables.
 	CdfEnabled          types.Bool `tfsdk:"cdf_enabled"`
 	EffectiveCdfEnabled types.Bool `tfsdk:"effective_cdf_enabled"`
 	// A user-provided comment when adding the data object to the share.
@@ -5806,17 +5820,25 @@ type SharedDataObject_SdkV2 struct {
 	// NOTEBOOK_FILE. This should be base64 encoded. Required for adding a
 	// NOTEBOOK_FILE, optional for updating, ignored for other types.
 	Content types.String `tfsdk:"content"`
-	// The type of the data object.
+	// The type of the data object. One of **TABLE**, **VIEW**,
+	// **MATERIALIZED_VIEW**, **STREAMING_TABLE**, **FOREIGN_TABLE**,
+	// **SCHEMA**, **VOLUME**, **MODEL**, **FUNCTION**, **FEATURE_SPEC**, or
+	// **NOTEBOOK_FILE**. Defaults to **TABLE** when omitted.
 	DataObjectType types.String `tfsdk:"data_object_type"`
-	// Whether to enable or disable sharing of data history. If not specified,
-	// the default is **DISABLED**.
+	// Whether to share the table's history, which lets recipients run time
+	// travel queries and streaming reads against it. When a **TABLE** is added
+	// without this field or `cdf_enabled`, history sharing is **ENABLED** by
+	// default; otherwise the default is **DISABLED**.
 	HistoryDataSharingStatus          types.String `tfsdk:"history_data_sharing_status"`
 	EffectiveHistoryDataSharingStatus types.String `tfsdk:"effective_history_data_sharing_status"`
 	// A fully qualified name that uniquely identifies a data object. For
 	// example, a table's fully qualified name is in the format of
-	// `<catalog>.<schema>.<table>`,
+	// `<catalog>.<schema>.<table>`, a schema's is `<catalog>.<schema>`, a
+	// volume's, model's, or function's is `<catalog>.<schema>.<object_name>`,
+	// and a notebook file's is its workspace path.
 	Name types.String `tfsdk:"name"`
-	// Array of partitions for the shared data.
+	// Array of partitions for the shared data. Only rows that belong to at
+	// least one of the listed partitions are shared. Only applies to tables.
 	Partitions types.List `tfsdk:"partition"`
 	// A user-provided alias name for table-like data objects within the share.
 	//
@@ -5853,7 +5875,10 @@ type SharedDataObject_SdkV2 struct {
 	// NOTE: The start_version should be <= the `current` version of the object.
 	StartVersion          types.Int64 `tfsdk:"start_version"`
 	EffectiveStartVersion types.Int64 `tfsdk:"effective_start_version"`
-	// One of: **ACTIVE**, **PERMISSION_DENIED**.
+	// Sharing status of the data object. **ACTIVE** means the object is being
+	// shared with recipients without issues; **PERMISSION_DENIED** means the
+	// share owner has lost access to the object, so it is not being shared with
+	// recipients.
 	Status types.String `tfsdk:"status"`
 	// A user-provided alias name for non-table data objects within the share.
 	//
@@ -5996,7 +6021,7 @@ func (m SharedDataObject_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SharedDataObject_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"partition": reflect.TypeOf(Partition_SdkV2{}),
+		"partition": reflect.TypeFor[Partition_SdkV2](),
 	}
 }
 
@@ -6078,10 +6103,11 @@ func (m *SharedDataObject_SdkV2) SetPartitions(ctx context.Context, v []Partitio
 }
 
 type SharedDataObjectUpdate_SdkV2 struct {
-	// One of: **ADD**, **REMOVE**, **UPDATE**.
+	// One of: **ADD**, **REMOVE**, **UPDATE**. **ADD** adds the data object to
+	// the share, **REMOVE** removes it, and **UPDATE** changes the properties
+	// of a data object that is already in the share.
 	Action types.String `tfsdk:"action"`
-	// The data object that is being added, removed, or updated. The maximum
-	// number update data objects allowed is a 100.
+	// The data object that is being added, removed, or updated.
 	DataObject types.List `tfsdk:"data_object"`
 }
 
@@ -6125,7 +6151,7 @@ func (m SharedDataObjectUpdate_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SharedDataObjectUpdate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_object": reflect.TypeOf(SharedDataObject_SdkV2{}),
+		"data_object": reflect.TypeFor[SharedDataObject_SdkV2](),
 	}
 }
 
@@ -6416,7 +6442,7 @@ func (m Table_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Table_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue_SdkV2{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue_SdkV2](),
 	}
 }
 
@@ -6639,8 +6665,8 @@ func (m UpdateRecipient_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateRecipient_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList_SdkV2{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs_SdkV2{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList_SdkV2](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs_SdkV2](),
 	}
 }
 
@@ -6744,9 +6770,12 @@ type UpdateShare_SdkV2 struct {
 	// Username of current owner of share.
 	Owner          types.String `tfsdk:"owner"`
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
-	// Array of shared data object updates.
+	// Array of shared data object updates. The server limits how many updates a
+	// single request can contain.
 	Updates types.List `tfsdk:"updates"`
 }
 
@@ -6820,7 +6849,7 @@ func (m UpdateShare_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateShare_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updates": reflect.TypeOf(SharedDataObjectUpdate_SdkV2{}),
+		"updates": reflect.TypeFor[SharedDataObjectUpdate_SdkV2](),
 	}
 }
 
@@ -6953,7 +6982,7 @@ func (m UpdateSharePermissions_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateSharePermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(PermissionsChange_SdkV2{}),
+		"changes": reflect.TypeFor[PermissionsChange_SdkV2](),
 	}
 }
 
@@ -7072,7 +7101,7 @@ func (m UpdateSharePermissionsResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateSharePermissionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment_SdkV2{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment_SdkV2](),
 	}
 }
 
@@ -7207,7 +7236,7 @@ func (m Volume_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Volume_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue_SdkV2{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue_SdkV2](),
 	}
 }
 

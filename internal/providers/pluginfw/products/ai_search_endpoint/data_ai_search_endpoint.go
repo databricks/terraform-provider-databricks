@@ -161,11 +161,11 @@ type EndpointData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m EndpointData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":     reflect.TypeOf(aisearch_tf.CustomTag{}),
-		"endpoint_status": reflect.TypeOf(aisearch_tf.EndpointStatus{}),
-		"scaling_info":    reflect.TypeOf(aisearch_tf.EndpointScalingInfo{}),
-		"throughput_info": reflect.TypeOf(aisearch_tf.EndpointThroughputInfo{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"custom_tags":     reflect.TypeFor[aisearch_tf.CustomTag](),
+		"endpoint_status": reflect.TypeFor[aisearch_tf.EndpointStatus](),
+		"scaling_info":    reflect.TypeFor[aisearch_tf.EndpointScalingInfo](),
+		"throughput_info": reflect.TypeFor[aisearch_tf.EndpointThroughputInfo](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

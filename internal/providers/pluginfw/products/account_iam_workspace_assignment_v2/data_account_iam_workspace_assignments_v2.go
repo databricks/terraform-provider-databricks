@@ -38,7 +38,7 @@ type WorkspaceAssignmentsData struct {
 
 func (WorkspaceAssignmentsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignments": reflect.TypeOf(WorkspaceAssignmentData{}),
+		"workspace_assignments": reflect.TypeFor[WorkspaceAssignmentData](),
 	}
 }
 

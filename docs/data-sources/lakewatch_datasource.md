@@ -136,8 +136,9 @@ The following attributes are exported:
 
 ### CloudWatchLogsEnvelope
 * `header_retention` (boolean) - Whether to keep the envelope's `owner`, `logGroup`, and `logStream` values in
-  the `data.lw_header` field of each unwrapped row. Must be set explicitly to
-  `true` or `false`
+  the `data.lw_header` field of each unwrapped row whose message is a JSON object.
+  A message that is any other JSON value is kept without the field. Must be set
+  explicitly to `true` or `false`
 
 ### DatasourceStatus
 * `ingestion_job` (ResourceStatus) - Status of the datasource's ingestion job
@@ -198,7 +199,8 @@ The following attributes are exported:
 * `create_time` (string)
 * `job_id` (string) - Databricks Jobs API job ID. Unset for a pure ingestion pipeline
 * `last_complete_time` (string) - When the most recent run completed. Pairs with `run_state = SUCCEEDED`
-* `last_error_message` (string) - Most recent error message, if any. Pairs with `run_state = FAILED`
+* `last_error_message` (string) - Most recent error message or inactive event recovery capture diagnostic, if any.
+  A capture diagnostic does not change the job or pipeline's `run_state`
 * `last_start_time` (string) - When the most recent run started. Pairs with `run_state = RUNNING`
 * `last_status_change_time` (string)
 * `lifecycle_state` (string) - Scheduling lifecycle of the resource's underlying job/pipeline: whether it

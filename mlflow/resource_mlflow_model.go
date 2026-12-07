@@ -2,6 +2,7 @@ package mlflow
 
 import (
 	"context"
+	"os"
 
 	"github.com/databricks/databricks-sdk-go/service/ml"
 	"github.com/databricks/terraform-provider-databricks/common"
@@ -11,6 +12,14 @@ import (
 type MlflowModelSchemaStruct struct {
 	ml.CreateModelRequest
 	common.Namespace
+}
+
+func setMlflowModelState(d *schema.ResourceData, s map[string]*schema.Schema, model *ml.ModelDatabricks) error {
+	if err := common.StructToData(model, s, d); err != nil {
+		return err
+	}
+	d.Set("registered_model_id", model.Id) // alias
+	return nil
 }
 
 func ResourceMlflowModel() common.Resource {
@@ -26,7 +35,7 @@ func ResourceMlflowModel() common.Resource {
 			return s
 		})
 
-	return common.Resource{
+	resource := common.Resource{
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
 			return common.NamespaceCustomizeDiff(ctx, d, c)
 		},
@@ -56,12 +65,7 @@ func ResourceMlflowModel() common.Resource {
 			if err != nil {
 				return err
 			}
-			err = common.StructToData(res.RegisteredModelDatabricks, s, d)
-			if err != nil {
-				return err
-			}
-			d.Set("registered_model_id", res.RegisteredModelDatabricks.Id) // alias
-			return nil
+			return setMlflowModelState(d, s, res.RegisteredModelDatabricks)
 		},
 		Update: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
@@ -88,4 +92,8 @@ func ResourceMlflowModel() common.Resource {
 		},
 		Schema: s,
 	}
+	if modularSDKEnabled(os.Getenv("DATABRICKS_TF_MODULAR_SDK_RESOURCES")) {
+		return modularMlflowModel(resource, s)
+	}
+	return resource
 }

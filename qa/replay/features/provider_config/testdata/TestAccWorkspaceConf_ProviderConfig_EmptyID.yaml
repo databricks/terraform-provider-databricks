@@ -1,4 +1,4 @@
-# Source: workspace/workspace_conf_provider_config_test.go#TestAccWorkspaceConf_ProviderConfig_EmptyID
+# Source: products/workspace_conf/workspace_conf_provider_config_test.go#TestAccWorkspaceConf_ProviderConfig_EmptyID
 # Generic provider_config validation; the resource is only a schema carrier.
 # Random names are fixed because replay has no shared server.
 # The original plan-only case fails in validation, before any apply or API call.

@@ -71,7 +71,7 @@ The following attributes are exported:
   unset. Unset when the change is not delayed or no scaling change is in progress. Possible values are: `CAPACITY_UNAVAILABLE`, `SCALE_DOWN_BLOCKED`, `TAKING_LONGER_THAN_EXPECTED`
 * `estimated_completion_time` (string) - Estimated time at which the in-progress scaling change will complete. The estimate may
   change as the scaling change progresses. Unset when no scaling change is in progress,
-  when no estimate is available, or when the change is delayed (see `delayed_reason`)
+  when no current estimate is available, or when the change is delayed (see `delayed_reason`)
 * `index_initialization_percentage` (integer) - Percentage of index initialization completed, from 0 to 100. Set only during the
   `INITIALIZING_INDEX` phase; unset in other phases or when progress is not available
 * `phase` (string) - Current phase of the in-progress scaling change. Unset when no scaling change is in

@@ -48,6 +48,74 @@ func (_m *MockExperimentsInterface) EXPECT() *MockExperimentsInterface_Expecter 
 	return &MockExperimentsInterface_Expecter{mock: &_m.Mock}
 }
 
+// CancelIssueDetectionRun provides a mock function for the type MockExperimentsInterface
+func (_mock *MockExperimentsInterface) CancelIssueDetectionRun(ctx context.Context, request ml.CancelIssueDetectionRunRequest) (*ml.CancelIssueDetectionRunResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CancelIssueDetectionRun")
+	}
+
+	var r0 *ml.CancelIssueDetectionRunResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.CancelIssueDetectionRunRequest) (*ml.CancelIssueDetectionRunResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.CancelIssueDetectionRunRequest) *ml.CancelIssueDetectionRunResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*ml.CancelIssueDetectionRunResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, ml.CancelIssueDetectionRunRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockExperimentsInterface_CancelIssueDetectionRun_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CancelIssueDetectionRun'
+type MockExperimentsInterface_CancelIssueDetectionRun_Call struct {
+	*mock.Call
+}
+
+// CancelIssueDetectionRun is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request ml.CancelIssueDetectionRunRequest
+func (_e *MockExperimentsInterface_Expecter) CancelIssueDetectionRun(ctx any, request any) *MockExperimentsInterface_CancelIssueDetectionRun_Call {
+	return &MockExperimentsInterface_CancelIssueDetectionRun_Call{Call: _e.mock.On("CancelIssueDetectionRun", ctx, request)}
+}
+
+func (_c *MockExperimentsInterface_CancelIssueDetectionRun_Call) Run(run func(ctx context.Context, request ml.CancelIssueDetectionRunRequest)) *MockExperimentsInterface_CancelIssueDetectionRun_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 ml.CancelIssueDetectionRunRequest
+		if args[1] != nil {
+			arg1 = args[1].(ml.CancelIssueDetectionRunRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockExperimentsInterface_CancelIssueDetectionRun_Call) Return(cancelIssueDetectionRunResponse *ml.CancelIssueDetectionRunResponse, err error) *MockExperimentsInterface_CancelIssueDetectionRun_Call {
+	_c.Call.Return(cancelIssueDetectionRunResponse, err)
+	return _c
+}
+
+func (_c *MockExperimentsInterface_CancelIssueDetectionRun_Call) RunAndReturn(run func(ctx context.Context, request ml.CancelIssueDetectionRunRequest) (*ml.CancelIssueDetectionRunResponse, error)) *MockExperimentsInterface_CancelIssueDetectionRun_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateExperiment provides a mock function for the type MockExperimentsInterface
 func (_mock *MockExperimentsInterface) CreateExperiment(ctx context.Context, request ml.CreateExperiment) (*ml.CreateExperimentResponse, error) {
 	ret := _mock.Called(ctx, request)
@@ -373,6 +441,63 @@ func (_c *MockExperimentsInterface_DeleteExperiment_Call) Return(err error) *Moc
 }
 
 func (_c *MockExperimentsInterface_DeleteExperiment_Call) RunAndReturn(run func(ctx context.Context, request ml.DeleteExperiment) error) *MockExperimentsInterface_DeleteExperiment_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteIssue provides a mock function for the type MockExperimentsInterface
+func (_mock *MockExperimentsInterface) DeleteIssue(ctx context.Context, request ml.DeleteIssueRequest) error {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteIssue")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.DeleteIssueRequest) error); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockExperimentsInterface_DeleteIssue_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteIssue'
+type MockExperimentsInterface_DeleteIssue_Call struct {
+	*mock.Call
+}
+
+// DeleteIssue is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request ml.DeleteIssueRequest
+func (_e *MockExperimentsInterface_Expecter) DeleteIssue(ctx any, request any) *MockExperimentsInterface_DeleteIssue_Call {
+	return &MockExperimentsInterface_DeleteIssue_Call{Call: _e.mock.On("DeleteIssue", ctx, request)}
+}
+
+func (_c *MockExperimentsInterface_DeleteIssue_Call) Run(run func(ctx context.Context, request ml.DeleteIssueRequest)) *MockExperimentsInterface_DeleteIssue_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 ml.DeleteIssueRequest
+		if args[1] != nil {
+			arg1 = args[1].(ml.DeleteIssueRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockExperimentsInterface_DeleteIssue_Call) Return(err error) *MockExperimentsInterface_DeleteIssue_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockExperimentsInterface_DeleteIssue_Call) RunAndReturn(run func(ctx context.Context, request ml.DeleteIssueRequest) error) *MockExperimentsInterface_DeleteIssue_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -793,6 +918,74 @@ func (_c *MockExperimentsInterface_DeleteTag_Call) RunAndReturn(run func(ctx con
 	return _c
 }
 
+// DetectIssues provides a mock function for the type MockExperimentsInterface
+func (_mock *MockExperimentsInterface) DetectIssues(ctx context.Context, request ml.DetectIssuesRequest) (*ml.DetectIssuesResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DetectIssues")
+	}
+
+	var r0 *ml.DetectIssuesResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.DetectIssuesRequest) (*ml.DetectIssuesResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.DetectIssuesRequest) *ml.DetectIssuesResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*ml.DetectIssuesResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, ml.DetectIssuesRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockExperimentsInterface_DetectIssues_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DetectIssues'
+type MockExperimentsInterface_DetectIssues_Call struct {
+	*mock.Call
+}
+
+// DetectIssues is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request ml.DetectIssuesRequest
+func (_e *MockExperimentsInterface_Expecter) DetectIssues(ctx any, request any) *MockExperimentsInterface_DetectIssues_Call {
+	return &MockExperimentsInterface_DetectIssues_Call{Call: _e.mock.On("DetectIssues", ctx, request)}
+}
+
+func (_c *MockExperimentsInterface_DetectIssues_Call) Run(run func(ctx context.Context, request ml.DetectIssuesRequest)) *MockExperimentsInterface_DetectIssues_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 ml.DetectIssuesRequest
+		if args[1] != nil {
+			arg1 = args[1].(ml.DetectIssuesRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockExperimentsInterface_DetectIssues_Call) Return(detectIssuesResponse *ml.DetectIssuesResponse, err error) *MockExperimentsInterface_DetectIssues_Call {
+	_c.Call.Return(detectIssuesResponse, err)
+	return _c
+}
+
+func (_c *MockExperimentsInterface_DetectIssues_Call) RunAndReturn(run func(ctx context.Context, request ml.DetectIssuesRequest) (*ml.DetectIssuesResponse, error)) *MockExperimentsInterface_DetectIssues_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FinalizeLoggedModel provides a mock function for the type MockExperimentsInterface
 func (_mock *MockExperimentsInterface) FinalizeLoggedModel(ctx context.Context, request ml.FinalizeLoggedModelRequest) (*ml.FinalizeLoggedModelResponse, error) {
 	ret := _mock.Called(ctx, request)
@@ -1188,6 +1381,74 @@ func (_c *MockExperimentsInterface_GetIssue_Call) Return(issue *ml.Issue, err er
 }
 
 func (_c *MockExperimentsInterface_GetIssue_Call) RunAndReturn(run func(ctx context.Context, request ml.GetIssueRequest) (*ml.Issue, error)) *MockExperimentsInterface_GetIssue_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetIssueDetectionRun provides a mock function for the type MockExperimentsInterface
+func (_mock *MockExperimentsInterface) GetIssueDetectionRun(ctx context.Context, request ml.GetIssueDetectionRunRequest) (*ml.IssueDetectionRun, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetIssueDetectionRun")
+	}
+
+	var r0 *ml.IssueDetectionRun
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.GetIssueDetectionRunRequest) (*ml.IssueDetectionRun, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ml.GetIssueDetectionRunRequest) *ml.IssueDetectionRun); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*ml.IssueDetectionRun)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, ml.GetIssueDetectionRunRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockExperimentsInterface_GetIssueDetectionRun_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetIssueDetectionRun'
+type MockExperimentsInterface_GetIssueDetectionRun_Call struct {
+	*mock.Call
+}
+
+// GetIssueDetectionRun is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request ml.GetIssueDetectionRunRequest
+func (_e *MockExperimentsInterface_Expecter) GetIssueDetectionRun(ctx any, request any) *MockExperimentsInterface_GetIssueDetectionRun_Call {
+	return &MockExperimentsInterface_GetIssueDetectionRun_Call{Call: _e.mock.On("GetIssueDetectionRun", ctx, request)}
+}
+
+func (_c *MockExperimentsInterface_GetIssueDetectionRun_Call) Run(run func(ctx context.Context, request ml.GetIssueDetectionRunRequest)) *MockExperimentsInterface_GetIssueDetectionRun_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 ml.GetIssueDetectionRunRequest
+		if args[1] != nil {
+			arg1 = args[1].(ml.GetIssueDetectionRunRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockExperimentsInterface_GetIssueDetectionRun_Call) Return(issueDetectionRun *ml.IssueDetectionRun, err error) *MockExperimentsInterface_GetIssueDetectionRun_Call {
+	_c.Call.Return(issueDetectionRun, err)
+	return _c
+}
+
+func (_c *MockExperimentsInterface_GetIssueDetectionRun_Call) RunAndReturn(run func(ctx context.Context, request ml.GetIssueDetectionRunRequest) (*ml.IssueDetectionRun, error)) *MockExperimentsInterface_GetIssueDetectionRun_Call {
 	_c.Call.Return(run)
 	return _c
 }

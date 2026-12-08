@@ -470,21 +470,23 @@ func (m DeleteKnowledgeSourceRequest_SdkV2) Type(ctx context.Context) attr.Type 
 	}
 }
 
-// An example associated with a Knowledge Assistant. Contains a question and
-// guidelines for how the assistant should respond.
+// An example associated with a Knowledge Assistant. An example is a sample
+// question with guidelines for answering it. The assistant uses its examples to
+// steer how it answers matching questions.
 type Example_SdkV2 struct {
 	// Timestamp when this example was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId types.String `tfsdk:"example_id"`
-	// Guidelines for answering the question. Optional — examples may be
-	// created with just a question; the front-end form does not require
-	// guidelines.
+	// Guidelines for answering the question. Guidelines are optional: an
+	// example can be created with just a question.
 	Guidelines types.List `tfsdk:"guidelines"`
-	// Full resource name:
-	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id} The
+	// server assigns the name when the example is created.
 	Name types.String `tfsdk:"name"`
-	// The example question.
+	// The sample question the example teaches the assistant to answer.
 	Question types.String `tfsdk:"question"`
 	// Timestamp when this example was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
@@ -1813,10 +1815,11 @@ func (m *KnowledgeAssistantPermissionsRequest_SdkV2) SetAccessControlList(ctx co
 	m.AccessControlList = types.ListValueMust(t, vs)
 }
 
-// KnowledgeSource represents a source of knowledge for the KnowledgeAssistant.
-// Used in create/update requests and returned in Get/List responses. Note:
-// REQUIRED annotations below represent create-time requirements. For updates,
-// required fields are determined by the update mask.
+// A source of knowledge that a Knowledge Assistant uses to answer questions.
+// The supported source types are a Vector Search index, a Unity Catalog volume
+// path containing files, and a Unity Catalog table containing file content. The
+// REQUIRED annotations on the fields describe create-time requirements; for
+// updates, the fields listed in update_mask determine what changes.
 type KnowledgeSource_SdkV2 struct {
 	// Timestamp when this knowledge source was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -1828,25 +1831,28 @@ type KnowledgeSource_SdkV2 struct {
 	// creating a Knowledge Source. When updating a Knowledge Source, optional
 	// unless included in update_mask.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Specification for a Unity Catalog table that contains file content.
 	FileTable types.List `tfsdk:"file_table"`
-
+	// Specification for a Unity Catalog volume path that contains files.
 	Files types.List `tfsdk:"files"`
-
+	// The ID of the knowledge source. It is the last segment of `name`.
 	Id types.String `tfsdk:"id"`
-
+	// Specification for a Vector Search index source.
 	Index types.List `tfsdk:"index"`
-	// Timestamp representing the cutoff before which content in this knowledge
-	// source is being ingested.
+	// The ingestion cutoff: the timestamp through which content in this
+	// knowledge source has been ingested. The server sets this field as
+	// ingestion progresses; it is not the time the source was created.
 	KnowledgeCutoffTime timetypes.RFC3339 `tfsdk:"knowledge_cutoff_time"`
 	// Full resource name:
 	// knowledge-assistants/{knowledge_assistant_id}/knowledge-sources/{knowledge_source_id}
 	Name types.String `tfsdk:"name"`
-	// The type of the source: "index", "files", or "file_table". Required when
-	// creating a Knowledge Source. When updating a Knowledge Source, this field
-	// is ignored.
+	// The type of the source: "index", "files", or "file_table". It must match
+	// the spec field that is set in the same request. Required when creating a
+	// Knowledge Source. When updating a Knowledge Source, this field is
+	// ignored.
 	SourceType types.String `tfsdk:"source_type"`
-
+	// The ingestion state of the knowledge source. The server sets this field
+	// as it ingests the source's content.
 	State types.String `tfsdk:"state"`
 }
 
@@ -2427,8 +2433,13 @@ func (m *ListKnowledgeAssistantsResponse_SdkV2) SetKnowledgeAssistants(ctx conte
 }
 
 type ListKnowledgeSourcesRequest_SdkV2 struct {
+	// The maximum number of knowledge sources to return. If unspecified, at
+	// most 100 knowledge sources will be returned. The maximum value is 100;
+	// values above 100 will be coerced to 100.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// A page token, received from a previous `ListKnowledgeSources` call.
+	// Provide this to retrieve the subsequent page. If unspecified, the first
+	// page will be returned.
 	PageToken types.String `tfsdk:"-"`
 	// Parent resource to list from. Format:
 	// knowledge-assistants/{knowledge_assistant_id}
@@ -2486,7 +2497,8 @@ func (m ListKnowledgeSourcesRequest_SdkV2) Type(ctx context.Context) attr.Type {
 
 type ListKnowledgeSourcesResponse_SdkV2 struct {
 	KnowledgeSources types.List `tfsdk:"knowledge_sources"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 

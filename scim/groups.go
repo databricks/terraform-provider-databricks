@@ -26,6 +26,11 @@ type GroupsAPI struct {
 	ApiLevel string
 }
 
+// Context returns the context that the calls of the API use.
+func (a GroupsAPI) Context() context.Context {
+	return a.context
+}
+
 // Create creates a scim group in the Databricks workspace
 func (a GroupsAPI) Create(scimGroupRequest Group) (group Group, err error) {
 	scimGroupRequest.Schemas = []URN{GroupSchema}
@@ -72,7 +77,7 @@ func (a GroupsAPI) Patch(groupID string, r patchRequest) error {
 	return a.client.Scim(a.context, http.MethodPatch, fmt.Sprintf("/preview/scim/v2/Groups/%v", groupID), r, nil, a.ApiLevel)
 }
 
-func (a GroupsAPI) UpdateNameAndEntitlements(groupID string, name string, externalID string, e entitlements) error {
+func (a GroupsAPI) UpdateNameAndEntitlements(groupID string, name string, externalID string, e Entitlements) error {
 	g, err := a.Read(groupID, "displayName,entitlements,groups,members,externalId")
 	if err != nil {
 		return err

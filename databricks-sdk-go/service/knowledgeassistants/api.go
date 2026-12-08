@@ -18,7 +18,8 @@ type KnowledgeAssistantsInterface interface {
 	// Creates a Knowledge Assistant.
 	CreateKnowledgeAssistant(ctx context.Context, request CreateKnowledgeAssistantRequest) (*KnowledgeAssistant, error)
 
-	// Creates a Knowledge Source under a Knowledge Assistant.
+	// Creates a Knowledge Source under a Knowledge Assistant. Set source_type and
+	// the matching spec field in the same request.
 	CreateKnowledgeSource(ctx context.Context, request CreateKnowledgeSourceRequest) (*KnowledgeSource, error)
 
 	// Deletes an example from a Knowledge Assistant.
@@ -88,8 +89,9 @@ type KnowledgeAssistantsInterface interface {
 	// permissions from their root object.
 	SetPermissions(ctx context.Context, request KnowledgeAssistantPermissionsRequest) (*KnowledgeAssistantPermissions, error)
 
-	// Sync all non-index Knowledge Sources for a Knowledge Assistant (index sources
-	// do not require sync)
+	// Re-runs ingestion for the file-based Knowledge Sources of a Knowledge
+	// Assistant (sources with source_type "files" or "file_table"). Index sources
+	// do not require a sync.
 	SyncKnowledgeSources(ctx context.Context, request SyncKnowledgeSourcesRequest) error
 
 	// Updates an example in a Knowledge Assistant.
@@ -98,7 +100,8 @@ type KnowledgeAssistantsInterface interface {
 	// Updates a Knowledge Assistant.
 	UpdateKnowledgeAssistant(ctx context.Context, request UpdateKnowledgeAssistantRequest) (*KnowledgeAssistant, error)
 
-	// Updates a Knowledge Source.
+	// Updates a Knowledge Source. Only the fields listed in `update_mask` are
+	// changed.
 	UpdateKnowledgeSource(ctx context.Context, request UpdateKnowledgeSourceRequest) (*KnowledgeSource, error)
 
 	// Updates the permissions on a knowledge assistant. Knowledge assistants can

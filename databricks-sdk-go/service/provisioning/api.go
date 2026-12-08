@@ -295,7 +295,7 @@ func (a *EncryptionKeysAPI) GetByCustomerManagedKeyId(ctx context.Context, custo
 
 type NetworksInterface interface {
 
-	// Creates a Databricks network configuration that represents an VPC and its
+	// Creates a Databricks network configuration that represents a VPC and its
 	// resources. The VPC will be used for new Databricks clusters. This requires a
 	// pre-existing VPC and subnets.
 	Create(ctx context.Context, request CreateNetworkRequest) (*Network, error)

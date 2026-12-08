@@ -237,7 +237,7 @@ func (m mockPlanModifier) PlanModifyList(context.Context, planmodifier.ListReque
 	panic("unimplemented")
 }
 
-// PlanModifyList implements planmodifier.List.
+// PlanModifyObject implements planmodifier.Object.
 func (m mockPlanModifier) PlanModifyObject(context.Context, planmodifier.ObjectRequest, *planmodifier.ObjectResponse) {
 	panic("unimplemented")
 }
@@ -262,7 +262,7 @@ func (m mockValidator) ValidateList(context.Context, validator.ListRequest, *val
 	panic("unimplemented")
 }
 
-// ValidateList implements validator.Object.
+// ValidateObject implements validator.Object.
 func (m mockValidator) ValidateObject(context.Context, validator.ObjectRequest, *validator.ObjectResponse) {
 	panic("unimplemented")
 }

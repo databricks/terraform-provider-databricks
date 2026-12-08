@@ -1,0 +1,121 @@
+# Responses are hand-written from the recorded scopes.yaml bodies, not recorded for this scenario.
+# The token ID used as a scope is synthetic; this journey tests Terraform value propagation.
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud_provider: aws
+  workspace_id: "12345"
+steps:
+  - name: create_with_computed_scope
+    config: |
+      resource "databricks_token" "first" {
+        comment          = "Scope source"
+        lifetime_seconds = 3600
+      }
+
+      resource "databricks_token" "scoped" {
+        comment          = "Computed scope"
+        lifetime_seconds = 3600
+        scopes           = [databricks_token.first.token_id]
+      }
+    plan:
+      changes:
+        databricks_token.first:
+          actions: [create]
+          after:
+            - path: [token_id]
+              unknown: true
+        databricks_token.scoped:
+          actions: [create]
+          after:
+            - path: [scopes]
+              unknown: true
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/token/create
+          body:
+            json:
+              comment: Scope source
+              lifetime_seconds: 3600
+        response:
+          status: 200
+          body:
+            json:
+              token_info: &first_info
+                comment: Scope source
+                creation_time: 4102444800000
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                token_id: first-token-id
+              token_value: '[REDACTED]'
+      - request: &list_request
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              token_infos: [*first_info]
+      - request:
+          method: POST
+          path: /api/2.0/token/create
+          body:
+            json:
+              comment: Computed scope
+              lifetime_seconds: 3600
+              scopes: [first-token-id]
+        response:
+          status: 200
+          body:
+            json:
+              token_info: &scoped_info
+                comment: Computed scope
+                creation_time: 4102444800000
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                scopes: [first-token-id]
+                token_id: scoped-token-id
+              token_value: '[REDACTED]'
+      - &read_both
+        request: *list_request
+        response:
+          status: 200
+          body:
+            json:
+              token_infos: [*first_info, *scoped_info]
+      - *read_both
+      - *read_both
+    state:
+      resources:
+        databricks_token.first:
+          attributes:
+            - path: [token_id]
+              equals: first-token-id
+        databricks_token.scoped:
+          attributes:
+            - path: [token_id]
+              equals: scoped-token-id
+destroy:
+  calls:
+    - *read_both
+    - *read_both
+    - request:
+        method: POST
+        path: /api/2.0/token/delete
+        body:
+          json:
+            token_id: scoped-token-id
+      response:
+        status: 200
+        body: {json: {}}
+    - request:
+        method: POST
+        path: /api/2.0/token/delete
+        body:
+          json:
+            token_id: first-token-id
+      response:
+        status: 200
+        body: {json: {}}

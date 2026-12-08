@@ -16,8 +16,8 @@ type CreateGenieAgentRequest struct {
 	// The ID for the new Genie Agent: 32 lowercase hexadecimal characters (a
 	// UUID without dashes), not all zeros. Assigned by the server if omitted.
 	// Fails with ALREADY_EXISTS if the ID is in use in the workspace, including
-	// by a Genie Agent in the trash, or PERMISSION_DENIED if the caller cannot
-	// view the Genie Agent using it.
+	// by a Genie Agent in the trash, or PERMISSION_DENIED if the ID belongs to
+	// a Genie Agent the caller can't view.
 	GenieAgentId string `json:"-" url:"genie_agent_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -54,13 +54,14 @@ func (s DeleteGenieAgentRequest) MarshalJSON() ([]byte, error) {
 type GenieAgent struct {
 	// Time when the Genie Agent was created.
 	CreateTime *time.Time `json:"create_time,omitempty"`
-	// The definition of the Genie Agent: its sample questions, data sources,
+	// The definition of the Genie Agent: its sample questions, resources,
 	// instructions, and benchmarks. Create requires at least one table, volume,
-	// MCP connection, or sub-agent in `data_sources`. Returned on get and on
-	// list with `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted
-	// definition unchanged; one the service would store differently, or with a
-	// column config the workspace can't keep (unknown column, or a display name
-	// while those are disabled), is rejected with INVALID_PARAMETER_VALUE.
+	// MCP connection, or sub-agent in `resources`. Returned on get and on list
+	// with `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted
+	// definition unchanged. A definition that the service would not store
+	// exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for
+	// example a column config for a column that doesn't exist, or a column
+	// display name when display names are disabled for the workspace.
 	Definition GenieAgentDefinition `json:"definition"`
 	// Description of the Genie Agent.
 	//
@@ -68,7 +69,7 @@ type GenieAgent struct {
 	// rejected with INVALID_PARAMETER_VALUE.
 	Description string `json:"description,omitempty"`
 	// Display name of the Genie Agent. Must be unique within its folder
-	// (effective_parent_path): a create, rename, or move that would collide
+	// (`effective_parent_path`): a create, rename, or move that would collide
 	// with an existing Genie Agent's name in the target folder is rejected with
 	// ALREADY_EXISTS.
 	//
@@ -86,11 +87,12 @@ type GenieAgent struct {
 	// The workspace folder to create the Genie Agent in. If omitted, the
 	// caller's home folder is used. Returned exactly as submitted; see
 	// `effective_parent_path` for the current folder. On update, setting it
-	// moves the Genie Agent and clearing it does not. At most 4,096 characters.
+	// moves the Genie Agent and clearing it does not. The maximum length is
+	// 4,096 characters.
 	ParentPath string `json:"parent_path,omitempty"`
 	// Time when the Genie Agent was last modified.
 	UpdateTime *time.Time `json:"update_time,omitempty"`
-	// Warehouse associated with the Genie Agent.
+	// The ID of the SQL warehouse the Genie Agent uses to run queries.
 	WarehouseId string `json:"warehouse_id"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -687,8 +689,8 @@ type ListGenieAgentsRequest struct {
 	// INVALID_PARAMETER_VALUE.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 	// The fields to return for each Genie Agent. Defaults to
-	// `GENIE_AGENT_VIEW_BASIC`. Use `GENIE_AGENT_VIEW_FULL` only when the agent
-	// bodies are needed, since it returns smaller pages.
+	// `GENIE_AGENT_VIEW_BASIC`. Use `GENIE_AGENT_VIEW_FULL` only when the Genie
+	// Agent definitions are needed, since it returns smaller pages.
 	View GenieAgentView `json:"-" url:"view,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -707,7 +709,8 @@ func (s ListGenieAgentsRequest) MarshalJSON() ([]byte, error) {
 type ListGenieAgentsResponse struct {
 	// The Genie Agents, with the fields selected by the request's `view`.
 	GenieAgents []GenieAgent `json:"genie_agents,omitempty"`
-	// Token to get the next page of results.
+	// Token to get the next page of results. Absent when there are no more
+	// results.
 	NextPageToken string `json:"next_page_token,omitempty"`
 	// Resource names, in the form `agents/{genie_agent_id}`, of Genie Agents in
 	// this page that could not be read and are omitted from `genie_agents`.
@@ -729,11 +732,11 @@ func (s ListGenieAgentsResponse) MarshalJSON() ([]byte, error) {
 
 type UpdateGenieAgentRequest struct {
 	// Etag from a previous read. On mismatch the update fails with ABORTED
-	// (metadata changes may already be applied); get the agent and retry. May
-	// return TEMPORARILY_UNAVAILABLE.
+	// (metadata changes may already be applied); get the Genie Agent and retry.
+	// The update can also fail with TEMPORARILY_UNAVAILABLE; retry it.
 	Etag string `json:"-" url:"etag,omitempty"`
 	// The Genie Agent to update. Its `name` identifies the resource; fields
-	// named in update_mask are applied.
+	// named in `update_mask` are applied.
 	GenieAgent GenieAgent `json:"genie_agent"`
 	// The resource name of the Genie Agent, in the form
 	// `agents/{genie_agent_id}`. Ignored on create.

@@ -1947,7 +1947,9 @@ type RuleSchedule struct {
 	AtLeastEvery string `json:"at_least_every,omitempty"`
 	// Defines the schedule using a Quartz cron expression.
 	CronExpression string `json:"cron_expression,omitempty"`
-	// Sets whether the job is scheduled to run. Defaults to true.
+	// Deprecated: use the rule's top-level `enabled`. Whether the rule is
+	// active; defaults to true. While both are accepted, the two always hold
+	// the same value.
 	Enabled bool `json:"enabled,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

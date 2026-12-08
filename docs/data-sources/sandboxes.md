@@ -38,16 +38,13 @@ This data source exports a single attribute, `sandboxes`. It is a list of resour
 * `update_time` (string) - Output only. The last update time of the sandbox metadata and spec
 
 ### ComputeSpec
-* `cpu` (number) - Requested vCPUs, for example 8. If this is unset and memory_mib is set, the sandbox gets one
-  vCPU per 4096 MiB. Currently, CPU must be a whole number and CPU and memory must match a
-  supported regional configuration at this ratio. Supported only for Lakebox MicroVM
-  sandboxes. Cannot be combined with sandbox_size.
-  Both fields are create-only. Reads return both resolved values for explicitly sized sandboxes
+* `cpu` (number) - Number of vCPUs, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 * `inactivity_timeout` (string) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
   auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
   UpdateSandbox
-* `memory_mib` (integer) - Requested memory in MiB. If this is unset and cpu is set, the sandbox gets 4096 MiB per vCPU.
-  The same restrictions apply as for cpu
+* `memory_mib` (integer) - Memory in MiB, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 
 ### EnvironmentSpec
 * `image_uri` (string) - The Unity Catalog container image to run the sandbox from, in the form
@@ -56,8 +53,8 @@ This data source exports a single attribute, `sandboxes`. It is a list of resour
   [custom images](https://docs.databricks.com/en/compute/serverless/sandbox-custom-image)
 
 ### NetworkSpec
-* `internet_access` (boolean) - Whether the sandbox can reach the public internet. Defaults to true. Control-plane,
-  PrivateLink, and workspace/UC/Delta-shared storage stay reachable either way
+* `internet_access` (boolean) - Whether the sandbox can access the public internet. Defaults to true.
+  See [networking](https://docs.databricks.com/en/compute/serverless/sandbox#networking)
 
 ### SandboxMetadata
 * `custom_tags` (object) - Key-value tags associated with the sandbox. Supports up to 54 tags. Keys must be between
@@ -70,20 +67,8 @@ This data source exports a single attribute, `sandboxes`. It is a list of resour
 * `storage` (StorageSpec) - Persistence configuration requested for the sandbox at creation time
 
 ### SandboxStatus
-* `state` (string) - Lifecycle state of the sandbox.
-  
-  - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a create or start request
-  and cannot run commands yet.
-  - `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-  - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-  `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted.
-  - `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request, inactivity auto-stop,
-  or a failed provisioning. Its home directory is kept and it can be started again with
-  StartSandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+* `state` (string) - The current lifecycle state of the sandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
 
 ### StorageSpec
-* `persistence_enabled` (boolean) - Whether sandbox files persist across stop and start.
-  If omitted, the service selects a default for the workspace and sandbox creator.
-  This setting is fixed when the sandbox is created.
-  When false, no persistent volume is allocated, and StopSandbox and StartSandbox
-  are unavailable. Use CreateSandbox and DeleteSandbox for these sandboxes
+* `persistence_enabled` (boolean) - Whether the home directory persists when the sandbox stops. Set at creation.
+  See [storage](https://docs.databricks.com/en/compute/serverless/sandbox#storage)

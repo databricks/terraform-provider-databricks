@@ -548,7 +548,10 @@ type CdfConfig struct {
 	// The service principal (application id) whose identity authorizes this
 	// change data feed's ongoing writes to Unity Catalog. When unset, writes
 	// are authorized as the creating identity. Changing it requires a new
-	// CdfConfig, which writes to new Delta tables.
+	// CdfConfig, which writes to new Delta tables. Create rejects this field
+	// unless run-as is enabled for Lakebase CDF in the workspace, and rejects
+	// the caller's own identity. The caller also needs the Service Principal
+	// User role on the service principal.
 	ServicePrincipal string `json:"service_principal,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -621,9 +624,11 @@ func (f *CdfState) Type() string {
 type CdfStatus struct {
 	// The high-watermark Log Sequence Number (LSN) committed to Delta Lake.
 	CommittedLsn string `json:"committed_lsn,omitempty"`
-	// When replication for this table was first established.
+	// When replication for this table was first established. Omitted when no
+	// Unity Catalog mapping is available to the caller.
 	CreateTime *time.Time `json:"create_time,omitempty"`
-	// The last time changes for this table were written to Delta Lake.
+	// The last time changes for this table were written to Delta Lake. Omitted
+	// until the table has a recorded write.
 	LastSyncTime *time.Time `json:"last_sync_time,omitempty"`
 	// Output only. The full resource name of the CdfStatus. Format:
 	// projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
@@ -636,7 +641,8 @@ type CdfStatus struct {
 	// Human-readable detail for the current state (e.g. the skip/error reason).
 	// Empty for healthy states.
 	StatusDetail string `json:"status_detail,omitempty"`
-	// The Unity Catalog table receiving replicated data.
+	// The Unity Catalog table receiving replicated data. Omitted when no Unity
+	// Catalog mapping is available to the caller.
 	UcTable string `json:"uc_table,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -2345,7 +2351,8 @@ func (s ListBranchesResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListCdfConfigsRequest struct {
-	// Maximum number of CdfConfigs to return.
+	// Maximum number of CdfConfigs to return. Defaults to 50 when unset or
+	// zero, and larger values are capped at 50. Negative values are rejected.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// Pagination token returned by a previous ListCdfConfigs call. Empty on the
 	// first page.
@@ -2385,7 +2392,9 @@ func (s ListCdfConfigsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListCdfStatusesRequest struct {
-	// Maximum number of CdfStatuses to return.
+	// Maximum number of CdfStatuses to return. Defaults to 100 when unset or
+	// zero, and larger values are capped at the server's maximum page size.
+	// Negative values are rejected.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// Pagination token returned by a previous ListCdfStatuses call. Empty on
 	// the first page.
@@ -3670,8 +3679,9 @@ type ScheduleCadence struct {
 	// Take a snapshot once per month.
 	MonthlySchedule *MonthlySchedule `json:"monthly_schedule,omitempty"`
 	// How long snapshots from this cadence are kept before automatic deletion.
-	// Must be at least 1 hour. Applied when a snapshot is taken; not
-	// retroactive, so changing it affects only later snapshots.
+	// The retention must be between 1 hour and 35 days. It is applied when a
+	// snapshot is taken and is not retroactive, so changing it affects only
+	// later snapshots.
 	Retention duration.Duration `json:"retention"`
 	// Take a snapshot once per week.
 	WeeklySchedule *WeeklySchedule `json:"weekly_schedule,omitempty"`

@@ -55,16 +55,16 @@ var possibleEntitlements = []string{
 	"workspace-consume",
 }
 
-type entitlements []ComplexValue
+type Entitlements []ComplexValue
 
-func (e entitlements) generateEmpty(d *schema.ResourceData) error {
+func (e Entitlements) GenerateEmpty(d *schema.ResourceData) error {
 	for _, entitlement := range possibleEntitlements {
 		d.Set(entitlementMapping[entitlement], false)
 	}
 	return nil
 }
 
-func (e entitlements) readIntoData(d *schema.ResourceData) error {
+func (e Entitlements) ReadIntoData(d *schema.ResourceData) error {
 	for _, ent := range e {
 		field_name := entitlementMapping[ent.Value]
 		if err := d.Set(field_name, true); err != nil {
@@ -74,8 +74,8 @@ func (e entitlements) readIntoData(d *schema.ResourceData) error {
 	return nil
 }
 
-func readEntitlementsFromData(d *schema.ResourceData) entitlements {
-	var e entitlements
+func ReadEntitlementsFromData(d *schema.ResourceData) Entitlements {
+	var e Entitlements
 	for _, entitlement := range possibleEntitlements {
 		field_name := entitlementMapping[entitlement]
 		if d.Get(field_name).(bool) {
@@ -93,7 +93,7 @@ func readEntitlementsFromData(d *schema.ResourceData) entitlements {
 	return e
 }
 
-func addEntitlementsToSchema(s map[string]*schema.Schema) {
+func AddEntitlementsToSchema(s map[string]*schema.Schema) {
 	for _, entitlement := range possibleEntitlements {
 		field_name := entitlementMapping[entitlement]
 		s[field_name] = &schema.Schema{
@@ -119,7 +119,7 @@ type Group struct {
 	Members      []ComplexValue `json:"members,omitempty"`
 	Groups       []ComplexValue `json:"groups,omitempty"`
 	Roles        []ComplexValue `json:"roles,omitempty"`
-	Entitlements entitlements   `json:"entitlements,omitempty"`
+	Entitlements Entitlements   `json:"entitlements,omitempty"`
 	ExternalID   string         `json:"externalId,omitempty"`
 	Meta         *ResourceMeta  `json:"meta,omitempty" tf:"computed"`
 }
@@ -151,7 +151,7 @@ type User struct {
 	Groups        []ComplexValue    `json:"groups,omitempty"`
 	Name          map[string]string `json:"name,omitempty"`
 	Roles         []ComplexValue    `json:"roles,omitempty"`
-	Entitlements  entitlements      `json:"entitlements,omitempty"`
+	Entitlements  Entitlements      `json:"entitlements,omitempty"`
 	ExternalID    string            `json:"externalId,omitempty"`
 }
 
@@ -164,7 +164,7 @@ type UserList struct {
 	Resources    []User `json:"resources,omitempty"`
 }
 
-type patchOperation struct {
+type PatchOperation struct {
 	Op    string `json:"op,omitempty"`
 	Path  string `json:"path,omitempty"`
 	Value any    `json:"value,omitempty"`
@@ -172,27 +172,27 @@ type patchOperation struct {
 
 type patchRequest struct {
 	Schemas    []URN            `json:"schemas,omitempty"`
-	Operations []patchOperation `json:"Operations,omitempty"`
+	Operations []PatchOperation `json:"Operations,omitempty"`
 }
 
 func PatchRequest(op, path string) patchRequest {
-	o := patchOperation{
+	o := PatchOperation{
 		Op:   op,
 		Path: path,
 	}
-	return PatchRequestComplexValue([]patchOperation{o})
+	return PatchRequestComplexValue([]PatchOperation{o})
 }
 
 func PatchRequestWithValue(op, path, value string) patchRequest {
-	o := patchOperation{
+	o := PatchOperation{
 		Op:    op,
 		Path:  path,
 		Value: []ComplexValue{{Value: value}},
 	}
-	return PatchRequestComplexValue([]patchOperation{o})
+	return PatchRequestComplexValue([]PatchOperation{o})
 }
 
-func PatchRequestComplexValue(operations []patchOperation) patchRequest {
+func PatchRequestComplexValue(operations []PatchOperation) patchRequest {
 	return patchRequest{
 		Schemas:    []URN{PatchOp},
 		Operations: operations,

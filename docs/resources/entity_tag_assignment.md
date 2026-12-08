@@ -51,7 +51,9 @@ resource "databricks_entity_tag_assignment" "volume_tag" {
 ## Arguments
 The following arguments are supported:
 * `entity_name` (string, required) - The fully qualified name of the entity to which the tag is assigned
-* `entity_type` (string, required) - The type of the entity to which the tag is assigned
+* `entity_type` (string, required) - The type of the entity to which the tag is assigned. Canonical values are
+  plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+  "volumes", "model-versions", "model-services", "mcp-services"
 * `tag_key` (string, required) - The key of the tag
 * `tag_value` (string, optional) - The value of the tag
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.

@@ -1806,12 +1806,17 @@ func (m CleanRoomAssetVolumeLocalDetails) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// An auto-approval rule approves matching notebooks on behalf of its owner
+// without a manual review. A notebook matches when its author and designated
+// runner match the rule.
 type CleanRoomAutoApprovalRule struct {
-	// Collaborator alias of the author covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The alias identifies the notebook author covered by the rule. The author
+	// must be a different collaborator from the rule owner. Set either
+	// author_collaborator_alias or author_scope.
 	AuthorCollaboratorAlias types.String `tfsdk:"author_collaborator_alias"`
-	// Scope of authors covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The scope determines which authors the rule covers. ANY_AUTHOR covers all
+	// other collaborators and requires a clean room with at least three
+	// collaborators.
 	AuthorScope types.String `tfsdk:"author_scope"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName types.String `tfsdk:"clean_room_name"`
@@ -1819,9 +1824,11 @@ type CleanRoomAutoApprovalRule struct {
 	CreatedAt types.Int64 `tfsdk:"created_at"`
 	// A generated UUID identifying the rule.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The owner of the rule to whom the rule applies.
+	// The alias identifies the caller's collaborator, on whose behalf the rule
+	// creates approvals.
 	RuleOwnerCollaboratorAlias types.String `tfsdk:"rule_owner_collaborator_alias"`
-	// Collaborator alias of the runner covered by the rule.
+	// The alias identifies the single collaborator designated to run matching
+	// notebooks.
 	RunnerCollaboratorAlias types.String `tfsdk:"runner_collaborator_alias"`
 }
 
@@ -3367,15 +3374,17 @@ func (m *CreateCleanRoomAssetRequest) SetAsset(ctx context.Context, v CleanRoomA
 }
 
 type CreateCleanRoomAssetReviewRequest struct {
-	// Asset type. Can either be NOTEBOOK_FILE or JAR_ANALYSIS.
+	// Reviews support NOTEBOOK_FILE and JAR_ANALYSIS assets.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The review applies to a JAR_ANALYSIS asset.
 	JarAnalysisReview types.Object `tfsdk:"jar_analysis_review"`
-	// Name of the asset
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
-
+	// The review applies to a NOTEBOOK_FILE asset. Exactly one of
+	// notebook_review and jar_analysis_review must be set.
 	NotebookReview types.Object `tfsdk:"notebook_review"`
 }
 
@@ -3522,13 +3531,19 @@ func (m *CreateCleanRoomAssetReviewRequest) SetNotebookReview(ctx context.Contex
 }
 
 type CreateCleanRoomAssetReviewResponse struct {
-	// top-level status derived from all reviews
+	// The state combines all JAR analysis reviews. Any rejection makes the
+	// state REJECTED; otherwise, the state is APPROVED if all collaborators
+	// have approved, or PENDING if approvals are missing.
 	JarAnalysisReviewState types.String `tfsdk:"jar_analysis_review_state"`
-	// All existing jar analysis approvals or rejections
+	// The list contains each collaborator's latest review for the JAR analysis
+	// version.
 	JarAnalysisReviews types.List `tfsdk:"jar_analysis_reviews"`
-	// Top-level status derived from all reviews
+	// The state combines all notebook reviews. Any rejection makes the state
+	// REJECTED; otherwise, the state is APPROVED if all collaborators have
+	// approved, or PENDING if approvals are missing.
 	NotebookReviewState types.String `tfsdk:"notebook_review_state"`
-	// All existing notebook approvals or rejections
+	// The list contains each collaborator's latest review for the notebook
+	// version.
 	NotebookReviews types.List `tfsdk:"notebook_reviews"`
 }
 
@@ -3718,6 +3733,8 @@ func (m *CreateCleanRoomAssetReviewResponse) SetNotebookReviews(ctx context.Cont
 }
 
 type CreateCleanRoomAutoApprovalRuleRequest struct {
+	// The rule specifies the author selector and designated runner alias for
+	// automatic approvals.
 	AutoApprovalRule types.Object `tfsdk:"auto_approval_rule"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName types.String `tfsdk:"-"`
@@ -4196,8 +4213,10 @@ func (m DeleteCleanRoomAssetResponse) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteCleanRoomAutoApprovalRuleRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId types.String `tfsdk:"-"`
 }
 
@@ -4355,14 +4374,16 @@ func (m GetCleanRoomAssetRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetCleanRoomAssetRevisionRequest struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Revision etag to fetch. If not provided, the latest revision will be
-	// returned.
+	// The opaque etag identifies the stored version to retrieve. Use an etag
+	// returned by the list asset revisions method.
 	Etag types.String `tfsdk:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -4419,8 +4440,10 @@ func (m GetCleanRoomAssetRevisionRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetCleanRoomAutoApprovalRuleRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId types.String `tfsdk:"-"`
 }
 
@@ -4519,12 +4542,12 @@ func (m GetCleanRoomRequest) Type(ctx context.Context) attr.Type {
 }
 
 type JarAnalysisVersionReview struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment types.String `tfsdk:"comment"`
-	// Etag identifying the jar analysis version, with its value being a hash of
-	// an internally-generated UUID
+	// The etag identifies the latest JAR analysis version to review.
 	Etag types.String `tfsdk:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the JAR analysis or REJECTED to
+	// reject it.
 	ReviewState types.String `tfsdk:"review_state"`
 }
 
@@ -4578,15 +4601,19 @@ func (m JarAnalysisVersionReview) Type(ctx context.Context) attr.Type {
 }
 
 type ListCleanRoomAssetRevisionsRequest struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
-	// Maximum number of asset revisions to return. Defaults to 10.
+	// The value limits the number of asset revisions to return. The default is
+	// 10.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token to go to next page based on the previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -4940,10 +4967,13 @@ func (m *ListCleanRoomAssetsResponse) SetAssets(ctx context.Context, v []CleanRo
 }
 
 type ListCleanRoomAutoApprovalRulesRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Maximum number of auto-approval rules to return. Defaults to 100.
+	// The value limits the number of rules to return. The default is 100, and
+	// the value must be greater than zero.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token to go to next page based on previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -5670,11 +5700,12 @@ func (m *ListCleanRoomsResponse) SetCleanRooms(ctx context.Context, v []CleanRoo
 }
 
 type NotebookVersionReview struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment types.String `tfsdk:"comment"`
-	// Etag identifying the notebook version
+	// The etag identifies the latest notebook version to review.
 	Etag types.String `tfsdk:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the notebook or REJECTED to reject
+	// it.
 	ReviewState types.String `tfsdk:"review_state"`
 }
 

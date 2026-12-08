@@ -46,7 +46,9 @@ In addition to the above arguments, the following attributes are exported:
   `accounts/{account_id}/failover-groups/{failover_group_id}`. Empty when
   the stable URL is not attached to any failover group
 * `name` (string) - Fully qualified resource name.
-  Format: accounts/{account_id}/stable-urls/{stable_url_id}
+  Format: accounts/{account_id}/stable-urls/{stable_url_id}.
+  The server builds the name from `stable_url_id` on create and ignores any
+  value set in the create request
 * `stable_workspace_id` (string) - The stable workspace ID for this stable URL. Generated on creation and
   immutable thereafter; identifies the URL across failovers and is the same
   value embedded in the `url` (as the `w=` query parameter for SPOG URLs,

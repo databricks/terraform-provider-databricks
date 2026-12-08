@@ -20,10 +20,6 @@ Each app space has its own service principal. Resources configured on the space 
 
 Every workspace has a built-in default app space named `default-app-space`, reported with `space_type = SPACE_TYPE_DEFAULT`. Every workspace user can create apps in it. It can't be updated or deleted, and its permissions can't be changed, so don't manage it with this resource; read it with the `databricks_app_space` data source instead. A space named `default-app-space` can't be created.
 
-### Sharing policy
-
-Set `sharing_policy = "CREATOR_CANNOT_SHARE"` to stop app creators in the space from sharing their apps. Creators get `CAN_BUILD` on the apps they create: they can use and manage them but can't change who has access to them. Workspace admins can still share the apps. The sharing policy can only be set when the space is created and can't be changed afterwards.
-
 
 ## Example Usage
 ### Basic Example
@@ -77,7 +73,6 @@ The following arguments are supported:
   Set only at space creation
 * `description` (string, optional) - The description of the app space
 * `resources` (list of AppResource, optional) - Resources for the app space. Resources configured at the space level are available to all apps in the space
-* `sharing_policy` (string, optional) - Decides what the creator of an app in this space is granted on it. Set only at space creation. Possible values are: `CREATOR_CANNOT_SHARE`
 * `usage_policy_id` (string, optional) - The usage policy ID for managing cost at the space level
 * `user_api_scopes` (list of string, optional) - API scopes that apps in the space can request for user authorization. See
   https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth

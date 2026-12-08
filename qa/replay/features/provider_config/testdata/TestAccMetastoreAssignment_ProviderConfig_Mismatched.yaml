@@ -1,4 +1,4 @@
-# Source: catalog/metastore_assignment_provider_config_test.go#TestAccMetastoreAssignment_ProviderConfig_Mismatched
+# Source: products/metastore_assignment/metastore_assignment_provider_config_test.go#TestAccMetastoreAssignment_ProviderConfig_Mismatched
 # Generic provider_config validation; the resource is only a schema carrier.
 # Random names are fixed because replay has no shared server.
 version: 1

@@ -70,6 +70,25 @@ class SelectTestPackagesTest(unittest.TestCase):
         self.assertCountEqual(replays, [replay[0], client[0]])
         self.assertCountEqual(units + replays, [row[0] for row in packages])
 
+    def test_packages_are_split_by_import_path(self):
+        for name, has_tests, want in (
+            ("unit", "test", "unit"),
+            ("qa/replay/lifecycle", "test", "replay"),
+            ("qa/replay/helper", "none", "unit"),
+            ("products/volume", "test", "unit"),
+            ("products/replay", "test", "unit"),
+            ("products/volume/replay", "test", "replay"),
+            ("products/volume/replay/routing", "test", "replay"),
+            ("products/volume/replay/helper", "none", "unit"),
+        ):
+            with self.subTest(name=name, has_tests=has_tests):
+                package = self.package(name, has_tests=has_tests)
+                got = [
+                    suite for suite in ("unit", "replay")
+                    if sum(self.groups([package], suite), [])
+                ]
+                self.assertEqual(got, [want], f"suites of {name}")
+
     def test_assignment_is_independent_of_discovery_order_and_weight_ties(self):
         packages = [self.package(f"unit{index}") for index in range(4)]
         packages += [self.package(f"qa/replay/suite{index}") for index in range(4)]

@@ -9,8 +9,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/apierr"
 	sdktime "github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
-	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_datasource"
-	lakewatch_rule_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_rule"
+	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/products/lakewatch_datasource"
+	lakewatch_rule_resource "github.com/databricks/terraform-provider-databricks/products/lakewatch_rule"
 )
 
 // lakewatchConfigSuffixes maps the per-catalog Lakewatch singleton resources to the last

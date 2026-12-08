@@ -15,7 +15,9 @@ subcategory: "Agent Bricks"
 The following arguments are supported:
 * `parent` (string, required) - Parent resource to list from.
   Format: supervisor-agents/{supervisor_agent_id}
-* `page_size` (integer, optional)
+* `page_size` (integer, optional) - The maximum number of tools to return.
+  If unspecified, at most 100 tools will be returned.
+  The maximum value is 100; values above 100 will be coerced to 100
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -25,34 +27,35 @@ The following arguments are supported:
 ## Attributes
 This data source exports a single attribute, `tools`. It is a list of resources, each with the following attributes:
 * `app` (App)
-* `description` (string) - Description of what this tool does (user-facing)
+* `description` (string) - A description of what the tool does. It is shown to users of the Supervisor Agent
 * `genie_space` (GenieSpace)
 * `id` (string, deprecated) - Deprecated: Use tool_id instead
 * `knowledge_assistant` (KnowledgeAssistant)
-* `name` (string) - Full resource name:
-  supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
-* `tool_id` (string) - User specified id of the Tool
-* `tool_type` (string) - Tool type. Must be one of: "genie_space", "knowledge_assistant", "uc_function", "uc_connection", "uc_mcp", "app", "volume", "dashboard", "serving_endpoint", "table", "vector_search_index", "catalog", "schema", "supervisor_agent", "databricks_web_search", "skill". The legacy values "lakeview_dashboard", "uc_table", and "web_search" are also accepted and remain equivalent to "dashboard", "table", and "databricks_web_search" respectively. The "databricks_web_search" tool_type maps to the `web_search` spec field
+* `name` (string) - The resource name of the Tool.
+  Format: supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
+  The server builds the name from the parent agent and the tool ID
+* `tool_id` (string) - The ID of the tool. It is the last segment of `name`
+* `tool_type` (string) - The type of tool to attach. It must match the spec field that is set in the same request:
+  "genie_space", "knowledge_assistant", "uc_function", "uc_connection", "app", or "volume"
 * `uc_connection` (UcConnection)
 * `uc_function` (UcFunction)
 * `volume` (Volume)
 
 ### App
-* `name` (string) - App name
+* `name` (string) - The name of the Databricks app
 
 ### GenieSpace
-* `id` (string, deprecated) - Deprecated: use space_id instead. Still REQUIRED for backward compatibility
-  until a future API version removes it
+* `id` (string, deprecated) - Deprecated: The ID of the Genie space to attach
 
 ### KnowledgeAssistant
 * `knowledge_assistant_id` (string) - The ID of the knowledge assistant
 * `serving_endpoint_name` (string, deprecated) - Deprecated: use knowledge_assistant_id instead
 
 ### UcConnection
-* `name` (string)
+* `name` (string) - The name of the Unity Catalog connection
 
 ### UcFunction
-* `name` (string) - Full uc function name
+* `name` (string) - The full name of the Unity Catalog function, in the format catalog.schema.function_name
 
 ### Volume
-* `name` (string) - Full uc volume name
+* `name` (string) - The full name of the Unity Catalog volume, in the format catalog.schema.volume_name

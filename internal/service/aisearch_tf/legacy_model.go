@@ -1500,8 +1500,8 @@ type EndpointScalingInfo_SdkV2 struct {
 	DelayedReason types.String `tfsdk:"delayed_reason"`
 	// Estimated time at which the in-progress scaling change will complete. The
 	// estimate may change as the scaling change progresses. Unset when no
-	// scaling change is in progress, when no estimate is available, or when the
-	// change is delayed (see `delayed_reason`).
+	// scaling change is in progress, when no current estimate is available, or
+	// when the change is delayed (see `delayed_reason`).
 	EstimatedCompletionTime timetypes.RFC3339 `tfsdk:"estimated_completion_time"`
 	// Percentage of index initialization completed, from 0 to 100. Set only
 	// during the `INITIALIZING_INDEX` phase; unset in other phases or when

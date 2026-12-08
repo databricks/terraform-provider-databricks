@@ -2059,11 +2059,22 @@ type ServedEntityInput struct {
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput int `json:"max_provisioned_throughput,omitempty"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas int `json:"max_replicas,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput int `json:"min_provisioned_throughput,omitempty"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas int `json:"min_replicas,omitempty"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults
@@ -2153,11 +2164,22 @@ type ServedEntityOutput struct {
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput int `json:"max_provisioned_throughput,omitempty"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas int `json:"max_replicas,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput int `json:"min_provisioned_throughput,omitempty"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas int `json:"min_replicas,omitempty"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults

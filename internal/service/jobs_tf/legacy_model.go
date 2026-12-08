@@ -3719,6 +3719,12 @@ type ComputeSpec_SdkV2 struct {
 	// For example, `GPU_8xH100` with `accelerator_count: 16` allocates 2 nodes
 	// (8 GPUs per node).
 	AcceleratorCount types.Int64 `tfsdk:"accelerator_count"`
+	// ID of the GPU Pool to use for this deployment. The pool must be
+	// accessible in the workspace and support the requested accelerator type.
+	// An invalid or inaccessible pool is rejected and the workload will not
+	// fall back to on-demand capacity. When omitted, the workspace's default
+	// capacity selection applies.
+	AcceleratorPoolId types.String `tfsdk:"accelerator_pool_id"`
 	// Hardware accelerator type (for example, `GPU_1xA10` or `GPU_8xH100`). The
 	// number of accelerators per node is encoded in the enum value —
 	// `GPU_8xH100` means 8 H100 GPUs per node.
@@ -3736,6 +3742,7 @@ func (to *ComputeSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Comp
 
 func (m ComputeSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["accelerator_count"] = attrs["accelerator_count"].SetRequired()
+	attrs["accelerator_pool_id"] = attrs["accelerator_pool_id"].SetOptional()
 	attrs["accelerator_type"] = attrs["accelerator_type"].SetRequired()
 	attrs["provisioned_capacity_id"] = attrs["provisioned_capacity_id"].SetOptional()
 
@@ -3761,6 +3768,7 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"accelerator_count":       m.AcceleratorCount,
+			"accelerator_pool_id":     m.AcceleratorPoolId,
 			"accelerator_type":        m.AcceleratorType,
 			"provisioned_capacity_id": m.ProvisionedCapacityId,
 		})
@@ -3771,6 +3779,7 @@ func (m ComputeSpec_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"accelerator_count":       types.Int64Type,
+			"accelerator_pool_id":     types.StringType,
 			"accelerator_type":        types.StringType,
 			"provisioned_capacity_id": types.StringType,
 		},
@@ -23201,7 +23210,8 @@ type RunTask_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -25785,6 +25795,10 @@ func (m *SqlAlertOutput_SdkV2) SetSqlStatements(ctx context.Context, v []SqlStat
 }
 
 type SqlConditionConfiguration_SdkV2 struct {
+	// A SQL file to evaluate as the trigger condition. The file is read at
+	// every evaluation, as the job's run-as identity, and must contain exactly
+	// one SQL statement. Exactly one of `sql_query_id` or `file` must be set.
+	File types.List `tfsdk:"file"`
 	// The ID of the SQL query to evaluate as the trigger condition. Exactly one
 	// of `sql_query_id` or `file` must be set.
 	SqlQueryId types.String `tfsdk:"sql_query_id"`
@@ -25801,12 +25815,31 @@ type SqlConditionConfiguration_SdkV2 struct {
 }
 
 func (to *SqlConditionConfiguration_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionConfiguration_SdkV2) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				// Recursively sync the fields of File
+				toFile.SyncFieldsDuringCreateOrUpdate(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (to *SqlConditionConfiguration_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SqlConditionConfiguration_SdkV2) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				toFile.SyncFieldsDuringRead(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (m SqlConditionConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["file"] = attrs["file"].SetOptional()
+	attrs["file"] = attrs["file"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["sql_query_id"] = attrs["sql_query_id"].SetOptional()
 	attrs["trigger_mode"] = attrs["trigger_mode"].SetOptional()
 	attrs["warehouse_id"] = attrs["warehouse_id"].SetRequired()
@@ -25822,7 +25855,9 @@ func (m SqlConditionConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[str
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m SqlConditionConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"file": reflect.TypeFor[SqlConditionFile_SdkV2](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -25832,6 +25867,7 @@ func (m SqlConditionConfiguration_SdkV2) ToObjectValue(ctx context.Context) base
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"file":         m.File,
 			"sql_query_id": m.SqlQueryId,
 			"trigger_mode": m.TriggerMode,
 			"warehouse_id": m.WarehouseId,
@@ -25842,9 +25878,98 @@ func (m SqlConditionConfiguration_SdkV2) ToObjectValue(ctx context.Context) base
 func (m SqlConditionConfiguration_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"file": basetypes.ListType{
+				ElemType: SqlConditionFile_SdkV2{}.Type(ctx),
+			},
 			"sql_query_id": types.StringType,
 			"trigger_mode": types.StringType,
 			"warehouse_id": types.StringType,
+		},
+	}
+}
+
+// GetFile returns the value of the File field in SqlConditionConfiguration_SdkV2 as
+// a SqlConditionFile_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlConditionConfiguration_SdkV2) GetFile(ctx context.Context) (SqlConditionFile_SdkV2, bool) {
+	var e SqlConditionFile_SdkV2
+	if m.File.IsNull() || m.File.IsUnknown() {
+		return e, false
+	}
+	var v []SqlConditionFile_SdkV2
+	d := m.File.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFile sets the value of the File field in SqlConditionConfiguration_SdkV2.
+func (m *SqlConditionConfiguration_SdkV2) SetFile(ctx context.Context, v SqlConditionFile_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	m.File = types.ListValueMust(t, vs)
+}
+
+// A SQL file used as a trigger condition.
+type SqlConditionFile_SdkV2 struct {
+	// Absolute path of the SQL file in the workspace, for example
+	// `/Workspace/Users/someone@example.com/conditions/orders_ready.sql`. The
+	// path must start with `/Workspace/`.
+	Path types.String `tfsdk:"path"`
+	// Where the SQL file is stored. Only `WORKSPACE` is supported. When unset,
+	// `WORKSPACE` is used.
+	//
+	// * `WORKSPACE`: SQL file is located in the Databricks workspace. * `GIT`:
+	// Not supported for SQL conditions.
+	Source types.String `tfsdk:"source"`
+}
+
+func (to *SqlConditionFile_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionFile_SdkV2) {
+}
+
+func (to *SqlConditionFile_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SqlConditionFile_SdkV2) {
+}
+
+func (m SqlConditionFile_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["path"] = attrs["path"].SetRequired()
+	attrs["source"] = attrs["source"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlConditionFile.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlConditionFile_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlConditionFile_SdkV2
+// only implements ToObjectValue() and Type().
+func (m SqlConditionFile_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"path":   m.Path,
+			"source": m.Source,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlConditionFile_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"path":   types.StringType,
+			"source": types.StringType,
 		},
 	}
 }
@@ -28886,7 +29011,8 @@ type SubmitTask_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -31551,7 +31677,8 @@ type Task_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use

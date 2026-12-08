@@ -1,5 +1,58 @@
 # Version changelog
 
+## Release v1.147.0 (2026-12-08)
+
+### New Features and Improvements
+* Configure managed or external secret storage on `databricks_schema` with `secret_storage`.
+* Support GCP targets in the opt-in Plugin Framework implementation of `databricks_mws_ncc_private_endpoint_rule`. Set `DATABRICKS_TF_ENABLED_PF_RESOURCES=databricks_mws_ncc_private_endpoint_rule` to use this support. The default SDKv2 implementation is unchanged. Opting an existing SDKv2-managed GCP rule in may show a one-time in-place update of omitted `all_vpc_sc_services` and `service_attachment` values to `null`; it sends no API request and does not replace the rule.
+* Add `scopes`, `effective_scopes`, and `disable_autoscoping` to `databricks_token` and `databricks_obo_token`. The `scopes` argument sets the API scopes of a new token, `effective_scopes` reports the scopes that the workspace enforces, and `disable_autoscoping` asks the workspace not to reduce unused scopes. The provider tracks the scopes that the workspace reports, and replaces a token when they change outside Terraform.
+* Add resource and data sources for `databricks_account_iam_identity_visibility_filter_v2`.
+* Added `serverless_compute_id`, `default_serverless_compute`, `compute_policy_id` and `default_compute_policy` to `databricks_permissions` to manage access to serverless compute, including the Default Interactive and Default Automated Compute.
+
+### Bug Fixes
+* Fixed `databricks_sql_table` failing to add a column after a column whose name needs quoting, such as `Test.Name`: the `ALTER TABLE ... ADD COLUMN ... AFTER` statement now quotes the previous column's name, both when that column already exists and when it is added in the same apply. This is the same quoting problem as [#3304](https://github.com/databricks/terraform-provider-databricks/issues/3304), which was already fixed for `CREATE TABLE`.
+* Name the column in `databricks_sql_table` plan errors: a column type change now reports the column and its old and new types, also when columns are added or removed in the same plan, and changing a column's `comment` or `nullable` while adding or removing columns now names that column ([#4919](https://github.com/databricks/terraform-provider-databricks/issues/4919)).
+* Fix `databricks_global_init_script` ignoring an update that sets `enabled = false` or `position = 0`, which left the script enabled or at its old position ([#5717](https://github.com/databricks/terraform-provider-databricks/issues/5717)).
+* Fixed the Terraform exporter ending its process abruptly when it cannot fetch the list of users or service principals after retries. The exporter now returns an error without writing the Terraform files, the import script, or the last run timestamp.
+
+## Release v1.146.0 (2026-12-02)
+
+### Breaking Changes
+* Replace the connection `secrets` map with inline Unity Catalog secret references in `options` ([#6211](https://github.com/databricks/terraform-provider-databricks/pull/6211)).
+
+  The `secrets` argument has been removed. Move each entry into the existing `options` map and wrap its secret name in `{{secrets/...}}`:
+
+  ```hcl
+  # Before
+  secrets = {
+    password = "main.default.mysql_password"
+  }
+
+  # After
+  options = {
+    # Keep the other connection options here.
+    password = "{{secrets/main.default.mysql_password}}"
+  }
+  ```
+
+### New Features and Improvements
+* Added write-only arguments to `databricks_notification_destination` (`url_wo`, `username_wo` and `password_wo` for generic webhooks, `url_wo` and `oauth_token_wo` for Slack, `url_wo` and `auth_secret_wo` for Microsoft Teams, `integration_key_wo` for PagerDuty) with `config_wo_version`, so webhook URLs, passwords and keys can be supplied without storing them in the Terraform state.
+
+### Bug Fixes
+* Return an error instead of crashing the provider when an enum attribute, such as `fidelity` of `databricks_lakewatch_rule`, has a value that the provider does not know.
+* Fixed a permanent plan difference in `databricks_notification_destination` for Microsoft Teams destinations that set `app_id`, `auth_secret`, `channel_url` and `tenant_id`.
+* Support importing workspace-level resources through an account-level or unified-host provider by passing the workspace ID in the import block `identity` (Terraform 1.12 or later).
+
+  On Terraform 1.12 and 1.13, state refreshed by this version cannot be read by older provider versions (`failed to decode identity`). To downgrade the provider, run `terraform apply -refresh-only` once with the older provider and Terraform 1.14 or later, or remove the resource from state and import it again with the older provider.
+* Return an error instead of crashing the provider when a `parameter` block of `databricks_sql_query` sets no parameter type, such as `text` or `number`.
+* Apply the operation timeout and cancellation to the second read of `databricks_workspace_conf`, which the provider sends without the keys that the API does not support.
+
+### Exporter
+* Added support for exporting Lakewatch resources (`databricks_lakewatch_rule`, `databricks_lakewatch_datasource`, `databricks_lakewatch_parser`, `databricks_lakewatch_parser_version`, and per-catalog configurations) as dependencies of `databricks_catalog` ([#6171](https://github.com/databricks/terraform-provider-databricks/pull/6171)).
+
+### Internal Changes
+* Include the bundled Go SDK `LICENSE` and `NOTICE` files in release archives.
+
 ## Release v1.145.0 (2026-11-23)
 
 ### New Features and Improvements

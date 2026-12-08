@@ -334,6 +334,7 @@ In addition to the above arguments, the following attributes are exported:
 * `branch_logical_size_limit_bytes` (integer) - The logical size limit for a branch
 * `budget_policy_id` (string) - The budget policy that is applied to the project
 * `compute_last_active_time` (string) - The most recent time when any endpoint of this project was active
+* `compute_policy_id` (string) - The compute policy that is applied to the project
 * `custom_tags` (list of ProjectCustomTag) - The effective custom tags associated with the project
 * `default_branch` (string) - The full resource path of the default branch of the project
 * `default_endpoint_settings` (ProjectDefaultEndpointSettings) - The effective default endpoint settings
@@ -357,4 +358,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_postgres_project.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_postgres_project.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_postgres_project" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

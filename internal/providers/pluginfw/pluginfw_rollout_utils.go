@@ -26,19 +26,20 @@ import (
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/config"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/app"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/catalog"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/cluster"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/dashboards"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/library"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/networks/privateendpointrule"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/notificationdestinations"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/qualitymonitor"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/registered_model"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/serving"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/sharing"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/user"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/volume"
+	"github.com/databricks/terraform-provider-databricks/products/app"
+	"github.com/databricks/terraform-provider-databricks/products/cluster"
+	"github.com/databricks/terraform-provider-databricks/products/dashboard"
+	"github.com/databricks/terraform-provider-databricks/products/functions"
+	"github.com/databricks/terraform-provider-databricks/products/library"
+	"github.com/databricks/terraform-provider-databricks/products/model_serving"
+	"github.com/databricks/terraform-provider-databricks/products/mws_ncc_private_endpoint_rule"
+	"github.com/databricks/terraform-provider-databricks/products/notification_destination"
+	"github.com/databricks/terraform-provider-databricks/products/quality_monitor"
+	"github.com/databricks/terraform-provider-databricks/products/recipient"
+	"github.com/databricks/terraform-provider-databricks/products/registered_model"
+	"github.com/databricks/terraform-provider-databricks/products/share"
+	"github.com/databricks/terraform-provider-databricks/products/user"
+	"github.com/databricks/terraform-provider-databricks/products/volume"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -50,8 +51,8 @@ import (
 // Keep this list sorted.
 var migratedResources = []func() resource.Resource{
 	library.ResourceLibrary,
-	qualitymonitor.ResourceQualityMonitor,
-	sharing.ResourceShare,
+	quality_monitor.ResourceQualityMonitor,
+	share.ResourceShare,
 }
 
 // List of data sources that have been migrated from SDK V2 to plugin framework.
@@ -59,8 +60,8 @@ var migratedResources = []func() resource.Resource{
 // and will be removed in the next major release.
 // Keep this list sorted.
 var migratedDataSources = []func() datasource.DataSource{
-	sharing.DataSourceShare,
-	sharing.DataSourceShares,
+	share.DataSourceShare,
+	share.DataSourceShares,
 	volume.DataSourceVolumes,
 }
 
@@ -70,7 +71,7 @@ var migratedDataSources = []func() datasource.DataSource{
 // opt-in implementation has been validated by users.
 // Keep this list sorted.
 var pluginFwOptInResources = []func() resource.Resource{
-	privateendpointrule.ResourcePrivateEndpointRule,
+	mws_ncc_private_endpoint_rule.ResourcePrivateEndpointRule,
 }
 
 // List of data sources gated behind DATABRICKS_TF_ENABLED_PF_DATA_SOURCES,
@@ -93,13 +94,13 @@ var pluginFwOnlyDataSources = append(
 	[]func() datasource.DataSource{
 		app.DataSourceApp,
 		app.DataSourceApps,
-		catalog.DataSourceFunctions,
-		dashboards.DataSourceDashboards,
-		notificationdestinations.DataSourceNotificationDestinations,
+		functions.DataSourceFunctions,
+		dashboard.DataSourceDashboards,
+		notification_destination.DataSourceNotificationDestinations,
 		registered_model.DataSourceRegisteredModel,
 		registered_model.DataSourceRegisteredModelVersions,
-		serving.DataSourceServingEndpoints,
-		sharing.DataSourceRecipients,
+		model_serving.DataSourceServingEndpoints,
+		recipient.DataSourceRecipients,
 		user.DataSourceUsers,
 		// TODO: Add DataSourceCluster into migratedDataSources after fixing unit tests.
 		cluster.DataSourceCluster, // Using the staging name (with pluginframework suffix)

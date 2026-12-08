@@ -2,6 +2,11 @@
 
 This file provides guidance to LLM-based agents when working with code in this repository.
 
+The public GitHub repository is a read-only mirror and does not accept pull
+requests. Provider changes are made in the provider's source checkout and
+published to the mirror with each release. Do not open pull requests against
+the mirror.
+
 ## Common Development Commands
 
 ### Building and Testing
@@ -42,8 +47,10 @@ go test -v -run TestAccResourceName ./path/to/package
 
 ### Dual Provider Implementation
 This codebase implements two Terraform provider architectures that are muxed together:
-- **SDKv2 Provider**: Legacy implementation in root directories (e.g., `catalog/`, `clusters/`, `jobs/`)
-- **Plugin Framework Provider**: New implementation in `internal/providers/pluginfw/products/`
+- **SDKv2 Provider**: Legacy implementation
+- **Plugin Framework Provider**: New implementation
+
+Both keep each resource and its data sources in `products/{name}/`, where `{name}` is the Terraform type without the `databricks_` prefix.
 
 ### Key Architecture Components
 
@@ -59,8 +66,8 @@ Auto-generated Go structs from Databricks SDK:
 - `*_tf/legacy_model.go` - SDKv2 compatible structs with `_SdkV2` suffix
 
 #### Resource Organization
-- **Root directories** (e.g., `catalog/`, `jobs/`, `clusters/`): SDKv2 resources and data sources
-- **`internal/providers/pluginfw/products/`**: Plugin Framework resources organized by service
+- **`products/{name}/`**: One folder per resource with its data sources and tests, for SDKv2 and Plugin Framework. A type with both implementations keeps the SDKv2 one in `products/{name}/sdkv2/`
+- **Root directories** (e.g., `catalog/`, `clusters/`, `scim/`): API clients and helpers that several resources share
 
 ### Migration Pattern
 Resources are being migrated from SDKv2 to Plugin Framework. When migrating:
@@ -71,12 +78,12 @@ Resources are being migrated from SDKv2 to Plugin Framework. When migrating:
 ### Resource Development Patterns
 
 #### Adding SDKv2 Resources
-1. Create resource file in appropriate root directory (e.g., `catalog/resource_new_thing.go`)
+1. Create the resource file in its own folder (e.g., `products/new_thing/resource_new_thing.go`)
 2. Use `common.Resource{}` helper with auto-generated schema from struct tags
 3. Add to provider in `providers/sdkv2/sdkv2.go`
 
 #### Adding Plugin Framework Resources
-1. Create in `internal/providers/pluginfw/products/{service}/`
+1. Create in `products/{name}/`
 2. Use `ResourceStructToSchema()` with structs from `internal/service/{service}_tf/`
 3. Implement required interfaces (`ResourceWithConfigure`, etc.)
 4. Add to `internal/providers/pluginfw/pluginfw.go`
@@ -130,7 +137,7 @@ Some Unity Catalog resources (e.g., storage credentials, external locations) wor
 - don't make changes in files that have `DO NOT EDIT` in the first line
 - Functions should fit on a 13" screen (max 40 lines, except tests)
 - No unnecessary package exports (avoid public structs/types unless needed outside package)
-- Use `qa.EnvironmentTemplate()` instead of complex `fmt.Sprintf` with >4 placeholders
+- In acceptance tests, put HCL in `acceptance.Step.Template` and use its `{var.RANDOM}`, `{var.STICKY_RANDOM}`, `{var.RANDOM_UUID}` and `{env.NAME}` variables instead of complex `fmt.Sprintf` with >4 placeholders
 
 ### Writing unit tests for resources and data sources
 
@@ -149,12 +156,9 @@ Within each section, maintain alphabetical order.
 - Use Terraform Registry Doc Preview Tool for validation
 
 ### Changelog Requirements
-All user-facing changes must be documented in `NEXT_CHANGELOG.md` with format:
-```
-* <Summary of change> ([#<PR number>](<PR link>)).
-
-  <Optional additional information>
-```
+Release notes are recorded in the provider's source checkout; follow
+`.nextchanges/README.md` there. This public repository is a read-only mirror and
+does not accept pull requests.
 
 ### Migration Verification
 When migrating resources to Plugin Framework, always run `make diff-schema` to ensure no breaking changes to the Terraform schema.

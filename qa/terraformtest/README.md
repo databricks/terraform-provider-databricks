@@ -57,11 +57,11 @@ Set `TEST_RECORDER_PROFILE_NAME` to a profile in `~/.databrickscfg` (or
 
 ```sh
 TEST_RECORDER_PROFILE_NAME=my-dev-profile \
-  go test ./qa/replay/resources/spark_version -count=1 \
+  go test ./products/spark_version/replay -count=1 \
   -run '^TestSparkVersion$/^TestAccSparkVersion$'
 ```
 
-The existing [Spark-version test](../replay/resources/spark_version/testdata/TestAccSparkVersion.yaml)
+The existing [Spark-version test](../../products/spark_version/replay/testdata/TestAccSparkVersion.yaml)
 lists available runtimes without creating or deleting live resources. Its fixtures
 were refreshed from Databricks using a workspace-host profile; its hostname is
 anonymized.

@@ -12,9 +12,12 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/dataquality"
 	"github.com/databricks/databricks-sdk-go/service/tags"
 	"github.com/databricks/databricks-sdk-go/service/vectorsearch"
-	tf_uc "github.com/databricks/terraform-provider-databricks/catalog"
+	"github.com/databricks/terraform-provider-databricks/catalog/uc"
 	"github.com/databricks/terraform-provider-databricks/common"
-	rfa_access_request_destinations "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/rfa_access_request_destinations"
+	"github.com/databricks/terraform-provider-databricks/products/external_location"
+	"github.com/databricks/terraform-provider-databricks/products/grant"
+	rfa_access_request_destinations "github.com/databricks/terraform-provider-databricks/products/rfa_access_request_destinations"
+	"github.com/databricks/terraform-provider-databricks/products/storage_credential"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"golang.org/x/exp/slices"
@@ -311,7 +314,7 @@ func importUcGrants(ic *importContext, r *resource) error {
 		return nil
 	}
 
-	var pList tf_uc.PermissionsList
+	var pList grant.PermissionsList
 	s := ic.Resources["databricks_grants"].Schema
 	common.DataToStructPointer(r.Data, s, &pList)
 	foundExisting := false
@@ -325,7 +328,7 @@ func importUcGrants(ic *importContext, r *resource) error {
 		}
 	}
 	if !foundExisting {
-		pList.Assignments = append(pList.Assignments, tf_uc.PrivilegeAssignment{
+		pList.Assignments = append(pList.Assignments, grant.PrivilegeAssignment{
 			Principal:  ic.meUserName,
 			Privileges: newPrivileges,
 		})
@@ -338,8 +341,8 @@ func importUcStorageCredential(ic *importContext, r *resource) error {
 		// it's created by default and can't be imported
 		// TODO: add check for "securable_kind":"STORAGE_CREDENTIAL_DB_AWS_IAM" when we get it in the credential
 		r.Mode = "data"
-		data := tf_uc.ResourceStorageCredential().ToResource().TestResourceData()
-		obj := tf_uc.StorageCredentialInfo{Name: r.ID}
+		data := storage_credential.ResourceStorageCredential().ToResource().TestResourceData()
+		obj := uc.StorageCredentialInfo{Name: r.ID}
 		r.Data = ic.generateNewData(data, "databricks_storage_credential", r.ID, obj)
 	}
 	ic.emitUCGrantsWithOwner("storage_credential/"+r.ID, r)
@@ -602,8 +605,8 @@ func importUcExternalLocation(ic *importContext, r *resource) error {
 		// it's created by default and can't be imported
 		// TODO: add check for "securable_kind":"EXTERNAL_LOCATION_DB_STORAGE" when we get it in the credential
 		r.Mode = "data"
-		data := tf_uc.ResourceExternalLocation().ToResource().TestResourceData()
-		obj := tf_uc.ExternalLocationInfo{ExternalLocationInfo: catalog.ExternalLocationInfo{Name: r.ID}}
+		data := external_location.ResourceExternalLocation().ToResource().TestResourceData()
+		obj := external_location.ExternalLocationInfo{ExternalLocationInfo: catalog.ExternalLocationInfo{Name: r.ID}}
 		r.Data = ic.generateNewData(data, "databricks_external_location", r.ID, obj)
 	}
 	ic.emitUCGrantsWithOwner("external_location/"+r.ID, r)

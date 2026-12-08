@@ -103,7 +103,7 @@ func (m AuthorizationDetails) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AuthorizationDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"grant_rules": reflect.TypeOf(AuthorizationDetailsGrantRule{}),
+		"grant_rules": reflect.TypeFor[AuthorizationDetailsGrantRule](),
 	}
 }
 
@@ -263,7 +263,7 @@ func (m CreateDashboardRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateDashboardRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -362,7 +362,7 @@ func (m CreateScheduleRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateScheduleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(Schedule{}),
+		"schedule": reflect.TypeFor[Schedule](),
 	}
 }
 
@@ -462,7 +462,7 @@ func (m CreateSubscriptionRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateSubscriptionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscription": reflect.TypeOf(Subscription{}),
+		"subscription": reflect.TypeFor[Subscription](),
 	}
 }
 
@@ -1017,10 +1017,10 @@ func (m GenieAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GenieAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query":               reflect.TypeOf(GenieQueryAttachment{}),
-		"suggested_questions": reflect.TypeOf(GenieSuggestedQuestionsAttachment{}),
-		"text":                reflect.TypeOf(TextAttachment{}),
-		"viz":                 reflect.TypeOf(GenieVizAttachment{}),
+		"query":               reflect.TypeFor[GenieQueryAttachment](),
+		"suggested_questions": reflect.TypeFor[GenieSuggestedQuestionsAttachment](),
+		"text":                reflect.TypeFor[TextAttachment](),
+		"viz":                 reflect.TypeFor[GenieVizAttachment](),
 	}
 }
 
@@ -1471,7 +1471,7 @@ func (m GenieCreateEvalRunRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieCreateEvalRunRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"benchmark_question_ids": reflect.TypeOf(types.String{}),
+		"benchmark_question_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1593,10 +1593,12 @@ type GenieCreateSpaceRequest struct {
 	Description types.String `tfsdk:"description"`
 	// Path of the workspace folder in which to create the space.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// Configuration of the new space as a JSON string. To copy an existing
-	// space, use the value that [Get Genie Space](:method:genie/getspace)
-	// returns when `include_serialized_space` is true. For the JSON format and
-	// its validation rules, see
+	// Configuration of the new space as a JSON string. The configuration must
+	// include at least one table, metric view, volume, MCP connection, or
+	// sub-agent data source. To copy an existing space, use the value that [Get
+	// Genie Space](:method:genie/getspace) returns when
+	// `include_serialized_space` is true. For the JSON format and its
+	// validation rules, see
 	// https://docs.databricks.com/aws/en/genie-agents/conversation-api.
 	SerializedSpace types.String `tfsdk:"serialized_space"`
 	// Display name of the new space. A default name is assigned when omitted.
@@ -1825,7 +1827,7 @@ func (m GenieEvalResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GenieEvalResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_execution_result": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"sql_execution_result": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -2163,9 +2165,9 @@ func (m GenieEvalResultDetails) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GenieEvalResultDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"actual_response":    reflect.TypeOf(GenieEvalResponse{}),
-		"assessment_reasons": reflect.TypeOf(types.String{}),
-		"expected_response":  reflect.TypeOf(GenieEvalResponse{}),
+		"actual_response":    reflect.TypeFor[GenieEvalResponse](),
+		"assessment_reasons": reflect.TypeFor[types.String](),
+		"expected_response":  reflect.TypeFor[GenieEvalResponse](),
 	}
 }
 
@@ -2867,7 +2869,7 @@ func (m GenieGetDownloadFullQueryResultResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenieGetDownloadFullQueryResultResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statement_response": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"statement_response": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -3194,7 +3196,7 @@ func (m GenieGetMessageQueryResultResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GenieGetMessageQueryResultResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statement_response": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"statement_response": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -3490,7 +3492,7 @@ func (m GenieListConversationCommentsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GenieListConversationCommentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comments": reflect.TypeOf(GenieMessageComment{}),
+		"comments": reflect.TypeFor[GenieMessageComment](),
 	}
 }
 
@@ -3673,7 +3675,7 @@ func (m GenieListConversationMessagesResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GenieListConversationMessagesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"messages": reflect.TypeOf(GenieMessage{}),
+		"messages": reflect.TypeFor[GenieMessage](),
 	}
 }
 
@@ -3857,7 +3859,7 @@ func (m GenieListConversationsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GenieListConversationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"conversations": reflect.TypeOf(GenieConversationSummary{}),
+		"conversations": reflect.TypeFor[GenieConversationSummary](),
 	}
 }
 
@@ -4041,7 +4043,7 @@ func (m GenieListEvalResultsResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GenieListEvalResultsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"eval_results": reflect.TypeOf(GenieEvalResult{}),
+		"eval_results": reflect.TypeFor[GenieEvalResult](),
 	}
 }
 
@@ -4220,7 +4222,7 @@ func (m GenieListEvalRunsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieListEvalRunsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"eval_runs": reflect.TypeOf(GenieEvalRunResponse{}),
+		"eval_runs": reflect.TypeFor[GenieEvalRunResponse](),
 	}
 }
 
@@ -4408,7 +4410,7 @@ func (m GenieListMessageCommentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m GenieListMessageCommentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comments": reflect.TypeOf(GenieMessageComment{}),
+		"comments": reflect.TypeFor[GenieMessageComment](),
 	}
 }
 
@@ -4581,7 +4583,7 @@ func (m GenieListSpacesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m GenieListSpacesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spaces": reflect.TypeOf(GenieSpace{}),
+		"spaces": reflect.TypeFor[GenieSpace](),
 	}
 }
 
@@ -4789,10 +4791,10 @@ func (m GenieMessage) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m GenieMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attachments":  reflect.TypeOf(GenieAttachment{}),
-		"error":        reflect.TypeOf(MessageError{}),
-		"feedback":     reflect.TypeOf(GenieFeedback{}),
-		"query_result": reflect.TypeOf(Result{}),
+		"attachments":  reflect.TypeFor[GenieAttachment](),
+		"error":        reflect.TypeFor[MessageError](),
+		"feedback":     reflect.TypeFor[GenieFeedback](),
+		"query_result": reflect.TypeFor[Result](),
 	}
 }
 
@@ -5165,9 +5167,9 @@ func (m GenieQueryAttachment) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m GenieQueryAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":            reflect.TypeOf(QueryAttachmentParameter{}),
-		"query_result_metadata": reflect.TypeOf(GenieResultMetadata{}),
-		"thoughts":              reflect.TypeOf(Thought{}),
+		"parameters":            reflect.TypeFor[QueryAttachmentParameter](),
+		"query_result_metadata": reflect.TypeFor[GenieResultMetadata](),
+		"thoughts":              reflect.TypeFor[Thought](),
 	}
 }
 
@@ -5637,8 +5639,8 @@ func (m GenieStartConversationResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GenieStartConversationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"conversation": reflect.TypeOf(GenieConversation{}),
-		"message":      reflect.TypeOf(GenieMessage{}),
+		"conversation": reflect.TypeFor[GenieConversation](),
+		"message":      reflect.TypeFor[GenieMessage](),
 	}
 }
 
@@ -5757,7 +5759,7 @@ func (m GenieSuggestedQuestionsAttachment) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GenieSuggestedQuestionsAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"questions": reflect.TypeOf(types.String{}),
+		"questions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6231,7 +6233,7 @@ func (m GetPublishedDashboardTokenInfoResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m GetPublishedDashboardTokenInfoResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"authorization_details": reflect.TypeOf(AuthorizationDetails{}),
+		"authorization_details": reflect.TypeFor[AuthorizationDetails](),
 	}
 }
 
@@ -6529,7 +6531,7 @@ func (m ListDashboardsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListDashboardsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboards": reflect.TypeOf(Dashboard{}),
+		"dashboards": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -6710,7 +6712,7 @@ func (m ListSchedulesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListSchedulesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedules": reflect.TypeOf(Schedule{}),
+		"schedules": reflect.TypeFor[Schedule](),
 	}
 }
 
@@ -6896,7 +6898,7 @@ func (m ListSubscriptionsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListSubscriptionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(Subscription{}),
+		"subscriptions": reflect.TypeFor[Subscription](),
 	}
 }
 
@@ -7422,7 +7424,7 @@ func (m RevertDashboardResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RevertDashboardResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -7550,7 +7552,7 @@ func (m Schedule) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Schedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron_schedule": reflect.TypeOf(CronSchedule{}),
+		"cron_schedule": reflect.TypeFor[CronSchedule](),
 	}
 }
 
@@ -7680,8 +7682,8 @@ func (m Subscriber) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Subscriber) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_subscriber": reflect.TypeOf(SubscriptionSubscriberDestination{}),
-		"user_subscriber":        reflect.TypeOf(SubscriptionSubscriberUser{}),
+		"destination_subscriber": reflect.TypeFor[SubscriptionSubscriberDestination](),
+		"user_subscriber":        reflect.TypeFor[SubscriptionSubscriberUser](),
 	}
 }
 
@@ -7838,7 +7840,7 @@ func (m Subscription) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Subscription) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriber": reflect.TypeOf(Subscriber{}),
+		"subscriber": reflect.TypeFor[Subscriber](),
 	}
 }
 
@@ -8366,7 +8368,7 @@ func (m UpdateDashboardRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateDashboardRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -8470,7 +8472,7 @@ func (m UpdateScheduleRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateScheduleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(Schedule{}),
+		"schedule": reflect.TypeFor[Schedule](),
 	}
 }
 

@@ -244,11 +244,11 @@ func (m AiGatewayConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AiGatewayConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fallback_config":        reflect.TypeOf(FallbackConfig{}),
-		"guardrails":             reflect.TypeOf(AiGatewayGuardrails{}),
-		"inference_table_config": reflect.TypeOf(AiGatewayInferenceTableConfig{}),
-		"rate_limits":            reflect.TypeOf(AiGatewayRateLimit{}),
-		"usage_tracking_config":  reflect.TypeOf(AiGatewayUsageTrackingConfig{}),
+		"fallback_config":        reflect.TypeFor[FallbackConfig](),
+		"guardrails":             reflect.TypeFor[AiGatewayGuardrails](),
+		"inference_table_config": reflect.TypeFor[AiGatewayInferenceTableConfig](),
+		"rate_limits":            reflect.TypeFor[AiGatewayRateLimit](),
+		"usage_tracking_config":  reflect.TypeFor[AiGatewayUsageTrackingConfig](),
 	}
 }
 
@@ -486,9 +486,9 @@ func (m AiGatewayGuardrailParameters) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AiGatewayGuardrailParameters) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"invalid_keywords": reflect.TypeOf(types.String{}),
-		"pii":              reflect.TypeOf(AiGatewayGuardrailPiiBehavior{}),
-		"valid_topics":     reflect.TypeOf(types.String{}),
+		"invalid_keywords": reflect.TypeFor[types.String](),
+		"pii":              reflect.TypeFor[AiGatewayGuardrailPiiBehavior](),
+		"valid_topics":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -710,8 +710,8 @@ func (m AiGatewayGuardrails) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AiGatewayGuardrails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input":  reflect.TypeOf(AiGatewayGuardrailParameters{}),
-		"output": reflect.TypeOf(AiGatewayGuardrailParameters{}),
+		"input":  reflect.TypeFor[AiGatewayGuardrailParameters](),
+		"output": reflect.TypeFor[AiGatewayGuardrailParameters](),
 	}
 }
 
@@ -1374,7 +1374,7 @@ func (m AutoCaptureConfigOutput) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AutoCaptureConfigOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"state": reflect.TypeOf(AutoCaptureState{}),
+		"state": reflect.TypeFor[AutoCaptureState](),
 	}
 }
 
@@ -1474,7 +1474,7 @@ func (m AutoCaptureState) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AutoCaptureState) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"payload_table": reflect.TypeOf(PayloadTable{}),
+		"payload_table": reflect.TypeFor[PayloadTable](),
 	}
 }
 
@@ -1951,10 +1951,10 @@ func (m CreatePtEndpointRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreatePtEndpointRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_gateway":          reflect.TypeOf(AiGatewayConfig{}),
-		"config":              reflect.TypeOf(PtEndpointCoreConfig{}),
-		"email_notifications": reflect.TypeOf(EmailNotifications{}),
-		"tags":                reflect.TypeOf(EndpointTag{}),
+		"ai_gateway":          reflect.TypeFor[AiGatewayConfig](),
+		"config":              reflect.TypeFor[PtEndpointCoreConfig](),
+		"email_notifications": reflect.TypeFor[EmailNotifications](),
+		"tags":                reflect.TypeFor[EndpointTag](),
 	}
 }
 
@@ -2293,12 +2293,12 @@ func (m CreateServingEndpoint) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateServingEndpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_gateway":          reflect.TypeOf(AiGatewayConfig{}),
-		"config":              reflect.TypeOf(EndpointCoreConfigInput{}),
-		"email_notifications": reflect.TypeOf(EmailNotifications{}),
-		"rate_limits":         reflect.TypeOf(RateLimit{}),
-		"tags":                reflect.TypeOf(EndpointTag{}),
-		"telemetry_config":    reflect.TypeOf(TelemetryConfig{}),
+		"ai_gateway":          reflect.TypeFor[AiGatewayConfig](),
+		"config":              reflect.TypeFor[EndpointCoreConfigInput](),
+		"email_notifications": reflect.TypeFor[EmailNotifications](),
+		"rate_limits":         reflect.TypeFor[RateLimit](),
+		"tags":                reflect.TypeFor[EndpointTag](),
+		"telemetry_config":    reflect.TypeFor[TelemetryConfig](),
 	}
 }
 
@@ -2565,8 +2565,8 @@ func (m CustomProviderConfig) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CustomProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key_auth":      reflect.TypeOf(ApiKeyAuth{}),
-		"bearer_token_auth": reflect.TypeOf(BearerTokenAuth{}),
+		"api_key_auth":      reflect.TypeFor[ApiKeyAuth](),
+		"bearer_token_auth": reflect.TypeFor[BearerTokenAuth](),
 	}
 }
 
@@ -2845,9 +2845,9 @@ func (m DataframeSplitInput) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m DataframeSplitInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(types.Object{}),
-		"data":    reflect.TypeOf(types.Object{}),
-		"index":   reflect.TypeOf(types.Int64{}),
+		"columns": reflect.TypeFor[types.Object](),
+		"data":    reflect.TypeFor[types.Object](),
+		"index":   reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -3062,8 +3062,8 @@ func (m EmailNotifications) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EmailNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_update_failure": reflect.TypeOf(types.String{}),
-		"on_update_success": reflect.TypeOf(types.String{}),
+		"on_update_failure": reflect.TypeFor[types.String](),
+		"on_update_success": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3189,7 +3189,7 @@ func (m EmbeddingsV1ResponseEmbeddingElement) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m EmbeddingsV1ResponseEmbeddingElement) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"embedding": reflect.TypeOf(types.Float64{}),
+		"embedding": reflect.TypeFor[types.Float64](),
 	}
 }
 
@@ -3395,10 +3395,10 @@ func (m EndpointCoreConfigInput) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m EndpointCoreConfigInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_capture_config": reflect.TypeOf(AutoCaptureConfigInput{}),
-		"served_entities":     reflect.TypeOf(ServedEntityInput{}),
-		"served_models":       reflect.TypeOf(ServedModelInput{}),
-		"traffic_config":      reflect.TypeOf(TrafficConfig{}),
+		"auto_capture_config": reflect.TypeFor[AutoCaptureConfigInput](),
+		"served_entities":     reflect.TypeFor[ServedEntityInput](),
+		"served_models":       reflect.TypeFor[ServedModelInput](),
+		"traffic_config":      reflect.TypeFor[TrafficConfig](),
 	}
 }
 
@@ -3686,10 +3686,10 @@ func (m EndpointCoreConfigOutput) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m EndpointCoreConfigOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_capture_config": reflect.TypeOf(AutoCaptureConfigOutput{}),
-		"served_entities":     reflect.TypeOf(ServedEntityOutput{}),
-		"served_models":       reflect.TypeOf(ServedModelOutput{}),
-		"traffic_config":      reflect.TypeOf(TrafficConfig{}),
+		"auto_capture_config": reflect.TypeFor[AutoCaptureConfigOutput](),
+		"served_entities":     reflect.TypeFor[ServedEntityOutput](),
+		"served_models":       reflect.TypeFor[ServedModelOutput](),
+		"traffic_config":      reflect.TypeFor[TrafficConfig](),
 	}
 }
 
@@ -3931,8 +3931,8 @@ func (m EndpointCoreConfigSummary) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m EndpointCoreConfigSummary) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"served_entities": reflect.TypeOf(ServedEntitySpec{}),
-		"served_models":   reflect.TypeOf(ServedModelSpec{}),
+		"served_entities": reflect.TypeFor[ServedEntitySpec](),
+		"served_models":   reflect.TypeFor[ServedModelSpec](),
 	}
 }
 
@@ -4170,10 +4170,10 @@ func (m EndpointPendingConfig) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m EndpointPendingConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_capture_config": reflect.TypeOf(AutoCaptureConfigOutput{}),
-		"served_entities":     reflect.TypeOf(ServedEntityOutput{}),
-		"served_models":       reflect.TypeOf(ServedModelOutput{}),
-		"traffic_config":      reflect.TypeOf(TrafficConfig{}),
+		"auto_capture_config": reflect.TypeFor[AutoCaptureConfigOutput](),
+		"served_entities":     reflect.TypeFor[ServedEntityOutput](),
+		"served_models":       reflect.TypeFor[ServedModelOutput](),
+		"traffic_config":      reflect.TypeFor[TrafficConfig](),
 	}
 }
 
@@ -4489,7 +4489,7 @@ func (m EndpointTags) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EndpointTags) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(EndpointTag{}),
+		"tags": reflect.TypeFor[EndpointTag](),
 	}
 }
 
@@ -4939,15 +4939,15 @@ func (m ExternalModel) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ExternalModel) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai21labs_config":                 reflect.TypeOf(Ai21LabsConfig{}),
-		"amazon_bedrock_config":           reflect.TypeOf(AmazonBedrockConfig{}),
-		"anthropic_config":                reflect.TypeOf(AnthropicConfig{}),
-		"cohere_config":                   reflect.TypeOf(CohereConfig{}),
-		"custom_provider_config":          reflect.TypeOf(CustomProviderConfig{}),
-		"databricks_model_serving_config": reflect.TypeOf(DatabricksModelServingConfig{}),
-		"google_cloud_vertex_ai_config":   reflect.TypeOf(GoogleCloudVertexAiConfig{}),
-		"openai_config":                   reflect.TypeOf(OpenAiConfig{}),
-		"palm_config":                     reflect.TypeOf(PaLmConfig{}),
+		"ai21labs_config":                 reflect.TypeFor[Ai21LabsConfig](),
+		"amazon_bedrock_config":           reflect.TypeFor[AmazonBedrockConfig](),
+		"anthropic_config":                reflect.TypeFor[AnthropicConfig](),
+		"cohere_config":                   reflect.TypeFor[CohereConfig](),
+		"custom_provider_config":          reflect.TypeFor[CustomProviderConfig](),
+		"databricks_model_serving_config": reflect.TypeFor[DatabricksModelServingConfig](),
+		"google_cloud_vertex_ai_config":   reflect.TypeFor[GoogleCloudVertexAiConfig](),
+		"openai_config":                   reflect.TypeFor[OpenAiConfig](),
+		"palm_config":                     reflect.TypeFor[PaLmConfig](),
 	}
 }
 
@@ -5601,7 +5601,7 @@ func (m GetServingEndpointPermissionLevelsResponse) ApplySchemaCustomizations(at
 // SDK values.
 func (m GetServingEndpointPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ServingEndpointPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ServingEndpointPermissionsDescription](),
 	}
 }
 
@@ -5954,7 +5954,7 @@ func (m ListEndpointsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListEndpointsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(ServingEndpoint{}),
+		"endpoints": reflect.TypeFor[ServingEndpoint](),
 	}
 }
 
@@ -6147,7 +6147,7 @@ func (m ModelDataPlaneInfo) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ModelDataPlaneInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query_info": reflect.TypeOf(DataPlaneInfo{}),
+		"query_info": reflect.TypeFor[DataPlaneInfo](),
 	}
 }
 
@@ -6495,8 +6495,8 @@ func (m PatchServingEndpointTags) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PatchServingEndpointTags) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add_tags":    reflect.TypeOf(EndpointTag{}),
-		"delete_tags": reflect.TypeOf(types.String{}),
+		"add_tags":    reflect.TypeFor[EndpointTag](),
+		"delete_tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6632,7 +6632,7 @@ func (m PatchTelemetryConfigRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m PatchTelemetryConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"telemetry_config": reflect.TypeOf(TelemetryConfig{}),
+		"telemetry_config": reflect.TypeFor[TelemetryConfig](),
 	}
 }
 
@@ -6825,8 +6825,8 @@ func (m PtEndpointCoreConfig) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m PtEndpointCoreConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"served_entities": reflect.TypeOf(PtServedModel{}),
-		"traffic_config":  reflect.TypeOf(TrafficConfig{}),
+		"served_entities": reflect.TypeFor[PtServedModel](),
+		"traffic_config":  reflect.TypeFor[TrafficConfig](),
 	}
 }
 
@@ -7146,11 +7146,11 @@ func (m PutAiGatewayRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PutAiGatewayRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fallback_config":        reflect.TypeOf(FallbackConfig{}),
-		"guardrails":             reflect.TypeOf(AiGatewayGuardrails{}),
-		"inference_table_config": reflect.TypeOf(AiGatewayInferenceTableConfig{}),
-		"rate_limits":            reflect.TypeOf(AiGatewayRateLimit{}),
-		"usage_tracking_config":  reflect.TypeOf(AiGatewayUsageTrackingConfig{}),
+		"fallback_config":        reflect.TypeFor[FallbackConfig](),
+		"guardrails":             reflect.TypeFor[AiGatewayGuardrails](),
+		"inference_table_config": reflect.TypeFor[AiGatewayInferenceTableConfig](),
+		"rate_limits":            reflect.TypeFor[AiGatewayRateLimit](),
+		"usage_tracking_config":  reflect.TypeFor[AiGatewayUsageTrackingConfig](),
 	}
 }
 
@@ -7462,11 +7462,11 @@ func (m PutAiGatewayResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m PutAiGatewayResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fallback_config":        reflect.TypeOf(FallbackConfig{}),
-		"guardrails":             reflect.TypeOf(AiGatewayGuardrails{}),
-		"inference_table_config": reflect.TypeOf(AiGatewayInferenceTableConfig{}),
-		"rate_limits":            reflect.TypeOf(AiGatewayRateLimit{}),
-		"usage_tracking_config":  reflect.TypeOf(AiGatewayUsageTrackingConfig{}),
+		"fallback_config":        reflect.TypeFor[FallbackConfig](),
+		"guardrails":             reflect.TypeFor[AiGatewayGuardrails](),
+		"inference_table_config": reflect.TypeFor[AiGatewayInferenceTableConfig](),
+		"rate_limits":            reflect.TypeFor[AiGatewayRateLimit](),
+		"usage_tracking_config":  reflect.TypeFor[AiGatewayUsageTrackingConfig](),
 	}
 }
 
@@ -7693,7 +7693,7 @@ func (m PutRequest) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m PutRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rate_limits": reflect.TypeOf(RateLimit{}),
+		"rate_limits": reflect.TypeFor[RateLimit](),
 	}
 }
 
@@ -7810,7 +7810,7 @@ func (m PutResponse) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m PutResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rate_limits": reflect.TypeOf(RateLimit{}),
+		"rate_limits": reflect.TypeFor[RateLimit](),
 	}
 }
 
@@ -8071,13 +8071,13 @@ func (m QueryEndpointInput) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m QueryEndpointInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataframe_records": reflect.TypeOf(types.Object{}),
-		"dataframe_split":   reflect.TypeOf(DataframeSplitInput{}),
-		"extra_params":      reflect.TypeOf(types.String{}),
-		"instances":         reflect.TypeOf(types.Object{}),
-		"messages":          reflect.TypeOf(ChatMessage{}),
-		"stop":              reflect.TypeOf(types.String{}),
-		"usage_context":     reflect.TypeOf(types.String{}),
+		"dataframe_records": reflect.TypeFor[types.Object](),
+		"dataframe_split":   reflect.TypeFor[DataframeSplitInput](),
+		"extra_params":      reflect.TypeFor[types.String](),
+		"instances":         reflect.TypeFor[types.Object](),
+		"messages":          reflect.TypeFor[ChatMessage](),
+		"stop":              reflect.TypeFor[types.String](),
+		"usage_context":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8502,11 +8502,11 @@ func (m QueryEndpointResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m QueryEndpointResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"choices":     reflect.TypeOf(V1ResponseChoiceElement{}),
-		"data":        reflect.TypeOf(EmbeddingsV1ResponseEmbeddingElement{}),
-		"outputs":     reflect.TypeOf(types.Object{}),
-		"predictions": reflect.TypeOf(types.Object{}),
-		"usage":       reflect.TypeOf(ExternalModelUsageElement{}),
+		"choices":     reflect.TypeFor[V1ResponseChoiceElement](),
+		"data":        reflect.TypeFor[EmbeddingsV1ResponseEmbeddingElement](),
+		"outputs":     reflect.TypeFor[types.Object](),
+		"predictions": reflect.TypeFor[types.Object](),
+		"usage":       reflect.TypeFor[ExternalModelUsageElement](),
 	}
 }
 
@@ -8845,11 +8845,22 @@ type ServedEntityInput struct {
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas types.Int64 `tfsdk:"min_replicas"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults
@@ -8936,8 +8947,10 @@ func (m ServedEntityInput) ApplySchemaCustomizations(attrs map[string]tfschema.A
 	attrs["instance_profile_arn"] = attrs["instance_profile_arn"].SetOptional()
 	attrs["max_provisioned_concurrency"] = attrs["max_provisioned_concurrency"].SetOptional()
 	attrs["max_provisioned_throughput"] = attrs["max_provisioned_throughput"].SetOptional()
+	attrs["max_replicas"] = attrs["max_replicas"].SetOptional()
 	attrs["min_provisioned_concurrency"] = attrs["min_provisioned_concurrency"].SetOptional()
 	attrs["min_provisioned_throughput"] = attrs["min_provisioned_throughput"].SetOptional()
+	attrs["min_replicas"] = attrs["min_replicas"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["provisioned_model_units"] = attrs["provisioned_model_units"].SetOptional()
 	attrs["scale_to_zero_enabled"] = attrs["scale_to_zero_enabled"].SetOptional()
@@ -8956,8 +8969,8 @@ func (m ServedEntityInput) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ServedEntityInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_vars": reflect.TypeOf(types.String{}),
-		"external_model":   reflect.TypeOf(ExternalModel{}),
+		"environment_vars": reflect.TypeFor[types.String](),
+		"external_model":   reflect.TypeFor[ExternalModel](),
 	}
 }
 
@@ -8976,8 +8989,10 @@ func (m ServedEntityInput) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 			"instance_profile_arn":        m.InstanceProfileArn,
 			"max_provisioned_concurrency": m.MaxProvisionedConcurrency,
 			"max_provisioned_throughput":  m.MaxProvisionedThroughput,
+			"max_replicas":                m.MaxReplicas,
 			"min_provisioned_concurrency": m.MinProvisionedConcurrency,
 			"min_provisioned_throughput":  m.MinProvisionedThroughput,
+			"min_replicas":                m.MinReplicas,
 			"name":                        m.Name,
 			"provisioned_model_units":     m.ProvisionedModelUnits,
 			"scale_to_zero_enabled":       m.ScaleToZeroEnabled,
@@ -9000,8 +9015,10 @@ func (m ServedEntityInput) Type(ctx context.Context) attr.Type {
 			"instance_profile_arn":        types.StringType,
 			"max_provisioned_concurrency": types.Int64Type,
 			"max_provisioned_throughput":  types.Int64Type,
+			"max_replicas":                types.Int64Type,
 			"min_provisioned_concurrency": types.Int64Type,
 			"min_provisioned_throughput":  types.Int64Type,
+			"min_replicas":                types.Int64Type,
 			"name":                        types.StringType,
 			"provisioned_model_units":     types.Int64Type,
 			"scale_to_zero_enabled":       types.BoolType,
@@ -9109,11 +9126,22 @@ type ServedEntityOutput struct {
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas types.Int64 `tfsdk:"min_replicas"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults
@@ -9239,8 +9267,10 @@ func (m ServedEntityOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 	attrs["instance_profile_arn"] = attrs["instance_profile_arn"].SetOptional()
 	attrs["max_provisioned_concurrency"] = attrs["max_provisioned_concurrency"].SetOptional()
 	attrs["max_provisioned_throughput"] = attrs["max_provisioned_throughput"].SetOptional()
+	attrs["max_replicas"] = attrs["max_replicas"].SetOptional()
 	attrs["min_provisioned_concurrency"] = attrs["min_provisioned_concurrency"].SetOptional()
 	attrs["min_provisioned_throughput"] = attrs["min_provisioned_throughput"].SetOptional()
+	attrs["min_replicas"] = attrs["min_replicas"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["provisioned_model_units"] = attrs["provisioned_model_units"].SetOptional()
 	attrs["scale_to_zero_enabled"] = attrs["scale_to_zero_enabled"].SetOptional()
@@ -9260,10 +9290,10 @@ func (m ServedEntityOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ServedEntityOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_vars": reflect.TypeOf(types.String{}),
-		"external_model":   reflect.TypeOf(ExternalModel{}),
-		"foundation_model": reflect.TypeOf(FoundationModel{}),
-		"state":            reflect.TypeOf(ServedModelState{}),
+		"environment_vars": reflect.TypeFor[types.String](),
+		"external_model":   reflect.TypeFor[ExternalModel](),
+		"foundation_model": reflect.TypeFor[FoundationModel](),
+		"state":            reflect.TypeFor[ServedModelState](),
 	}
 }
 
@@ -9285,8 +9315,10 @@ func (m ServedEntityOutput) ToObjectValue(ctx context.Context) basetypes.ObjectV
 			"instance_profile_arn":        m.InstanceProfileArn,
 			"max_provisioned_concurrency": m.MaxProvisionedConcurrency,
 			"max_provisioned_throughput":  m.MaxProvisionedThroughput,
+			"max_replicas":                m.MaxReplicas,
 			"min_provisioned_concurrency": m.MinProvisionedConcurrency,
 			"min_provisioned_throughput":  m.MinProvisionedThroughput,
+			"min_replicas":                m.MinReplicas,
 			"name":                        m.Name,
 			"provisioned_model_units":     m.ProvisionedModelUnits,
 			"scale_to_zero_enabled":       m.ScaleToZeroEnabled,
@@ -9313,8 +9345,10 @@ func (m ServedEntityOutput) Type(ctx context.Context) attr.Type {
 			"instance_profile_arn":        types.StringType,
 			"max_provisioned_concurrency": types.Int64Type,
 			"max_provisioned_throughput":  types.Int64Type,
+			"max_replicas":                types.Int64Type,
 			"min_provisioned_concurrency": types.Int64Type,
 			"min_provisioned_throughput":  types.Int64Type,
+			"min_replicas":                types.Int64Type,
 			"name":                        types.StringType,
 			"provisioned_model_units":     types.Int64Type,
 			"scale_to_zero_enabled":       types.BoolType,
@@ -9507,8 +9541,8 @@ func (m ServedEntitySpec) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ServedEntitySpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_model":   reflect.TypeOf(ExternalModel{}),
-		"foundation_model": reflect.TypeOf(FoundationModel{}),
+		"external_model":   reflect.TypeFor[ExternalModel](),
+		"foundation_model": reflect.TypeFor[FoundationModel](),
 	}
 }
 
@@ -9711,7 +9745,7 @@ func (m ServedModelInput) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ServedModelInput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_vars": reflect.TypeOf(types.String{}),
+		"environment_vars": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9931,8 +9965,8 @@ func (m ServedModelOutput) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ServedModelOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_vars": reflect.TypeOf(types.String{}),
-		"state":            reflect.TypeOf(ServedModelState{}),
+		"environment_vars": reflect.TypeFor[types.String](),
+		"state":            reflect.TypeFor[ServedModelState](),
 	}
 }
 
@@ -10387,11 +10421,11 @@ func (m ServingEndpoint) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m ServingEndpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_gateway":       reflect.TypeOf(AiGatewayConfig{}),
-		"config":           reflect.TypeOf(EndpointCoreConfigSummary{}),
-		"state":            reflect.TypeOf(EndpointState{}),
-		"tags":             reflect.TypeOf(EndpointTag{}),
-		"telemetry_config": reflect.TypeOf(TelemetryConfig{}),
+		"ai_gateway":       reflect.TypeFor[AiGatewayConfig](),
+		"config":           reflect.TypeFor[EndpointCoreConfigSummary](),
+		"state":            reflect.TypeFor[EndpointState](),
+		"tags":             reflect.TypeFor[EndpointTag](),
+		"telemetry_config": reflect.TypeFor[TelemetryConfig](),
 	}
 }
 
@@ -10707,7 +10741,7 @@ func (m ServingEndpointAccessControlResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ServingEndpointAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ServingEndpointPermission{}),
+		"all_permissions": reflect.TypeFor[ServingEndpointPermission](),
 	}
 }
 
@@ -11010,14 +11044,14 @@ func (m ServingEndpointDetailed) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ServingEndpointDetailed) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_gateway":          reflect.TypeOf(AiGatewayConfig{}),
-		"config":              reflect.TypeOf(EndpointCoreConfigOutput{}),
-		"data_plane_info":     reflect.TypeOf(ModelDataPlaneInfo{}),
-		"email_notifications": reflect.TypeOf(EmailNotifications{}),
-		"pending_config":      reflect.TypeOf(EndpointPendingConfig{}),
-		"state":               reflect.TypeOf(EndpointState{}),
-		"tags":                reflect.TypeOf(EndpointTag{}),
-		"telemetry_config":    reflect.TypeOf(TelemetryConfig{}),
+		"ai_gateway":          reflect.TypeFor[AiGatewayConfig](),
+		"config":              reflect.TypeFor[EndpointCoreConfigOutput](),
+		"data_plane_info":     reflect.TypeFor[ModelDataPlaneInfo](),
+		"email_notifications": reflect.TypeFor[EmailNotifications](),
+		"pending_config":      reflect.TypeFor[EndpointPendingConfig](),
+		"state":               reflect.TypeFor[EndpointState](),
+		"tags":                reflect.TypeFor[EndpointTag](),
+		"telemetry_config":    reflect.TypeFor[TelemetryConfig](),
 	}
 }
 
@@ -11323,7 +11357,7 @@ func (m ServingEndpointPermission) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ServingEndpointPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11447,7 +11481,7 @@ func (m ServingEndpointPermissions) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ServingEndpointPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ServingEndpointAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ServingEndpointAccessControlResponse](),
 	}
 }
 
@@ -11620,7 +11654,7 @@ func (m ServingEndpointPermissionsRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ServingEndpointPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ServingEndpointAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ServingEndpointAccessControlRequest](),
 	}
 }
 
@@ -11676,7 +11710,8 @@ func (m *ServingEndpointPermissionsRequest) SetAccessControlList(ctx context.Con
 
 type TelemetryConfig struct {
 	// The telemetry signals to enable for this endpoint. If empty or omitted,
-	// all signals are enabled; otherwise only the listed signals are enabled.
+	// all signals except opt-in ones are enabled; otherwise only the listed
+	// signals are enabled.
 	EnabledTelemetryFeatures types.List `tfsdk:"enabled_telemetry_features"`
 	// Configuration for inference table payload logging, including sampling.
 	InferenceTableConfig types.Object `tfsdk:"inference_table_config"`
@@ -11760,9 +11795,9 @@ func (m TelemetryConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TelemetryConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"enabled_telemetry_features": reflect.TypeOf(types.String{}),
-		"inference_table_config":     reflect.TypeOf(TelemetryInferenceTableConfig{}),
-		"table_names":                reflect.TypeOf(UnityCatalogTableNames{}),
+		"enabled_telemetry_features": reflect.TypeFor[types.String](),
+		"inference_table_config":     reflect.TypeFor[TelemetryInferenceTableConfig](),
+		"table_names":                reflect.TypeFor[UnityCatalogTableNames](),
 	}
 }
 
@@ -11988,7 +12023,7 @@ func (m TrafficConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m TrafficConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"routes": reflect.TypeOf(Route{}),
+		"routes": reflect.TypeFor[Route](),
 	}
 }
 
@@ -12155,7 +12190,7 @@ func (m UpdateInferenceEndpointNotifications) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateInferenceEndpointNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"email_notifications": reflect.TypeOf(EmailNotifications{}),
+		"email_notifications": reflect.TypeFor[EmailNotifications](),
 	}
 }
 
@@ -12253,7 +12288,7 @@ func (m UpdateInferenceEndpointNotificationsResponse) ApplySchemaCustomizations(
 // SDK values.
 func (m UpdateInferenceEndpointNotificationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"email_notifications": reflect.TypeOf(EmailNotifications{}),
+		"email_notifications": reflect.TypeFor[EmailNotifications](),
 	}
 }
 
@@ -12350,7 +12385,7 @@ func (m UpdateProvisionedThroughputEndpointConfigRequest) ApplySchemaCustomizati
 // SDK values.
 func (m UpdateProvisionedThroughputEndpointConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(PtEndpointCoreConfig{}),
+		"config": reflect.TypeFor[PtEndpointCoreConfig](),
 	}
 }
 
@@ -12456,7 +12491,7 @@ func (m V1ResponseChoiceElement) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m V1ResponseChoiceElement) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"message": reflect.TypeOf(ChatMessage{}),
+		"message": reflect.TypeFor[ChatMessage](),
 	}
 }
 

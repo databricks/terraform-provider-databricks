@@ -41,7 +41,8 @@ In addition to the above arguments, the following attributes are exported:
 * `display_name` (string) - The member's display name
 * `external_id` (string) - The ID of the member in your identity provider (IdP)
 * `group_id` (integer) - The Databricks ID of the group
-* `membership_source` (string) - Where the membership comes from. Possible values are: `IDENTITY_PROVIDER`, `INTERNAL`
+* `membership_source` (string) - Where the membership comes from: added in Databricks (in the UI, through the API, or through
+  SCIM provisioning), or synced from your IdP by automatic identity management. Possible values are: `IDENTITY_PROVIDER`, `INTERNAL`
 * `name` (string) - The resource name of the membership, in one of these formats:
   - Account APIs: `accounts/{account_id}/groups/{group_id}/direct-members/{principal_id}`
   - Workspace APIs: `groups/{group_id}/direct-members/{principal_id}`
@@ -59,4 +60,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_workspace_iam_direct_group_member_v2.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_workspace_iam_direct_group_member_v2.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_workspace_iam_direct_group_member_v2" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

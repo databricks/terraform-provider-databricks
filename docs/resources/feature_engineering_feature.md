@@ -200,11 +200,22 @@ The following arguments are supported:
 * `sdp_source` (SdpSource, optional) - A Spark Declarative Pipeline data source
 * `stream_source` (StreamSource, optional) - A Stream data source
 
+### DatePartition
+* `column` (string, required) - Name of a DATE, TIMESTAMP, TIMESTAMP_NTZ, or formatted STRING column exposed after the
+  source transformation. Specify a date column that partitions the source to enable data pruning,
+  making training set generation and feature materialization more efficient
+* `spark_datetime_format` (string, optional) - Spark datetime pattern. Required for STRING columns; omit for DATE, TIMESTAMP, and
+  TIMESTAMP_NTZ columns. Pruning uses a single contiguous range of partition values.
+  For formats with recurring values, such as MM-dd, this range may include additional
+  partitions or retain all partitions. Exact event-time filters still apply
+
 ### DeltaTableSource
 * `full_name` (string, required) - The full three-part (catalog, schema, table) name of the Delta table
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `entity_columns` (list of string, optional, deprecated)
 * `filter_condition` (string, optional) - A single WHERE clause to filter the Delta table before applying transformations.
   The predicate is evaluated for each row
@@ -212,6 +223,10 @@ The following arguments are supported:
 * `transformation_sql` (string, optional) - A single SQL SELECT expression applied after filter_condition.
   The expression must contain all required columns (e.g., "*, col_a + col_b AS col_c").
   If transformation_sql is not provided, all columns of the delta table are present in the DataSource dataframe
+
+### EntityBinding
+* `entity` (string, required) - Specifies the entity column of the upstream Feature
+* `input` (InputReference, required) - Specifies where the column's values come from
 
 ### EntityColumn
 * `name` (string, required) - The name of the entity column. For Kafka sources, use dot-prefixed path notation to reference
@@ -234,13 +249,16 @@ The following arguments are supported:
 ### FirstDistinctFunction
 * `input` (string, required) - The input column from which the first N distinct values are returned
 * `n` (integer, required) - The number of distinct values to return
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### FirstFunction
 * `input` (string, required) - The input column from which the first value is returned
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### FirstNFunction
 * `input` (string, required) - The input column from which the first N values are returned
 * `n` (integer, required) - The number of values to return
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### FlatSchema
 * `fields` (list of FieldDefinition, required) - The list of fields in this schema
@@ -251,6 +269,8 @@ The following arguments are supported:
 * `custom_udf` (CustomUdf, optional) - Applies a registered Unity Catalog function row-wise to source columns
 * `extra_parameters` (list of FunctionExtraParameter, optional, deprecated)
 * `function_type` (string, optional, deprecated) - Possible values are: `APPROX_COUNT_DISTINCT`, `APPROX_PERCENTILE`, `AVG`, `COUNT`, `FIRST`, `FUNCTION_TYPE_UNSPECIFIED`, `LAST`, `MAX`, `MIN`, `STDDEV_POP`, `STDDEV_SAMP`, `SUM`, `VAR_POP`, `VAR_SAMP`
+* `lookup` (Lookup, optional) - Looks up an upstream Feature using entity values from other Features or the request
+* `secondary_keys` (SecondaryKeys, optional) - Selects the secondary key values an upstream Feature has stored for the request's entity
 
 ### FunctionExtraParameter
 * `key` (string, required) - The name of the parameter
@@ -261,6 +281,8 @@ The following arguments are supported:
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - A single WHERE clause to filter the Iceberg table before applying transformations.
   The predicate is evaluated for each row
 * `transformation_sql` (string, optional) - A single SQL SELECT expression applied after filter_condition.
@@ -270,6 +292,9 @@ The following arguments are supported:
 ### InputBinding
 * `column` (string, required) - Source column whose value is passed for this parameter at execution time
 * `parameter` (string, required) - Name of the UC function parameter
+
+### InputReference
+* `feature` (FeatureReference, optional) - Specifies another Feature whose output supplies the value
 
 ### JobContext
 * `job_id` (integer, optional) - The job ID where this API invoked
@@ -284,17 +309,25 @@ The following arguments are supported:
 ### LastDistinctFunction
 * `input` (string, required) - The input column from which the last N distinct values are returned
 * `n` (integer, required) - The number of distinct values to return
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### LastFunction
 * `input` (string, required) - The input column from which the last value is returned
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### LastNFunction
 * `input` (string, required) - The input column from which the last N values are returned
 * `n` (integer, required) - The number of values to return
+* `ignore_nulls` (boolean, optional) - When true, rows whose input is NULL are skipped
 
 ### LineageContext
 * `job_context` (JobContext, optional) - Job context information including job ID and run ID
 * `notebook_id` (integer, optional) - The notebook ID where this API was invoked
+
+### Lookup
+* `entities` (list of EntityBinding, required) - One binding per entity column of the upstream Feature. Every entity column must be
+  bound exactly once
+* `feature` (FeatureReference, required) - The upstream Feature to look up
 
 ### MaxFunction
 * `input` (string, required) - The input column from which the maximum is computed
@@ -316,15 +349,22 @@ The following arguments are supported:
 
 ### SawtoothWindow
 * `delay` (string, optional) - Delay is not currently supported for Sawtooth windows
-* `window_duration` (string, optional) - The duration of the window. Must be positive and span more than two days when set, so that both
-  the batch (N-1 day) and stale-path (N-2 day) partial aggregates are well defined. The duration
-  need not be a whole number of days (e.g. 3 days 15 minutes is allowed). Absent means lifetime
-  (aggregate over the entity's entire history)
+* `step` (string, optional) - How often the batch-computed part of the window refreshes. The served window covers between
+  window_duration - step and window_duration of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h,
+  12h or 24h, and window_duration must be more than twice the step. Defaults to 24h
+* `window_duration` (string, optional) - The duration of the window. Must be positive and span more than twice the step (two days at
+  the default 24h step) when set, so that both the batch (N-1 day) and stale-path (N-2 day)
+  partial aggregates are well defined. The duration need not be a whole number of days (e.g. 3
+  days 15 minutes is allowed). Absent means lifetime (aggregate over the entity's entire
+  history)
 
 ### SdpSource
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration for the output table.
+  Exact event-time filters still apply. Retained even before the output table exists.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - Single WHERE clause to filter the pipeline's output table before applying transformations. Will be row-wise evaluated, so should only include conditionals and projections
 * `input_tables` (list of string, optional) - The full three-part names of the tables the pipeline reads from. Required to materialize this
   feature with a TableTrigger, which starts a run when these tables update. Each table must exist
@@ -340,6 +380,13 @@ The following arguments are supported:
 * `transformation_sql` (string, optional) - A single SQL SELECT expression applied after filter_condition.
   Should contain all the columns needed (eg. "SELECT *, col_a + col_b AS col_c FROM x.y.z WHERE col_a > 0" would have `transformation_sql` "*, col_a + col_b AS col_c")
   If transformation_sql is not provided, all columns of the pipeline's output table are present in the DataSource dataframe
+
+### SecondaryKeys
+* `feature` (FeatureReference, required) - The upstream Feature whose stored keys are selected
+* `key` (string, required) - The entity column of the upstream Feature to return values for. It is not supplied
+  by the request
+* `max_keys` (integer, required) - Maximum number of keys to return per entity, in primary key order. Must not exceed the
+  workspace limit
 
 ### SlidingWindow
 * `slide_duration` (string, required) - The slide duration (interval by which windows advance, must be positive and less than duration)
@@ -373,6 +420,8 @@ The following arguments are supported:
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType
   JSON format (from df.schema.json()).
   Any subsequent functions operate against this dataframe
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - The filter condition applied to the source data before aggregation
 * `transformation_sql` (string, optional) - The pipeline runs these SQL statements immediately after conversion into
   the schema specified on the Stream object
@@ -447,4 +496,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_feature_engineering_feature.this "full_name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_feature_engineering_feature.this
+  identity = {
+    id           = "full_name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_feature_engineering_feature" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

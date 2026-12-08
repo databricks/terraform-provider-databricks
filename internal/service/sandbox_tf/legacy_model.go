@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
@@ -79,7 +80,7 @@ func (m Command_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Command_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"args": reflect.TypeOf(types.String{}),
+		"args": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -142,10 +143,18 @@ func (m *Command_SdkV2) SetArgs(ctx context.Context, v []types.String) {
 }
 
 type ComputeSpec_SdkV2 struct {
+	// Number of vCPUs, set at creation. See [compute sizes].
+	//
+	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
+	Cpu types.Float64 `tfsdk:"cpu"`
 	// Idle time after which the sandbox is automatically stopped. Unset or 0
 	// disables inactivity auto-stop. Negative values are rejected. Can be
 	// changed on an existing sandbox with UpdateSandbox.
 	InactivityTimeout timetypes.GoDuration `tfsdk:"inactivity_timeout"`
+	// Memory in MiB, set at creation. See [compute sizes].
+	//
+	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
+	MemoryMib types.Int64 `tfsdk:"memory_mib"`
 }
 
 func (to *ComputeSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ComputeSpec_SdkV2) {
@@ -155,7 +164,9 @@ func (to *ComputeSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Comp
 }
 
 func (m ComputeSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["cpu"] = attrs["cpu"].SetOptional()
 	attrs["inactivity_timeout"] = attrs["inactivity_timeout"].SetOptional()
+	attrs["memory_mib"] = attrs["memory_mib"].SetOptional()
 
 	return attrs
 }
@@ -178,7 +189,9 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"cpu":                m.Cpu,
 			"inactivity_timeout": m.InactivityTimeout,
+			"memory_mib":         m.MemoryMib,
 		})
 }
 
@@ -186,7 +199,9 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 func (m ComputeSpec_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"cpu":                types.Float64Type,
 			"inactivity_timeout": timetypes.GoDuration{}.Type(ctx),
+			"memory_mib":         types.Int64Type,
 		},
 	}
 }
@@ -194,7 +209,8 @@ func (m ComputeSpec_SdkV2) Type(ctx context.Context) attr.Type {
 // Selects a sandbox directory to create and whether to create its parents.
 type CreateDirectoryRequest_SdkV2 struct {
 	Parent types.String `tfsdk:"-"`
-	// Defaults to true, which also succeeds when the directory already exists.
+	// Whether to create missing parent directories. Defaults to true. When
+	// true, succeeds if the directory already exists.
 	Parents types.Bool `tfsdk:"parents"`
 	// Absolute UTF-8 path of the directory.
 	Path types.String `tfsdk:"path"`
@@ -342,7 +358,7 @@ func (m CreateSandboxRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateSandboxRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandbox": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandbox": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 
@@ -546,8 +562,10 @@ func (m DeleteSandboxRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DownloadFileRequest_SdkV2 struct {
-	// A single byte range, such as bytes=0-1023 or bytes=-1024. Equivalent to
-	// the Range header.
+	// A single byte range, such as `bytes=0-1023` or `bytes=-1024`. Equivalent
+	// to the Range header. Returns 206 for a partial download, 416 for an
+	// unsatisfiable range, or 400 for multiple ranges. Invalid ranges and
+	// ranges for empty files are ignored.
 	ByteRange types.String `tfsdk:"-"`
 	// Entity tags or *. A mismatch returns 412 Precondition Failed. Equivalent
 	// to the If-Match header.
@@ -836,8 +854,8 @@ func (m ExecuteCommandSyncRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ExecuteCommandSyncRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"args": reflect.TypeOf(types.String{}),
-		"envs": reflect.TypeOf(types.String{}),
+		"args": reflect.TypeFor[types.String](),
+		"envs": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1103,7 +1121,7 @@ func (m GetMetadataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetMetadataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file": reflect.TypeOf(SandboxFileInfo_SdkV2{}),
+		"file": reflect.TypeFor[SandboxFileInfo_SdkV2](),
 	}
 }
 
@@ -1205,8 +1223,10 @@ func (m GetSandboxRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListCommandsRequest_SdkV2 struct {
-	// Maximum number of commands to return. The server may return fewer. If
-	// unspecified, the server returns all commands.
+	// Maximum number of commands to return. The server may return fewer, even
+	// when more commands remain. If unspecified or 0, the server chooses a
+	// default. The server coerces larger values to its maximum. Must not be
+	// negative.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token returned by a previous ListCommands call. Use this to retrieve
 	// the next page of results.
@@ -1268,7 +1288,9 @@ func (m ListCommandsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 type ListCommandsResponse_SdkV2 struct {
 	// Commands in this page of results.
 	Commands types.List `tfsdk:"commands"`
-	// Token to retrieve the next page. Empty when there are no more results.
+	// Token to retrieve the next page. Empty when there are no more results. To
+	// list every command, repeat the request with `page_token` set to this
+	// value until it is empty.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -1331,7 +1353,7 @@ func (m ListCommandsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListCommandsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(Command_SdkV2{}),
+		"commands": reflect.TypeFor[Command_SdkV2](),
 	}
 }
 
@@ -1517,7 +1539,7 @@ func (m ListDirectoryContentsResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListDirectoryContentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"contents": reflect.TypeOf(SandboxFileInfo_SdkV2{}),
+		"contents": reflect.TypeFor[SandboxFileInfo_SdkV2](),
 	}
 }
 
@@ -1695,7 +1717,7 @@ func (m ListSandboxesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListSandboxesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandboxes": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandboxes": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 
@@ -1747,6 +1769,59 @@ func (m *ListSandboxesResponse_SdkV2) SetSandboxes(ctx context.Context, v []Sand
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sandboxes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sandboxes = types.ListValueMust(t, vs)
+}
+
+// Network configuration for the sandbox.
+type NetworkSpec_SdkV2 struct {
+	// Whether the sandbox can access the public internet. Defaults to true. See
+	// [networking].
+	//
+	// [networking]: https://docs.databricks.com/en/compute/serverless/sandbox#networking
+	InternetAccess types.Bool `tfsdk:"internet_access"`
+}
+
+func (to *NetworkSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from NetworkSpec_SdkV2) {
+}
+
+func (to *NetworkSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from NetworkSpec_SdkV2) {
+}
+
+func (m NetworkSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["internet_access"] = attrs["internet_access"].SetOptional()
+	attrs["internet_access"] = attrs["internet_access"].(tfschema.BoolAttributeBuilder).AddPlanModifier(boolplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in NetworkSpec.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m NetworkSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, NetworkSpec_SdkV2
+// only implements ToObjectValue() and Type().
+func (m NetworkSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"internet_access": m.InternetAccess,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m NetworkSpec_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"internet_access": types.BoolType,
+		},
+	}
 }
 
 // Identifies the source and exact destination for a sandbox path rename.
@@ -1850,11 +1925,7 @@ func (m RenamePathResponse_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// An isolated, pre-configured, low-latency Serverless compute environment for
-// running code. Create a sandbox, wait until its state is
-// `SANDBOX_STATE_RUNNING`, then run commands in it with ExecuteCommandSync. The
-// data in its home directory persists across stop and start and is removed when
-// the sandbox is deleted. See [Databricks Sandbox].
+// An isolated environment for running code. See [Databricks Sandbox].
 //
 // [Databricks Sandbox]: https://docs.databricks.com/en/compute/serverless/sandbox
 type Sandbox_SdkV2 struct {
@@ -1958,9 +2029,9 @@ func (m Sandbox_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Sandbox_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(SandboxMetadata_SdkV2{}),
-		"spec":     reflect.TypeOf(SandboxSpec_SdkV2{}),
-		"status":   reflect.TypeOf(SandboxStatus_SdkV2{}),
+		"metadata": reflect.TypeFor[SandboxMetadata_SdkV2](),
+		"spec":     reflect.TypeFor[SandboxSpec_SdkV2](),
+		"status":   reflect.TypeFor[SandboxStatus_SdkV2](),
 	}
 }
 
@@ -2214,7 +2285,7 @@ func (m SandboxMetadata_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SandboxMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(types.String{}),
+		"custom_tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2273,6 +2344,10 @@ type SandboxSpec_SdkV2 struct {
 	// Software environment for the sandbox, such as the container image it
 	// runs.
 	Environment types.List `tfsdk:"environment"`
+	// Network configuration requested for the sandbox.
+	Network types.List `tfsdk:"network"`
+	// Persistence configuration requested for the sandbox at creation time.
+	Storage types.List `tfsdk:"storage"`
 }
 
 func (to *SandboxSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SandboxSpec_SdkV2) {
@@ -2291,6 +2366,24 @@ func (to *SandboxSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 				// Recursively sync the fields of Environment
 				toEnvironment.SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironment)
 				to.SetEnvironment(ctx, toEnvironment)
+			}
+		}
+	}
+	if !from.Network.IsNull() && !from.Network.IsUnknown() {
+		if toNetwork, ok := to.GetNetwork(ctx); ok {
+			if fromNetwork, ok := from.GetNetwork(ctx); ok {
+				// Recursively sync the fields of Network
+				toNetwork.SyncFieldsDuringCreateOrUpdate(ctx, fromNetwork)
+				to.SetNetwork(ctx, toNetwork)
+			}
+		}
+	}
+	if !from.Storage.IsNull() && !from.Storage.IsUnknown() {
+		if toStorage, ok := to.GetStorage(ctx); ok {
+			if fromStorage, ok := from.GetStorage(ctx); ok {
+				// Recursively sync the fields of Storage
+				toStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromStorage)
+				to.SetStorage(ctx, toStorage)
 			}
 		}
 	}
@@ -2313,6 +2406,22 @@ func (to *SandboxSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Sand
 			}
 		}
 	}
+	if !from.Network.IsNull() && !from.Network.IsUnknown() {
+		if toNetwork, ok := to.GetNetwork(ctx); ok {
+			if fromNetwork, ok := from.GetNetwork(ctx); ok {
+				toNetwork.SyncFieldsDuringRead(ctx, fromNetwork)
+				to.SetNetwork(ctx, toNetwork)
+			}
+		}
+	}
+	if !from.Storage.IsNull() && !from.Storage.IsUnknown() {
+		if toStorage, ok := to.GetStorage(ctx); ok {
+			if fromStorage, ok := from.GetStorage(ctx); ok {
+				toStorage.SyncFieldsDuringRead(ctx, fromStorage)
+				to.SetStorage(ctx, toStorage)
+			}
+		}
+	}
 }
 
 func (m SandboxSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -2320,6 +2429,10 @@ func (m SandboxSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 	attrs["compute"] = attrs["compute"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["environment"] = attrs["environment"].SetOptional()
 	attrs["environment"] = attrs["environment"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["network"] = attrs["network"].SetOptional()
+	attrs["network"] = attrs["network"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["storage"] = attrs["storage"].SetOptional()
+	attrs["storage"] = attrs["storage"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -2333,8 +2446,10 @@ func (m SandboxSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SandboxSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute":     reflect.TypeOf(ComputeSpec_SdkV2{}),
-		"environment": reflect.TypeOf(EnvironmentSpec_SdkV2{}),
+		"compute":     reflect.TypeFor[ComputeSpec_SdkV2](),
+		"environment": reflect.TypeFor[EnvironmentSpec_SdkV2](),
+		"network":     reflect.TypeFor[NetworkSpec_SdkV2](),
+		"storage":     reflect.TypeFor[StorageSpec_SdkV2](),
 	}
 }
 
@@ -2347,6 +2462,8 @@ func (m SandboxSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 		map[string]attr.Value{
 			"compute":     m.Compute,
 			"environment": m.Environment,
+			"network":     m.Network,
+			"storage":     m.Storage,
 		})
 }
 
@@ -2359,6 +2476,12 @@ func (m SandboxSpec_SdkV2) Type(ctx context.Context) attr.Type {
 			},
 			"environment": basetypes.ListType{
 				ElemType: EnvironmentSpec_SdkV2{}.Type(ctx),
+			},
+			"network": basetypes.ListType{
+				ElemType: NetworkSpec_SdkV2{}.Type(ctx),
+			},
+			"storage": basetypes.ListType{
+				ElemType: StorageSpec_SdkV2{}.Type(ctx),
 			},
 		},
 	}
@@ -2416,17 +2539,60 @@ func (m *SandboxSpec_SdkV2) SetEnvironment(ctx context.Context, v EnvironmentSpe
 	m.Environment = types.ListValueMust(t, vs)
 }
 
+// GetNetwork returns the value of the Network field in SandboxSpec_SdkV2 as
+// a NetworkSpec_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SandboxSpec_SdkV2) GetNetwork(ctx context.Context) (NetworkSpec_SdkV2, bool) {
+	var e NetworkSpec_SdkV2
+	if m.Network.IsNull() || m.Network.IsUnknown() {
+		return e, false
+	}
+	var v []NetworkSpec_SdkV2
+	d := m.Network.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetNetwork sets the value of the Network field in SandboxSpec_SdkV2.
+func (m *SandboxSpec_SdkV2) SetNetwork(ctx context.Context, v NetworkSpec_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network"]
+	m.Network = types.ListValueMust(t, vs)
+}
+
+// GetStorage returns the value of the Storage field in SandboxSpec_SdkV2 as
+// a StorageSpec_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SandboxSpec_SdkV2) GetStorage(ctx context.Context) (StorageSpec_SdkV2, bool) {
+	var e StorageSpec_SdkV2
+	if m.Storage.IsNull() || m.Storage.IsUnknown() {
+		return e, false
+	}
+	var v []StorageSpec_SdkV2
+	d := m.Storage.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetStorage sets the value of the Storage field in SandboxSpec_SdkV2.
+func (m *SandboxSpec_SdkV2) SetStorage(ctx context.Context, v StorageSpec_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["storage"]
+	m.Storage = types.ListValueMust(t, vs)
+}
+
 type SandboxStatus_SdkV2 struct {
-	// Lifecycle state of the sandbox.
-	//
-	// - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a
-	// create or start request and cannot run commands yet. -
-	// `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-	// - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-	// `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted. -
-	// `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request,
-	// inactivity auto-stop, or a failed provisioning. Its home directory is
-	// kept and it can be started again with StartSandbox.
+	// The current lifecycle state of the sandbox.
 	State types.String `tfsdk:"state"`
 }
 
@@ -2573,6 +2739,58 @@ func (m StopSandboxRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Storage configuration for the sandbox.
+type StorageSpec_SdkV2 struct {
+	// Whether the home directory persists when the sandbox stops. Set at
+	// creation. See [storage].
+	//
+	// [storage]: https://docs.databricks.com/en/compute/serverless/sandbox#storage
+	PersistenceEnabled types.Bool `tfsdk:"persistence_enabled"`
+}
+
+func (to *StorageSpec_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from StorageSpec_SdkV2) {
+}
+
+func (to *StorageSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from StorageSpec_SdkV2) {
+}
+
+func (m StorageSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["persistence_enabled"] = attrs["persistence_enabled"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in StorageSpec.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m StorageSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, StorageSpec_SdkV2
+// only implements ToObjectValue() and Type().
+func (m StorageSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"persistence_enabled": m.PersistenceEnabled,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m StorageSpec_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"persistence_enabled": types.BoolType,
+		},
+	}
+}
+
 type UpdateSandboxRequest_SdkV2 struct {
 	// Resource name of the sandbox to update, in the form
 	// `sandboxes/{sandbox_id}`.
@@ -2627,7 +2845,7 @@ func (m UpdateSandboxRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateSandboxRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sandbox": reflect.TypeOf(Sandbox_SdkV2{}),
+		"sandbox": reflect.TypeFor[Sandbox_SdkV2](),
 	}
 }
 
@@ -2684,12 +2902,11 @@ func (m *UpdateSandboxRequest_SdkV2) SetSandbox(ctx context.Context, v Sandbox_S
 }
 
 type UploadFileRequest_SdkV2 struct {
-	// The complete file contents. An empty body creates an empty file.
+	// The file contents as raw bytes. An empty body creates an empty file.
 	Contents types.Object `tfsdk:"-"`
-	// Whether to replace an existing file. Defaults to true when omitted. If
-	// false, the upload atomically creates the file only if the destination
-	// does not exist, equivalent to If-None-Match: *. An existing entry returns
-	// 412 Precondition Failed. Explicit true conflicts with If-None-Match: *.
+	// Whether to replace an existing file. Defaults to true. When false, an
+	// existing destination returns 412 Precondition Failed. Equivalent to
+	// `If-None-Match: *`; conflicting options return 400.
 	Overwrite types.Bool `tfsdk:"-"`
 	// The sandbox resource name, in the form sandboxes/{sandbox_id}.
 	Parent types.String `tfsdk:"-"`

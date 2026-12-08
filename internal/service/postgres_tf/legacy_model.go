@@ -123,7 +123,7 @@ func (m AcknowledgeAssessmentWarningsResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m AcknowledgeAssessmentWarningsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessment": reflect.TypeOf(Assessment_SdkV2{}),
+		"assessment": reflect.TypeFor[Assessment_SdkV2](),
 	}
 }
 
@@ -270,7 +270,7 @@ func (m AssessMigrationResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AssessMigrationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessment": reflect.TypeOf(Assessment_SdkV2{}),
+		"assessment": reflect.TypeFor[Assessment_SdkV2](),
 	}
 }
 
@@ -403,7 +403,7 @@ func (m Assessment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Assessment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"checks": reflect.TypeOf(AssessmentCheck_SdkV2{}),
+		"checks": reflect.TypeFor[AssessmentCheck_SdkV2](),
 	}
 }
 
@@ -527,7 +527,7 @@ func (m AssessmentCheck_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m AssessmentCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(AssessmentCheckDetails_SdkV2{}),
+		"details": reflect.TypeFor[AssessmentCheckDetails_SdkV2](),
 	}
 }
 
@@ -656,8 +656,8 @@ func (m AssessmentCheckDetails_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AssessmentCheckDetails_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_size":    reflect.TypeOf(DatabaseSizeDetails_SdkV2{}),
-		"long_transaction": reflect.TypeOf(LongTransactionDetails_SdkV2{}),
+		"database_size":    reflect.TypeFor[DatabaseSizeDetails_SdkV2](),
+		"long_transaction": reflect.TypeFor[LongTransactionDetails_SdkV2](),
 	}
 }
 
@@ -832,8 +832,8 @@ func (m Branch_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Branch_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(BranchSpec_SdkV2{}),
-		"status": reflect.TypeOf(BranchStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[BranchSpec_SdkV2](),
+		"status": reflect.TypeFor[BranchStatus_SdkV2](),
 	}
 }
 
@@ -1317,8 +1317,8 @@ func (m Catalog_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Catalog_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(CatalogCatalogSpec_SdkV2{}),
-		"status": reflect.TypeOf(CatalogCatalogStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[CatalogCatalogSpec_SdkV2](),
+		"status": reflect.TypeFor[CatalogCatalogStatus_SdkV2](),
 	}
 }
 
@@ -1626,7 +1626,10 @@ type CdfConfig_SdkV2 struct {
 	// The service principal (application id) whose identity authorizes this
 	// change data feed's ongoing writes to Unity Catalog. When unset, writes
 	// are authorized as the creating identity. Changing it requires a new
-	// CdfConfig, which writes to new Delta tables.
+	// CdfConfig, which writes to new Delta tables. Create rejects this field
+	// unless run-as is enabled for Lakebase CDF in the workspace, and rejects
+	// the caller's own identity. The caller also needs the Service Principal
+	// User role on the service principal.
 	ServicePrincipal types.String `tfsdk:"service_principal"`
 }
 
@@ -1744,9 +1747,11 @@ func (m CdfConfigOperationMetadata_SdkV2) Type(ctx context.Context) attr.Type {
 type CdfStatus_SdkV2 struct {
 	// The high-watermark Log Sequence Number (LSN) committed to Delta Lake.
 	CommittedLsn types.String `tfsdk:"committed_lsn"`
-	// When replication for this table was first established.
+	// When replication for this table was first established. Omitted when no
+	// Unity Catalog mapping is available to the caller.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The last time changes for this table were written to Delta Lake.
+	// The last time changes for this table were written to Delta Lake. Omitted
+	// until the table has a recorded write.
 	LastSyncTime timetypes.RFC3339 `tfsdk:"last_sync_time"`
 	// Output only. The full resource name of the CdfStatus. Format:
 	// projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
@@ -1759,7 +1764,8 @@ type CdfStatus_SdkV2 struct {
 	// Human-readable detail for the current state (e.g. the skip/error reason).
 	// Empty for healthy states.
 	StatusDetail types.String `tfsdk:"status_detail"`
-	// The Unity Catalog table receiving replicated data.
+	// The Unity Catalog table receiving replicated data. Omitted when no Unity
+	// Catalog mapping is available to the caller.
 	UcTable types.String `tfsdk:"uc_table"`
 }
 
@@ -1896,7 +1902,7 @@ func (m CreateBranchRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateBranchRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branch": reflect.TypeOf(Branch_SdkV2{}),
+		"branch": reflect.TypeFor[Branch_SdkV2](),
 	}
 }
 
@@ -2002,7 +2008,7 @@ func (m CreateCatalogRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog": reflect.TypeOf(Catalog_SdkV2{}),
+		"catalog": reflect.TypeFor[Catalog_SdkV2](),
 	}
 }
 
@@ -2111,7 +2117,7 @@ func (m CreateCdfConfigRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateCdfConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_config": reflect.TypeOf(CdfConfig_SdkV2{}),
+		"cdf_config": reflect.TypeFor[CdfConfig_SdkV2](),
 	}
 }
 
@@ -2215,7 +2221,7 @@ func (m CreateDataApiRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateDataApiRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_api": reflect.TypeOf(DataApi_SdkV2{}),
+		"data_api": reflect.TypeFor[DataApi_SdkV2](),
 	}
 }
 
@@ -2344,7 +2350,7 @@ func (m CreateDatabaseRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateDatabaseRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database": reflect.TypeOf(Database_SdkV2{}),
+		"database": reflect.TypeFor[Database_SdkV2](),
 	}
 }
 
@@ -2476,7 +2482,7 @@ func (m CreateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -2584,7 +2590,7 @@ func (m CreateMigrationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateMigrationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration_SdkV2{}),
+		"migration": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -2690,7 +2696,7 @@ func (m CreateProjectRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateProjectRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project_SdkV2{}),
+		"project": reflect.TypeFor[Project_SdkV2](),
 	}
 }
 
@@ -2829,7 +2835,7 @@ func (m CreateRoleRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateRoleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"role": reflect.TypeOf(Role_SdkV2{}),
+		"role": reflect.TypeFor[Role_SdkV2](),
 	}
 }
 
@@ -2943,7 +2949,7 @@ func (m CreateSnapshotRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateSnapshotRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshot": reflect.TypeOf(Snapshot_SdkV2{}),
+		"snapshot": reflect.TypeFor[Snapshot_SdkV2](),
 	}
 }
 
@@ -3058,7 +3064,7 @@ func (m CreateSyncedTableRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateSyncedTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedTable_SdkV2{}),
+		"synced_table": reflect.TypeFor[SyncedTable_SdkV2](),
 	}
 }
 
@@ -3252,8 +3258,8 @@ func (m DataApi_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m DataApi_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(DataApiDataApiSpec_SdkV2{}),
-		"status": reflect.TypeOf(DataApiDataApiStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[DataApiDataApiSpec_SdkV2](),
+		"status": reflect.TypeFor[DataApiDataApiStatus_SdkV2](),
 	}
 }
 
@@ -3437,9 +3443,9 @@ func (m DataApiDataApiSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DataApiDataApiSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"db_extra_search_path":        reflect.TypeOf(types.String{}),
-		"db_schemas":                  reflect.TypeOf(types.String{}),
-		"server_cors_allowed_origins": reflect.TypeOf(types.String{}),
+		"db_extra_search_path":        reflect.TypeFor[types.String](),
+		"db_schemas":                  reflect.TypeFor[types.String](),
+		"server_cors_allowed_origins": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3669,10 +3675,10 @@ func (m DataApiDataApiStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DataApiDataApiStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_schemas":           reflect.TypeOf(types.String{}),
-		"db_extra_search_path":        reflect.TypeOf(types.String{}),
-		"db_schemas":                  reflect.TypeOf(types.String{}),
-		"server_cors_allowed_origins": reflect.TypeOf(types.String{}),
+		"available_schemas":           reflect.TypeFor[types.String](),
+		"db_extra_search_path":        reflect.TypeFor[types.String](),
+		"db_schemas":                  reflect.TypeFor[types.String](),
+		"server_cors_allowed_origins": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3956,8 +3962,8 @@ func (m Database_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Database_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(DatabaseDatabaseSpec_SdkV2{}),
-		"status": reflect.TypeOf(DatabaseDatabaseStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[DatabaseDatabaseSpec_SdkV2](),
+		"status": reflect.TypeFor[DatabaseDatabaseStatus_SdkV2](),
 	}
 }
 
@@ -4427,7 +4433,7 @@ func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -5213,8 +5219,8 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Endpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(EndpointSpec_SdkV2{}),
-		"status": reflect.TypeOf(EndpointStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[EndpointSpec_SdkV2](),
+		"status": reflect.TypeFor[EndpointStatus_SdkV2](),
 	}
 }
 
@@ -5592,7 +5598,7 @@ func (m EndpointSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m EndpointSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pg_settings": reflect.TypeOf(types.String{}),
+		"pg_settings": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5749,8 +5755,8 @@ func (m EndpointSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EndpointSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group":    reflect.TypeOf(EndpointGroupSpec_SdkV2{}),
-		"settings": reflect.TypeOf(EndpointSettings_SdkV2{}),
+		"group":    reflect.TypeFor[EndpointGroupSpec_SdkV2](),
+		"settings": reflect.TypeFor[EndpointSettings_SdkV2](),
 	}
 }
 
@@ -5964,9 +5970,9 @@ func (m EndpointStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m EndpointStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group":    reflect.TypeOf(EndpointGroupStatus_SdkV2{}),
-		"hosts":    reflect.TypeOf(EndpointHosts_SdkV2{}),
-		"settings": reflect.TypeOf(EndpointSettings_SdkV2{}),
+		"group":    reflect.TypeFor[EndpointGroupStatus_SdkV2](),
+		"hosts":    reflect.TypeFor[EndpointHosts_SdkV2](),
+		"settings": reflect.TypeFor[EndpointSettings_SdkV2](),
 	}
 }
 
@@ -6098,11 +6104,14 @@ func (m *EndpointStatus_SdkV2) SetSettings(ctx context.Context, v EndpointSettin
 
 type GenerateDatabaseCredentialRequest_SdkV2 struct {
 	// The returned token will be scoped to UC tables with the specified
-	// permissions.
+	// permissions. A token that carries claims cannot connect through the
+	// built-in connection pooler, so it needs a direct connection to the
+	// endpoint.
 	Claims types.List `tfsdk:"claims"`
 	// The endpoint resource name for which this credential will be generated.
 	// Format:
-	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id}
+	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id} The
+	// endpoint must exist in the caller's workspace.
 	Endpoint types.String `tfsdk:"endpoint"`
 	// Timestamp in UTC of when this credential should expire. Must be at least
 	// 300 seconds (5 minutes) and at most 1 hour from the current time.
@@ -6180,7 +6189,7 @@ func (m GenerateDatabaseCredentialRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenerateDatabaseCredentialRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"claims": reflect.TypeOf(RequestedClaims_SdkV2{}),
+		"claims": reflect.TypeFor[RequestedClaims_SdkV2](),
 	}
 }
 
@@ -7089,7 +7098,7 @@ func (m InitialEndpointSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m InitialEndpointSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(EndpointGroupSpec_SdkV2{}),
+		"group": reflect.TypeFor[EndpointGroupSpec_SdkV2](),
 	}
 }
 
@@ -7277,7 +7286,7 @@ func (m ListAssessmentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListAssessmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessments": reflect.TypeOf(Assessment_SdkV2{}),
+		"assessments": reflect.TypeFor[Assessment_SdkV2](),
 	}
 }
 
@@ -7464,7 +7473,7 @@ func (m ListBranchesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListBranchesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branches": reflect.TypeOf(Branch_SdkV2{}),
+		"branches": reflect.TypeFor[Branch_SdkV2](),
 	}
 }
 
@@ -7519,7 +7528,8 @@ func (m *ListBranchesResponse_SdkV2) SetBranches(ctx context.Context, v []Branch
 }
 
 type ListCdfConfigsRequest_SdkV2 struct {
-	// Maximum number of CdfConfigs to return.
+	// Maximum number of CdfConfigs to return. Defaults to 50 when unset or
+	// zero, and larger values are capped at 50. Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfConfigs call. Empty on the
 	// first page.
@@ -7646,7 +7656,7 @@ func (m ListCdfConfigsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListCdfConfigsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_configs": reflect.TypeOf(CdfConfig_SdkV2{}),
+		"cdf_configs": reflect.TypeFor[CdfConfig_SdkV2](),
 	}
 }
 
@@ -7701,7 +7711,9 @@ func (m *ListCdfConfigsResponse_SdkV2) SetCdfConfigs(ctx context.Context, v []Cd
 }
 
 type ListCdfStatusesRequest_SdkV2 struct {
-	// Maximum number of CdfStatuses to return.
+	// Maximum number of CdfStatuses to return. Defaults to 100 when unset or
+	// zero, and larger values are capped at the server's maximum page size.
+	// Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfStatuses call. Empty on
 	// the first page.
@@ -7828,7 +7840,7 @@ func (m ListCdfStatusesResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListCdfStatusesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_statuses": reflect.TypeOf(CdfStatus_SdkV2{}),
+		"cdf_statuses": reflect.TypeFor[CdfStatus_SdkV2](),
 	}
 }
 
@@ -8008,7 +8020,7 @@ func (m ListDatabasesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListDatabasesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"databases": reflect.TypeOf(Database_SdkV2{}),
+		"databases": reflect.TypeFor[Database_SdkV2](),
 	}
 }
 
@@ -8189,7 +8201,7 @@ func (m ListEndpointsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListEndpointsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoints": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -8371,7 +8383,7 @@ func (m ListMigrationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListMigrationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migrations": reflect.TypeOf(Migration_SdkV2{}),
+		"migrations": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -8426,8 +8438,12 @@ func (m *ListMigrationsResponse_SdkV2) SetMigrations(ctx context.Context, v []Mi
 }
 
 type ListProjectsRequest_SdkV2 struct {
-	// Upper bound for the number of projects returned. Cannot be negative.
-	// Values above the maximum page size are reduced to that maximum.
+	// The requested number of projects in one page. Cannot be negative. If not
+	// set or 0, the default is 10. A value above 100 is lowered to 100 without
+	// an error. A page can contain fewer projects, or none, while
+	// `next_page_token` is set; keep reading pages until `next_page_token` is
+	// empty. A page can contain more projects than this number when several
+	// projects were created at the same time.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -8554,7 +8570,7 @@ func (m ListProjectsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListProjectsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"projects": reflect.TypeOf(Project_SdkV2{}),
+		"projects": reflect.TypeFor[Project_SdkV2](),
 	}
 }
 
@@ -8734,7 +8750,7 @@ func (m ListRolesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListRolesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(Role_SdkV2{}),
+		"roles": reflect.TypeFor[Role_SdkV2](),
 	}
 }
 
@@ -8912,7 +8928,7 @@ func (m ListSnapshotsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListSnapshotsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshots": reflect.TypeOf(Snapshot_SdkV2{}),
+		"snapshots": reflect.TypeFor[Snapshot_SdkV2](),
 	}
 }
 
@@ -9126,8 +9142,8 @@ func (m Migration_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Migration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_mappings": reflect.TypeOf(DatabaseMapping_SdkV2{}),
-		"error":             reflect.TypeOf(MigrationError_SdkV2{}),
+		"database_mappings": reflect.TypeFor[DatabaseMapping_SdkV2](),
+		"error":             reflect.TypeFor[MigrationError_SdkV2](),
 	}
 }
 
@@ -9513,7 +9529,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Operation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
 	}
 }
 
@@ -9743,10 +9759,10 @@ func (m Project_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Project_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_branch_spec":   reflect.TypeOf(InitialBranchSpec_SdkV2{}),
-		"initial_endpoint_spec": reflect.TypeOf(InitialEndpointSpec_SdkV2{}),
-		"spec":                  reflect.TypeOf(ProjectSpec_SdkV2{}),
-		"status":                reflect.TypeOf(ProjectStatus_SdkV2{}),
+		"initial_branch_spec":   reflect.TypeFor[InitialBranchSpec_SdkV2](),
+		"initial_endpoint_spec": reflect.TypeFor[InitialEndpointSpec_SdkV2](),
+		"spec":                  reflect.TypeFor[ProjectSpec_SdkV2](),
+		"status":                reflect.TypeFor[ProjectStatus_SdkV2](),
 	}
 }
 
@@ -10010,7 +10026,7 @@ func (m ProjectDefaultEndpointSettings_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ProjectDefaultEndpointSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pg_settings": reflect.TypeOf(types.String{}),
+		"pg_settings": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10243,8 +10259,8 @@ func (m ProjectSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ProjectSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":               reflect.TypeOf(ProjectCustomTag_SdkV2{}),
-		"default_endpoint_settings": reflect.TypeOf(ProjectDefaultEndpointSettings_SdkV2{}),
+		"custom_tags":               reflect.TypeFor[ProjectCustomTag_SdkV2](),
+		"default_endpoint_settings": reflect.TypeFor[ProjectDefaultEndpointSettings_SdkV2](),
 	}
 }
 
@@ -10345,6 +10361,8 @@ type ProjectStatus_SdkV2 struct {
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// The most recent time when any endpoint of this project was active.
 	ComputeLastActiveTime timetypes.RFC3339 `tfsdk:"compute_last_active_time"`
+	// The compute policy that is applied to the project.
+	ComputePolicyId types.String `tfsdk:"compute_policy_id"`
 	// The effective custom tags associated with the project.
 	CustomTags types.List `tfsdk:"custom_tags"`
 	// The full resource path of the default branch of the project.
@@ -10434,6 +10452,7 @@ func (m ProjectStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 	attrs["branch_logical_size_limit_bytes"] = attrs["branch_logical_size_limit_bytes"].SetComputed()
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].SetComputed()
 	attrs["compute_last_active_time"] = attrs["compute_last_active_time"].SetComputed()
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetComputed()
 	attrs["custom_tags"] = attrs["custom_tags"].SetComputed()
 	attrs["default_branch"] = attrs["default_branch"].SetComputed()
 	attrs["default_endpoint_settings"] = attrs["default_endpoint_settings"].SetComputed()
@@ -10458,8 +10477,8 @@ func (m ProjectStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ProjectStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":               reflect.TypeOf(ProjectCustomTag_SdkV2{}),
-		"default_endpoint_settings": reflect.TypeOf(ProjectDefaultEndpointSettings_SdkV2{}),
+		"custom_tags":               reflect.TypeFor[ProjectCustomTag_SdkV2](),
+		"default_endpoint_settings": reflect.TypeFor[ProjectDefaultEndpointSettings_SdkV2](),
 	}
 }
 
@@ -10473,6 +10492,7 @@ func (m ProjectStatus_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 			"branch_logical_size_limit_bytes": m.BranchLogicalSizeLimitBytes,
 			"budget_policy_id":                m.BudgetPolicyId,
 			"compute_last_active_time":        m.ComputeLastActiveTime,
+			"compute_policy_id":               m.ComputePolicyId,
 			"custom_tags":                     m.CustomTags,
 			"default_branch":                  m.DefaultBranch,
 			"default_endpoint_settings":       m.DefaultEndpointSettings,
@@ -10493,6 +10513,7 @@ func (m ProjectStatus_SdkV2) Type(ctx context.Context) attr.Type {
 			"branch_logical_size_limit_bytes": types.Int64Type,
 			"budget_policy_id":                types.StringType,
 			"compute_last_active_time":        timetypes.RFC3339{}.Type(ctx),
+			"compute_policy_id":               types.StringType,
 			"custom_tags": basetypes.ListType{
 				ElemType: ProjectCustomTag_SdkV2{}.Type(ctx),
 			},
@@ -10564,8 +10585,11 @@ func (m *ProjectStatus_SdkV2) SetDefaultEndpointSettings(ctx context.Context, v 
 }
 
 type RequestedClaims_SdkV2 struct {
+	// The level of access that the credential grants on the listed resources.
+	// READ_ONLY covers SELECT on each table, along with USE SCHEMA on its
+	// schema and USE CATALOG on its catalog.
 	PermissionSet types.String `tfsdk:"permission_set"`
-
+	// The Unity Catalog tables that the permission set applies to.
 	Resources types.List `tfsdk:"resources"`
 }
 
@@ -10628,7 +10652,7 @@ func (m RequestedClaims_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RequestedClaims_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(RequestedResource_SdkV2{}),
+		"resources": reflect.TypeFor[RequestedResource_SdkV2](),
 	}
 }
 
@@ -10683,7 +10707,8 @@ func (m *RequestedClaims_SdkV2) SetResources(ctx context.Context, v []RequestedR
 }
 
 type RequestedResource_SdkV2 struct {
-	// The full Unity Catalog table name.
+	// The full three-level Unity Catalog name of the table, in the form
+	// catalog.schema.table.
 	TableName types.String `tfsdk:"table_name"`
 }
 
@@ -10919,8 +10944,8 @@ func (m Role_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Role_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(RoleRoleSpec_SdkV2{}),
-		"status": reflect.TypeOf(RoleRoleStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[RoleRoleSpec_SdkV2](),
+		"status": reflect.TypeFor[RoleRoleStatus_SdkV2](),
 	}
 }
 
@@ -11261,8 +11286,8 @@ func (m RoleRoleSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m RoleRoleSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":       reflect.TypeOf(RoleAttributes_SdkV2{}),
-		"membership_roles": reflect.TypeOf(types.String{}),
+		"attributes":       reflect.TypeFor[RoleAttributes_SdkV2](),
+		"membership_roles": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11421,8 +11446,8 @@ func (m RoleRoleStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RoleRoleStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":       reflect.TypeOf(RoleAttributes_SdkV2{}),
-		"membership_roles": reflect.TypeOf(types.String{}),
+		"attributes":       reflect.TypeFor[RoleAttributes_SdkV2](),
+		"membership_roles": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11519,8 +11544,9 @@ type ScheduleCadence_SdkV2 struct {
 	// Take a snapshot once per month.
 	MonthlySchedule types.List `tfsdk:"monthly_schedule"`
 	// How long snapshots from this cadence are kept before automatic deletion.
-	// Must be at least 1 hour. Applied when a snapshot is taken; not
-	// retroactive, so changing it affects only later snapshots.
+	// The retention must be between 1 hour and 35 days. It is applied when a
+	// snapshot is taken and is not retroactive, so changing it affects only
+	// later snapshots.
 	Retention timetypes.GoDuration `tfsdk:"retention"`
 	// Take a snapshot once per week.
 	WeeklySchedule types.List `tfsdk:"weekly_schedule"`
@@ -11604,9 +11630,9 @@ func (m ScheduleCadence_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ScheduleCadence_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"daily_schedule":   reflect.TypeOf(DailySchedule_SdkV2{}),
-		"monthly_schedule": reflect.TypeOf(MonthlySchedule_SdkV2{}),
-		"weekly_schedule":  reflect.TypeOf(WeeklySchedule_SdkV2{}),
+		"daily_schedule":   reflect.TypeFor[DailySchedule_SdkV2](),
+		"monthly_schedule": reflect.TypeFor[MonthlySchedule_SdkV2](),
+		"weekly_schedule":  reflect.TypeFor[WeeklySchedule_SdkV2](),
 	}
 }
 
@@ -11804,8 +11830,8 @@ func (m Snapshot_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Snapshot_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(SnapshotSpec_SdkV2{}),
-		"status": reflect.TypeOf(SnapshotStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[SnapshotSpec_SdkV2](),
+		"status": reflect.TypeFor[SnapshotStatus_SdkV2](),
 	}
 }
 
@@ -11986,7 +12012,7 @@ func (m SnapshotSchedule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SnapshotSchedule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(ScheduleCadence_SdkV2{}),
+		"schedule": reflect.TypeFor[ScheduleCadence_SdkV2](),
 	}
 }
 
@@ -12349,7 +12375,7 @@ func (m StartMigrationResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m StartMigrationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration_SdkV2{}),
+		"migration": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -12501,8 +12527,8 @@ func (m SyncedTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SyncedTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(SyncedTableSyncedTableSpec_SdkV2{}),
-		"status": reflect.TypeOf(SyncedTableSyncedTableStatus_SdkV2{}),
+		"spec":   reflect.TypeFor[SyncedTableSyncedTableSpec_SdkV2](),
+		"status": reflect.TypeFor[SyncedTableSyncedTableStatus_SdkV2](),
 	}
 }
 
@@ -12759,7 +12785,7 @@ func (m SyncedTablePosition_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SyncedTablePosition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_sync_info": reflect.TypeOf(DeltaTableSyncInfo_SdkV2{}),
+		"delta_table_sync_info": reflect.TypeFor[DeltaTableSyncInfo_SdkV2](),
 	}
 }
 
@@ -13014,10 +13040,10 @@ func (m SyncedTableSyncedTableSpec_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m SyncedTableSyncedTableSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_columns":       reflect.TypeOf(SyncedTableSyncedTableSpecExtraColumn_SdkV2{}),
-		"new_pipeline_spec":   reflect.TypeOf(NewPipelineSpec_SdkV2{}),
-		"primary_key_columns": reflect.TypeOf(types.String{}),
-		"type_overrides":      reflect.TypeOf(SyncedTableSyncedTableSpecTypeOverride_SdkV2{}),
+		"extra_columns":       reflect.TypeFor[SyncedTableSyncedTableSpecExtraColumn_SdkV2](),
+		"new_pipeline_spec":   reflect.TypeFor[NewPipelineSpec_SdkV2](),
+		"primary_key_columns": reflect.TypeFor[types.String](),
+		"type_overrides":      reflect.TypeFor[SyncedTableSyncedTableSpecTypeOverride_SdkV2](),
 	}
 }
 
@@ -13398,8 +13424,8 @@ func (m SyncedTableSyncedTableStatus_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m SyncedTableSyncedTableStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_sync":             reflect.TypeOf(SyncedTablePosition_SdkV2{}),
-		"ongoing_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"last_sync":             reflect.TypeFor[SyncedTablePosition_SdkV2](),
+		"ongoing_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -13641,7 +13667,7 @@ func (m UndeleteMigrationResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UndeleteMigrationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration_SdkV2{}),
+		"migration": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -13797,7 +13823,7 @@ func (m UpdateBranchRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateBranchRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branch": reflect.TypeOf(Branch_SdkV2{}),
+		"branch": reflect.TypeFor[Branch_SdkV2](),
 	}
 }
 
@@ -13905,7 +13931,7 @@ func (m UpdateDataApiRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateDataApiRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_api": reflect.TypeOf(DataApi_SdkV2{}),
+		"data_api": reflect.TypeFor[DataApi_SdkV2](),
 	}
 }
 
@@ -14017,7 +14043,7 @@ func (m UpdateDatabaseRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateDatabaseRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database": reflect.TypeOf(Database_SdkV2{}),
+		"database": reflect.TypeFor[Database_SdkV2](),
 	}
 }
 
@@ -14132,7 +14158,7 @@ func (m UpdateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -14238,7 +14264,7 @@ func (m UpdateMigrationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateMigrationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration_SdkV2{}),
+		"migration": reflect.TypeFor[Migration_SdkV2](),
 	}
 }
 
@@ -14350,7 +14376,7 @@ func (m UpdateProjectRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateProjectRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project_SdkV2{}),
+		"project": reflect.TypeFor[Project_SdkV2](),
 	}
 }
 
@@ -14472,7 +14498,7 @@ func (m UpdateRoleRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateRoleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"role": reflect.TypeOf(Role_SdkV2{}),
+		"role": reflect.TypeFor[Role_SdkV2](),
 	}
 }
 
@@ -14581,7 +14607,7 @@ func (m UpdateSnapshotScheduleRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateSnapshotScheduleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshot_schedule": reflect.TypeOf(SnapshotSchedule_SdkV2{}),
+		"snapshot_schedule": reflect.TypeFor[SnapshotSchedule_SdkV2](),
 	}
 }
 

@@ -96,10 +96,20 @@ In addition to the above arguments, the following attributes are exported:
 * `is_deleted` (boolean) - Whether the referenced connection has been deleted. The MCP service keeps
   the reference so callers can identify the broken dependency; tool
   invocation fails until the source connection is updated
-* `options` (object) - Options needed to build the U2M authorize request, returned as a flat map. When set, it
-  includes: `authorization_endpoint` (OAuth authorize URL), `token_endpoint` (token-exchange
-  URL), `oauth_scope` (space-separated scopes to request), `client_id` (OAuth client id), and
-  `oauth_provider` (the OAuth provider)
+* `options` (object) - Read-only, non-secret connection options returned as a flat map. May include
+  `authorization_endpoint` (OAuth authorize URL), `token_endpoint` (token-exchange
+  URL), `oauth_scope` (space-separated scopes), `client_id` (OAuth client ID), and
+  `oauth_provider` (the OAuth provider) for the U2M authorize request.
+  Enterprise-managed authorization (EMA) also uses these keys:
+  - `ema_enabled`: saved enablement, as the string `"true"` or `"false"`.
+  - `aud_tenant`: configured enterprise audience.
+  - `idp_connection_id`: UUID of the identity provider bound to a live backing connection.
+  - `idp_connection_name`: current public name of that IdP; omitted if the IdP is
+  deleted or its name cannot be resolved, even when its UUID remains.
+  - `ema_supported`: `"true"` when a non-browse GetMcpService reports EMA as available;
+  omitted from other responses and when EMA is unavailable.
+  Unset or inapplicable keys are omitted. Configure EMA through the UC Connection API;
+  these options are read-only on MCP services
 
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
@@ -113,4 +123,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_ai_gateway_mcp_service.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_ai_gateway_mcp_service.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_ai_gateway_mcp_service" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

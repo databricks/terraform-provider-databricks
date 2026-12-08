@@ -81,44 +81,57 @@ func (m AccessControl) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type Alert struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.Object `tfsdk:"condition"`
 	// The timestamp indicating when the alert was created.
 	CreateTime types.String `tfsdk:"create_time"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
 	// UUID identifying the alert.
 	Id types.String `tfsdk:"id"`
-	// The workspace state of the alert. Used for tracking trashed status.
+	// Lifecycle state of the alert: `ACTIVE`, or `TRASHED` after it has been
+	// moved to the trash.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// The workspace path of the folder containing the alert.
+	// Workspace path of the folder containing the alert. Defaults to the
+	// creator's home folder when omitted on create. It cannot be changed after
+	// creation.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
-	// Current state of the alert's trigger status. This field is set to UNKNOWN
-	// if the alert has not yet been evaluated or ran into an error during the
-	// last evaluation.
+	// Current state of the alert's trigger status: `TRIGGERED` if the condition
+	// was met on the last evaluation, `OK` if it was not, and `UNKNOWN` if the
+	// alert has not yet been evaluated or ran into an error during the last
+	// evaluation.
 	State types.String `tfsdk:"state"`
 	// Timestamp when the alert was last triggered, if the alert has been
 	// triggered before.
@@ -179,7 +192,7 @@ func (m Alert) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Alert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition{}),
+		"condition": reflect.TypeFor[AlertCondition](),
 	}
 }
 
@@ -257,14 +270,20 @@ func (m *Alert) SetCondition(ctx context.Context, v AlertCondition) {
 }
 
 type AlertCondition struct {
-	// Alert state if result is empty.
+	// State the alert takes when the query returns no rows. Defaults to
+	// `UNKNOWN` when not set.
 	EmptyResultState types.String `tfsdk:"empty_result_state"`
-	// Operator used for comparison in alert evaluation.
+	// Comparison operator applied between the operand column value and the
+	// threshold. The alert is triggered when the comparison is true. `IS_NULL`
+	// triggers when the column value is null; a threshold must still be
+	// supplied but its value is ignored.
 	Op types.String `tfsdk:"op"`
-	// Name of the column from the query result to use for comparison in alert
-	// evaluation.
+	// Left-hand side of the comparison. Through this API it must be a `column`
+	// naming a column of the query result; the value in the first row of that
+	// column is compared against the threshold.
 	Operand types.Object `tfsdk:"operand"`
-	// Threshold value used for comparison in alert evaluation.
+	// Right-hand side of the comparison. Through this API it must be a fixed
+	// `value` whose type matches the operand column.
 	Threshold types.Object `tfsdk:"threshold"`
 }
 
@@ -326,8 +345,8 @@ func (m AlertCondition) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m AlertCondition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operand":   reflect.TypeOf(AlertConditionOperand{}),
-		"threshold": reflect.TypeOf(AlertConditionThreshold{}),
+		"operand":   reflect.TypeFor[AlertConditionOperand](),
+		"threshold": reflect.TypeFor[AlertConditionThreshold](),
 	}
 }
 
@@ -408,6 +427,7 @@ func (m *AlertCondition) SetThreshold(ctx context.Context, v AlertConditionThres
 }
 
 type AlertConditionOperand struct {
+	// A column of the query result. Used for the `operand` of a condition.
 	Column types.Object `tfsdk:"column"`
 }
 
@@ -449,7 +469,7 @@ func (m AlertConditionOperand) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m AlertConditionOperand) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column": reflect.TypeOf(AlertOperandColumn{}),
+		"column": reflect.TypeFor[AlertOperandColumn](),
 	}
 }
 
@@ -499,6 +519,7 @@ func (m *AlertConditionOperand) SetColumn(ctx context.Context, v AlertOperandCol
 }
 
 type AlertConditionThreshold struct {
+	// A fixed value. Used for the `threshold` of a condition.
 	Value types.Object `tfsdk:"value"`
 }
 
@@ -540,7 +561,7 @@ func (m AlertConditionThreshold) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AlertConditionThreshold) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(AlertOperandValue{}),
+		"value": reflect.TypeFor[AlertOperandValue](),
 	}
 }
 
@@ -590,6 +611,7 @@ func (m *AlertConditionThreshold) SetValue(ctx context.Context, v AlertOperandVa
 }
 
 type AlertOperandColumn struct {
+	// Name of the column in the query result.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -637,10 +659,11 @@ func (m AlertOperandColumn) Type(ctx context.Context) attr.Type {
 }
 
 type AlertOperandValue struct {
+	// Boolean threshold, for boolean columns.
 	BoolValue types.Bool `tfsdk:"bool_value"`
-
+	// Numeric threshold, for numeric columns.
 	DoubleValue types.Float64 `tfsdk:"double_value"`
-
+	// String threshold, for string or timestamp columns.
 	StringValue types.String `tfsdk:"string_value"`
 }
 
@@ -886,8 +909,8 @@ func (m AlertQuery) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m AlertQuery) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(QueryOptions{}),
-		"tags":    reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[QueryOptions](),
+		"tags":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1259,11 +1282,11 @@ func (m AlertV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m AlertV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_run_as": reflect.TypeOf(AlertV2RunAs{}),
-		"evaluation":       reflect.TypeOf(AlertV2Evaluation{}),
-		"parameters":       reflect.TypeOf(AlertStatementParameter{}),
-		"run_as":           reflect.TypeOf(AlertV2RunAs{}),
-		"schedule":         reflect.TypeOf(CronSchedule{}),
+		"effective_run_as": reflect.TypeFor[AlertV2RunAs](),
+		"evaluation":       reflect.TypeFor[AlertV2Evaluation](),
+		"parameters":       reflect.TypeFor[AlertStatementParameter](),
+		"run_as":           reflect.TypeFor[AlertV2RunAs](),
+		"schedule":         reflect.TypeFor[CronSchedule](),
 	}
 }
 
@@ -1551,9 +1574,9 @@ func (m AlertV2Evaluation) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AlertV2Evaluation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"notification": reflect.TypeOf(AlertV2Notification{}),
-		"source":       reflect.TypeOf(AlertV2OperandColumn{}),
-		"threshold":    reflect.TypeOf(AlertV2Operand{}),
+		"notification": reflect.TypeFor[AlertV2Notification](),
+		"source":       reflect.TypeFor[AlertV2OperandColumn](),
+		"threshold":    reflect.TypeFor[AlertV2Operand](),
 	}
 }
 
@@ -1729,7 +1752,7 @@ func (m AlertV2Notification) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AlertV2Notification) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(AlertV2Subscription{}),
+		"subscriptions": reflect.TypeFor[AlertV2Subscription](),
 	}
 }
 
@@ -1850,8 +1873,8 @@ func (m AlertV2Operand) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m AlertV2Operand) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column": reflect.TypeOf(AlertV2OperandColumn{}),
-		"value":  reflect.TypeOf(AlertV2OperandValue{}),
+		"column": reflect.TypeFor[AlertV2OperandColumn](),
+		"value":  reflect.TypeFor[AlertV2OperandValue](),
 	}
 }
 
@@ -2611,7 +2634,7 @@ func (m CreateAlert) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m CreateAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions{}),
+		"options": reflect.TypeFor[AlertOptions](),
 	}
 }
 
@@ -2669,6 +2692,8 @@ func (m *CreateAlert) SetOptions(ctx context.Context, v AlertOptions) {
 }
 
 type CreateAlertRequest struct {
+	// The alert to create. A display name, a `query_id`, and a `condition` are
+	// required.
 	Alert types.Object `tfsdk:"alert"`
 	// If true, automatically resolve alert display name conflicts. Otherwise,
 	// fail the request if the alert's display name conflicts with an existing
@@ -2715,7 +2740,7 @@ func (m CreateAlertRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateAlertRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(CreateAlertRequestAlert{}),
+		"alert": reflect.TypeFor[CreateAlertRequestAlert](),
 	}
 }
 
@@ -2766,31 +2791,42 @@ func (m *CreateAlertRequest) SetAlert(ctx context.Context, v CreateAlertRequestA
 	m.Alert = vs
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type CreateAlertRequestAlert struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.Object `tfsdk:"condition"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
-	// The workspace path of the folder containing the alert.
+	// Workspace path of the folder containing the alert. Defaults to the
+	// creator's home folder when omitted on create. It cannot be changed after
+	// creation.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
 }
 
@@ -2839,7 +2875,7 @@ func (m CreateAlertRequestAlert) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateAlertRequestAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition{}),
+		"condition": reflect.TypeFor[AlertCondition](),
 	}
 }
 
@@ -2944,7 +2980,7 @@ func (m CreateAlertV2Request) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateAlertV2Request) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(AlertV2{}),
+		"alert": reflect.TypeFor[AlertV2](),
 	}
 }
 
@@ -3041,7 +3077,7 @@ func (m CreateDefaultWarehouseOverrideRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateDefaultWarehouseOverrideRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_override": reflect.TypeOf(DefaultWarehouseOverride{}),
+		"default_warehouse_override": reflect.TypeFor[DefaultWarehouseOverride](),
 	}
 }
 
@@ -3140,7 +3176,7 @@ func (m CreateQueryRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateQueryRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(CreateQueryRequestQuery{}),
+		"query": reflect.TypeFor[CreateQueryRequestQuery](),
 	}
 }
 
@@ -3306,8 +3342,8 @@ func (m CreateQueryRequestQuery) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateQueryRequestQuery) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3522,7 +3558,7 @@ func (m CreateVisualizationRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateVisualizationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"visualization": reflect.TypeOf(CreateVisualizationRequestVisualization{}),
+		"visualization": reflect.TypeFor[CreateVisualizationRequestVisualization](),
 	}
 }
 
@@ -3666,7 +3702,7 @@ type CreateWarehouseRequest struct {
 	// Name of the user who created the warehouse. Set by the server and ignored
 	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -3677,10 +3713,10 @@ type CreateWarehouseRequest struct {
 	EnableServerlessCompute types.Bool `tfsdk:"enable_serverless_compute"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -3727,9 +3763,10 @@ type CreateWarehouseRequest struct {
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.Object `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -3804,8 +3841,8 @@ func (m CreateWarehouseRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateWarehouseRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel": reflect.TypeOf(Channel{}),
-		"tags":    reflect.TypeOf(EndpointTags{}),
+		"channel": reflect.TypeFor[Channel](),
+		"tags":    reflect.TypeFor[EndpointTags](),
 	}
 }
 
@@ -4016,7 +4053,7 @@ func (m CreateWidget) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CreateWidget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(WidgetOptions{}),
+		"options": reflect.TypeFor[WidgetOptions](),
 	}
 }
 
@@ -4307,10 +4344,10 @@ func (m Dashboard) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Dashboard) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(DashboardOptions{}),
-		"tags":    reflect.TypeOf(types.String{}),
-		"user":    reflect.TypeOf(User{}),
-		"widgets": reflect.TypeOf(Widget{}),
+		"options": reflect.TypeFor[DashboardOptions](),
+		"tags":    reflect.TypeFor[types.String](),
+		"user":    reflect.TypeFor[User](),
+		"widgets": reflect.TypeFor[Widget](),
 	}
 }
 
@@ -4521,7 +4558,7 @@ func (m DashboardEditContent) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DashboardEditContent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4832,7 +4869,7 @@ func (m DateRangeValue) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m DateRangeValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"date_range_value": reflect.TypeOf(DateRange{}),
+		"date_range_value": reflect.TypeFor[DateRange](),
 	}
 }
 
@@ -4952,15 +4989,18 @@ func (m DateValue) Type(ctx context.Context) attr.Type {
 // selected for SQL operations. If no override exists for a user, the workspace
 // default warehouse will be used.
 type DefaultWarehouseOverride struct {
-	// The ID component of the resource name (user ID).
+	// The numeric ID of the user that the override applies to. It is the last
+	// component of `name`.
 	DefaultWarehouseOverrideId types.String `tfsdk:"default_warehouse_override_id"`
 	// The resource name of the default warehouse override. Format:
-	// default-warehouse-overrides/{default_warehouse_override_id}
+	// default-warehouse-overrides/{default_warehouse_override_id} Responses
+	// always contain the numeric user ID, even when the request used `me`.
 	Name types.String `tfsdk:"name"`
 	// The type of override behavior.
 	Type_ types.String `tfsdk:"type"`
-	// The specific warehouse ID when type is CUSTOM. Not set for LAST_SELECTED
-	// type.
+	// The ID of the SQL warehouse to preselect when `type` is `CUSTOM`. It is
+	// required for `CUSTOM` and must be a valid warehouse ID. It is ignored for
+	// `LAST_SELECTED` and is not returned for that type.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -5537,7 +5577,7 @@ func (m EditAlert) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m EditAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions{}),
+		"options": reflect.TypeFor[AlertOptions](),
 	}
 }
 
@@ -5620,7 +5660,7 @@ type EditWarehouseRequest struct {
 	// Name of the user who created the warehouse. Set by the server and ignored
 	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -5633,10 +5673,10 @@ type EditWarehouseRequest struct {
 	Id types.String `tfsdk:"-"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -5683,9 +5723,10 @@ type EditWarehouseRequest struct {
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.Object `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -5761,8 +5802,8 @@ func (m EditWarehouseRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m EditWarehouseRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel": reflect.TypeOf(Channel{}),
-		"tags":    reflect.TypeOf(EndpointTags{}),
+		"channel": reflect.TypeFor[Channel](),
+		"tags":    reflect.TypeFor[EndpointTags](),
 	}
 }
 
@@ -6064,7 +6105,7 @@ func (m EndpointHealth) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m EndpointHealth) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failure_reason": reflect.TypeOf(TerminationReason{}),
+		"failure_reason": reflect.TypeFor[TerminationReason](),
 	}
 }
 
@@ -6143,7 +6184,7 @@ type EndpointInfo struct {
 	// Name of the user who created the warehouse. Set by the server and ignored
 	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -6161,10 +6202,10 @@ type EndpointInfo struct {
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// JDBC connection string for the warehouse.
 	JdbcUrl types.String `tfsdk:"jdbc_url"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -6220,9 +6261,10 @@ type EndpointInfo struct {
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.Object `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -6339,10 +6381,10 @@ func (m EndpointInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EndpointInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":     reflect.TypeOf(Channel{}),
-		"health":      reflect.TypeOf(EndpointHealth{}),
-		"odbc_params": reflect.TypeOf(OdbcParams{}),
-		"tags":        reflect.TypeOf(EndpointTags{}),
+		"channel":     reflect.TypeFor[Channel](),
+		"health":      reflect.TypeFor[EndpointHealth](),
+		"odbc_params": reflect.TypeFor[OdbcParams](),
+		"tags":        reflect.TypeFor[EndpointTags](),
 	}
 }
 
@@ -6631,7 +6673,7 @@ func (m EndpointTags) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EndpointTags) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(EndpointTagPair{}),
+		"custom_tags": reflect.TypeFor[EndpointTagPair](),
 	}
 }
 
@@ -6744,8 +6786,8 @@ func (m EnumValue) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m EnumValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions{}),
-		"values":               reflect.TypeOf(types.String{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions](),
+		"values":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7095,8 +7137,8 @@ func (m ExecuteStatementRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ExecuteStatementRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(StatementParameterListItem{}),
-		"query_tags": reflect.TypeOf(QueryTag{}),
+		"parameters": reflect.TypeFor[StatementParameterListItem](),
+		"query_tags": reflect.TypeFor[QueryTag](),
 	}
 }
 
@@ -7275,7 +7317,7 @@ func (m ExternalLink) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ExternalLink) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"http_headers": reflect.TypeOf(types.String{}),
+		"http_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7405,7 +7447,7 @@ func (m ExternalQuerySource) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ExternalQuerySource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_info": reflect.TypeOf(ExternalQuerySourceJobInfo{}),
+		"job_info": reflect.TypeFor[ExternalQuerySourceJobInfo](),
 	}
 }
 
@@ -7526,6 +7568,7 @@ func (m ExternalQuerySourceJobInfo) Type(ctx context.Context) attr.Type {
 }
 
 type GetAlertRequest struct {
+	// UUID of the alert to fetch.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -8023,7 +8066,7 @@ func (m GetResponse) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m GetResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl{}),
+		"access_control_list": reflect.TypeFor[AccessControl](),
 	}
 }
 
@@ -8293,7 +8336,7 @@ func (m GetWarehousePermissionLevelsResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetWarehousePermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(WarehousePermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[WarehousePermissionsDescription](),
 	}
 }
 
@@ -8463,7 +8506,7 @@ type GetWarehouseResponse struct {
 	// Name of the user who created the warehouse. Set by the server and ignored
 	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -8481,10 +8524,10 @@ type GetWarehouseResponse struct {
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// JDBC connection string for the warehouse.
 	JdbcUrl types.String `tfsdk:"jdbc_url"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -8540,9 +8583,10 @@ type GetWarehouseResponse struct {
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.Object `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -8659,10 +8703,10 @@ func (m GetWarehouseResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m GetWarehouseResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":     reflect.TypeOf(Channel{}),
-		"health":      reflect.TypeOf(EndpointHealth{}),
-		"odbc_params": reflect.TypeOf(OdbcParams{}),
-		"tags":        reflect.TypeOf(EndpointTags{}),
+		"channel":     reflect.TypeFor[Channel](),
+		"health":      reflect.TypeFor[EndpointHealth](),
+		"odbc_params": reflect.TypeFor[OdbcParams](),
+		"tags":        reflect.TypeFor[EndpointTags](),
 	}
 }
 
@@ -9081,12 +9125,12 @@ func (m GetWorkspaceWarehouseConfigResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m GetWorkspaceWarehouseConfigResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":                      reflect.TypeOf(Channel{}),
-		"config_param":                 reflect.TypeOf(RepeatedEndpointConfPairs{}),
-		"data_access_config":           reflect.TypeOf(EndpointConfPair{}),
-		"enabled_warehouse_types":      reflect.TypeOf(WarehouseTypePair{}),
-		"global_param":                 reflect.TypeOf(RepeatedEndpointConfPairs{}),
-		"sql_configuration_parameters": reflect.TypeOf(RepeatedEndpointConfPairs{}),
+		"channel":                      reflect.TypeFor[Channel](),
+		"config_param":                 reflect.TypeFor[RepeatedEndpointConfPairs](),
+		"data_access_config":           reflect.TypeFor[EndpointConfPair](),
+		"enabled_warehouse_types":      reflect.TypeFor[WarehouseTypePair](),
+		"global_param":                 reflect.TypeFor[RepeatedEndpointConfPairs](),
+		"sql_configuration_parameters": reflect.TypeFor[RepeatedEndpointConfPairs](),
 	}
 }
 
@@ -9395,9 +9439,9 @@ func (m LegacyAlert) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m LegacyAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions{}),
-		"query":   reflect.TypeOf(AlertQuery{}),
-		"user":    reflect.TypeOf(User{}),
+		"options": reflect.TypeFor[AlertOptions](),
+		"query":   reflect.TypeFor[AlertQuery](),
+		"user":    reflect.TypeFor[User](),
 	}
 }
 
@@ -9731,11 +9775,11 @@ func (m LegacyQuery) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m LegacyQuery) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_modified_by": reflect.TypeOf(User{}),
-		"options":          reflect.TypeOf(QueryOptions{}),
-		"tags":             reflect.TypeOf(types.String{}),
-		"user":             reflect.TypeOf(User{}),
-		"visualizations":   reflect.TypeOf(LegacyVisualization{}),
+		"last_modified_by": reflect.TypeFor[User](),
+		"options":          reflect.TypeFor[QueryOptions](),
+		"tags":             reflect.TypeFor[types.String](),
+		"user":             reflect.TypeFor[User](),
+		"visualizations":   reflect.TypeFor[LegacyVisualization](),
 	}
 }
 
@@ -10008,7 +10052,7 @@ func (m LegacyVisualization) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m LegacyVisualization) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(LegacyQuery{}),
+		"query": reflect.TypeFor[LegacyQuery](),
 	}
 }
 
@@ -10072,8 +10116,10 @@ func (m *LegacyVisualization) SetQuery(ctx context.Context, v LegacyQuery) {
 }
 
 type ListAlertsRequest struct {
+	// Maximum number of alerts to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the `next_page_token` of a previous response. Omit it to fetch
+	// the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -10124,8 +10170,10 @@ func (m ListAlertsRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ListAlertsResponse struct {
+	// Token to pass as `page_token` to fetch the next page. Omitted when there
+	// are no more pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
-
+	// Alerts on this page.
 	Results types.List `tfsdk:"results"`
 }
 
@@ -10188,7 +10236,7 @@ func (m ListAlertsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListAlertsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ListAlertsResponseAlert{}),
+		"results": reflect.TypeFor[ListAlertsResponseAlert](),
 	}
 }
 
@@ -10242,42 +10290,53 @@ func (m *ListAlertsResponse) SetResults(ctx context.Context, v []ListAlertsRespo
 	m.Results = types.ListValueMust(t, vs)
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type ListAlertsResponseAlert struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.Object `tfsdk:"condition"`
 	// The timestamp indicating when the alert was created.
 	CreateTime types.String `tfsdk:"create_time"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
 	// UUID identifying the alert.
 	Id types.String `tfsdk:"id"`
-	// The workspace state of the alert. Used for tracking trashed status.
+	// Lifecycle state of the alert: `ACTIVE`, or `TRASHED` after it has been
+	// moved to the trash.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
-	// Current state of the alert's trigger status. This field is set to UNKNOWN
-	// if the alert has not yet been evaluated or ran into an error during the
-	// last evaluation.
+	// Current state of the alert's trigger status: `TRIGGERED` if the condition
+	// was met on the last evaluation, `OK` if it was not, and `UNKNOWN` if the
+	// alert has not yet been evaluated or ran into an error during the last
+	// evaluation.
 	State types.String `tfsdk:"state"`
 	// Timestamp when the alert was last triggered, if the alert has been
 	// triggered before.
@@ -10337,7 +10396,7 @@ func (m ListAlertsResponseAlert) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListAlertsResponseAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition{}),
+		"condition": reflect.TypeFor[AlertCondition](),
 	}
 }
 
@@ -10532,7 +10591,7 @@ func (m ListAlertsV2Response) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListAlertsV2Response) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alerts": reflect.TypeOf(AlertV2{}),
+		"alerts": reflect.TypeFor[AlertV2](),
 	}
 }
 
@@ -10777,7 +10836,7 @@ func (m ListDefaultWarehouseOverridesResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListDefaultWarehouseOverridesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_overrides": reflect.TypeOf(DefaultWarehouseOverride{}),
+		"default_warehouse_overrides": reflect.TypeFor[DefaultWarehouseOverride](),
 	}
 }
 
@@ -11031,7 +11090,7 @@ func (m ListQueriesResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListQueriesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"res": reflect.TypeOf(QueryInfo{}),
+		"res": reflect.TypeFor[QueryInfo](),
 	}
 }
 
@@ -11147,7 +11206,7 @@ func (m ListQueryHistoryRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListQueryHistoryRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(QueryFilter{}),
+		"filter_by": reflect.TypeFor[QueryFilter](),
 	}
 }
 
@@ -11269,7 +11328,7 @@ func (m ListQueryObjectsResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListQueryObjectsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ListQueryObjectsResponseQuery{}),
+		"results": reflect.TypeFor[ListQueryObjectsResponseQuery](),
 	}
 }
 
@@ -11453,8 +11512,8 @@ func (m ListQueryObjectsResponseQuery) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListQueryObjectsResponseQuery) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11677,7 +11736,7 @@ func (m ListResponse) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ListResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Dashboard{}),
+		"results": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -11857,7 +11916,7 @@ func (m ListVisualizationsForQueryResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListVisualizationsForQueryResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Visualization{}),
+		"results": reflect.TypeFor[Visualization](),
 	}
 }
 
@@ -12043,7 +12102,7 @@ func (m ListWarehousesResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListWarehousesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"warehouses": reflect.TypeOf(EndpointInfo{}),
+		"warehouses": reflect.TypeFor[EndpointInfo](),
 	}
 }
 
@@ -12332,7 +12391,7 @@ func (m Parameter) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Parameter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions](),
 	}
 }
 
@@ -12526,8 +12585,8 @@ func (m Query) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Query) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12700,8 +12759,8 @@ func (m QueryBackedValue) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m QueryBackedValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions{}),
-		"values":               reflect.TypeOf(types.String{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions](),
+		"values":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12850,7 +12909,7 @@ func (m QueryEditContent) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m QueryEditContent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13023,11 +13082,11 @@ func (m QueryFilter) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m QueryFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query_start_time_range": reflect.TypeOf(TimeRange{}),
-		"statement_ids":          reflect.TypeOf(types.String{}),
-		"statuses":               reflect.TypeOf(types.String{}),
-		"user_ids":               reflect.TypeOf(types.Int64{}),
-		"warehouse_ids":          reflect.TypeOf(types.String{}),
+		"query_start_time_range": reflect.TypeFor[TimeRange](),
+		"statement_ids":          reflect.TypeFor[types.String](),
+		"statuses":               reflect.TypeFor[types.String](),
+		"user_ids":               reflect.TypeFor[types.Int64](),
+		"warehouse_ids":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13409,10 +13468,10 @@ func (m QueryInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m QueryInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel_used": reflect.TypeOf(ChannelInfo{}),
-		"metrics":      reflect.TypeOf(QueryMetrics{}),
-		"query_source": reflect.TypeOf(ExternalQuerySource{}),
-		"query_tags":   reflect.TypeOf(QueryTag{}),
+		"channel_used": reflect.TypeFor[ChannelInfo](),
+		"metrics":      reflect.TypeFor[QueryMetrics](),
+		"query_source": reflect.TypeFor[ExternalQuerySource](),
+		"query_tags":   reflect.TypeFor[QueryTag](),
 	}
 }
 
@@ -13663,7 +13722,7 @@ func (m QueryList) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m QueryList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(LegacyQuery{}),
+		"results": reflect.TypeFor[LegacyQuery](),
 	}
 }
 
@@ -13871,7 +13930,7 @@ func (m QueryMetrics) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m QueryMetrics) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"task_time_over_time_range": reflect.TypeOf(TaskTimeOverRange{}),
+		"task_time_over_time_range": reflect.TypeFor[TaskTimeOverRange](),
 	}
 }
 
@@ -14050,7 +14109,7 @@ func (m QueryOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m QueryOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(Parameter{}),
+		"parameters": reflect.TypeFor[Parameter](),
 	}
 }
 
@@ -14260,12 +14319,12 @@ func (m QueryParameter) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m QueryParameter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"date_range_value":   reflect.TypeOf(DateRangeValue{}),
-		"date_value":         reflect.TypeOf(DateValue{}),
-		"enum_value":         reflect.TypeOf(EnumValue{}),
-		"numeric_value":      reflect.TypeOf(NumericValue{}),
-		"query_backed_value": reflect.TypeOf(QueryBackedValue{}),
-		"text_value":         reflect.TypeOf(TextValue{}),
+		"date_range_value":   reflect.TypeFor[DateRangeValue](),
+		"date_value":         reflect.TypeFor[DateValue](),
+		"enum_value":         reflect.TypeFor[EnumValue](),
+		"numeric_value":      reflect.TypeFor[NumericValue](),
+		"query_backed_value": reflect.TypeFor[QueryBackedValue](),
+		"text_value":         reflect.TypeFor[TextValue](),
 	}
 }
 
@@ -14521,7 +14580,7 @@ func (m QueryPostContent) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m QueryPostContent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14746,8 +14805,8 @@ func (m RepeatedEndpointConfPairs) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m RepeatedEndpointConfPairs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config_pair":         reflect.TypeOf(EndpointConfPair{}),
-		"configuration_pairs": reflect.TypeOf(EndpointConfPair{}),
+		"config_pair":         reflect.TypeFor[EndpointConfPair](),
+		"configuration_pairs": reflect.TypeFor[EndpointConfPair](),
 	}
 }
 
@@ -15075,8 +15134,8 @@ func (m ResultData) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m ResultData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array":     reflect.TypeOf(types.String{}),
-		"external_links": reflect.TypeOf(ExternalLink{}),
+		"data_array":     reflect.TypeFor[types.String](),
+		"external_links": reflect.TypeFor[ExternalLink](),
 	}
 }
 
@@ -15273,8 +15332,8 @@ func (m ResultManifest) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ResultManifest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"chunks": reflect.TypeOf(BaseChunkInfo{}),
-		"schema": reflect.TypeOf(ResultSchema{}),
+		"chunks": reflect.TypeFor[BaseChunkInfo](),
+		"schema": reflect.TypeFor[ResultSchema](),
 	}
 }
 
@@ -15430,7 +15489,7 @@ func (m ResultSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ResultSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(ColumnInfo{}),
+		"columns": reflect.TypeFor[ColumnInfo](),
 	}
 }
 
@@ -15607,7 +15666,7 @@ func (m SetRequest) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SetRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl{}),
+		"access_control_list": reflect.TypeFor[AccessControl](),
 	}
 }
 
@@ -15731,7 +15790,7 @@ func (m SetResponse) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m SetResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl{}),
+		"access_control_list": reflect.TypeFor[AccessControl](),
 	}
 }
 
@@ -15999,12 +16058,12 @@ func (m SetWorkspaceWarehouseConfigRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m SetWorkspaceWarehouseConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":                      reflect.TypeOf(Channel{}),
-		"config_param":                 reflect.TypeOf(RepeatedEndpointConfPairs{}),
-		"data_access_config":           reflect.TypeOf(EndpointConfPair{}),
-		"enabled_warehouse_types":      reflect.TypeOf(WarehouseTypePair{}),
-		"global_param":                 reflect.TypeOf(RepeatedEndpointConfPairs{}),
-		"sql_configuration_parameters": reflect.TypeOf(RepeatedEndpointConfPairs{}),
+		"channel":                      reflect.TypeFor[Channel](),
+		"config_param":                 reflect.TypeFor[RepeatedEndpointConfPairs](),
+		"data_access_config":           reflect.TypeFor[EndpointConfPair](),
+		"enabled_warehouse_types":      reflect.TypeFor[WarehouseTypePair](),
+		"global_param":                 reflect.TypeFor[RepeatedEndpointConfPairs](),
+		"sql_configuration_parameters": reflect.TypeFor[RepeatedEndpointConfPairs](),
 	}
 }
 
@@ -16497,9 +16556,9 @@ func (m StatementResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m StatementResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(ResultManifest{}),
-		"result":   reflect.TypeOf(ResultData{}),
-		"status":   reflect.TypeOf(StatementStatus{}),
+		"manifest": reflect.TypeFor[ResultManifest](),
+		"result":   reflect.TypeFor[ResultData](),
+		"status":   reflect.TypeFor[StatementStatus](),
 	}
 }
 
@@ -16663,7 +16722,7 @@ func (m StatementStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m StatementStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(ServiceError{}),
+		"error": reflect.TypeFor[ServiceError](),
 	}
 }
 
@@ -16922,7 +16981,7 @@ func (m TaskTimeOverRange) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TaskTimeOverRange) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entries": reflect.TypeOf(TaskTimeOverRangeEntry{}),
+		"entries": reflect.TypeFor[TaskTimeOverRangeEntry](),
 	}
 }
 
@@ -17070,7 +17129,7 @@ func (m TerminationReason) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TerminationReason) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17325,7 +17384,7 @@ func (m TransferOwnershipRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m TransferOwnershipRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object_id": reflect.TypeOf(TransferOwnershipObjectId{}),
+		"object_id": reflect.TypeFor[TransferOwnershipObjectId](),
 	}
 }
 
@@ -17379,6 +17438,7 @@ func (m *TransferOwnershipRequest) SetObjectId(ctx context.Context, v TransferOw
 }
 
 type TrashAlertRequest struct {
+	// UUID of the alert to move to the trash.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -17528,13 +17588,19 @@ func (m TrashQueryRequest) Type(ctx context.Context) attr.Type {
 }
 
 type UpdateAlertRequest struct {
+	// Alert fields to update. Only the fields named in `update_mask` are
+	// changed.
 	Alert types.Object `tfsdk:"alert"`
 	// If true, automatically resolve alert display name conflicts. Otherwise,
 	// fail the request if the alert's display name conflicts with an existing
 	// alert's display name.
 	AutoResolveDisplayName types.Bool `tfsdk:"auto_resolve_display_name"`
-
+	// UUID of the alert to update.
 	Id types.String `tfsdk:"-"`
+	// Comma-separated list of the alert fields to update, such as
+	// `display_name` or `condition`. Fields not listed keep their current
+	// values.
+	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
 	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
@@ -17590,7 +17656,7 @@ func (m UpdateAlertRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateAlertRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(UpdateAlertRequestAlert{}),
+		"alert": reflect.TypeFor[UpdateAlertRequestAlert](),
 	}
 }
 
@@ -17645,32 +17711,41 @@ func (m *UpdateAlertRequest) SetAlert(ctx context.Context, v UpdateAlertRequestA
 	m.Alert = vs
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type UpdateAlertRequestAlert struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.Object `tfsdk:"condition"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
 }
 
@@ -17719,7 +17794,7 @@ func (m UpdateAlertRequestAlert) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateAlertRequestAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition{}),
+		"condition": reflect.TypeFor[AlertCondition](),
 	}
 }
 
@@ -17833,7 +17908,7 @@ func (m UpdateAlertV2Request) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateAlertV2Request) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(AlertV2{}),
+		"alert": reflect.TypeFor[AlertV2](),
 	}
 }
 
@@ -17888,8 +17963,9 @@ func (m *UpdateAlertV2Request) SetAlert(ctx context.Context, v AlertV2) {
 
 type UpdateDefaultWarehouseOverrideRequest struct {
 	// If set to true, and the override is not found, a new override will be
-	// created. In this situation, `update_mask` is ignored and all fields are
-	// applied. Defaults to false.
+	// created. Whenever `allow_missing` is true, `update_mask` is ignored and
+	// all fields are applied, whether or not the override already exists.
+	// Defaults to false.
 	AllowMissing types.Bool `tfsdk:"-"`
 	// Required. The default warehouse override to update. The name field must
 	// be set in the format:
@@ -17898,7 +17974,8 @@ type UpdateDefaultWarehouseOverrideRequest struct {
 	// string "me" for the current user.
 	DefaultWarehouseOverride types.Object `tfsdk:"default_warehouse_override"`
 	// The resource name of the default warehouse override. Format:
-	// default-warehouse-overrides/{default_warehouse_override_id}
+	// default-warehouse-overrides/{default_warehouse_override_id} Responses
+	// always contain the numeric user ID, even when the request used `me`.
 	Name types.String `tfsdk:"-"`
 	// Required. Field mask specifying which fields to update. Only the fields
 	// specified in the mask will be updated. Use "*" to update all fields. When
@@ -17947,7 +18024,7 @@ func (m UpdateDefaultWarehouseOverrideRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateDefaultWarehouseOverrideRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_override": reflect.TypeOf(DefaultWarehouseOverride{}),
+		"default_warehouse_override": reflect.TypeFor[DefaultWarehouseOverride](),
 	}
 }
 
@@ -18070,7 +18147,7 @@ func (m UpdateQueryRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateQueryRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(UpdateQueryRequestQuery{}),
+		"query": reflect.TypeFor[UpdateQueryRequestQuery](),
 	}
 }
 
@@ -18240,8 +18317,8 @@ func (m UpdateQueryRequestQuery) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateQueryRequestQuery) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18440,7 +18517,7 @@ func (m UpdateVisualizationRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateVisualizationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"visualization": reflect.TypeOf(UpdateVisualizationRequestVisualization{}),
+		"visualization": reflect.TypeFor[UpdateVisualizationRequestVisualization](),
 	}
 }
 
@@ -18620,7 +18697,7 @@ func (m UpdateWidgetRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdateWidgetRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(WidgetOptions{}),
+		"options": reflect.TypeFor[WidgetOptions](),
 	}
 }
 
@@ -18961,7 +19038,7 @@ func (m WarehouseAccessControlResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m WarehouseAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(WarehousePermission{}),
+		"all_permissions": reflect.TypeFor[WarehousePermission](),
 	}
 }
 
@@ -19064,7 +19141,7 @@ func (m WarehousePermission) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m WarehousePermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19188,7 +19265,7 @@ func (m WarehousePermissions) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m WarehousePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WarehouseAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[WarehouseAccessControlResponse](),
 	}
 }
 
@@ -19361,7 +19438,7 @@ func (m WarehousePermissionsRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m WarehousePermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WarehouseAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[WarehouseAccessControlRequest](),
 	}
 }
 
@@ -19544,8 +19621,8 @@ func (m Widget) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Widget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options":       reflect.TypeOf(WidgetOptions{}),
-		"visualization": reflect.TypeOf(LegacyVisualization{}),
+		"options":       reflect.TypeFor[WidgetOptions](),
+		"visualization": reflect.TypeFor[LegacyVisualization](),
 	}
 }
 
@@ -19689,7 +19766,7 @@ func (m WidgetOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m WidgetOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"position": reflect.TypeOf(WidgetPosition{}),
+		"position": reflect.TypeFor[WidgetPosition](),
 	}
 }
 

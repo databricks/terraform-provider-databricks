@@ -75,7 +75,11 @@ The following attributes are exported:
   include `run_as_principal` keeps the current identity, and the requester must
   still be authorized to delegate to it; an editor who is not must supply a
   run_as_principal they can delegate to (for example, their own identity), or
-  clear it, either of which reassigns the rule. An update whose mask includes
+  clear it, either of which reassigns the rule. An update that only enables or
+  disables the rule (changes `schedule.enabled` and nothing else) does not
+  require delegate permission and keeps the current identity. Enabling the rule
+  still requires the current identity to have the access the rule needs to run,
+  or the request is rejected. An update whose mask includes
   `run_as_principal` but supplies no value clears it: the rule then runs as the
   requester, exactly as when it is omitted on create. Reads return the value as
   supplied; the identity the rule runs as is reported in
@@ -83,13 +87,16 @@ The following attributes are exported:
 * `runbook` (string) - Long-form operational guidance carried from the authored rule metadata. Supports up to 4096
   characters. Requests exceeding this limit are rejected. Supports Markdown; analysts and the
   investigation agent follow it when triaging this rule's alerts
-* `schedule` (RuleSchedule) - When the rule executes
+* `schedule` (RuleSchedule) - When the rule executes. Required for scheduled rules. A streaming rule accepts only
+  `enabled`, and an omitted schedule means enabled
 * `schema_name` (string) - Name of the Unity Catalog schema that contains the rule. Required. Cannot be changed after
   creation. Reads return the value as supplied; the schema's current name is reported in
   `effective_schema_name`
 * `severity` (string) - Free-form severity label, such as `Informational`, `Medium`, `High`, or
   `Critical`
 * `status` (ResourceStatus) - Read-only lifecycle status
+* `streaming` (RuleInputStreaming) - Native streaming rule input: one source table filtered by one stateless row predicate.
+  Permanent field number; must not be renumbered
 * `suppress_until_time` (string) - If set, this rule's signals do not open new alerts until the given time
 * `timerange` (RuleTimeRange) - Time-range configuration for scheduled detections. If unset, the execution time range is
   extended by a fixed `15m` lookback
@@ -112,7 +119,8 @@ The following attributes are exported:
 * `create_time` (string)
 * `job_id` (string) - Databricks Jobs API job ID. Unset for a pure ingestion pipeline
 * `last_complete_time` (string) - When the most recent run completed. Pairs with `run_state = SUCCEEDED`
-* `last_error_message` (string) - Most recent error message, if any. Pairs with `run_state = FAILED`
+* `last_error_message` (string) - Most recent error message or inactive event recovery capture diagnostic, if any.
+  A capture diagnostic does not change the job or pipeline's `run_state`
 * `last_start_time` (string) - When the most recent run started. Pairs with `run_state = RUNNING`
 * `last_status_change_time` (string)
 * `lifecycle_state` (string) - Scheduling lifecycle of the resource's underlying job/pipeline: whether it
@@ -140,6 +148,10 @@ The following attributes are exported:
   notebook directory
 * `options` (object) - Optional arguments supplied when invoking the custom function
 
+### RuleInputStreaming
+* `predicate` (StreamingPredicate) - Row predicate that selects matching rows
+* `source` (StreamingSource) - Source table whose rows are evaluated
+
 ### RuleMitreMapping
 * `sub_technique` (string) - Human-readable MITRE sub-technique name
 * `sub_technique_id` (string) - MITRE sub-technique ID, such as `T1078.001`
@@ -163,7 +175,8 @@ The following attributes are exported:
   for days, hours, minutes, and seconds (e.g. `5d`, `5d3h`, `3d2h5m12s`,
   `12m16s`)
 * `cron_expression` (string) - Defines the schedule using a Quartz cron expression
-* `enabled` (boolean) - Sets whether the job is scheduled to run. Defaults to true
+* `enabled` (boolean, deprecated) - Deprecated: use the rule's top-level `enabled`. Whether the rule is active; defaults to true.
+  While both are accepted, the two always hold the same value
 
 ### RuleTimeRange
 * `extend_lookback` (string) - Extends the start of the execution time range by a compact duration with integer
@@ -171,3 +184,10 @@ The following attributes are exported:
   Zero duration disables extension. Unset or empty uses a fixed `15m` at execution
   time. Only the start moves; the end is unchanged. Has no effect on a detection
   query that does not use `IN_TIMERANGE`. Values must fit signed 64-bit microseconds
+
+### StreamingPredicate
+* `expression` (string) - A SQL expression suitable for a WHERE clause, not a SELECT query. Evaluated
+  per input row; only stateless, row-local expressions are accepted
+
+### StreamingSource
+* `table` (string) - Fully-qualified Unity Catalog table in `catalog.schema.table` form

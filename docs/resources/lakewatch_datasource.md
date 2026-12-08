@@ -89,8 +89,9 @@ The following arguments are supported:
 
 ### CloudWatchLogsEnvelope
 * `header_retention` (boolean, optional) - Whether to keep the envelope's `owner`, `logGroup`, and `logStream` values in
-  the `data.lw_header` field of each unwrapped row. Must be set explicitly to
-  `true` or `false`
+  the `data.lw_header` field of each unwrapped row whose message is a JSON object.
+  A message that is any other JSON value is kept without the field. Must be set
+  explicitly to `true` or `false`
 
 ### Envelope
 * `cloud_watch_logs` (CloudWatchLogsEnvelope, optional)
@@ -224,7 +225,8 @@ In addition to the above arguments, the following attributes are exported:
 * `create_time` (string)
 * `job_id` (string) - Databricks Jobs API job ID. Unset for a pure ingestion pipeline
 * `last_complete_time` (string) - When the most recent run completed. Pairs with `run_state = SUCCEEDED`
-* `last_error_message` (string) - Most recent error message, if any. Pairs with `run_state = FAILED`
+* `last_error_message` (string) - Most recent error message or inactive event recovery capture diagnostic, if any.
+  A capture diagnostic does not change the job or pipeline's `run_state`
 * `last_start_time` (string) - When the most recent run started. Pairs with `run_state = RUNNING`
 * `last_status_change_time` (string)
 * `lifecycle_state` (string) - Scheduling lifecycle of the resource's underlying job/pipeline: whether it
@@ -252,4 +254,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_lakewatch_datasource.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_lakewatch_datasource.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_lakewatch_datasource" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

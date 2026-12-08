@@ -5,9 +5,9 @@ export GOTOOLCHAIN := go$(shell awk '/^go /{print $$2}' go.mod)
 
 fmt:
 	@echo "✓ Formatting source code with goimports ..."
-	@go tool goimports -w $(shell find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./.git/*")
+	@find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./.git/*" -exec go tool goimports -w {} +
 	@echo "✓ Formatting source code with gofmt ..."
-	@"$$(go env GOROOT)/bin/gofmt" -w $(shell find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./.git/*")
+	@find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./.git/*" -exec "$$(go env GOROOT)/bin/gofmt" -w {} +
 
 fmt-docs:
 	@echo "✓ Formatting code samples in documentation"

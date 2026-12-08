@@ -144,8 +144,8 @@ func (m CleanRoom_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CleanRoom_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"output_catalog":       reflect.TypeOf(CleanRoomOutputCatalog_SdkV2{}),
-		"remote_detailed_info": reflect.TypeOf(CleanRoomRemoteDetail_SdkV2{}),
+		"output_catalog":       reflect.TypeFor[CleanRoomOutputCatalog_SdkV2](),
+		"remote_detailed_info": reflect.TypeFor[CleanRoomRemoteDetail_SdkV2](),
 	}
 }
 
@@ -496,15 +496,15 @@ func (m CleanRoomAsset_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CleanRoomAsset_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"foreign_table":               reflect.TypeOf(CleanRoomAssetForeignTable_SdkV2{}),
-		"foreign_table_local_details": reflect.TypeOf(CleanRoomAssetForeignTableLocalDetails_SdkV2{}),
-		"jar_analysis":                reflect.TypeOf(CleanRoomAssetJarAnalysis_SdkV2{}),
-		"notebook":                    reflect.TypeOf(CleanRoomAssetNotebook_SdkV2{}),
-		"table":                       reflect.TypeOf(CleanRoomAssetTable_SdkV2{}),
-		"table_local_details":         reflect.TypeOf(CleanRoomAssetTableLocalDetails_SdkV2{}),
-		"view":                        reflect.TypeOf(CleanRoomAssetView_SdkV2{}),
-		"view_local_details":          reflect.TypeOf(CleanRoomAssetViewLocalDetails_SdkV2{}),
-		"volume_local_details":        reflect.TypeOf(CleanRoomAssetVolumeLocalDetails_SdkV2{}),
+		"foreign_table":               reflect.TypeFor[CleanRoomAssetForeignTable_SdkV2](),
+		"foreign_table_local_details": reflect.TypeFor[CleanRoomAssetForeignTableLocalDetails_SdkV2](),
+		"jar_analysis":                reflect.TypeFor[CleanRoomAssetJarAnalysis_SdkV2](),
+		"notebook":                    reflect.TypeFor[CleanRoomAssetNotebook_SdkV2](),
+		"table":                       reflect.TypeFor[CleanRoomAssetTable_SdkV2](),
+		"table_local_details":         reflect.TypeFor[CleanRoomAssetTableLocalDetails_SdkV2](),
+		"view":                        reflect.TypeFor[CleanRoomAssetView_SdkV2](),
+		"view_local_details":          reflect.TypeFor[CleanRoomAssetViewLocalDetails_SdkV2](),
+		"volume_local_details":        reflect.TypeFor[CleanRoomAssetVolumeLocalDetails_SdkV2](),
 	}
 }
 
@@ -871,7 +871,7 @@ func (m CleanRoomAssetForeignTable_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CleanRoomAssetForeignTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(catalog_tf.ColumnInfo_SdkV2{}),
+		"columns": reflect.TypeFor[catalog_tf.ColumnInfo_SdkV2](),
 	}
 }
 
@@ -1087,9 +1087,9 @@ func (m CleanRoomAssetJarAnalysis_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CleanRoomAssetJarAnalysis_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"central_jar_file_paths":      reflect.TypeOf(types.String{}),
-		"reviews":                     reflect.TypeOf(CleanRoomJarAnalysisReview_SdkV2{}),
-		"runner_collaborator_aliases": reflect.TypeOf(types.String{}),
+		"central_jar_file_paths":      reflect.TypeFor[types.String](),
+		"reviews":                     reflect.TypeFor[CleanRoomJarAnalysisReview_SdkV2](),
+		"runner_collaborator_aliases": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1308,8 +1308,8 @@ func (m CleanRoomAssetNotebook_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CleanRoomAssetNotebook_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"reviews":                     reflect.TypeOf(CleanRoomNotebookReview_SdkV2{}),
-		"runner_collaborator_aliases": reflect.TypeOf(types.String{}),
+		"reviews":                     reflect.TypeFor[CleanRoomNotebookReview_SdkV2](),
+		"runner_collaborator_aliases": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1464,7 +1464,7 @@ func (m CleanRoomAssetTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CleanRoomAssetTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(catalog_tf.ColumnInfo_SdkV2{}),
+		"columns": reflect.TypeFor[catalog_tf.ColumnInfo_SdkV2](),
 	}
 }
 
@@ -1583,7 +1583,7 @@ func (m CleanRoomAssetTableLocalDetails_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CleanRoomAssetTableLocalDetails_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"partitions": reflect.TypeOf(sharing_tf.Partition_SdkV2{}),
+		"partitions": reflect.TypeFor[sharing_tf.Partition_SdkV2](),
 	}
 }
 
@@ -1700,7 +1700,7 @@ func (m CleanRoomAssetView_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CleanRoomAssetView_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(catalog_tf.ColumnInfo_SdkV2{}),
+		"columns": reflect.TypeFor[catalog_tf.ColumnInfo_SdkV2](),
 	}
 }
 
@@ -1850,12 +1850,17 @@ func (m CleanRoomAssetVolumeLocalDetails_SdkV2) Type(ctx context.Context) attr.T
 	}
 }
 
+// An auto-approval rule approves matching notebooks on behalf of its owner
+// without a manual review. A notebook matches when its author and designated
+// runner match the rule.
 type CleanRoomAutoApprovalRule_SdkV2 struct {
-	// Collaborator alias of the author covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The alias identifies the notebook author covered by the rule. The author
+	// must be a different collaborator from the rule owner. Set either
+	// author_collaborator_alias or author_scope.
 	AuthorCollaboratorAlias types.String `tfsdk:"author_collaborator_alias"`
-	// Scope of authors covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The scope determines which authors the rule covers. ANY_AUTHOR covers all
+	// other collaborators and requires a clean room with at least three
+	// collaborators.
 	AuthorScope types.String `tfsdk:"author_scope"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName types.String `tfsdk:"clean_room_name"`
@@ -1863,9 +1868,11 @@ type CleanRoomAutoApprovalRule_SdkV2 struct {
 	CreatedAt types.Int64 `tfsdk:"created_at"`
 	// A generated UUID identifying the rule.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The owner of the rule to whom the rule applies.
+	// The alias identifies the caller's collaborator, on whose behalf the rule
+	// creates approvals.
 	RuleOwnerCollaboratorAlias types.String `tfsdk:"rule_owner_collaborator_alias"`
-	// Collaborator alias of the runner covered by the rule.
+	// The alias identifies the single collaborator designated to run matching
+	// notebooks.
 	RunnerCollaboratorAlias types.String `tfsdk:"runner_collaborator_alias"`
 }
 
@@ -2273,8 +2280,8 @@ func (m CleanRoomNotebookTaskRun_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CleanRoomNotebookTaskRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"collaborator_job_run_info": reflect.TypeOf(CollaboratorJobRunInfo_SdkV2{}),
-		"notebook_job_run_state":    reflect.TypeOf(jobs_tf.CleanRoomTaskRunState_SdkV2{}),
+		"collaborator_job_run_info": reflect.TypeFor[CollaboratorJobRunInfo_SdkV2](),
+		"notebook_job_run_state":    reflect.TypeFor[jobs_tf.CleanRoomTaskRunState_SdkV2](),
 	}
 }
 
@@ -2595,10 +2602,10 @@ func (m CleanRoomRemoteDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CleanRoomRemoteDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"collaborators":               reflect.TypeOf(CleanRoomCollaborator_SdkV2{}),
-		"compliance_security_profile": reflect.TypeOf(ComplianceSecurityProfile_SdkV2{}),
-		"creator":                     reflect.TypeOf(CleanRoomCollaborator_SdkV2{}),
-		"egress_network_policy":       reflect.TypeOf(settings_tf.EgressNetworkPolicy_SdkV2{}),
+		"collaborators":               reflect.TypeFor[CleanRoomCollaborator_SdkV2](),
+		"compliance_security_profile": reflect.TypeFor[ComplianceSecurityProfile_SdkV2](),
+		"creator":                     reflect.TypeFor[CleanRoomCollaborator_SdkV2](),
+		"egress_network_policy":       reflect.TypeFor[settings_tf.EgressNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -2895,11 +2902,11 @@ func (m CleanRoomTaskRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CleanRoomTaskRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"analysis_details":          reflect.TypeOf(CleanRoomTaskRunCleanRoomTaskAnalysisDetails_SdkV2{}),
-		"collaborator_job_run_info": reflect.TypeOf(CollaboratorJobRunInfo_SdkV2{}),
-		"output_info":               reflect.TypeOf(CleanRoomTaskRunOutputInfo_SdkV2{}),
-		"shared_output_info":        reflect.TypeOf(CleanRoomTaskRunOutputInfo_SdkV2{}),
-		"task_run_state":            reflect.TypeOf(jobs_tf.CleanRoomTaskRunState_SdkV2{}),
+		"analysis_details":          reflect.TypeFor[CleanRoomTaskRunCleanRoomTaskAnalysisDetails_SdkV2](),
+		"collaborator_job_run_info": reflect.TypeFor[CollaboratorJobRunInfo_SdkV2](),
+		"output_info":               reflect.TypeFor[CleanRoomTaskRunOutputInfo_SdkV2](),
+		"shared_output_info":        reflect.TypeFor[CleanRoomTaskRunOutputInfo_SdkV2](),
+		"task_run_state":            reflect.TypeFor[jobs_tf.CleanRoomTaskRunState_SdkV2](),
 	}
 }
 
@@ -3299,7 +3306,7 @@ func (m ComplianceSecurityProfile_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ComplianceSecurityProfile_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compliance_standards": reflect.TypeOf(types.String{}),
+		"compliance_standards": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3400,7 +3407,7 @@ func (m CreateCleanRoomAssetRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateCleanRoomAssetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"asset": reflect.TypeOf(CleanRoomAsset_SdkV2{}),
+		"asset": reflect.TypeFor[CleanRoomAsset_SdkV2](),
 	}
 }
 
@@ -3455,15 +3462,17 @@ func (m *CreateCleanRoomAssetRequest_SdkV2) SetAsset(ctx context.Context, v Clea
 }
 
 type CreateCleanRoomAssetReviewRequest_SdkV2 struct {
-	// Asset type. Can either be NOTEBOOK_FILE or JAR_ANALYSIS.
+	// Reviews support NOTEBOOK_FILE and JAR_ANALYSIS assets.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The review applies to a JAR_ANALYSIS asset.
 	JarAnalysisReview types.List `tfsdk:"jar_analysis_review"`
-	// Name of the asset
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
-
+	// The review applies to a NOTEBOOK_FILE asset. Exactly one of
+	// notebook_review and jar_analysis_review must be set.
 	NotebookReview types.List `tfsdk:"notebook_review"`
 }
 
@@ -3528,8 +3537,8 @@ func (m CreateCleanRoomAssetReviewRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m CreateCleanRoomAssetReviewRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jar_analysis_review": reflect.TypeOf(JarAnalysisVersionReview_SdkV2{}),
-		"notebook_review":     reflect.TypeOf(NotebookVersionReview_SdkV2{}),
+		"jar_analysis_review": reflect.TypeFor[JarAnalysisVersionReview_SdkV2](),
+		"notebook_review":     reflect.TypeFor[NotebookVersionReview_SdkV2](),
 	}
 }
 
@@ -3618,13 +3627,19 @@ func (m *CreateCleanRoomAssetReviewRequest_SdkV2) SetNotebookReview(ctx context.
 }
 
 type CreateCleanRoomAssetReviewResponse_SdkV2 struct {
-	// top-level status derived from all reviews
+	// The state combines all JAR analysis reviews. Any rejection makes the
+	// state REJECTED; otherwise, the state is APPROVED if all collaborators
+	// have approved, or PENDING if approvals are missing.
 	JarAnalysisReviewState types.String `tfsdk:"jar_analysis_review_state"`
-	// All existing jar analysis approvals or rejections
+	// The list contains each collaborator's latest review for the JAR analysis
+	// version.
 	JarAnalysisReviews types.List `tfsdk:"jar_analysis_reviews"`
-	// Top-level status derived from all reviews
+	// The state combines all notebook reviews. Any rejection makes the state
+	// REJECTED; otherwise, the state is APPROVED if all collaborators have
+	// approved, or PENDING if approvals are missing.
 	NotebookReviewState types.String `tfsdk:"notebook_review_state"`
-	// All existing notebook approvals or rejections
+	// The list contains each collaborator's latest review for the notebook
+	// version.
 	NotebookReviews types.List `tfsdk:"notebook_reviews"`
 }
 
@@ -3726,8 +3741,8 @@ func (m CreateCleanRoomAssetReviewResponse_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m CreateCleanRoomAssetReviewResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jar_analysis_reviews": reflect.TypeOf(CleanRoomJarAnalysisReview_SdkV2{}),
-		"notebook_reviews":     reflect.TypeOf(CleanRoomNotebookReview_SdkV2{}),
+		"jar_analysis_reviews": reflect.TypeFor[CleanRoomJarAnalysisReview_SdkV2](),
+		"notebook_reviews":     reflect.TypeFor[CleanRoomNotebookReview_SdkV2](),
 	}
 }
 
@@ -3814,6 +3829,8 @@ func (m *CreateCleanRoomAssetReviewResponse_SdkV2) SetNotebookReviews(ctx contex
 }
 
 type CreateCleanRoomAutoApprovalRuleRequest_SdkV2 struct {
+	// The rule specifies the author selector and designated runner alias for
+	// automatic approvals.
 	AutoApprovalRule types.List `tfsdk:"auto_approval_rule"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName types.String `tfsdk:"-"`
@@ -3859,7 +3876,7 @@ func (m CreateCleanRoomAutoApprovalRuleRequest_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m CreateCleanRoomAutoApprovalRuleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_approval_rule": reflect.TypeOf(CleanRoomAutoApprovalRule_SdkV2{}),
+		"auto_approval_rule": reflect.TypeFor[CleanRoomAutoApprovalRule_SdkV2](),
 	}
 }
 
@@ -3960,7 +3977,7 @@ func (m CreateCleanRoomOutputCatalogRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m CreateCleanRoomOutputCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"output_catalog": reflect.TypeOf(CleanRoomOutputCatalog_SdkV2{}),
+		"output_catalog": reflect.TypeFor[CleanRoomOutputCatalog_SdkV2](),
 	}
 }
 
@@ -4058,7 +4075,7 @@ func (m CreateCleanRoomOutputCatalogResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateCleanRoomOutputCatalogResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"output_catalog": reflect.TypeOf(CleanRoomOutputCatalog_SdkV2{}),
+		"output_catalog": reflect.TypeFor[CleanRoomOutputCatalog_SdkV2](),
 	}
 }
 
@@ -4153,7 +4170,7 @@ func (m CreateCleanRoomRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateCleanRoomRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clean_room": reflect.TypeOf(CleanRoom_SdkV2{}),
+		"clean_room": reflect.TypeFor[CleanRoom_SdkV2](),
 	}
 }
 
@@ -4308,8 +4325,10 @@ func (m DeleteCleanRoomAssetResponse_SdkV2) Type(ctx context.Context) attr.Type 
 }
 
 type DeleteCleanRoomAutoApprovalRuleRequest_SdkV2 struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId types.String `tfsdk:"-"`
 }
 
@@ -4467,14 +4486,16 @@ func (m GetCleanRoomAssetRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetCleanRoomAssetRevisionRequest_SdkV2 struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Revision etag to fetch. If not provided, the latest revision will be
-	// returned.
+	// The opaque etag identifies the stored version to retrieve. Use an etag
+	// returned by the list asset revisions method.
 	Etag types.String `tfsdk:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -4531,8 +4552,10 @@ func (m GetCleanRoomAssetRevisionRequest_SdkV2) Type(ctx context.Context) attr.T
 }
 
 type GetCleanRoomAutoApprovalRuleRequest_SdkV2 struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId types.String `tfsdk:"-"`
 }
 
@@ -4631,12 +4654,12 @@ func (m GetCleanRoomRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type JarAnalysisVersionReview_SdkV2 struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment types.String `tfsdk:"comment"`
-	// Etag identifying the jar analysis version, with its value being a hash of
-	// an internally-generated UUID
+	// The etag identifies the latest JAR analysis version to review.
 	Etag types.String `tfsdk:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the JAR analysis or REJECTED to
+	// reject it.
 	ReviewState types.String `tfsdk:"review_state"`
 }
 
@@ -4690,15 +4713,19 @@ func (m JarAnalysisVersionReview_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListCleanRoomAssetRevisionsRequest_SdkV2 struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType types.String `tfsdk:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name types.String `tfsdk:"-"`
-	// Maximum number of asset revisions to return. Defaults to 10.
+	// The value limits the number of asset revisions to return. The default is
+	// 10.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token to go to next page based on the previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -4822,7 +4849,7 @@ func (m ListCleanRoomAssetRevisionsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m ListCleanRoomAssetRevisionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"revisions": reflect.TypeOf(CleanRoomAsset_SdkV2{}),
+		"revisions": reflect.TypeFor[CleanRoomAsset_SdkV2](),
 	}
 }
 
@@ -4997,7 +5024,7 @@ func (m ListCleanRoomAssetsResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListCleanRoomAssetsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets": reflect.TypeOf(CleanRoomAsset_SdkV2{}),
+		"assets": reflect.TypeFor[CleanRoomAsset_SdkV2](),
 	}
 }
 
@@ -5052,10 +5079,13 @@ func (m *ListCleanRoomAssetsResponse_SdkV2) SetAssets(ctx context.Context, v []C
 }
 
 type ListCleanRoomAutoApprovalRulesRequest_SdkV2 struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName types.String `tfsdk:"-"`
-	// Maximum number of auto-approval rules to return. Defaults to 100.
+	// The value limits the number of rules to return. The default is 100, and
+	// the value must be greater than zero.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token to go to next page based on previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -5176,7 +5206,7 @@ func (m ListCleanRoomAutoApprovalRulesResponse_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m ListCleanRoomAutoApprovalRulesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rules": reflect.TypeOf(CleanRoomAutoApprovalRule_SdkV2{}),
+		"rules": reflect.TypeFor[CleanRoomAutoApprovalRule_SdkV2](),
 	}
 }
 
@@ -5362,7 +5392,7 @@ func (m ListCleanRoomNotebookTaskRunsResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m ListCleanRoomNotebookTaskRunsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(CleanRoomNotebookTaskRun_SdkV2{}),
+		"runs": reflect.TypeFor[CleanRoomNotebookTaskRun_SdkV2](),
 	}
 }
 
@@ -5552,7 +5582,7 @@ func (m ListCleanRoomTaskRunsResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListCleanRoomTaskRunsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(CleanRoomTaskRun_SdkV2{}),
+		"runs": reflect.TypeFor[CleanRoomTaskRun_SdkV2](),
 	}
 }
 
@@ -5727,7 +5757,7 @@ func (m ListCleanRoomsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListCleanRoomsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clean_rooms": reflect.TypeOf(CleanRoom_SdkV2{}),
+		"clean_rooms": reflect.TypeFor[CleanRoom_SdkV2](),
 	}
 }
 
@@ -5782,11 +5812,12 @@ func (m *ListCleanRoomsResponse_SdkV2) SetCleanRooms(ctx context.Context, v []Cl
 }
 
 type NotebookVersionReview_SdkV2 struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment types.String `tfsdk:"comment"`
-	// Etag identifying the notebook version
+	// The etag identifies the latest notebook version to review.
 	Etag types.String `tfsdk:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the notebook or REJECTED to reject
+	// it.
 	ReviewState types.String `tfsdk:"review_state"`
 }
 
@@ -5901,7 +5932,7 @@ func (m UpdateCleanRoomAssetRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateCleanRoomAssetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"asset": reflect.TypeOf(CleanRoomAsset_SdkV2{}),
+		"asset": reflect.TypeFor[CleanRoomAsset_SdkV2](),
 	}
 }
 
@@ -6010,7 +6041,7 @@ func (m UpdateCleanRoomAutoApprovalRuleRequest_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m UpdateCleanRoomAutoApprovalRuleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_approval_rule": reflect.TypeOf(CleanRoomAutoApprovalRule_SdkV2{}),
+		"auto_approval_rule": reflect.TypeFor[CleanRoomAutoApprovalRule_SdkV2](),
 	}
 }
 
@@ -6115,7 +6146,7 @@ func (m UpdateCleanRoomRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateCleanRoomRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clean_room": reflect.TypeOf(CleanRoom_SdkV2{}),
+		"clean_room": reflect.TypeFor[CleanRoom_SdkV2](),
 	}
 }
 

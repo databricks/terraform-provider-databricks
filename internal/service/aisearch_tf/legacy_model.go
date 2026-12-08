@@ -138,7 +138,7 @@ func (m CreateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -249,7 +249,7 @@ func (m CreateIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"index": reflect.TypeOf(Index_SdkV2{}),
+		"index": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -402,7 +402,7 @@ func (m DataModificationResult_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m DataModificationResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failed_primary_keys": reflect.TypeOf(types.String{}),
+		"failed_primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -698,9 +698,9 @@ func (m DeltaSyncIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DeltaSyncIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_sync":          reflect.TypeOf(types.String{}),
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"columns_to_sync":          reflect.TypeFor[types.String](),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -934,8 +934,8 @@ func (m DirectAccessIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DirectAccessIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -1320,10 +1320,10 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Endpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":     reflect.TypeOf(CustomTag_SdkV2{}),
-		"endpoint_status": reflect.TypeOf(EndpointStatus_SdkV2{}),
-		"scaling_info":    reflect.TypeOf(EndpointScalingInfo_SdkV2{}),
-		"throughput_info": reflect.TypeOf(EndpointThroughputInfo_SdkV2{}),
+		"custom_tags":     reflect.TypeFor[CustomTag_SdkV2](),
+		"endpoint_status": reflect.TypeFor[EndpointStatus_SdkV2](),
+		"scaling_info":    reflect.TypeFor[EndpointScalingInfo_SdkV2](),
+		"throughput_info": reflect.TypeFor[EndpointThroughputInfo_SdkV2](),
 	}
 }
 
@@ -1500,8 +1500,8 @@ type EndpointScalingInfo_SdkV2 struct {
 	DelayedReason types.String `tfsdk:"delayed_reason"`
 	// Estimated time at which the in-progress scaling change will complete. The
 	// estimate may change as the scaling change progresses. Unset when no
-	// scaling change is in progress, when no estimate is available, or when the
-	// change is delayed (see `delayed_reason`).
+	// scaling change is in progress, when no current estimate is available, or
+	// when the change is delayed (see `delayed_reason`).
 	EstimatedCompletionTime timetypes.RFC3339 `tfsdk:"estimated_completion_time"`
 	// Percentage of index initialization completed, from 0 to 100. Set only
 	// during the `INITIALIZING_INDEX` phase; unset in other phases or when
@@ -1772,7 +1772,7 @@ func (m FacetResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m FacetResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_array": reflect.TypeOf(types.Object{}),
+		"facet_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -2055,9 +2055,9 @@ func (m Index_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Index_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_sync_index_spec":    reflect.TypeOf(DeltaSyncIndexSpec_SdkV2{}),
-		"direct_access_index_spec": reflect.TypeOf(DirectAccessIndexSpec_SdkV2{}),
-		"status":                   reflect.TypeOf(IndexStatus_SdkV2{}),
+		"delta_sync_index_spec":    reflect.TypeFor[DeltaSyncIndexSpec_SdkV2](),
+		"direct_access_index_spec": reflect.TypeFor[DirectAccessIndexSpec_SdkV2](),
+		"status":                   reflect.TypeFor[IndexStatus_SdkV2](),
 	}
 }
 
@@ -2385,7 +2385,7 @@ func (m ListEndpointsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListEndpointsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoints": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -2574,7 +2574,7 @@ func (m ListIndexesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListIndexesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"indexes": reflect.TypeOf(Index_SdkV2{}),
+		"indexes": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -2788,13 +2788,13 @@ func (m QueryIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m QueryIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":           reflect.TypeOf(types.String{}),
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
-		"facets":            reflect.TypeOf(types.String{}),
-		"query_columns":     reflect.TypeOf(types.String{}),
-		"query_vector":      reflect.TypeOf(types.Float64{}),
-		"reranker":          reflect.TypeOf(RerankerConfig_SdkV2{}),
-		"sort_columns":      reflect.TypeOf(types.String{}),
+		"columns":           reflect.TypeFor[types.String](),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
+		"facets":            reflect.TypeFor[types.String](),
+		"query_columns":     reflect.TypeFor[types.String](),
+		"query_vector":      reflect.TypeFor[types.Float64](),
+		"reranker":          reflect.TypeFor[RerankerConfig_SdkV2](),
+		"sort_columns":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3125,9 +3125,9 @@ func (m QueryIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m QueryIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_result": reflect.TypeOf(FacetResultData_SdkV2{}),
-		"manifest":     reflect.TypeOf(ResultManifest_SdkV2{}),
-		"result":       reflect.TypeOf(ResultData_SdkV2{}),
+		"facet_result": reflect.TypeFor[FacetResultData_SdkV2](),
+		"manifest":     reflect.TypeFor[ResultManifest_SdkV2](),
+		"result":       reflect.TypeFor[ResultData_SdkV2](),
 	}
 }
 
@@ -3273,7 +3273,7 @@ func (m RemoveDataRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RemoveDataRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"primary_keys": reflect.TypeOf(types.String{}),
+		"primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3377,7 +3377,7 @@ func (m RemoveDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m RemoveDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 
@@ -3483,7 +3483,7 @@ func (m RerankerConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RerankerConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(RerankerConfigRerankerParameters_SdkV2{}),
+		"parameters": reflect.TypeFor[RerankerConfigRerankerParameters_SdkV2](),
 	}
 }
 
@@ -3578,7 +3578,7 @@ func (m RerankerConfigRerankerParameters_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m RerankerConfigRerankerParameters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3673,7 +3673,7 @@ func (m ResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array": reflect.TypeOf(types.Object{}),
+		"data_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -3839,8 +3839,8 @@ func (m ResultManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResultManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":       reflect.TypeOf(ColumnInfo_SdkV2{}),
-		"facet_columns": reflect.TypeOf(ColumnInfo_SdkV2{}),
+		"columns":       reflect.TypeFor[ColumnInfo_SdkV2](),
+		"facet_columns": reflect.TypeFor[ColumnInfo_SdkV2](),
 	}
 }
 
@@ -4033,7 +4033,7 @@ func (m ScanIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ScanIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data": reflect.TypeOf(types.Object{}),
+		"data": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -4241,7 +4241,7 @@ func (m UpdateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -4406,7 +4406,7 @@ func (m UpsertDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpsertDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 

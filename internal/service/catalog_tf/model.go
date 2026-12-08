@@ -46,6 +46,20 @@ type AccessRequestDestinations struct {
 	Securable types.Object `tfsdk:"securable"`
 	// The type of the securable, repeated from **securable** as a plain string.
 	SecurableType types.String `tfsdk:"securable_type"`
+	// The access request URLs shared by every workspace in the metastore. Only
+	// set when the securable is a metastore. These URLs are used when neither
+	// the requested securable nor its parents have an explicit destination or a
+	// default owner email destination, and they take precedence over metastore
+	// destinations.
+	//
+	// A **dynamic_url** and default owner email destinations cannot both be on:
+	// saving one turns the other off. Saving a **dynamic_url** while they are
+	// on requires a metastore admin.
+	//
+	// Setting this field removes the metastore destinations in this workspace.
+	// The first save also removes the metastore URL destinations of other
+	// workspaces. Once set, the configuration can be cleared but not removed.
+	UrlConfiguration types.Object `tfsdk:"url_configuration"`
 }
 
 func (to *AccessRequestDestinations) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AccessRequestDestinations) {
@@ -70,6 +84,15 @@ func (to *AccessRequestDestinations) SyncFieldsDuringCreateOrUpdate(ctx context.
 				// Recursively sync the fields of Securable
 				toSecurable.SyncFieldsDuringCreateOrUpdate(ctx, fromSecurable)
 				to.SetSecurable(ctx, toSecurable)
+			}
+		}
+	}
+	if !from.UrlConfiguration.IsNull() && !from.UrlConfiguration.IsUnknown() {
+		if toUrlConfiguration, ok := to.GetUrlConfiguration(ctx); ok {
+			if fromUrlConfiguration, ok := from.GetUrlConfiguration(ctx); ok {
+				// Recursively sync the fields of UrlConfiguration
+				toUrlConfiguration.SyncFieldsDuringCreateOrUpdate(ctx, fromUrlConfiguration)
+				to.SetUrlConfiguration(ctx, toUrlConfiguration)
 			}
 		}
 	}
@@ -98,6 +121,14 @@ func (to *AccessRequestDestinations) SyncFieldsDuringRead(ctx context.Context, f
 			}
 		}
 	}
+	if !from.UrlConfiguration.IsNull() && !from.UrlConfiguration.IsUnknown() {
+		if toUrlConfiguration, ok := to.GetUrlConfiguration(ctx); ok {
+			if fromUrlConfiguration, ok := from.GetUrlConfiguration(ctx); ok {
+				toUrlConfiguration.SyncFieldsDuringRead(ctx, fromUrlConfiguration)
+				to.SetUrlConfiguration(ctx, toUrlConfiguration)
+			}
+		}
+	}
 }
 
 func (m AccessRequestDestinations) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -107,6 +138,7 @@ func (m AccessRequestDestinations) ApplySchemaCustomizations(attrs map[string]tf
 	attrs["full_name"] = attrs["full_name"].SetComputed()
 	attrs["securable"] = attrs["securable"].SetRequired()
 	attrs["securable_type"] = attrs["securable_type"].SetComputed()
+	attrs["url_configuration"] = attrs["url_configuration"].SetOptional()
 
 	return attrs
 }
@@ -120,9 +152,10 @@ func (m AccessRequestDestinations) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AccessRequestDestinations) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_source_securable": reflect.TypeOf(Securable{}),
-		"destinations":                 reflect.TypeOf(NotificationDestination{}),
-		"securable":                    reflect.TypeOf(Securable{}),
+		"destination_source_securable": reflect.TypeFor[Securable](),
+		"destinations":                 reflect.TypeFor[NotificationDestination](),
+		"securable":                    reflect.TypeFor[Securable](),
+		"url_configuration":            reflect.TypeFor[UrlConfiguration](),
 	}
 }
 
@@ -139,6 +172,7 @@ func (m AccessRequestDestinations) ToObjectValue(ctx context.Context) basetypes.
 			"full_name":                    m.FullName,
 			"securable":                    m.Securable,
 			"securable_type":               m.SecurableType,
+			"url_configuration":            m.UrlConfiguration,
 		})
 }
 
@@ -151,9 +185,10 @@ func (m AccessRequestDestinations) Type(ctx context.Context) attr.Type {
 			"destinations": basetypes.SetType{
 				ElemType: NotificationDestination{}.Type(ctx),
 			},
-			"full_name":      types.StringType,
-			"securable":      Securable{}.Type(ctx),
-			"securable_type": types.StringType,
+			"full_name":         types.StringType,
+			"securable":         Securable{}.Type(ctx),
+			"securable_type":    types.StringType,
+			"url_configuration": UrlConfiguration{}.Type(ctx),
 		},
 	}
 }
@@ -234,6 +269,31 @@ func (m *AccessRequestDestinations) SetSecurable(ctx context.Context, v Securabl
 	m.Securable = vs
 }
 
+// GetUrlConfiguration returns the value of the UrlConfiguration field in AccessRequestDestinations as
+// a UrlConfiguration value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccessRequestDestinations) GetUrlConfiguration(ctx context.Context) (UrlConfiguration, bool) {
+	var e UrlConfiguration
+	if m.UrlConfiguration.IsNull() || m.UrlConfiguration.IsUnknown() {
+		return e, false
+	}
+	var v UrlConfiguration
+	d := m.UrlConfiguration.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetUrlConfiguration sets the value of the UrlConfiguration field in AccessRequestDestinations.
+func (m *AccessRequestDestinations) SetUrlConfiguration(ctx context.Context, v UrlConfiguration) {
+	vs := v.ToObjectValue(ctx)
+	m.UrlConfiguration = vs
+}
+
 // Properties of the new metastore.
 type AccountsCreateMetastore struct {
 	MetastoreInfo types.Object `tfsdk:"metastore_info"`
@@ -278,7 +338,7 @@ func (m AccountsCreateMetastore) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AccountsCreateMetastore) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_info": reflect.TypeOf(CreateAccountsMetastore{}),
+		"metastore_info": reflect.TypeFor[CreateAccountsMetastore](),
 	}
 }
 
@@ -377,7 +437,7 @@ func (m AccountsCreateMetastoreAssignment) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m AccountsCreateMetastoreAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_assignment": reflect.TypeOf(CreateMetastoreAssignment{}),
+		"metastore_assignment": reflect.TypeFor[CreateMetastoreAssignment](),
 	}
 }
 
@@ -514,7 +574,7 @@ func (m AccountsCreateMetastoreResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AccountsCreateMetastoreResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_info": reflect.TypeOf(MetastoreInfo{}),
+		"metastore_info": reflect.TypeFor[MetastoreInfo](),
 	}
 }
 
@@ -613,7 +673,7 @@ func (m AccountsCreateStorageCredential) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AccountsCreateStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credential_info": reflect.TypeOf(CreateAccountsStorageCredential{}),
+		"credential_info": reflect.TypeFor[CreateAccountsStorageCredential](),
 	}
 }
 
@@ -708,7 +768,7 @@ func (m AccountsCreateStorageCredentialInfo) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m AccountsCreateStorageCredentialInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credential_info": reflect.TypeOf(StorageCredentialInfo{}),
+		"credential_info": reflect.TypeFor[StorageCredentialInfo](),
 	}
 }
 
@@ -926,7 +986,7 @@ func (m AccountsGetMetastoreResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AccountsGetMetastoreResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_info": reflect.TypeOf(MetastoreInfo{}),
+		"metastore_info": reflect.TypeFor[MetastoreInfo](),
 	}
 }
 
@@ -1039,7 +1099,7 @@ func (m AccountsListMetastoresResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m AccountsListMetastoresResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastores": reflect.TypeOf(MetastoreInfo{}),
+		"metastores": reflect.TypeFor[MetastoreInfo](),
 	}
 }
 
@@ -1134,7 +1194,7 @@ func (m AccountsMetastoreAssignment) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AccountsMetastoreAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_assignment": reflect.TypeOf(MetastoreAssignment{}),
+		"metastore_assignment": reflect.TypeFor[MetastoreAssignment](),
 	}
 }
 
@@ -1226,7 +1286,7 @@ func (m AccountsStorageCredentialInfo) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AccountsStorageCredentialInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credential_info": reflect.TypeOf(StorageCredentialInfo{}),
+		"credential_info": reflect.TypeFor[StorageCredentialInfo](),
 	}
 }
 
@@ -1323,7 +1383,7 @@ func (m AccountsUpdateMetastore) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AccountsUpdateMetastore) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_info": reflect.TypeOf(UpdateAccountsMetastore{}),
+		"metastore_info": reflect.TypeFor[UpdateAccountsMetastore](),
 	}
 }
 
@@ -1424,7 +1484,7 @@ func (m AccountsUpdateMetastoreAssignment) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m AccountsUpdateMetastoreAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_assignment": reflect.TypeOf(UpdateMetastoreAssignment{}),
+		"metastore_assignment": reflect.TypeFor[UpdateMetastoreAssignment](),
 	}
 }
 
@@ -1562,7 +1622,7 @@ func (m AccountsUpdateMetastoreResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AccountsUpdateMetastoreResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastore_info": reflect.TypeOf(MetastoreInfo{}),
+		"metastore_info": reflect.TypeFor[MetastoreInfo](),
 	}
 }
 
@@ -1665,7 +1725,7 @@ func (m AccountsUpdateStorageCredential) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AccountsUpdateStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credential_info": reflect.TypeOf(UpdateAccountsStorageCredential{}),
+		"credential_info": reflect.TypeFor[UpdateAccountsStorageCredential](),
 	}
 }
 
@@ -1763,7 +1823,7 @@ func (m AccountsUpdateStorageCredentialResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m AccountsUpdateStorageCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credential_info": reflect.TypeOf(StorageCredentialInfo{}),
+		"credential_info": reflect.TypeFor[StorageCredentialInfo](),
 	}
 }
 
@@ -1884,7 +1944,7 @@ func (m ArtifactAllowlistInfo) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ArtifactAllowlistInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"artifact_matchers": reflect.TypeOf(ArtifactMatcher{}),
+		"artifact_matchers": reflect.TypeFor[ArtifactMatcher](),
 	}
 }
 
@@ -2884,7 +2944,7 @@ func (m BatchCreateAccessRequestsRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m BatchCreateAccessRequestsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requests": reflect.TypeOf(CreateAccessRequest{}),
+		"requests": reflect.TypeFor[CreateAccessRequest](),
 	}
 }
 
@@ -3002,7 +3062,7 @@ func (m BatchCreateAccessRequestsResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m BatchCreateAccessRequestsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"responses": reflect.TypeOf(CreateAccessRequestResponse{}),
+		"responses": reflect.TypeFor[CreateAccessRequestResponse](),
 	}
 }
 
@@ -3364,11 +3424,11 @@ func (m CatalogInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m CatalogInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_predictive_optimization_flag": reflect.TypeOf(EffectivePredictiveOptimizationFlag{}),
-		"managed_encryption_settings":            reflect.TypeOf(EncryptionSettings{}),
-		"options":                                reflect.TypeOf(types.String{}),
-		"properties":                             reflect.TypeOf(types.String{}),
-		"provisioning_info":                      reflect.TypeOf(ProvisioningInfo{}),
+		"effective_predictive_optimization_flag": reflect.TypeFor[EffectivePredictiveOptimizationFlag](),
+		"managed_encryption_settings":            reflect.TypeFor[EncryptionSettings](),
+		"options":                                reflect.TypeFor[types.String](),
+		"properties":                             reflect.TypeFor[types.String](),
+		"provisioning_info":                      reflect.TypeFor[ProvisioningInfo](),
 	}
 }
 
@@ -3713,7 +3773,7 @@ func (m ColumnInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m ColumnInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mask": reflect.TypeOf(ColumnMask{}),
+		"mask": reflect.TypeFor[ColumnMask](),
 	}
 }
 
@@ -3871,8 +3931,8 @@ func (m ColumnMask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m ColumnMask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"using_arguments":    reflect.TypeOf(PolicyFunctionArgument{}),
-		"using_column_names": reflect.TypeOf(types.String{}),
+		"using_arguments":    reflect.TypeFor[PolicyFunctionArgument](),
+		"using_column_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4032,7 +4092,7 @@ func (m ColumnMaskOptions) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ColumnMaskOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"using": reflect.TypeOf(FunctionArgument{}),
+		"using": reflect.TypeFor[FunctionArgument](),
 	}
 }
 
@@ -4410,11 +4470,11 @@ func (m ConnectionInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ConnectionInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_settings": reflect.TypeOf(EnvironmentSettings{}),
-		"options":              reflect.TypeOf(types.String{}),
-		"properties":           reflect.TypeOf(types.String{}),
-		"provisioning_info":    reflect.TypeOf(ProvisioningInfo{}),
-		"secrets":              reflect.TypeOf(types.String{}),
+		"environment_settings": reflect.TypeFor[EnvironmentSettings](),
+		"options":              reflect.TypeFor[types.String](),
+		"properties":           reflect.TypeFor[types.String](),
+		"provisioning_info":    reflect.TypeFor[ProvisioningInfo](),
+		"secrets":              reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4664,7 +4724,7 @@ func (m ContinuousUpdateStatus) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ContinuousUpdateStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(PipelineProgress{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[PipelineProgress](),
 	}
 }
 
@@ -4812,8 +4872,8 @@ func (m CreateAccessRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreateAccessRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"behalf_of":             reflect.TypeOf(Principal{}),
-		"securable_permissions": reflect.TypeOf(SecurablePermissions{}),
+		"behalf_of":             reflect.TypeFor[Principal](),
+		"securable_permissions": reflect.TypeFor[SecurablePermissions](),
 	}
 }
 
@@ -4978,8 +5038,8 @@ func (m CreateAccessRequestResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateAccessRequestResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"behalf_of":            reflect.TypeOf(Principal{}),
-		"request_destinations": reflect.TypeOf(AccessRequestDestinations{}),
+		"behalf_of":            reflect.TypeFor[Principal](),
+		"request_destinations": reflect.TypeFor[AccessRequestDestinations](),
 	}
 }
 
@@ -5261,11 +5321,11 @@ func (m CreateAccountsStorageCredential) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateAccountsStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleRequest{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityRequest{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountRequest{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleRequest](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityRequest](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountRequest](),
 	}
 }
 
@@ -5541,9 +5601,9 @@ func (m CreateCatalog) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CreateCatalog) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_encryption_settings": reflect.TypeOf(EncryptionSettings{}),
-		"options":                     reflect.TypeOf(types.String{}),
-		"properties":                  reflect.TypeOf(types.String{}),
+		"managed_encryption_settings": reflect.TypeFor[EncryptionSettings](),
+		"options":                     reflect.TypeFor[types.String](),
+		"properties":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5765,10 +5825,10 @@ func (m CreateConnection) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m CreateConnection) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_settings": reflect.TypeOf(EnvironmentSettings{}),
-		"options":              reflect.TypeOf(types.String{}),
-		"properties":           reflect.TypeOf(types.String{}),
-		"secrets":              reflect.TypeOf(types.String{}),
+		"environment_settings": reflect.TypeFor[EnvironmentSettings](),
+		"options":              reflect.TypeFor[types.String](),
+		"properties":           reflect.TypeFor[types.String](),
+		"secrets":              reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6038,10 +6098,10 @@ func (m CreateCredentialRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRole{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentity{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccount{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRole](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentity](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccount](),
 	}
 }
 
@@ -6223,7 +6283,7 @@ func (m CreateEntityTagAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateEntityTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(EntityTagAssignment{}),
+		"tag_assignment": reflect.TypeFor[EntityTagAssignment](),
 	}
 }
 
@@ -6314,7 +6374,7 @@ func (m CreateExternalLineageRelationshipRequest) ApplySchemaCustomizations(attr
 // SDK values.
 func (m CreateExternalLineageRelationshipRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_lineage_relationship": reflect.TypeOf(CreateRequestExternalLineage{}),
+		"external_lineage_relationship": reflect.TypeFor[CreateRequestExternalLineage](),
 	}
 }
 
@@ -6486,9 +6546,9 @@ func (m CreateExternalLocation) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateExternalLocation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_file_event_queue": reflect.TypeOf(FileEventQueue{}),
-		"encryption_details":         reflect.TypeOf(EncryptionDetails{}),
-		"file_event_queue":           reflect.TypeOf(FileEventQueue{}),
+		"effective_file_event_queue": reflect.TypeFor[FileEventQueue](),
+		"encryption_details":         reflect.TypeFor[EncryptionDetails](),
+		"file_event_queue":           reflect.TypeFor[FileEventQueue](),
 	}
 }
 
@@ -6651,7 +6711,7 @@ func (m CreateExternalMetadataRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateExternalMetadataRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_metadata": reflect.TypeOf(ExternalMetadata{}),
+		"external_metadata": reflect.TypeFor[ExternalMetadata](),
 	}
 }
 
@@ -6865,9 +6925,9 @@ func (m CreateFunction) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m CreateFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_params":         reflect.TypeOf(FunctionParameterInfos{}),
-		"return_params":        reflect.TypeOf(FunctionParameterInfos{}),
-		"routine_dependencies": reflect.TypeOf(DependencyList{}),
+		"input_params":         reflect.TypeFor[FunctionParameterInfos](),
+		"return_params":        reflect.TypeFor[FunctionParameterInfos](),
+		"routine_dependencies": reflect.TypeFor[DependencyList](),
 	}
 }
 
@@ -7049,7 +7109,7 @@ func (m CreateFunctionRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateFunctionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"function_info": reflect.TypeOf(CreateFunction{}),
+		"function_info": reflect.TypeFor[CreateFunction](),
 	}
 }
 
@@ -7151,7 +7211,7 @@ func (m CreateMcpServiceRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateMcpServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mcp_service": reflect.TypeOf(McpService{}),
+		"mcp_service": reflect.TypeFor[McpService](),
 	}
 }
 
@@ -7250,7 +7310,7 @@ func (m CreateMcpServiceUserMappedCredentialRequest) ApplySchemaCustomizations(a
 // SDK values.
 func (m CreateMcpServiceUserMappedCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"login": reflect.TypeOf(McpServiceUserMappedCredentialLogin{}),
+		"login": reflect.TypeFor[McpServiceUserMappedCredentialLogin](),
 	}
 }
 
@@ -7479,7 +7539,7 @@ func (m CreateModelProviderServiceRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateModelProviderServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_provider_service": reflect.TypeOf(ModelProviderService{}),
+		"model_provider_service": reflect.TypeFor[ModelProviderService](),
 	}
 }
 
@@ -7585,7 +7645,7 @@ func (m CreateModelServiceRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateModelServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_service": reflect.TypeOf(ModelService{}),
+		"model_service": reflect.TypeFor[ModelService](),
 	}
 }
 
@@ -7871,14 +7931,14 @@ func (m CreateMonitor) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CreateMonitor) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":             reflect.TypeOf(MonitorMetric{}),
-		"data_classification_config": reflect.TypeOf(MonitorDataClassificationConfig{}),
-		"inference_log":              reflect.TypeOf(MonitorInferenceLog{}),
-		"notifications":              reflect.TypeOf(MonitorNotifications{}),
-		"schedule":                   reflect.TypeOf(MonitorCronSchedule{}),
-		"slicing_exprs":              reflect.TypeOf(types.String{}),
-		"snapshot":                   reflect.TypeOf(MonitorSnapshot{}),
-		"time_series":                reflect.TypeOf(MonitorTimeSeries{}),
+		"custom_metrics":             reflect.TypeFor[MonitorMetric](),
+		"data_classification_config": reflect.TypeFor[MonitorDataClassificationConfig](),
+		"inference_log":              reflect.TypeFor[MonitorInferenceLog](),
+		"notifications":              reflect.TypeFor[MonitorNotifications](),
+		"schedule":                   reflect.TypeFor[MonitorCronSchedule](),
+		"slicing_exprs":              reflect.TypeFor[types.String](),
+		"snapshot":                   reflect.TypeFor[MonitorSnapshot](),
+		"time_series":                reflect.TypeFor[MonitorTimeSeries](),
 	}
 }
 
@@ -8179,7 +8239,7 @@ func (m CreateOnlineTableRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateOnlineTableRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table": reflect.TypeOf(OnlineTable{}),
+		"table": reflect.TypeFor[OnlineTable](),
 	}
 }
 
@@ -8271,7 +8331,7 @@ func (m CreatePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreatePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy_info": reflect.TypeOf(PolicyInfo{}),
+		"policy_info": reflect.TypeFor[PolicyInfo](),
 	}
 }
 
@@ -8427,7 +8487,7 @@ func (m CreateRegisteredModelRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateRegisteredModelRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases": reflect.TypeOf(RegisteredModelAlias{}),
+		"aliases": reflect.TypeFor[RegisteredModelAlias](),
 	}
 }
 
@@ -8635,10 +8695,10 @@ func (m CreateRequestExternalLineage) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateRequestExternalLineage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(ColumnRelationship{}),
-		"properties": reflect.TypeOf(types.String{}),
-		"source":     reflect.TypeOf(ExternalLineageObject{}),
-		"target":     reflect.TypeOf(ExternalLineageObject{}),
+		"columns":    reflect.TypeFor[ColumnRelationship](),
+		"properties": reflect.TypeFor[types.String](),
+		"source":     reflect.TypeFor[ExternalLineageObject](),
+		"target":     reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -8790,6 +8850,23 @@ type CreateSchema struct {
 	Name types.String `tfsdk:"name"`
 	// A map of key-value properties attached to the securable.
 	Properties types.Map `tfsdk:"properties"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 	// Managed tables and volumes in the schema are stored under this storage
 	// root URL. The path must be inside an external location on which the
 	// caller has the CREATE MANAGED STORAGE privilege. If omitted, managed data
@@ -8807,6 +8884,15 @@ func (to *CreateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (to *CreateSchema) SyncFieldsDuringRead(ctx context.Context, from CreateSchema) {
@@ -8816,6 +8902,14 @@ func (to *CreateSchema) SyncFieldsDuringRead(ctx context.Context, from CreateSch
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -8824,6 +8918,7 @@ func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["custom_max_retention_hours"] = attrs["custom_max_retention_hours"].SetOptional()
 	attrs["name"] = attrs["name"].SetRequired()
 	attrs["properties"] = attrs["properties"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["storage_root"] = attrs["storage_root"].SetOptional()
 
 	return attrs
@@ -8838,7 +8933,8 @@ func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CreateSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeOf(types.String{}),
+		"properties":     reflect.TypeFor[types.String](),
+		"secret_storage": reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -8854,6 +8950,7 @@ func (m CreateSchema) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"custom_max_retention_hours": m.CustomMaxRetentionHours,
 			"name":                       m.Name,
 			"properties":                 m.Properties,
+			"secret_storage":             m.SecretStorage,
 			"storage_root":               m.StorageRoot,
 		})
 }
@@ -8869,7 +8966,8 @@ func (m CreateSchema) Type(ctx context.Context) attr.Type {
 			"properties": basetypes.MapType{
 				ElemType: types.StringType,
 			},
-			"storage_root": types.StringType,
+			"secret_storage": SchemaInfoSchemaSecretStorage{}.Type(ctx),
+			"storage_root":   types.StringType,
 		},
 	}
 }
@@ -8898,6 +8996,31 @@ func (m *CreateSchema) SetProperties(ctx context.Context, v map[string]types.Str
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Properties = types.MapValueMust(t, vs)
+}
+
+// GetSecretStorage returns the value of the SecretStorage field in CreateSchema as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateSchema) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in CreateSchema.
+func (m *CreateSchema) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
 }
 
 type CreateSecretRequest struct {
@@ -8944,7 +9067,7 @@ func (m CreateSecretRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreateSecretRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secret": reflect.TypeOf(Secret{}),
+		"secret": reflect.TypeFor[Secret](),
 	}
 }
 
@@ -8998,12 +9121,14 @@ type CreateSkillRequest struct {
 	// `{...}` component is capped at 255 characters individually.
 	Parent types.String `tfsdk:"-"`
 	// The skill to create. `comment` is the only accepted client input and may
-	// be omitted. Do not set `name`; the server derives it from `parent` and
-	// `skill_id`.
+	// be omitted. CreateSkill rejects `owner`; use UpdateSkill with `owner` in
+	// the `update_mask` to transfer ownership. Do not set `name`; the server
+	// derives it from `parent` and `skill_id`.
 	Skill types.Object `tfsdk:"skill"`
-	// Name for the skill, e.g. "basic-math". The server normalizes this
-	// identifier to lowercase. It is independent of the bundle name read from
-	// SKILL.md.
+	// Name of the skill within the parent schema. The name must not contain
+	// periods, spaces, forward slashes, percent signs, or control characters,
+	// and it is stored in lowercase. It is independent of the bundle name read
+	// from SKILL.md.
 	SkillId types.String `tfsdk:"-"`
 }
 
@@ -9047,7 +9172,7 @@ func (m CreateSkillRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateSkillRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"skill": reflect.TypeOf(Skill{}),
+		"skill": reflect.TypeFor[Skill](),
 	}
 }
 
@@ -9238,11 +9363,11 @@ func (m CreateStorageCredential) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleRequest{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityRequest{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountRequest{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleRequest](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityRequest](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountRequest](),
 	}
 }
 
@@ -9408,8 +9533,11 @@ func (m *CreateStorageCredential) SetDatabricksGcpServiceAccount(ctx context.Con
 }
 
 type CreateTableConstraint struct {
+	// The constraint to create. Set either `primary_key_constraint` or
+	// `foreign_key_constraint`.
 	Constraint types.Object `tfsdk:"constraint"`
-	// The full name of the table referenced by the constraint.
+	// The full name of the table to declare the constraint on, in the form
+	// `catalog.schema.table`.
 	FullNameArg types.String `tfsdk:"full_name_arg"`
 }
 
@@ -9452,7 +9580,7 @@ func (m CreateTableConstraint) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateTableConstraint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"constraint": reflect.TypeOf(TableConstraint{}),
+		"constraint": reflect.TypeFor[TableConstraint](),
 	}
 }
 
@@ -9504,7 +9632,8 @@ func (m *CreateTableConstraint) SetConstraint(ctx context.Context, v TableConstr
 }
 
 type CreateTableRequest struct {
-	// Name of parent catalog.
+	// Name of parent catalog. Required for creation using catalog and schema
+	// names.
 	CatalogName types.String `tfsdk:"catalog_name"`
 	// The array of __ColumnInfo__ definitions of the table's columns.
 	Columns types.List `tfsdk:"columns"`
@@ -9516,7 +9645,8 @@ type CreateTableRequest struct {
 	Name types.String `tfsdk:"name"`
 	// A map of key-value properties attached to the securable.
 	Properties types.Map `tfsdk:"properties"`
-	// Name of parent schema relative to its parent catalog.
+	// Name of parent schema relative to its parent catalog. Required for
+	// creation using catalog and schema names.
 	SchemaName types.String `tfsdk:"schema_name"`
 	// The cloud storage URL under which the data files of the table are stored.
 	// For an EXTERNAL table, it must be set on creation to a path within an
@@ -9612,8 +9742,8 @@ func (m CreateTableRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateTableRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(ColumnInfo{}),
-		"properties": reflect.TypeOf(types.String{}),
+		"columns":    reflect.TypeFor[ColumnInfo](),
+		"properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9994,10 +10124,10 @@ func (m CredentialInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m CredentialInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRole{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentity{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccount{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRole](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentity](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccount](),
 	}
 }
 
@@ -10828,7 +10958,9 @@ func (m DeleteCredentialResponse) Type(ctx context.Context) attr.Type {
 type DeleteEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Required. The key of the tag to delete
 	TagKey types.String `tfsdk:"-"`
@@ -10929,7 +11061,7 @@ func (m DeleteExternalLineageRelationshipRequest) ApplySchemaCustomizations(attr
 // SDK values.
 func (m DeleteExternalLineageRelationshipRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_lineage_relationship": reflect.TypeOf(DeleteRequestExternalLineage{}),
+		"external_lineage_relationship": reflect.TypeFor[DeleteRequestExternalLineage](),
 	}
 }
 
@@ -11453,7 +11585,8 @@ func (m DeleteModelServiceRequest) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteModelVersionRequest struct {
-	// The three-level (fully qualified) name of the model version
+	// The three-level (fully qualified) name of the parent registered model, in
+	// the form `catalog_name.schema_name.model_name`.
 	FullName types.String `tfsdk:"-"`
 	// The integer version number of the model version
 	Version types.Int64 `tfsdk:"-"`
@@ -11863,8 +11996,8 @@ func (m DeleteRequestExternalLineage) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m DeleteRequestExternalLineage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"source": reflect.TypeOf(ExternalLineageObject{}),
-		"target": reflect.TypeOf(ExternalLineageObject{}),
+		"source": reflect.TypeFor[ExternalLineageObject](),
+		"target": reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -12204,7 +12337,8 @@ type DeleteTableConstraintRequest struct {
 	Cascade types.Bool `tfsdk:"-"`
 	// The name of the constraint to delete.
 	ConstraintName types.String `tfsdk:"-"`
-	// Full name of the table referenced by the constraint.
+	// The full name of the table that the constraint is declared on, in the
+	// form `catalog.schema.table`.
 	FullName types.String `tfsdk:"-"`
 }
 
@@ -12423,7 +12557,7 @@ func (m DeltaRuntimePropertiesKvPairs) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m DeltaRuntimePropertiesKvPairs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_runtime_properties": reflect.TypeOf(types.String{}),
+		"delta_runtime_properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12503,7 +12637,7 @@ func (m DenyOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m DenyOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12559,12 +12693,13 @@ func (m *DenyOptions) SetPrivileges(ctx context.Context, v []types.String) {
 // __table__, __function__, __connection__, __credential__, __volume__, or
 // __secret__.
 type Dependency struct {
+	// A dependency on a Unity Catalog connection.
 	Connection types.Object `tfsdk:"connection"`
-
+	// A dependency on a Unity Catalog credential.
 	Credential types.Object `tfsdk:"credential"`
-
+	// A dependency on a Unity Catalog function.
 	Function types.Object `tfsdk:"function"`
-
+	// A dependency on a Unity Catalog table.
 	Table types.Object `tfsdk:"table"`
 }
 
@@ -12660,10 +12795,10 @@ func (m Dependency) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Dependency) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connection": reflect.TypeOf(ConnectionDependency{}),
-		"credential": reflect.TypeOf(CredentialDependency{}),
-		"function":   reflect.TypeOf(FunctionDependency{}),
-		"table":      reflect.TypeOf(TableDependency{}),
+		"connection": reflect.TypeFor[ConnectionDependency](),
+		"credential": reflect.TypeFor[CredentialDependency](),
+		"function":   reflect.TypeFor[FunctionDependency](),
+		"table":      reflect.TypeFor[TableDependency](),
 	}
 }
 
@@ -12857,7 +12992,7 @@ func (m DependencyList) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m DependencyList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(Dependency{}),
+		"dependencies": reflect.TypeFor[Dependency](),
 	}
 }
 
@@ -13072,7 +13207,7 @@ func (m EffectivePermissionsList) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m EffectivePermissionsList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(EffectivePrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[EffectivePrivilegeAssignment](),
 	}
 }
 
@@ -13316,7 +13451,7 @@ func (m EffectivePrivilegeAssignment) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m EffectivePrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(EffectivePrivilege{}),
+		"privileges": reflect.TypeFor[EffectivePrivilege](),
 	}
 }
 
@@ -13515,7 +13650,7 @@ func (m EncryptionDetails) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m EncryptionDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sse_encryption_details": reflect.TypeOf(SseEncryptionDetails{}),
+		"sse_encryption_details": reflect.TypeFor[SseEncryptionDetails](),
 	}
 }
 
@@ -13616,7 +13751,7 @@ func (m EncryptionSettings) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EncryptionSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"azure_encryption_settings": reflect.TypeOf(AzureEncryptionSettings{}),
+		"azure_encryption_settings": reflect.TypeFor[AzureEncryptionSettings](),
 	}
 }
 
@@ -13673,7 +13808,9 @@ func (m *EncryptionSettings) SetAzureEncryptionSettings(ctx context.Context, v A
 type EntityTagAssignment struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"entity_name"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"entity_type"`
 	// The source type of the tag assignment, e.g., user-assigned or
 	// system-assigned
@@ -13792,7 +13929,7 @@ func (m EnvironmentSettings) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m EnvironmentSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"java_dependencies": reflect.TypeOf(types.String{}),
+		"java_dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14200,11 +14337,11 @@ func (m ExternalLineageInfo) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ExternalLineageInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_lineage_info":  reflect.TypeOf(ExternalLineageRelationshipInfo{}),
-		"external_metadata_info": reflect.TypeOf(ExternalLineageExternalMetadataInfo{}),
-		"file_info":              reflect.TypeOf(ExternalLineageFileInfo{}),
-		"model_info":             reflect.TypeOf(ExternalLineageModelVersionInfo{}),
-		"table_info":             reflect.TypeOf(ExternalLineageTableInfo{}),
+		"external_lineage_info":  reflect.TypeFor[ExternalLineageRelationshipInfo](),
+		"external_metadata_info": reflect.TypeFor[ExternalLineageExternalMetadataInfo](),
+		"file_info":              reflect.TypeFor[ExternalLineageFileInfo](),
+		"model_info":             reflect.TypeFor[ExternalLineageModelVersionInfo](),
+		"table_info":             reflect.TypeFor[ExternalLineageTableInfo](),
 	}
 }
 
@@ -14581,10 +14718,10 @@ func (m ExternalLineageObject) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ExternalLineageObject) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_metadata": reflect.TypeOf(ExternalLineageExternalMetadata{}),
-		"model_version":     reflect.TypeOf(ExternalLineageModelVersion{}),
-		"path":              reflect.TypeOf(ExternalLineagePath{}),
-		"table":             reflect.TypeOf(ExternalLineageTable{}),
+		"external_metadata": reflect.TypeFor[ExternalLineageExternalMetadata](),
+		"model_version":     reflect.TypeFor[ExternalLineageModelVersion](),
+		"path":              reflect.TypeFor[ExternalLineagePath](),
+		"table":             reflect.TypeFor[ExternalLineageTable](),
 	}
 }
 
@@ -14894,10 +15031,10 @@ func (m ExternalLineageRelationship) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ExternalLineageRelationship) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(ColumnRelationship{}),
-		"properties": reflect.TypeOf(types.String{}),
-		"source":     reflect.TypeOf(ExternalLineageObject{}),
-		"target":     reflect.TypeOf(ExternalLineageObject{}),
+		"columns":    reflect.TypeFor[ColumnRelationship](),
+		"properties": reflect.TypeFor[types.String](),
+		"source":     reflect.TypeFor[ExternalLineageObject](),
+		"target":     reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -15165,10 +15302,10 @@ func (m ExternalLineageRelationshipInfo) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ExternalLineageRelationshipInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(ColumnRelationship{}),
-		"properties": reflect.TypeOf(types.String{}),
-		"source":     reflect.TypeOf(ExternalLineageObject{}),
-		"target":     reflect.TypeOf(ExternalLineageObject{}),
+		"columns":    reflect.TypeFor[ColumnRelationship](),
+		"properties": reflect.TypeFor[types.String](),
+		"source":     reflect.TypeFor[ExternalLineageObject](),
+		"target":     reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -15575,9 +15712,9 @@ func (m ExternalLocationInfo) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ExternalLocationInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_file_event_queue": reflect.TypeOf(FileEventQueue{}),
-		"encryption_details":         reflect.TypeOf(EncryptionDetails{}),
-		"file_event_queue":           reflect.TypeOf(FileEventQueue{}),
+		"effective_file_event_queue": reflect.TypeFor[FileEventQueue](),
+		"encryption_details":         reflect.TypeFor[EncryptionDetails](),
+		"file_event_queue":           reflect.TypeFor[FileEventQueue](),
 	}
 }
 
@@ -15826,8 +15963,8 @@ func (m ExternalMetadata) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ExternalMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(types.String{}),
-		"properties": reflect.TypeOf(types.String{}),
+		"columns":    reflect.TypeFor[types.String](),
+		"properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16135,12 +16272,12 @@ func (m FileEventQueue) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m FileEventQueue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_aqs":     reflect.TypeOf(AzureQueueStorage{}),
-		"managed_pubsub":  reflect.TypeOf(GcpPubsub{}),
-		"managed_sqs":     reflect.TypeOf(AwsSqsQueue{}),
-		"provided_aqs":    reflect.TypeOf(AzureQueueStorage{}),
-		"provided_pubsub": reflect.TypeOf(GcpPubsub{}),
-		"provided_sqs":    reflect.TypeOf(AwsSqsQueue{}),
+		"managed_aqs":     reflect.TypeFor[AzureQueueStorage](),
+		"managed_pubsub":  reflect.TypeFor[GcpPubsub](),
+		"managed_sqs":     reflect.TypeFor[AwsSqsQueue](),
+		"provided_aqs":    reflect.TypeFor[AzureQueueStorage](),
+		"provided_pubsub": reflect.TypeFor[GcpPubsub](),
+		"provided_sqs":    reflect.TypeFor[AwsSqsQueue](),
 	}
 }
 
@@ -16375,15 +16512,20 @@ func (m FinalizeSkillRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ForeignKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the columns in this table that reference the parent table.
 	ChildColumns types.List `tfsdk:"child_columns"`
 	// The name of the constraint.
 	Name types.String `tfsdk:"name"`
-	// Column names for this constraint.
+	// The names of the referenced columns in the parent table, matched by
+	// position to `child_columns`. Each parent column must have the same type
+	// as its child column.
 	ParentColumns types.List `tfsdk:"parent_columns"`
-	// The full name of the parent constraint.
+	// The full name of the parent table that the foreign key references, in the
+	// form `catalog.schema.table`.
 	ParentTable types.String `tfsdk:"parent_table"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely types.Bool `tfsdk:"rely"`
 }
 
@@ -16412,8 +16554,8 @@ func (m ForeignKeyConstraint) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ForeignKeyConstraint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"child_columns":  reflect.TypeOf(types.String{}),
-		"parent_columns": reflect.TypeOf(types.String{}),
+		"child_columns":  reflect.TypeFor[types.String](),
+		"parent_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16546,7 +16688,7 @@ func (m FunctionArgExpression) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m FunctionArgExpression) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_introspection": reflect.TypeOf(TagIntrospectionExpression{}),
+		"tag_introspection": reflect.TypeFor[TagIntrospectionExpression](),
 	}
 }
 
@@ -16646,7 +16788,7 @@ func (m FunctionArgument) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m FunctionArgument) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"function_arg_expression": reflect.TypeOf(FunctionArgExpression{}),
+		"function_arg_expression": reflect.TypeFor[FunctionArgExpression](),
 	}
 }
 
@@ -16944,9 +17086,9 @@ func (m FunctionInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m FunctionInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_params":         reflect.TypeOf(FunctionParameterInfos{}),
-		"return_params":        reflect.TypeOf(FunctionParameterInfos{}),
-		"routine_dependencies": reflect.TypeOf(DependencyList{}),
+		"input_params":         reflect.TypeFor[FunctionParameterInfos](),
+		"return_params":        reflect.TypeFor[FunctionParameterInfos](),
+		"routine_dependencies": reflect.TypeFor[DependencyList](),
 	}
 }
 
@@ -17276,7 +17418,7 @@ func (m FunctionParameterInfos) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m FunctionParameterInfos) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(FunctionParameterInfo{}),
+		"parameters": reflect.TypeFor[FunctionParameterInfo](),
 	}
 }
 
@@ -17630,11 +17772,11 @@ func (m GenerateTemporaryPathCredentialResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenerateTemporaryPathCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_temp_credentials":      reflect.TypeOf(AwsCredentials{}),
-		"azure_aad":                 reflect.TypeOf(AzureActiveDirectoryToken{}),
-		"azure_user_delegation_sas": reflect.TypeOf(AzureUserDelegationSas{}),
-		"gcp_oauth_token":           reflect.TypeOf(GcpOauthToken{}),
-		"r2_temp_credentials":       reflect.TypeOf(R2Credentials{}),
+		"aws_temp_credentials":      reflect.TypeFor[AwsCredentials](),
+		"azure_aad":                 reflect.TypeFor[AzureActiveDirectoryToken](),
+		"azure_user_delegation_sas": reflect.TypeFor[AzureUserDelegationSas](),
+		"gcp_oauth_token":           reflect.TypeFor[GcpOauthToken](),
+		"r2_temp_credentials":       reflect.TypeFor[R2Credentials](),
 	}
 }
 
@@ -17838,7 +17980,7 @@ func (m GenerateTemporaryServiceCredentialAzureOptions) ApplySchemaCustomization
 // SDK values.
 func (m GenerateTemporaryServiceCredentialAzureOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(types.String{}),
+		"resources": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17933,7 +18075,7 @@ func (m GenerateTemporaryServiceCredentialGcpOptions) ApplySchemaCustomizations(
 // SDK values.
 func (m GenerateTemporaryServiceCredentialGcpOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18054,8 +18196,8 @@ func (m GenerateTemporaryServiceCredentialRequest) ApplySchemaCustomizations(att
 // SDK values.
 func (m GenerateTemporaryServiceCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"azure_options": reflect.TypeOf(GenerateTemporaryServiceCredentialAzureOptions{}),
-		"gcp_options":   reflect.TypeOf(GenerateTemporaryServiceCredentialGcpOptions{}),
+		"azure_options": reflect.TypeFor[GenerateTemporaryServiceCredentialAzureOptions](),
+		"gcp_options":   reflect.TypeFor[GenerateTemporaryServiceCredentialGcpOptions](),
 	}
 }
 
@@ -18322,11 +18464,11 @@ func (m GenerateTemporaryTableCredentialResponse) ApplySchemaCustomizations(attr
 // SDK values.
 func (m GenerateTemporaryTableCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_temp_credentials":      reflect.TypeOf(AwsCredentials{}),
-		"azure_aad":                 reflect.TypeOf(AzureActiveDirectoryToken{}),
-		"azure_user_delegation_sas": reflect.TypeOf(AzureUserDelegationSas{}),
-		"gcp_oauth_token":           reflect.TypeOf(GcpOauthToken{}),
-		"r2_temp_credentials":       reflect.TypeOf(R2Credentials{}),
+		"aws_temp_credentials":      reflect.TypeFor[AwsCredentials](),
+		"azure_aad":                 reflect.TypeFor[AzureActiveDirectoryToken](),
+		"azure_user_delegation_sas": reflect.TypeFor[AzureUserDelegationSas](),
+		"gcp_oauth_token":           reflect.TypeFor[GcpOauthToken](),
+		"r2_temp_credentials":       reflect.TypeFor[R2Credentials](),
 	}
 }
 
@@ -18677,11 +18819,11 @@ func (m GenerateTemporaryVolumeCredentialResponse) ApplySchemaCustomizations(att
 // SDK values.
 func (m GenerateTemporaryVolumeCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_temp_credentials":      reflect.TypeOf(AwsCredentials{}),
-		"azure_aad":                 reflect.TypeOf(AzureActiveDirectoryToken{}),
-		"azure_user_delegation_sas": reflect.TypeOf(AzureUserDelegationSas{}),
-		"gcp_oauth_token":           reflect.TypeOf(GcpOauthToken{}),
-		"r2_temp_credentials":       reflect.TypeOf(R2Credentials{}),
+		"aws_temp_credentials":      reflect.TypeFor[AwsCredentials](),
+		"azure_aad":                 reflect.TypeFor[AzureActiveDirectoryToken](),
+		"azure_user_delegation_sas": reflect.TypeFor[AzureUserDelegationSas](),
+		"gcp_oauth_token":           reflect.TypeFor[GcpOauthToken](),
+		"r2_temp_credentials":       reflect.TypeFor[R2Credentials](),
 	}
 }
 
@@ -19281,7 +19423,7 @@ func (m GetCatalogRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetCatalogWorkspaceBindingsResponse struct {
-	// A list of workspace IDs
+	// The IDs of the workspaces that are bound to the catalog.
 	Workspaces types.List `tfsdk:"workspaces"`
 }
 
@@ -19318,7 +19460,7 @@ func (m GetCatalogWorkspaceBindingsResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m GetCatalogWorkspaceBindingsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspaces": reflect.TypeOf(types.Int64{}),
+		"workspaces": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -19549,7 +19691,9 @@ func (m GetEffectiveRequest) Type(ctx context.Context) attr.Type {
 type GetEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Required. The key of the tag
 	TagKey types.String `tfsdk:"-"`
@@ -19762,7 +19906,9 @@ func (m GetFunctionRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetGrantRequest struct {
-	// Full name of securable.
+	// Full name of the securable. Tables, views, volumes and functions use the
+	// three-level name `catalog.schema.object`; a metastore uses its metastore
+	// ID.
 	FullName types.String `tfsdk:"-"`
 	// Specifies the maximum number of privileges to return (page length). Every
 	// PrivilegeAssignment present in a single page response is guaranteed to
@@ -19782,7 +19928,8 @@ type GetGrantRequest struct {
 	// If provided, only the permissions for the specified principal (user or
 	// group) are returned.
 	Principal types.String `tfsdk:"-"`
-	// Type of securable.
+	// Type of the securable, such as `catalog`, `schema`, `table` or `volume`.
+	// The value is case-insensitive.
 	SecurableType types.String `tfsdk:"-"`
 }
 
@@ -20231,7 +20378,8 @@ func (m GetModelServiceRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetModelVersionRequest struct {
-	// The three-level (fully qualified) name of the model version
+	// The three-level (fully qualified) name of the parent registered model, in
+	// the form `catalog_name.schema_name.model_name`.
 	FullName types.String `tfsdk:"-"`
 	// Whether to include aliases associated with the model version in the
 	// response
@@ -20411,7 +20559,7 @@ func (m GetPermissionsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GetPermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -20675,7 +20823,7 @@ func (m GetQuotaResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GetQuotaResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quota_info": reflect.TypeOf(QuotaInfo{}),
+		"quota_info": reflect.TypeFor[QuotaInfo](),
 	}
 }
 
@@ -21225,7 +21373,7 @@ func (m GetWorkspaceBindingsResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GetWorkspaceBindingsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"bindings": reflect.TypeOf(WorkspaceBinding{}),
+		"bindings": reflect.TypeFor[WorkspaceBinding](),
 	}
 }
 
@@ -21361,7 +21509,7 @@ func (m GrantOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m GrantOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21417,6 +21565,10 @@ func (m *GrantOptions) SetPrivileges(ctx context.Context, v []types.String) {
 // inference table. When this configuration is present, payload logging is
 // enabled by default.
 type InferenceTableConfig struct {
+	// Whether payload logging is disabled. Logging is enabled by default. Set
+	// this to `true` to pause logging without deleting the inference table or
+	// its configuration. `parent` remains required when logging is disabled.
+	Disabled types.Bool `tfsdk:"disabled"`
 	// Whether the referenced inference table has been deleted. The
 	// configuration remains visible so you can identify the broken dependency.
 	// Payload logging cannot continue until the table is restored or the
@@ -21445,6 +21597,7 @@ func (to *InferenceTableConfig) SyncFieldsDuringRead(ctx context.Context, from I
 }
 
 func (m InferenceTableConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disabled"] = attrs["disabled"].SetOptional()
 	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
 	attrs["parent"] = attrs["parent"].SetRequired()
 	attrs["table"] = attrs["table"].SetComputed()
@@ -21471,6 +21624,7 @@ func (m InferenceTableConfig) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"disabled":          m.Disabled,
 			"is_deleted":        m.IsDeleted,
 			"parent":            m.Parent,
 			"table":             m.Table,
@@ -21482,6 +21636,7 @@ func (m InferenceTableConfig) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m InferenceTableConfig) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disabled":          types.BoolType,
 			"is_deleted":        types.BoolType,
 			"parent":            types.StringType,
 			"table":             types.StringType,
@@ -21577,7 +21732,7 @@ func (m ListAccountMetastoreAssignmentsResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m ListAccountMetastoreAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_ids": reflect.TypeOf(types.Int64{}),
+		"workspace_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -21784,7 +21939,7 @@ func (m ListAccountStorageCredentialsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListAccountStorageCredentialsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"storage_credentials": reflect.TypeOf(StorageCredentialInfo{}),
+		"storage_credentials": reflect.TypeFor[StorageCredentialInfo](),
 	}
 }
 
@@ -21978,7 +22133,7 @@ func (m ListCatalogsResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListCatalogsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalogs": reflect.TypeOf(CatalogInfo{}),
+		"catalogs": reflect.TypeFor[CatalogInfo](),
 	}
 }
 
@@ -22164,7 +22319,7 @@ func (m ListConnectionsResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListConnectionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connections": reflect.TypeOf(ConnectionInfo{}),
+		"connections": reflect.TypeFor[ConnectionInfo](),
 	}
 }
 
@@ -22353,7 +22508,7 @@ func (m ListCredentialsResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListCredentialsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"credentials": reflect.TypeOf(CredentialInfo{}),
+		"credentials": reflect.TypeFor[CredentialInfo](),
 	}
 }
 
@@ -22556,7 +22711,7 @@ func (m ListEffectivePrivilegeAssignmentsResponse) ApplySchemaCustomizations(att
 // SDK values.
 func (m ListEffectivePrivilegeAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_privilege_assignments": reflect.TypeOf(EffectivePrivilegeAssignment{}),
+		"effective_privilege_assignments": reflect.TypeFor[EffectivePrivilegeAssignment](),
 	}
 }
 
@@ -22613,7 +22768,9 @@ func (m *ListEffectivePrivilegeAssignmentsResponse) SetEffectivePrivilegeAssignm
 type ListEntityTagAssignmentsRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Optional. Maximum number of tag assignments to return in a single page
 	MaxResults types.Int64 `tfsdk:"-"`
@@ -22739,7 +22896,7 @@ func (m ListEntityTagAssignmentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListEntityTagAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignments": reflect.TypeOf(EntityTagAssignment{}),
+		"tag_assignments": reflect.TypeFor[EntityTagAssignment](),
 	}
 }
 
@@ -22852,7 +23009,7 @@ func (m ListExternalLineageRelationshipsRequest) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m ListExternalLineageRelationshipsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object_info": reflect.TypeOf(ExternalLineageObject{}),
+		"object_info": reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -22977,7 +23134,7 @@ func (m ListExternalLineageRelationshipsResponse) ApplySchemaCustomizations(attr
 // SDK values.
 func (m ListExternalLineageRelationshipsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_lineage_relationships": reflect.TypeOf(ExternalLineageInfo{}),
+		"external_lineage_relationships": reflect.TypeFor[ExternalLineageInfo](),
 	}
 }
 
@@ -23170,7 +23327,7 @@ func (m ListExternalLocationsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListExternalLocationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_locations": reflect.TypeOf(ExternalLocationInfo{}),
+		"external_locations": reflect.TypeFor[ExternalLocationInfo](),
 	}
 }
 
@@ -23344,7 +23501,7 @@ func (m ListExternalMetadataResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListExternalMetadataResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_metadata": reflect.TypeOf(ExternalMetadata{}),
+		"external_metadata": reflect.TypeFor[ExternalMetadata](),
 	}
 }
 
@@ -23540,7 +23697,7 @@ func (m ListFunctionsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListFunctionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"functions": reflect.TypeOf(FunctionInfo{}),
+		"functions": reflect.TypeFor[FunctionInfo](),
 	}
 }
 
@@ -23732,7 +23889,7 @@ func (m ListMcpServicesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListMcpServicesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mcp_services": reflect.TypeOf(McpService{}),
+		"mcp_services": reflect.TypeFor[McpService](),
 	}
 }
 
@@ -23915,7 +24072,7 @@ func (m ListMetastoresResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListMetastoresResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metastores": reflect.TypeOf(MetastoreInfo{}),
+		"metastores": reflect.TypeFor[MetastoreInfo](),
 	}
 }
 
@@ -24107,7 +24264,7 @@ func (m ListModelProviderServicesResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListModelProviderServicesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_provider_services": reflect.TypeOf(ModelProviderService{}),
+		"model_provider_services": reflect.TypeFor[ModelProviderService](),
 	}
 }
 
@@ -24299,7 +24456,7 @@ func (m ListModelServicesResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListModelServicesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_services": reflect.TypeOf(ModelService{}),
+		"model_services": reflect.TypeFor[ModelService](),
 	}
 }
 
@@ -24491,7 +24648,7 @@ func (m ListModelVersionsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListModelVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_versions": reflect.TypeOf(ModelVersionInfo{}),
+		"model_versions": reflect.TypeFor[ModelVersionInfo](),
 	}
 }
 
@@ -24686,7 +24843,7 @@ func (m ListPoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(PolicyInfo{}),
+		"policies": reflect.TypeFor[PolicyInfo](),
 	}
 }
 
@@ -24888,7 +25045,7 @@ func (m ListPrivilegeAssignmentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListPrivilegeAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -25063,7 +25220,7 @@ func (m ListQuotasResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListQuotasResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quotas": reflect.TypeOf(QuotaInfo{}),
+		"quotas": reflect.TypeFor[QuotaInfo](),
 	}
 }
 
@@ -25320,7 +25477,7 @@ func (m ListRegisteredModelsResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListRegisteredModelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_models": reflect.TypeOf(RegisteredModelInfo{}),
+		"registered_models": reflect.TypeFor[RegisteredModelInfo](),
 	}
 }
 
@@ -25512,7 +25669,7 @@ func (m ListSchemasResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListSchemasResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schemas": reflect.TypeOf(SchemaInfo{}),
+		"schemas": reflect.TypeFor[SchemaInfo](),
 	}
 }
 
@@ -25577,8 +25734,8 @@ type ListSecretsRequest struct {
 	// 1000. - If set to 0, the page length is set to 1000. - If set to a value
 	// less than 0, an invalid parameter error is returned.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token to go to the next page based on previous query.
-	// The maximum page length is determined by a server configured value.
+	// Opaque pagination token for the next page of results. Set it to the
+	// **next_page_token** value from the previous response.
 	PageToken types.String `tfsdk:"-"`
 	// The name of the schema under which to list secrets. Both **catalog_name**
 	// and **schema_name** must be specified together.
@@ -25706,7 +25863,7 @@ func (m ListSecretsResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListSecretsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secrets": reflect.TypeOf(Secret{}),
+		"secrets": reflect.TypeFor[Secret](),
 	}
 }
 
@@ -25767,10 +25924,9 @@ type ListSkillsRequest struct {
 	// Opaque pagination token from a previous request.
 	PageToken types.String `tfsdk:"-"`
 	// Name of the parent schema. Format: `schemas/{catalog}.{schema}`. Each
-	// `{...}` component is capped at 255 characters individually.
-	//
-	// Required: skill listing is schema-scoped, so `parent` must be set; an
-	// unset or empty `parent` is rejected with INVALID_PARAMETER_VALUE.
+	// `{...}` component is capped at 255 characters individually. Required:
+	// skill listing is schema-scoped, so `parent` must be set; an unset or
+	// empty `parent` is rejected with INVALID_PARAMETER_VALUE.
 	Parent types.String `tfsdk:"-"`
 }
 
@@ -25890,7 +26046,7 @@ func (m ListSkillsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListSkillsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"skills": reflect.TypeOf(Skill{}),
+		"skills": reflect.TypeFor[Skill](),
 	}
 }
 
@@ -26076,7 +26232,7 @@ func (m ListStorageCredentialsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListStorageCredentialsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"storage_credentials": reflect.TypeOf(StorageCredentialInfo{}),
+		"storage_credentials": reflect.TypeFor[StorageCredentialInfo](),
 	}
 }
 
@@ -26343,7 +26499,7 @@ func (m ListSystemSchemasResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListSystemSchemasResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schemas": reflect.TypeOf(SystemSchemaInfo{}),
+		"schemas": reflect.TypeFor[SystemSchemaInfo](),
 	}
 }
 
@@ -26465,7 +26621,7 @@ func (m ListTableSummariesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListTableSummariesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tables": reflect.TypeOf(TableSummary{}),
+		"tables": reflect.TypeFor[TableSummary](),
 	}
 }
 
@@ -26683,7 +26839,7 @@ func (m ListTablesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListTablesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tables": reflect.TypeOf(TableInfo{}),
+		"tables": reflect.TypeFor[TableInfo](),
 	}
 }
 
@@ -26886,7 +27042,7 @@ func (m ListVolumesResponseContent) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListVolumesResponseContent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"volumes": reflect.TypeOf(VolumeInfo{}),
+		"volumes": reflect.TypeFor[VolumeInfo](),
 	}
 }
 
@@ -27079,7 +27235,7 @@ func (m McpService) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m McpService) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(McpServiceConfig{}),
+		"config": reflect.TypeFor[McpServiceConfig](),
 	}
 }
 
@@ -27253,9 +27409,9 @@ func (m McpServiceConfig) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m McpServiceConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"include_tool_selectors": reflect.TypeOf(types.String{}),
-		"rate_limits":            reflect.TypeOf(RateLimit{}),
-		"source_connection":      reflect.TypeOf(McpServiceConfigSourceConnection{}),
+		"include_tool_selectors": reflect.TypeFor[types.String](),
+		"rate_limits":            reflect.TypeFor[RateLimit](),
+		"source_connection":      reflect.TypeFor[McpServiceConfigSourceConnection](),
 	}
 }
 
@@ -27377,11 +27533,21 @@ type McpServiceConfigSourceConnection struct {
 	// Resource name of the Unity Catalog connection used to access the MCP
 	// server, in the form `connections/{catalog}.{schema}.{connection}`.
 	Name types.String `tfsdk:"name"`
-	// Options needed to build the U2M authorize request, returned as a flat
-	// map. When set, it includes: `authorization_endpoint` (OAuth authorize
-	// URL), `token_endpoint` (token-exchange URL), `oauth_scope`
-	// (space-separated scopes to request), `client_id` (OAuth client id), and
-	// `oauth_provider` (the OAuth provider).
+	// Read-only, non-secret connection options returned as a flat map. May
+	// include `authorization_endpoint` (OAuth authorize URL), `token_endpoint`
+	// (token-exchange URL), `oauth_scope` (space-separated scopes), `client_id`
+	// (OAuth client ID), and `oauth_provider` (the OAuth provider) for the U2M
+	// authorize request. Enterprise-managed authorization (EMA) also uses these
+	// keys: - `ema_enabled`: saved enablement, as the string `"true"` or
+	// `"false"`. - `aud_tenant`: configured enterprise audience. -
+	// `idp_connection_id`: UUID of the identity provider bound to a live
+	// backing connection. - `idp_connection_name`: current public name of that
+	// IdP; omitted if the IdP is deleted or its name cannot be resolved, even
+	// when its UUID remains. - `ema_supported`: `"true"` when a non-browse
+	// GetMcpService reports EMA as available; omitted from other responses and
+	// when EMA is unavailable. Unset or inapplicable keys are omitted.
+	// Configure EMA through the UC Connection API; these options are read-only
+	// on MCP services.
 	Options types.Map `tfsdk:"options"`
 }
 
@@ -27420,7 +27586,7 @@ func (m McpServiceConfigSourceConnection) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m McpServiceConfigSourceConnection) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -27540,8 +27706,8 @@ func (m McpServiceUserMappedCredential) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m McpServiceUserMappedCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options":           reflect.TypeOf(types.String{}),
-		"provisioning_info": reflect.TypeOf(ProvisioningInfo{}),
+		"options":           reflect.TypeFor[types.String](),
+		"provisioning_info": reflect.TypeFor[ProvisioningInfo](),
 	}
 }
 
@@ -27661,7 +27827,7 @@ func (m McpServiceUserMappedCredentialLogin) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m McpServiceUserMappedCredentialLogin) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -28006,7 +28172,7 @@ func (m ModelProviderService) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ModelProviderService) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(ModelProviderServiceConfig{}),
+		"config": reflect.TypeFor[ModelProviderServiceConfig](),
 	}
 }
 
@@ -28434,18 +28600,18 @@ func (m ModelProviderServiceConfig) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ModelProviderServiceConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"amazon_bedrock":    reflect.TypeOf(ModelProviderServiceConfigAmazonBedrockProviderConfig{}),
-		"anthropic":         reflect.TypeOf(ModelProviderServiceConfigAnthropicProviderConfig{}),
-		"azure_openai":      reflect.TypeOf(ModelProviderServiceConfigAzureOpenAiProviderConfig{}),
-		"bedrock_mantle":    reflect.TypeOf(ModelProviderServiceConfigAmazonBedrockProviderConfig{}),
-		"custom":            reflect.TypeOf(ModelProviderServiceConfigCustomProviderConfig{}),
-		"gemini_enterprise": reflect.TypeOf(ModelProviderServiceConfigGeminiEnterpriseProviderConfig{}),
-		"inference_table":   reflect.TypeOf(InferenceTableConfig{}),
-		"microsoft_foundry": reflect.TypeOf(ModelProviderServiceConfigMicrosoftFoundryProviderConfig{}),
-		"openai":            reflect.TypeOf(ModelProviderServiceConfigOpenAiProviderConfig{}),
-		"pricing":           reflect.TypeOf(ModelProviderServiceConfigProviderPricingConfig{}),
-		"rate_limits":       reflect.TypeOf(RateLimit{}),
-		"targets":           reflect.TypeOf(ModelProviderServiceConfigModelTargetConfig{}),
+		"amazon_bedrock":    reflect.TypeFor[ModelProviderServiceConfigAmazonBedrockProviderConfig](),
+		"anthropic":         reflect.TypeFor[ModelProviderServiceConfigAnthropicProviderConfig](),
+		"azure_openai":      reflect.TypeFor[ModelProviderServiceConfigAzureOpenAiProviderConfig](),
+		"bedrock_mantle":    reflect.TypeFor[ModelProviderServiceConfigAmazonBedrockProviderConfig](),
+		"custom":            reflect.TypeFor[ModelProviderServiceConfigCustomProviderConfig](),
+		"gemini_enterprise": reflect.TypeFor[ModelProviderServiceConfigGeminiEnterpriseProviderConfig](),
+		"inference_table":   reflect.TypeFor[InferenceTableConfig](),
+		"microsoft_foundry": reflect.TypeFor[ModelProviderServiceConfigMicrosoftFoundryProviderConfig](),
+		"openai":            reflect.TypeFor[ModelProviderServiceConfigOpenAiProviderConfig](),
+		"pricing":           reflect.TypeFor[ModelProviderServiceConfigProviderPricingConfig](),
+		"rate_limits":       reflect.TypeFor[RateLimit](),
+		"targets":           reflect.TypeFor[ModelProviderServiceConfigModelTargetConfig](),
 	}
 }
 
@@ -28851,7 +29017,7 @@ func (m ModelProviderServiceConfigAmazonBedrockProviderConfig) ApplySchemaCustom
 // SDK values.
 func (m ModelProviderServiceConfigAmazonBedrockProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigAmazonBedrockProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigAmazonBedrockProviderDirectConfig](),
 	}
 }
 
@@ -28983,8 +29149,8 @@ func (m ModelProviderServiceConfigAmazonBedrockProviderDirectConfig) ApplySchema
 // SDK values.
 func (m ModelProviderServiceConfigAmazonBedrockProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_access_key":     reflect.TypeOf(ModelProviderServiceConfigAwsAccessKey{}),
-		"service_credential": reflect.TypeOf(ModelProviderServiceConfigServiceCredential{}),
+		"aws_access_key":     reflect.TypeFor[ModelProviderServiceConfigAwsAccessKey](),
+		"service_credential": reflect.TypeFor[ModelProviderServiceConfigServiceCredential](),
 	}
 }
 
@@ -29130,8 +29296,8 @@ func (m ModelProviderServiceConfigAnthropicProviderConfig) ApplySchemaCustomizat
 // SDK values.
 func (m ModelProviderServiceConfigAnthropicProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct":  reflect.TypeOf(ModelProviderServiceConfigAnthropicProviderDirectConfig{}),
-		"relayed": reflect.TypeOf(ModelProviderServiceConfigAnthropicProviderRelayedConfig{}),
+		"direct":  reflect.TypeFor[ModelProviderServiceConfigAnthropicProviderDirectConfig](),
+		"relayed": reflect.TypeFor[ModelProviderServiceConfigAnthropicProviderRelayedConfig](),
 	}
 }
 
@@ -29252,7 +29418,7 @@ func (m ModelProviderServiceConfigAnthropicProviderDirectConfig) ApplySchemaCust
 // SDK values.
 func (m ModelProviderServiceConfigAnthropicProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key": reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
+		"api_key": reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
 	}
 }
 
@@ -29396,7 +29562,7 @@ func (m ModelProviderServiceConfigAwsAccessKey) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ModelProviderServiceConfigAwsAccessKey) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secret_access_key": reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
+		"secret_access_key": reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
 	}
 }
 
@@ -29491,7 +29657,7 @@ func (m ModelProviderServiceConfigAzureOpenAiProviderConfig) ApplySchemaCustomiz
 // SDK values.
 func (m ModelProviderServiceConfigAzureOpenAiProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigAzureOpenAiProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigAzureOpenAiProviderDirectConfig](),
 	}
 }
 
@@ -29645,9 +29811,9 @@ func (m ModelProviderServiceConfigAzureOpenAiProviderDirectConfig) ApplySchemaCu
 // SDK values.
 func (m ModelProviderServiceConfigAzureOpenAiProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key":                 reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
-		"entra_service_principal": reflect.TypeOf(ModelProviderServiceConfigEntraServicePrincipal{}),
-		"service_credential":      reflect.TypeOf(ModelProviderServiceConfigServiceCredential{}),
+		"api_key":                 reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
+		"entra_service_principal": reflect.TypeFor[ModelProviderServiceConfigEntraServicePrincipal](),
+		"service_credential":      reflect.TypeFor[ModelProviderServiceConfigServiceCredential](),
 	}
 }
 
@@ -29804,7 +29970,7 @@ func (m ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth) ApplySchemaCus
 // SDK values.
 func (m ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key_value": reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
+		"api_key_value": reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
 	}
 }
 
@@ -29899,7 +30065,7 @@ func (m ModelProviderServiceConfigCustomProviderConfig) ApplySchemaCustomization
 // SDK values.
 func (m ModelProviderServiceConfigCustomProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigCustomProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigCustomProviderDirectConfig](),
 	}
 }
 
@@ -30021,8 +30187,8 @@ func (m ModelProviderServiceConfigCustomProviderDirectConfig) ApplySchemaCustomi
 // SDK values.
 func (m ModelProviderServiceConfigCustomProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key":     reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
-		"header_auth": reflect.TypeOf(ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth{}),
+		"api_key":     reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
+		"header_auth": reflect.TypeFor[ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth](),
 	}
 }
 
@@ -30153,7 +30319,7 @@ func (m ModelProviderServiceConfigEntraServicePrincipal) ApplySchemaCustomizatio
 // SDK values.
 func (m ModelProviderServiceConfigEntraServicePrincipal) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"client_secret": reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
+		"client_secret": reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
 	}
 }
 
@@ -30250,7 +30416,7 @@ func (m ModelProviderServiceConfigGeminiEnterpriseProviderConfig) ApplySchemaCus
 // SDK values.
 func (m ModelProviderServiceConfigGeminiEnterpriseProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig](),
 	}
 }
 
@@ -30379,8 +30545,8 @@ func (m ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig) ApplySch
 // SDK values.
 func (m ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key":            reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
-		"service_credential": reflect.TypeOf(ModelProviderServiceConfigServiceCredential{}),
+		"api_key":            reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
+		"service_credential": reflect.TypeFor[ModelProviderServiceConfigServiceCredential](),
 	}
 }
 
@@ -30504,7 +30670,7 @@ func (m ModelProviderServiceConfigMicrosoftFoundryProviderConfig) ApplySchemaCus
 // SDK values.
 func (m ModelProviderServiceConfigMicrosoftFoundryProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig](),
 	}
 }
 
@@ -30661,9 +30827,9 @@ func (m ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig) ApplySch
 // SDK values.
 func (m ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key":                 reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
-		"entra_service_principal": reflect.TypeOf(ModelProviderServiceConfigEntraServicePrincipal{}),
-		"service_credential":      reflect.TypeOf(ModelProviderServiceConfigServiceCredential{}),
+		"api_key":                 reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
+		"entra_service_principal": reflect.TypeFor[ModelProviderServiceConfigEntraServicePrincipal](),
+		"service_credential":      reflect.TypeFor[ModelProviderServiceConfigServiceCredential](),
 	}
 }
 
@@ -30826,7 +30992,7 @@ func (m ModelProviderServiceConfigModelTargetConfig) ApplySchemaCustomizations(a
 // SDK values.
 func (m ModelProviderServiceConfigModelTargetConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"native_api_types": reflect.TypeOf(types.String{}),
+		"native_api_types": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -30926,7 +31092,7 @@ func (m ModelProviderServiceConfigOpenAiProviderConfig) ApplySchemaCustomization
 // SDK values.
 func (m ModelProviderServiceConfigOpenAiProviderConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct": reflect.TypeOf(ModelProviderServiceConfigOpenAiProviderDirectConfig{}),
+		"direct": reflect.TypeFor[ModelProviderServiceConfigOpenAiProviderDirectConfig](),
 	}
 }
 
@@ -31028,7 +31194,7 @@ func (m ModelProviderServiceConfigOpenAiProviderDirectConfig) ApplySchemaCustomi
 // SDK values.
 func (m ModelProviderServiceConfigOpenAiProviderDirectConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_key": reflect.TypeOf(ModelProviderServiceConfigProviderSecret{}),
+		"api_key": reflect.TypeFor[ModelProviderServiceConfigProviderSecret](),
 	}
 }
 
@@ -31202,7 +31368,7 @@ func (m ModelProviderServiceConfigProviderSecret) ApplySchemaCustomizations(attr
 // SDK values.
 func (m ModelProviderServiceConfigProviderSecret) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secret_reference": reflect.TypeOf(ModelProviderServiceConfigSecretReference{}),
+		"secret_reference": reflect.TypeFor[ModelProviderServiceConfigSecretReference](),
 	}
 }
 
@@ -31460,8 +31626,8 @@ func (m ModelService) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ModelService) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":              reflect.TypeOf(ModelServiceConfig{}),
-		"supported_api_types": reflect.TypeOf(types.String{}),
+		"config":              reflect.TypeFor[ModelServiceConfig](),
+		"supported_api_types": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -31664,9 +31830,9 @@ func (m ModelServiceConfig) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ModelServiceConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inference_table": reflect.TypeOf(InferenceTableConfig{}),
-		"rate_limits":     reflect.TypeOf(RateLimit{}),
-		"routing":         reflect.TypeOf(ModelServiceConfigRoutingConfig{}),
+		"inference_table": reflect.TypeFor[InferenceTableConfig](),
+		"rate_limits":     reflect.TypeFor[RateLimit](),
+		"routing":         reflect.TypeFor[ModelServiceConfigRoutingConfig](),
 	}
 }
 
@@ -31881,9 +32047,9 @@ func (m ModelServiceConfigDestinationConfig) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ModelServiceConfigDestinationConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_model_config":         reflect.TypeOf(ModelServiceConfigExternalModelConfig{}),
-		"pay_per_token_config":          reflect.TypeOf(ModelServiceConfigPayPerTokenConfig{}),
-		"provisioned_throughput_config": reflect.TypeOf(ModelServiceConfigProvisionedThroughputConfig{}),
+		"external_model_config":         reflect.TypeFor[ModelServiceConfigExternalModelConfig](),
+		"pay_per_token_config":          reflect.TypeFor[ModelServiceConfigPayPerTokenConfig](),
+		"provisioned_throughput_config": reflect.TypeFor[ModelServiceConfigProvisionedThroughputConfig](),
 	}
 }
 
@@ -32049,7 +32215,7 @@ func (m ModelServiceConfigExternalModelConfig) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ModelServiceConfigExternalModelConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"target": reflect.TypeOf(ModelProviderServiceConfigModelTargetConfig{}),
+		"target": reflect.TypeFor[ModelProviderServiceConfigModelTargetConfig](),
 	}
 }
 
@@ -32165,7 +32331,7 @@ func (m ModelServiceConfigFallbackConfig) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ModelServiceConfigFallbackConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destinations": reflect.TypeOf(ModelServiceConfigDestinationConfig{}),
+		"destinations": reflect.TypeFor[ModelServiceConfigDestinationConfig](),
 	}
 }
 
@@ -32424,8 +32590,8 @@ func (m ModelServiceConfigRoutingConfig) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ModelServiceConfigRoutingConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destinations": reflect.TypeOf(ModelServiceConfigDestinationConfig{}),
-		"fallback":     reflect.TypeOf(ModelServiceConfigFallbackConfig{}),
+		"destinations": reflect.TypeFor[ModelServiceConfigDestinationConfig](),
+		"fallback":     reflect.TypeFor[ModelServiceConfigFallbackConfig](),
 	}
 }
 
@@ -32504,6 +32670,10 @@ func (m *ModelServiceConfigRoutingConfig) SetFallback(ctx context.Context, v Mod
 	m.Fallback = vs
 }
 
+// A numbered version of a registered model in Unity Catalog. A model version is
+// identified by the full name of its parent registered model and its version
+// number, or by an alias that points to it. See
+// https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle/.
 type ModelVersionInfo struct {
 	// List of aliases associated with the model version
 	Aliases types.List `tfsdk:"aliases"`
@@ -32511,7 +32681,7 @@ type ModelVersionInfo struct {
 	CatalogName types.String `tfsdk:"catalog_name"`
 	// The comment attached to the model version
 	Comment types.String `tfsdk:"comment"`
-
+	// Time at which the model version was created, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
 	// The identifier of the user who created the model version
 	CreatedBy types.String `tfsdk:"created_by"`
@@ -32544,7 +32714,7 @@ type ModelVersionInfo struct {
 	// The storage location on the cloud under which model version data files
 	// are stored
 	StorageLocation types.String `tfsdk:"storage_location"`
-
+	// Time at which the model version was last updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
 	// The identifier of the user who updated the model version last time
 	UpdatedBy types.String `tfsdk:"updated_by"`
@@ -32645,8 +32815,8 @@ func (m ModelVersionInfo) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ModelVersionInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases":                    reflect.TypeOf(RegisteredModelAlias{}),
-		"model_version_dependencies": reflect.TypeOf(DependencyList{}),
+		"aliases":                    reflect.TypeFor[RegisteredModelAlias](),
+		"model_version_dependencies": reflect.TypeFor[DependencyList](),
 	}
 }
 
@@ -32906,7 +33076,7 @@ func (m MonitorDestination) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m MonitorDestination) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"email_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33003,7 +33173,7 @@ func (m MonitorInferenceLog) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m MonitorInferenceLog) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33313,14 +33483,14 @@ func (m MonitorInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m MonitorInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":             reflect.TypeOf(MonitorMetric{}),
-		"data_classification_config": reflect.TypeOf(MonitorDataClassificationConfig{}),
-		"inference_log":              reflect.TypeOf(MonitorInferenceLog{}),
-		"notifications":              reflect.TypeOf(MonitorNotifications{}),
-		"schedule":                   reflect.TypeOf(MonitorCronSchedule{}),
-		"slicing_exprs":              reflect.TypeOf(types.String{}),
-		"snapshot":                   reflect.TypeOf(MonitorSnapshot{}),
-		"time_series":                reflect.TypeOf(MonitorTimeSeries{}),
+		"custom_metrics":             reflect.TypeFor[MonitorMetric](),
+		"data_classification_config": reflect.TypeFor[MonitorDataClassificationConfig](),
+		"inference_log":              reflect.TypeFor[MonitorInferenceLog](),
+		"notifications":              reflect.TypeFor[MonitorNotifications](),
+		"schedule":                   reflect.TypeFor[MonitorCronSchedule](),
+		"slicing_exprs":              reflect.TypeFor[types.String](),
+		"snapshot":                   reflect.TypeFor[MonitorSnapshot](),
+		"time_series":                reflect.TypeFor[MonitorTimeSeries](),
 	}
 }
 
@@ -33637,7 +33807,7 @@ func (m MonitorMetric) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m MonitorMetric) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_columns": reflect.TypeOf(types.String{}),
+		"input_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33760,8 +33930,8 @@ func (m MonitorNotifications) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m MonitorNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure":                         reflect.TypeOf(MonitorDestination{}),
-		"on_new_classification_tag_detected": reflect.TypeOf(MonitorDestination{}),
+		"on_failure":                         reflect.TypeFor[MonitorDestination](),
+		"on_new_classification_tag_detected": reflect.TypeFor[MonitorDestination](),
 	}
 }
 
@@ -33976,7 +34146,7 @@ func (m MonitorRefreshListResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m MonitorRefreshListResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refreshes": reflect.TypeOf(MonitorRefreshInfo{}),
+		"refreshes": reflect.TypeFor[MonitorRefreshInfo](),
 	}
 }
 
@@ -34103,7 +34273,7 @@ func (m MonitorTimeSeries) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m MonitorTimeSeries) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -34347,8 +34517,8 @@ func (m OnlineTable) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m OnlineTable) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(OnlineTableSpec{}),
-		"status": reflect.TypeOf(OnlineTableStatus{}),
+		"spec":   reflect.TypeFor[OnlineTableSpec](),
+		"status": reflect.TypeFor[OnlineTableStatus](),
 	}
 }
 
@@ -34530,9 +34700,9 @@ func (m OnlineTableSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m OnlineTableSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"primary_key_columns": reflect.TypeOf(types.String{}),
-		"run_continuously":    reflect.TypeOf(OnlineTableSpecContinuousSchedulingPolicy{}),
-		"run_triggered":       reflect.TypeOf(OnlineTableSpecTriggeredSchedulingPolicy{}),
+		"primary_key_columns": reflect.TypeFor[types.String](),
+		"run_continuously":    reflect.TypeFor[OnlineTableSpecContinuousSchedulingPolicy](),
+		"run_triggered":       reflect.TypeFor[OnlineTableSpecTriggeredSchedulingPolicy](),
 	}
 }
 
@@ -34837,10 +35007,10 @@ func (m OnlineTableStatus) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m OnlineTableStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous_update_status": reflect.TypeOf(ContinuousUpdateStatus{}),
-		"failed_status":            reflect.TypeOf(FailedStatus{}),
-		"provisioning_status":      reflect.TypeOf(ProvisioningStatus{}),
-		"triggered_update_status":  reflect.TypeOf(TriggeredUpdateStatus{}),
+		"continuous_update_status": reflect.TypeFor[ContinuousUpdateStatus](),
+		"failed_status":            reflect.TypeFor[FailedStatus](),
+		"provisioning_status":      reflect.TypeFor[ProvisioningStatus](),
+		"triggered_update_status":  reflect.TypeFor[TriggeredUpdateStatus](),
 	}
 }
 
@@ -35064,7 +35234,7 @@ func (m OptionSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m OptionSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_values": reflect.TypeOf(types.String{}),
+		"allowed_values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -35145,8 +35315,7 @@ func (m *OptionSpec) SetAllowedValues(ctx context.Context, v []types.String) {
 type PermissionsChange struct {
 	// The set of privileges to add.
 	Add types.List `tfsdk:"add"`
-	// The principal whose privileges we are changing. Only one of principal or
-	// principal_id should be specified, never both at the same time.
+	// The principal whose privileges we are changing.
 	Principal types.String `tfsdk:"principal"`
 	// The set of privileges to remove.
 	Remove types.List `tfsdk:"remove"`
@@ -35199,8 +35368,8 @@ func (m PermissionsChange) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PermissionsChange) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add":    reflect.TypeOf(types.String{}),
-		"remove": reflect.TypeOf(types.String{}),
+		"add":    reflect.TypeFor[types.String](),
+		"remove": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -35454,8 +35623,14 @@ type PolicyInfo struct {
 	// Full name of the securable on which the policy is defined. Required on
 	// create.
 	OnSecurableFullname types.String `tfsdk:"on_securable_fullname"`
-	// Type of the securable on which the policy is defined. Only `CATALOG`,
-	// `SCHEMA` and `TABLE` are supported at this moment. Required on create.
+	// Type of the securable on which the policy is defined. Supported types
+	// depend on `policy_type`: - Row filter and column mask policies support
+	// `METASTORE`, `CATALOG`, `SCHEMA` and `TABLE`. - Grant and deny policies
+	// support `METASTORE`, `CATALOG`, `SCHEMA`, `MODEL`, `MODEL_SERVICE`,
+	// `MODEL_PROVIDER_SERVICE`, `MCP_SERVICE`, `AGENT_SERVICE` and `SKILL`. -
+	// Service policies support `METASTORE`, `CATALOG`, `SCHEMA`,
+	// `MODEL_SERVICE`, `MODEL_PROVIDER_SERVICE` and `MCP_SERVICE`. Required on
+	// create.
 	OnSecurableType types.String `tfsdk:"on_securable_type"`
 	// Type of the policy. Required on create.
 	PolicyType types.String `tfsdk:"policy_type"`
@@ -35464,6 +35639,11 @@ type PolicyInfo struct {
 	// specified on update, the new options will replace the existing options as
 	// a whole.
 	RowFilter types.Object `tfsdk:"row_filter"`
+	// Options for service policies. Valid only if `policy_type` is
+	// `POLICY_TYPE_SERVICE`. Required on create and optional on update. When
+	// specified on update, the new options will replace the existing options as
+	// a whole.
+	Service types.Object `tfsdk:"service"`
 	// List of user or group names that the policy applies to. Required on
 	// create and optional on update.
 	ToPrincipals types.List `tfsdk:"to_principals"`
@@ -35557,6 +35737,15 @@ func (to *PolicyInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from P
 			}
 		}
 	}
+	if !from.Service.IsNull() && !from.Service.IsUnknown() {
+		if toService, ok := to.GetService(ctx); ok {
+			if fromService, ok := from.GetService(ctx); ok {
+				// Recursively sync the fields of Service
+				toService.SyncFieldsDuringCreateOrUpdate(ctx, fromService)
+				to.SetService(ctx, toService)
+			}
+		}
+	}
 }
 
 func (to *PolicyInfo) SyncFieldsDuringRead(ctx context.Context, from PolicyInfo) {
@@ -35634,6 +35823,14 @@ func (to *PolicyInfo) SyncFieldsDuringRead(ctx context.Context, from PolicyInfo)
 			}
 		}
 	}
+	if !from.Service.IsNull() && !from.Service.IsUnknown() {
+		if toService, ok := to.GetService(ctx); ok {
+			if fromService, ok := from.GetService(ctx); ok {
+				toService.SyncFieldsDuringRead(ctx, fromService)
+				to.SetService(ctx, toService)
+			}
+		}
+	}
 }
 
 func (m PolicyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -35653,6 +35850,7 @@ func (m PolicyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["on_securable_type"] = attrs["on_securable_type"].SetOptional()
 	attrs["policy_type"] = attrs["policy_type"].SetRequired()
 	attrs["row_filter"] = attrs["row_filter"].SetOptional()
+	attrs["service"] = attrs["service"].SetOptional()
 	attrs["to_principals"] = attrs["to_principals"].SetRequired()
 	attrs["updated_at"] = attrs["updated_at"].SetComputed()
 	attrs["updated_by"] = attrs["updated_by"].SetComputed()
@@ -35670,14 +35868,15 @@ func (m PolicyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m PolicyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_mask":       reflect.TypeOf(ColumnMaskOptions{}),
-		"deny":              reflect.TypeOf(DenyOptions{}),
-		"except_principals": reflect.TypeOf(types.String{}),
-		"governed_tags":     reflect.TypeOf(GovernedTagReference{}),
-		"grant":             reflect.TypeOf(GrantOptions{}),
-		"match_columns":     reflect.TypeOf(MatchColumn{}),
-		"row_filter":        reflect.TypeOf(RowFilterOptions{}),
-		"to_principals":     reflect.TypeOf(types.String{}),
+		"column_mask":       reflect.TypeFor[ColumnMaskOptions](),
+		"deny":              reflect.TypeFor[DenyOptions](),
+		"except_principals": reflect.TypeFor[types.String](),
+		"governed_tags":     reflect.TypeFor[GovernedTagReference](),
+		"grant":             reflect.TypeFor[GrantOptions](),
+		"match_columns":     reflect.TypeFor[MatchColumn](),
+		"row_filter":        reflect.TypeFor[RowFilterOptions](),
+		"service":           reflect.TypeFor[ServiceOptions](),
+		"to_principals":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -35704,6 +35903,7 @@ func (m PolicyInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"on_securable_type":     m.OnSecurableType,
 			"policy_type":           m.PolicyType,
 			"row_filter":            m.RowFilter,
+			"service":               m.Service,
 			"to_principals":         m.ToPrincipals,
 			"updated_at":            m.UpdatedAt,
 			"updated_by":            m.UpdatedBy,
@@ -35737,6 +35937,7 @@ func (m PolicyInfo) Type(ctx context.Context) attr.Type {
 			"on_securable_type":     types.StringType,
 			"policy_type":           types.StringType,
 			"row_filter":            RowFilterOptions{}.Type(ctx),
+			"service":               ServiceOptions{}.Type(ctx),
 			"to_principals": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -35925,6 +36126,31 @@ func (m *PolicyInfo) SetRowFilter(ctx context.Context, v RowFilterOptions) {
 	m.RowFilter = vs
 }
 
+// GetService returns the value of the Service field in PolicyInfo as
+// a ServiceOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PolicyInfo) GetService(ctx context.Context) (ServiceOptions, bool) {
+	var e ServiceOptions
+	if m.Service.IsNull() || m.Service.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptions
+	d := m.Service.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetService sets the value of the Service field in PolicyInfo.
+func (m *PolicyInfo) SetService(ctx context.Context, v ServiceOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.Service = vs
+}
+
 // GetToPrincipals returns the value of the ToPrincipals field in PolicyInfo as
 // a slice of types.String values.
 // If the field is unknown or null, the boolean return value is false.
@@ -35952,13 +36178,19 @@ func (m *PolicyInfo) SetToPrincipals(ctx context.Context, v []types.String) {
 }
 
 type PrimaryKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the primary key columns, in key order. Each column must
+	// exist in the table and must not be nullable.
 	ChildColumns types.List `tfsdk:"child_columns"`
 	// The name of the constraint.
 	Name types.String `tfsdk:"name"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely types.Bool `tfsdk:"rely"`
-	// Column names that represent a timeseries.
+	// The primary key column that orders the rows as a time series, as declared
+	// with the `TIMESERIES` keyword in SQL. At most one column is allowed. It
+	// must be one of `child_columns` and have type `BIGINT`, `DATE`,
+	// `TIMESTAMP` or `STRING`.
 	TimeseriesColumns types.List `tfsdk:"timeseries_columns"`
 }
 
@@ -35998,8 +36230,8 @@ func (m PrimaryKeyConstraint) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m PrimaryKeyConstraint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"child_columns":      reflect.TypeOf(types.String{}),
-		"timeseries_columns": reflect.TypeOf(types.String{}),
+		"child_columns":      reflect.TypeFor[types.String](),
+		"timeseries_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -36140,8 +36372,7 @@ func (m Principal) Type(ctx context.Context) attr.Type {
 }
 
 type PrivilegeAssignment struct {
-	// The principal (user email address or group name). For deleted principals,
-	// `principal` is empty while `principal_id` is populated.
+	// The principal (user email address or group name).
 	Principal types.String `tfsdk:"principal"`
 	// The privileges assigned to the principal.
 	Privileges types.List `tfsdk:"privileges"`
@@ -36181,7 +36412,7 @@ func (m PrivilegeAssignment) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -36330,7 +36561,7 @@ func (m ProvisioningStatus) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ProvisioningStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(PipelineProgress{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[PipelineProgress](),
 	}
 }
 
@@ -36932,7 +37163,7 @@ func (m RegisteredModelInfo) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RegisteredModelInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases": reflect.TypeOf(RegisteredModelAlias{}),
+		"aliases": reflect.TypeFor[RegisteredModelAlias](),
 	}
 }
 
@@ -37081,7 +37312,7 @@ func (m RowFilterOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m RowFilterOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"using": reflect.TypeOf(FunctionArgument{}),
+		"using": reflect.TypeFor[FunctionArgument](),
 	}
 }
 
@@ -37232,6 +37463,23 @@ type SchemaInfo struct {
 	// The unique identifier (UUID) that the server assigns to the schema when
 	// it is created.
 	SchemaId types.String `tfsdk:"schema_id"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 	// The server derives this full storage location URL for managed tables and
 	// volumes within the schema from storage_root and the schema ID. It is
 	// absent when the schema has no storage root of its own.
@@ -37266,6 +37514,15 @@ func (to *SchemaInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from S
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (to *SchemaInfo) SyncFieldsDuringRead(ctx context.Context, from SchemaInfo) {
@@ -37282,6 +37539,14 @@ func (to *SchemaInfo) SyncFieldsDuringRead(ctx context.Context, from SchemaInfo)
 		// If a user specified a non-Null, empty map for Properties, and the deserialized field value is Null,
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
+	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
 	}
 }
 
@@ -37301,6 +37566,7 @@ func (m SchemaInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties"] = attrs["properties"].SetOptional()
 	attrs["schema_id"] = attrs["schema_id"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["storage_location"] = attrs["storage_location"].SetOptional()
 	attrs["storage_root"] = attrs["storage_root"].SetOptional()
 	attrs["updated_at"] = attrs["updated_at"].SetOptional()
@@ -37318,8 +37584,9 @@ func (m SchemaInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SchemaInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_predictive_optimization_flag": reflect.TypeOf(EffectivePredictiveOptimizationFlag{}),
-		"properties":                             reflect.TypeOf(types.String{}),
+		"effective_predictive_optimization_flag": reflect.TypeFor[EffectivePredictiveOptimizationFlag](),
+		"properties":                             reflect.TypeFor[types.String](),
+		"secret_storage":                         reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -37345,6 +37612,7 @@ func (m SchemaInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"owner":                                  m.Owner,
 			"properties":                             m.Properties,
 			"schema_id":                              m.SchemaId,
+			"secret_storage":                         m.SecretStorage,
 			"storage_location":                       m.StorageLocation,
 			"storage_root":                           m.StorageRoot,
 			"updated_at":                             m.UpdatedAt,
@@ -37373,6 +37641,7 @@ func (m SchemaInfo) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"schema_id":        types.StringType,
+			"secret_storage":   SchemaInfoSchemaSecretStorage{}.Type(ctx),
 			"storage_location": types.StringType,
 			"storage_root":     types.StringType,
 			"updated_at":       types.Int64Type,
@@ -37432,6 +37701,89 @@ func (m *SchemaInfo) SetProperties(ctx context.Context, v map[string]types.Strin
 	m.Properties = types.MapValueMust(t, vs)
 }
 
+// GetSecretStorage returns the value of the SecretStorage field in SchemaInfo as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SchemaInfo) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in SchemaInfo.
+func (m *SchemaInfo) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
+}
+
+// Configures how secrets in a schema are stored.
+type SchemaInfoSchemaSecretStorage struct {
+	// To bind external storage, set storage_type to STORAGE_TYPE_EXTERNAL and
+	// supply the secret-manager connection name. Omit the name for managed
+	// storage. Reads return the connection's current name when available.
+	// Updates resolve a supplied name at update time.
+	ConnectionName types.String `tfsdk:"connection_name"`
+	// Whether secrets are managed by Databricks or imported from an external
+	// secret manager.
+	StorageType types.String `tfsdk:"storage_type"`
+}
+
+func (to *SchemaInfoSchemaSecretStorage) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SchemaInfoSchemaSecretStorage) {
+}
+
+func (to *SchemaInfoSchemaSecretStorage) SyncFieldsDuringRead(ctx context.Context, from SchemaInfoSchemaSecretStorage) {
+}
+
+func (m SchemaInfoSchemaSecretStorage) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["connection_name"] = attrs["connection_name"].SetOptional()
+	attrs["storage_type"] = attrs["storage_type"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SchemaInfoSchemaSecretStorage.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SchemaInfoSchemaSecretStorage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SchemaInfoSchemaSecretStorage
+// only implements ToObjectValue() and Type().
+func (m SchemaInfoSchemaSecretStorage) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"connection_name": m.ConnectionName,
+			"storage_type":    m.StorageType,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SchemaInfoSchemaSecretStorage) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"connection_name": types.StringType,
+			"storage_type":    types.StringType,
+		},
+	}
+}
+
 // A secret stored in Unity Catalog. Secrets are three-level namespace objects
 // (catalog.schema.secret) that securely store sensitive credential data such as
 // passwords, tokens, and keys.
@@ -37463,8 +37815,9 @@ type Secret struct {
 	MetastoreId types.String `tfsdk:"metastore_id"`
 	// The name of the secret, relative to its parent schema.
 	Name types.String `tfsdk:"name"`
-	// The owner of the secret. Defaults to the creating principal on creation.
-	// Can be updated to transfer ownership of the secret to another principal.
+	// The owner of the secret. It cannot be set when creating a secret and
+	// defaults to the creating principal. Set it in UpdateSecret to transfer
+	// ownership of the secret to another principal.
 	Owner types.String `tfsdk:"owner"`
 	// The name of the schema where the secret resides.
 	SchemaName types.String `tfsdk:"schema_name"`
@@ -37472,11 +37825,10 @@ type Secret struct {
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// The principal that last updated the secret.
 	UpdatedBy types.String `tfsdk:"updated_by"`
-	// The secret value to store. This field is input-only and is not returned
-	// in responses — use the **effective_value** field (via GetSecret with
-	// **include_value** set to true) to read the secret value. The maximum size
-	// is 60 KiB (pre-encryption). Accepted content includes passwords, tokens,
-	// keys, and other sensitive credential data.
+	// The secret value to store, such as a password, token, or key. It is never
+	// returned in responses. To read it, call GetSecret with **include_value**
+	// set to true and use the **effective_value** field. The maximum size is 60
+	// KiB before encryption.
 	Value types.String `tfsdk:"value"`
 }
 
@@ -37751,9 +38103,9 @@ func (m SecurableKindManifest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SecurableKindManifest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assignable_privileges": reflect.TypeOf(types.String{}),
-		"capabilities":          reflect.TypeOf(types.String{}),
-		"options":               reflect.TypeOf(OptionSpec{}),
+		"assignable_privileges": reflect.TypeFor[types.String](),
+		"capabilities":          reflect.TypeFor[types.String](),
+		"options":               reflect.TypeFor[OptionSpec](),
 	}
 }
 
@@ -37927,8 +38279,8 @@ func (m SecurablePermissions) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SecurablePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(types.String{}),
-		"securable":   reflect.TypeOf(Securable{}),
+		"permissions": reflect.TypeFor[types.String](),
+		"securable":   reflect.TypeFor[Securable](),
 	}
 }
 
@@ -38007,6 +38359,1251 @@ func (m *SecurablePermissions) SetSecurable(ctx context.Context, v Securable) {
 	m.Securable = vs
 }
 
+// LINT.IfChange(service_policy_limits) Configuration of a service policy, which
+// evaluates requests to and responses from model services, model provider
+// services, and MCP services. Exactly one of `builtin`, `custom`, or `external`
+// is required.
+type ServiceOptions struct {
+	// A Databricks-provided policy.
+	Builtin types.Object `tfsdk:"builtin"`
+	// Conversation history made available to the policy evaluator. Supported
+	// only for policies on model services and model provider services, and
+	// requires the PRE_CALL phase unless the policy is external. Not supported
+	// for sensitive-data or HALLUCINATION policies.
+	//
+	// How the window applies depends on the policy: - LLM judges (built-in and
+	// custom) evaluate the windowed conversation in PRE_CALL. In POST_CALL they
+	// evaluate only the response. - External policies receive the model request
+	// trimmed to the window, in both phases. - SQL and Python functions receive
+	// the windowed conversation in `event.context.conversation`, in both
+	// phases. The rest of `event` is not trimmed.
+	//
+	// If unset, the entire conversation is made available, the same as an empty
+	// window.
+	ConversationWindow types.Object `tfsdk:"conversation_window"`
+	// A user-defined policy, such as a Unity Catalog function or an LLM judge
+	// with your prompt.
+	Custom types.Object `tfsdk:"custom"`
+	// A policy evaluated by a partner or another external provider.
+	External types.Object `tfsdk:"external"`
+	// Whether policy outcomes are enforced or only recorded.
+	Mode types.String `tfsdk:"mode"`
+	// Invocation phases in which the policy runs. Required for every policy
+	// except SQL and Python function policies, which always run in both
+	// PRE_CALL and POST_CALL and distinguish them with `event.type`; for those,
+	// leave it unset or specify both.
+	Phases types.List `tfsdk:"phases"`
+	// Order in which policies that apply to the same invocation run, from 1 to
+	// 100. Lower ranks run first on the request and last on the response. If
+	// unset, the policy runs after all ranked policies on the request and
+	// before them on the response.
+	Rank types.Int64 `tfsdk:"rank"`
+	// How POST_CALL policies are evaluated on streamed responses. If unset,
+	// responses use full response evaluation (FULLY_BUFFERED) and do not
+	// stream. Applies when the policy and request support streaming evaluation.
+	// Not supported for policies on MCP services.
+	StreamMode types.String `tfsdk:"stream_mode"`
+}
+
+func (to *ServiceOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptions) {
+	if !from.Builtin.IsNull() && !from.Builtin.IsUnknown() {
+		if toBuiltin, ok := to.GetBuiltin(ctx); ok {
+			if fromBuiltin, ok := from.GetBuiltin(ctx); ok {
+				// Recursively sync the fields of Builtin
+				toBuiltin.SyncFieldsDuringCreateOrUpdate(ctx, fromBuiltin)
+				to.SetBuiltin(ctx, toBuiltin)
+			}
+		}
+	}
+	if !from.ConversationWindow.IsNull() && !from.ConversationWindow.IsUnknown() {
+		if toConversationWindow, ok := to.GetConversationWindow(ctx); ok {
+			if fromConversationWindow, ok := from.GetConversationWindow(ctx); ok {
+				// Recursively sync the fields of ConversationWindow
+				toConversationWindow.SyncFieldsDuringCreateOrUpdate(ctx, fromConversationWindow)
+				to.SetConversationWindow(ctx, toConversationWindow)
+			}
+		}
+	}
+	if !from.Custom.IsNull() && !from.Custom.IsUnknown() {
+		if toCustom, ok := to.GetCustom(ctx); ok {
+			if fromCustom, ok := from.GetCustom(ctx); ok {
+				// Recursively sync the fields of Custom
+				toCustom.SyncFieldsDuringCreateOrUpdate(ctx, fromCustom)
+				to.SetCustom(ctx, toCustom)
+			}
+		}
+	}
+	if !from.External.IsNull() && !from.External.IsUnknown() {
+		if toExternal, ok := to.GetExternal(ctx); ok {
+			if fromExternal, ok := from.GetExternal(ctx); ok {
+				// Recursively sync the fields of External
+				toExternal.SyncFieldsDuringCreateOrUpdate(ctx, fromExternal)
+				to.SetExternal(ctx, toExternal)
+			}
+		}
+	}
+	if !from.Phases.IsNull() && !from.Phases.IsUnknown() && to.Phases.IsNull() && len(from.Phases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Phases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Phases = from.Phases
+	}
+}
+
+func (to *ServiceOptions) SyncFieldsDuringRead(ctx context.Context, from ServiceOptions) {
+	if !from.Builtin.IsNull() && !from.Builtin.IsUnknown() {
+		if toBuiltin, ok := to.GetBuiltin(ctx); ok {
+			if fromBuiltin, ok := from.GetBuiltin(ctx); ok {
+				toBuiltin.SyncFieldsDuringRead(ctx, fromBuiltin)
+				to.SetBuiltin(ctx, toBuiltin)
+			}
+		}
+	}
+	if !from.ConversationWindow.IsNull() && !from.ConversationWindow.IsUnknown() {
+		if toConversationWindow, ok := to.GetConversationWindow(ctx); ok {
+			if fromConversationWindow, ok := from.GetConversationWindow(ctx); ok {
+				toConversationWindow.SyncFieldsDuringRead(ctx, fromConversationWindow)
+				to.SetConversationWindow(ctx, toConversationWindow)
+			}
+		}
+	}
+	if !from.Custom.IsNull() && !from.Custom.IsUnknown() {
+		if toCustom, ok := to.GetCustom(ctx); ok {
+			if fromCustom, ok := from.GetCustom(ctx); ok {
+				toCustom.SyncFieldsDuringRead(ctx, fromCustom)
+				to.SetCustom(ctx, toCustom)
+			}
+		}
+	}
+	if !from.External.IsNull() && !from.External.IsUnknown() {
+		if toExternal, ok := to.GetExternal(ctx); ok {
+			if fromExternal, ok := from.GetExternal(ctx); ok {
+				toExternal.SyncFieldsDuringRead(ctx, fromExternal)
+				to.SetExternal(ctx, toExternal)
+			}
+		}
+	}
+	if !from.Phases.IsNull() && !from.Phases.IsUnknown() && to.Phases.IsNull() && len(from.Phases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Phases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Phases = from.Phases
+	}
+}
+
+func (m ServiceOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["builtin"] = attrs["builtin"].SetOptional()
+	attrs["conversation_window"] = attrs["conversation_window"].SetOptional()
+	attrs["custom"] = attrs["custom"].SetOptional()
+	attrs["external"] = attrs["external"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetRequired()
+	attrs["phases"] = attrs["phases"].SetOptional()
+	attrs["rank"] = attrs["rank"].SetOptional()
+	attrs["stream_mode"] = attrs["stream_mode"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"builtin":             reflect.TypeFor[ServiceOptionsBuiltin](),
+		"conversation_window": reflect.TypeFor[ServiceOptionsConversationWindow](),
+		"custom":              reflect.TypeFor[ServiceOptionsCustom](),
+		"external":            reflect.TypeFor[ServiceOptionsExternal](),
+		"phases":              reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptions
+// only implements ToObjectValue() and Type().
+func (m ServiceOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"builtin":             m.Builtin,
+			"conversation_window": m.ConversationWindow,
+			"custom":              m.Custom,
+			"external":            m.External,
+			"mode":                m.Mode,
+			"phases":              m.Phases,
+			"rank":                m.Rank,
+			"stream_mode":         m.StreamMode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"builtin":             ServiceOptionsBuiltin{}.Type(ctx),
+			"conversation_window": ServiceOptionsConversationWindow{}.Type(ctx),
+			"custom":              ServiceOptionsCustom{}.Type(ctx),
+			"external":            ServiceOptionsExternal{}.Type(ctx),
+			"mode":                types.StringType,
+			"phases": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"rank":        types.Int64Type,
+			"stream_mode": types.StringType,
+		},
+	}
+}
+
+// GetBuiltin returns the value of the Builtin field in ServiceOptions as
+// a ServiceOptionsBuiltin value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetBuiltin(ctx context.Context) (ServiceOptionsBuiltin, bool) {
+	var e ServiceOptionsBuiltin
+	if m.Builtin.IsNull() || m.Builtin.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltin
+	d := m.Builtin.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetBuiltin sets the value of the Builtin field in ServiceOptions.
+func (m *ServiceOptions) SetBuiltin(ctx context.Context, v ServiceOptionsBuiltin) {
+	vs := v.ToObjectValue(ctx)
+	m.Builtin = vs
+}
+
+// GetConversationWindow returns the value of the ConversationWindow field in ServiceOptions as
+// a ServiceOptionsConversationWindow value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetConversationWindow(ctx context.Context) (ServiceOptionsConversationWindow, bool) {
+	var e ServiceOptionsConversationWindow
+	if m.ConversationWindow.IsNull() || m.ConversationWindow.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsConversationWindow
+	d := m.ConversationWindow.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetConversationWindow sets the value of the ConversationWindow field in ServiceOptions.
+func (m *ServiceOptions) SetConversationWindow(ctx context.Context, v ServiceOptionsConversationWindow) {
+	vs := v.ToObjectValue(ctx)
+	m.ConversationWindow = vs
+}
+
+// GetCustom returns the value of the Custom field in ServiceOptions as
+// a ServiceOptionsCustom value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetCustom(ctx context.Context) (ServiceOptionsCustom, bool) {
+	var e ServiceOptionsCustom
+	if m.Custom.IsNull() || m.Custom.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustom
+	d := m.Custom.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCustom sets the value of the Custom field in ServiceOptions.
+func (m *ServiceOptions) SetCustom(ctx context.Context, v ServiceOptionsCustom) {
+	vs := v.ToObjectValue(ctx)
+	m.Custom = vs
+}
+
+// GetExternal returns the value of the External field in ServiceOptions as
+// a ServiceOptionsExternal value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetExternal(ctx context.Context) (ServiceOptionsExternal, bool) {
+	var e ServiceOptionsExternal
+	if m.External.IsNull() || m.External.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsExternal
+	d := m.External.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetExternal sets the value of the External field in ServiceOptions.
+func (m *ServiceOptions) SetExternal(ctx context.Context, v ServiceOptionsExternal) {
+	vs := v.ToObjectValue(ctx)
+	m.External = vs
+}
+
+// GetPhases returns the value of the Phases field in ServiceOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetPhases(ctx context.Context) ([]types.String, bool) {
+	if m.Phases.IsNull() || m.Phases.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Phases.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPhases sets the value of the Phases field in ServiceOptions.
+func (m *ServiceOptions) SetPhases(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["phases"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Phases = types.ListValueMust(t, vs)
+}
+
+// A Databricks-provided policy. Exactly one option is required.
+type ServiceOptionsBuiltin struct {
+	// A Databricks-provided LLM judge.
+	LlmJudge types.Object `tfsdk:"llm_judge"`
+	// Deterministic sensitive-data detection.
+	SensitiveData types.Object `tfsdk:"sensitive_data"`
+}
+
+func (to *ServiceOptionsBuiltin) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltin) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				// Recursively sync the fields of LlmJudge
+				toLlmJudge.SyncFieldsDuringCreateOrUpdate(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.SensitiveData.IsNull() && !from.SensitiveData.IsUnknown() {
+		if toSensitiveData, ok := to.GetSensitiveData(ctx); ok {
+			if fromSensitiveData, ok := from.GetSensitiveData(ctx); ok {
+				// Recursively sync the fields of SensitiveData
+				toSensitiveData.SyncFieldsDuringCreateOrUpdate(ctx, fromSensitiveData)
+				to.SetSensitiveData(ctx, toSensitiveData)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsBuiltin) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltin) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				toLlmJudge.SyncFieldsDuringRead(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.SensitiveData.IsNull() && !from.SensitiveData.IsUnknown() {
+		if toSensitiveData, ok := to.GetSensitiveData(ctx); ok {
+			if fromSensitiveData, ok := from.GetSensitiveData(ctx); ok {
+				toSensitiveData.SyncFieldsDuringRead(ctx, fromSensitiveData)
+				to.SetSensitiveData(ctx, toSensitiveData)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsBuiltin) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["llm_judge"] = attrs["llm_judge"].SetOptional()
+	attrs["sensitive_data"] = attrs["sensitive_data"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltin.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltin) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"llm_judge":      reflect.TypeFor[ServiceOptionsBuiltinLlmJudge](),
+		"sensitive_data": reflect.TypeFor[ServiceOptionsBuiltinSensitiveData](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltin
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltin) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"llm_judge":      m.LlmJudge,
+			"sensitive_data": m.SensitiveData,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltin) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"llm_judge":      ServiceOptionsBuiltinLlmJudge{}.Type(ctx),
+			"sensitive_data": ServiceOptionsBuiltinSensitiveData{}.Type(ctx),
+		},
+	}
+}
+
+// GetLlmJudge returns the value of the LlmJudge field in ServiceOptionsBuiltin as
+// a ServiceOptionsBuiltinLlmJudge value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltin) GetLlmJudge(ctx context.Context) (ServiceOptionsBuiltinLlmJudge, bool) {
+	var e ServiceOptionsBuiltinLlmJudge
+	if m.LlmJudge.IsNull() || m.LlmJudge.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltinLlmJudge
+	d := m.LlmJudge.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLlmJudge sets the value of the LlmJudge field in ServiceOptionsBuiltin.
+func (m *ServiceOptionsBuiltin) SetLlmJudge(ctx context.Context, v ServiceOptionsBuiltinLlmJudge) {
+	vs := v.ToObjectValue(ctx)
+	m.LlmJudge = vs
+}
+
+// GetSensitiveData returns the value of the SensitiveData field in ServiceOptionsBuiltin as
+// a ServiceOptionsBuiltinSensitiveData value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltin) GetSensitiveData(ctx context.Context) (ServiceOptionsBuiltinSensitiveData, bool) {
+	var e ServiceOptionsBuiltinSensitiveData
+	if m.SensitiveData.IsNull() || m.SensitiveData.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltinSensitiveData
+	d := m.SensitiveData.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSensitiveData sets the value of the SensitiveData field in ServiceOptionsBuiltin.
+func (m *ServiceOptionsBuiltin) SetSensitiveData(ctx context.Context, v ServiceOptionsBuiltinSensitiveData) {
+	vs := v.ToObjectValue(ctx)
+	m.SensitiveData = vs
+}
+
+// A Databricks-provided LLM judge that checks requests or responses for a
+// guardrail.
+type ServiceOptionsBuiltinLlmJudge struct {
+	// Databricks-provided guardrail to run.
+	Guardrail types.String `tfsdk:"guardrail"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName types.String `tfsdk:"model_service_name"`
+}
+
+func (to *ServiceOptionsBuiltinLlmJudge) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinLlmJudge) {
+}
+
+func (to *ServiceOptionsBuiltinLlmJudge) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinLlmJudge) {
+}
+
+func (m ServiceOptionsBuiltinLlmJudge) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["guardrail"] = attrs["guardrail"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["model_service_name"] = attrs["model_service_name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinLlmJudge.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinLlmJudge) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinLlmJudge
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinLlmJudge) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"guardrail":          m.Guardrail,
+			"is_deleted":         m.IsDeleted,
+			"model_service_name": m.ModelServiceName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinLlmJudge) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"guardrail":          types.StringType,
+			"is_deleted":         types.BoolType,
+			"model_service_name": types.StringType,
+		},
+	}
+}
+
+// Detects selected categories of sensitive data in requests or responses.
+type ServiceOptionsBuiltinSensitiveData struct {
+	// Action taken when a selected data category is detected: BLOCK, MASK, or
+	// ASK. ASK is supported only for MCP services and only in the PRE_CALL
+	// phase.
+	Action types.String `tfsdk:"action"`
+	// One to 15 data classifiers to apply. Classifier names must be unique. A
+	// PATCH request that selects only `service.builtin.sensitive_data.action`
+	// in the update mask can omit this field. The policy keeps its stored
+	// classifiers.
+	Classifiers types.List `tfsdk:"classifiers"`
+}
+
+func (to *ServiceOptionsBuiltinSensitiveData) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinSensitiveData) {
+	if !from.Classifiers.IsNull() && !from.Classifiers.IsUnknown() {
+		if toClassifiers, ok := to.GetClassifiers(ctx); ok {
+			if fromClassifiers, ok := from.GetClassifiers(ctx); ok {
+				// Recursively sync the fields of each Classifiers element by position.
+				for i := range toClassifiers {
+					if i < len(fromClassifiers) {
+						toClassifiers[i].SyncFieldsDuringCreateOrUpdate(ctx, fromClassifiers[i])
+					}
+				}
+				to.SetClassifiers(ctx, toClassifiers)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsBuiltinSensitiveData) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinSensitiveData) {
+	if !from.Classifiers.IsNull() && !from.Classifiers.IsUnknown() {
+		if toClassifiers, ok := to.GetClassifiers(ctx); ok {
+			if fromClassifiers, ok := from.GetClassifiers(ctx); ok {
+				for i := range toClassifiers {
+					if i < len(fromClassifiers) {
+						toClassifiers[i].SyncFieldsDuringRead(ctx, fromClassifiers[i])
+					}
+				}
+				to.SetClassifiers(ctx, toClassifiers)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsBuiltinSensitiveData) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["action"] = attrs["action"].SetRequired()
+	attrs["classifiers"] = attrs["classifiers"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinSensitiveData.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinSensitiveData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"classifiers": reflect.TypeFor[ServiceOptionsBuiltinSensitiveDataClassifier](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinSensitiveData
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinSensitiveData) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"action":      m.Action,
+			"classifiers": m.Classifiers,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinSensitiveData) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"action": types.StringType,
+			"classifiers": basetypes.ListType{
+				ElemType: ServiceOptionsBuiltinSensitiveDataClassifier{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetClassifiers returns the value of the Classifiers field in ServiceOptionsBuiltinSensitiveData as
+// a slice of ServiceOptionsBuiltinSensitiveDataClassifier values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltinSensitiveData) GetClassifiers(ctx context.Context) ([]ServiceOptionsBuiltinSensitiveDataClassifier, bool) {
+	if m.Classifiers.IsNull() || m.Classifiers.IsUnknown() {
+		return nil, false
+	}
+	var v []ServiceOptionsBuiltinSensitiveDataClassifier
+	d := m.Classifiers.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetClassifiers sets the value of the Classifiers field in ServiceOptionsBuiltinSensitiveData.
+func (m *ServiceOptionsBuiltinSensitiveData) SetClassifiers(ctx context.Context, v []ServiceOptionsBuiltinSensitiveDataClassifier) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["classifiers"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Classifiers = types.ListValueMust(t, vs)
+}
+
+// A data classifier that detects one category of sensitive data.
+type ServiceOptionsBuiltinSensitiveDataClassifier struct {
+	// Resource name of a built-in data classifier, in the form
+	// `classifiers/system.data_classification.{classifier}`, such as
+	// `classifiers/system.data_classification.us_ssn`. The classifier name must
+	// be lowercase.
+	ClassifierName types.String `tfsdk:"classifier_name"`
+}
+
+func (to *ServiceOptionsBuiltinSensitiveDataClassifier) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinSensitiveDataClassifier) {
+}
+
+func (to *ServiceOptionsBuiltinSensitiveDataClassifier) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinSensitiveDataClassifier) {
+}
+
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["classifier_name"] = attrs["classifier_name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinSensitiveDataClassifier.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinSensitiveDataClassifier
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"classifier_name": m.ClassifierName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"classifier_name": types.StringType,
+		},
+	}
+}
+
+// Limits the conversation history supplied to the policy evaluator.
+type ServiceOptionsConversationWindow struct {
+	// Maximum number of recent conversation turns made available to the
+	// evaluator, from 1 to 100. Unset means the entire conversation.
+	MaxTurns types.Int64 `tfsdk:"max_turns"`
+}
+
+func (to *ServiceOptionsConversationWindow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsConversationWindow) {
+}
+
+func (to *ServiceOptionsConversationWindow) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsConversationWindow) {
+}
+
+func (m ServiceOptionsConversationWindow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["max_turns"] = attrs["max_turns"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsConversationWindow.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsConversationWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsConversationWindow
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsConversationWindow) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"max_turns": m.MaxTurns,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsConversationWindow) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"max_turns": types.Int64Type,
+		},
+	}
+}
+
+// A user-defined policy. Exactly one of `llm_judge`, `sql_function`, or
+// `python_function` is required.
+type ServiceOptionsCustom struct {
+	// A Unity Catalog model service that evaluates requests or responses
+	// against your prompt.
+	LlmJudge types.Object `tfsdk:"llm_judge"`
+	// A Python Unity Catalog function.
+	PythonFunction types.Object `tfsdk:"python_function"`
+	// A SQL Unity Catalog function.
+	SqlFunction types.Object `tfsdk:"sql_function"`
+}
+
+func (to *ServiceOptionsCustom) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustom) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				// Recursively sync the fields of LlmJudge
+				toLlmJudge.SyncFieldsDuringCreateOrUpdate(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.PythonFunction.IsNull() && !from.PythonFunction.IsUnknown() {
+		if toPythonFunction, ok := to.GetPythonFunction(ctx); ok {
+			if fromPythonFunction, ok := from.GetPythonFunction(ctx); ok {
+				// Recursively sync the fields of PythonFunction
+				toPythonFunction.SyncFieldsDuringCreateOrUpdate(ctx, fromPythonFunction)
+				to.SetPythonFunction(ctx, toPythonFunction)
+			}
+		}
+	}
+	if !from.SqlFunction.IsNull() && !from.SqlFunction.IsUnknown() {
+		if toSqlFunction, ok := to.GetSqlFunction(ctx); ok {
+			if fromSqlFunction, ok := from.GetSqlFunction(ctx); ok {
+				// Recursively sync the fields of SqlFunction
+				toSqlFunction.SyncFieldsDuringCreateOrUpdate(ctx, fromSqlFunction)
+				to.SetSqlFunction(ctx, toSqlFunction)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsCustom) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustom) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				toLlmJudge.SyncFieldsDuringRead(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.PythonFunction.IsNull() && !from.PythonFunction.IsUnknown() {
+		if toPythonFunction, ok := to.GetPythonFunction(ctx); ok {
+			if fromPythonFunction, ok := from.GetPythonFunction(ctx); ok {
+				toPythonFunction.SyncFieldsDuringRead(ctx, fromPythonFunction)
+				to.SetPythonFunction(ctx, toPythonFunction)
+			}
+		}
+	}
+	if !from.SqlFunction.IsNull() && !from.SqlFunction.IsUnknown() {
+		if toSqlFunction, ok := to.GetSqlFunction(ctx); ok {
+			if fromSqlFunction, ok := from.GetSqlFunction(ctx); ok {
+				toSqlFunction.SyncFieldsDuringRead(ctx, fromSqlFunction)
+				to.SetSqlFunction(ctx, toSqlFunction)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsCustom) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["llm_judge"] = attrs["llm_judge"].SetOptional()
+	attrs["python_function"] = attrs["python_function"].SetOptional()
+	attrs["sql_function"] = attrs["sql_function"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustom.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustom) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"llm_judge":       reflect.TypeFor[ServiceOptionsCustomLlmJudge](),
+		"python_function": reflect.TypeFor[ServiceOptionsCustomPythonFunction](),
+		"sql_function":    reflect.TypeFor[ServiceOptionsCustomSqlFunction](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustom
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustom) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"llm_judge":       m.LlmJudge,
+			"python_function": m.PythonFunction,
+			"sql_function":    m.SqlFunction,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustom) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"llm_judge":       ServiceOptionsCustomLlmJudge{}.Type(ctx),
+			"python_function": ServiceOptionsCustomPythonFunction{}.Type(ctx),
+			"sql_function":    ServiceOptionsCustomSqlFunction{}.Type(ctx),
+		},
+	}
+}
+
+// GetLlmJudge returns the value of the LlmJudge field in ServiceOptionsCustom as
+// a ServiceOptionsCustomLlmJudge value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetLlmJudge(ctx context.Context) (ServiceOptionsCustomLlmJudge, bool) {
+	var e ServiceOptionsCustomLlmJudge
+	if m.LlmJudge.IsNull() || m.LlmJudge.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomLlmJudge
+	d := m.LlmJudge.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLlmJudge sets the value of the LlmJudge field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetLlmJudge(ctx context.Context, v ServiceOptionsCustomLlmJudge) {
+	vs := v.ToObjectValue(ctx)
+	m.LlmJudge = vs
+}
+
+// GetPythonFunction returns the value of the PythonFunction field in ServiceOptionsCustom as
+// a ServiceOptionsCustomPythonFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetPythonFunction(ctx context.Context) (ServiceOptionsCustomPythonFunction, bool) {
+	var e ServiceOptionsCustomPythonFunction
+	if m.PythonFunction.IsNull() || m.PythonFunction.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomPythonFunction
+	d := m.PythonFunction.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPythonFunction sets the value of the PythonFunction field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetPythonFunction(ctx context.Context, v ServiceOptionsCustomPythonFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.PythonFunction = vs
+}
+
+// GetSqlFunction returns the value of the SqlFunction field in ServiceOptionsCustom as
+// a ServiceOptionsCustomSqlFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetSqlFunction(ctx context.Context) (ServiceOptionsCustomSqlFunction, bool) {
+	var e ServiceOptionsCustomSqlFunction
+	if m.SqlFunction.IsNull() || m.SqlFunction.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomSqlFunction
+	d := m.SqlFunction.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSqlFunction sets the value of the SqlFunction field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetSqlFunction(ctx context.Context, v ServiceOptionsCustomSqlFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.SqlFunction = vs
+}
+
+// A Unity Catalog model service that evaluates requests or responses against
+// your prompt.
+type ServiceOptionsCustomLlmJudge struct {
+	// Action taken when the judge detects a violation: BLOCK or ASK. ASK is
+	// supported only for MCP services and only in the PRE_CALL phase.
+	Action types.String `tfsdk:"action"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName types.String `tfsdk:"model_service_name"`
+	// Policy prompt evaluated by the LLM judge. Must not exceed 8 KiB.
+	Prompt types.String `tfsdk:"prompt"`
+}
+
+func (to *ServiceOptionsCustomLlmJudge) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomLlmJudge) {
+}
+
+func (to *ServiceOptionsCustomLlmJudge) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomLlmJudge) {
+}
+
+func (m ServiceOptionsCustomLlmJudge) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["action"] = attrs["action"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["model_service_name"] = attrs["model_service_name"].SetRequired()
+	attrs["prompt"] = attrs["prompt"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomLlmJudge.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomLlmJudge) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomLlmJudge
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomLlmJudge) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"action":             m.Action,
+			"is_deleted":         m.IsDeleted,
+			"model_service_name": m.ModelServiceName,
+			"prompt":             m.Prompt,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomLlmJudge) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"action":             types.StringType,
+			"is_deleted":         types.BoolType,
+			"model_service_name": types.StringType,
+			"prompt":             types.StringType,
+		},
+	}
+}
+
+// A Python Unity Catalog function that evaluates the policy event.
+type ServiceOptionsCustomPythonFunction struct {
+	// Configuration supplied to the Python function as its `config` argument.
+	// Up to 32 entries with keys of up to 256 characters; the serialized
+	// configuration must not exceed 8 KiB.
+	Config types.Map `tfsdk:"config"`
+	// Resource name of the existing Python Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`.
+	FunctionName types.String `tfsdk:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+}
+
+func (to *ServiceOptionsCustomPythonFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomPythonFunction) {
+	if !from.Config.IsNull() && !from.Config.IsUnknown() && to.Config.IsNull() && len(from.Config.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Config, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Config = from.Config
+	}
+}
+
+func (to *ServiceOptionsCustomPythonFunction) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomPythonFunction) {
+	if !from.Config.IsNull() && !from.Config.IsUnknown() && to.Config.IsNull() && len(from.Config.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Config, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Config = from.Config
+	}
+}
+
+func (m ServiceOptionsCustomPythonFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["config"] = attrs["config"].SetOptional()
+	attrs["function_name"] = attrs["function_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomPythonFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomPythonFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"config": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomPythonFunction
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomPythonFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"config":        m.Config,
+			"function_name": m.FunctionName,
+			"is_deleted":    m.IsDeleted,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomPythonFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"config": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+			"function_name": types.StringType,
+			"is_deleted":    types.BoolType,
+		},
+	}
+}
+
+// GetConfig returns the value of the Config field in ServiceOptionsCustomPythonFunction as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustomPythonFunction) GetConfig(ctx context.Context) (map[string]types.String, bool) {
+	if m.Config.IsNull() || m.Config.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.Config.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetConfig sets the value of the Config field in ServiceOptionsCustomPythonFunction.
+func (m *ServiceOptionsCustomPythonFunction) SetConfig(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Config = types.MapValueMust(t, vs)
+}
+
+// A SQL Unity Catalog function that evaluates the policy event. Model-service
+// events expose `context.message`; MCP-service events expose `context.tool`.
+type ServiceOptionsCustomSqlFunction struct {
+	// Resource name of the existing Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`. The function must take one
+	// VARIANT parameter (`event`) or two (`event`, `config`) and return VARIANT
+	// or STRUCT.
+	FunctionName types.String `tfsdk:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+}
+
+func (to *ServiceOptionsCustomSqlFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomSqlFunction) {
+}
+
+func (to *ServiceOptionsCustomSqlFunction) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomSqlFunction) {
+}
+
+func (m ServiceOptionsCustomSqlFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["function_name"] = attrs["function_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomSqlFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomSqlFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomSqlFunction
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomSqlFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"function_name": m.FunctionName,
+			"is_deleted":    m.IsDeleted,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomSqlFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"function_name": types.StringType,
+			"is_deleted":    types.BoolType,
+		},
+	}
+}
+
+// A policy evaluated by an external provider, called through a Unity Catalog
+// connection.
+type ServiceOptionsExternal struct {
+	// Resource name of the Unity Catalog connection used to call the external
+	// provider, in the form `connections/{catalog}.{schema}.{connection}`.
+	ConnectionName types.String `tfsdk:"connection_name"`
+	// Whether the referenced connection has been deleted or can no longer be
+	// found. If its name can no longer be determined, `connection_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Subpath appended to the connection's base URL. If unset, `/` is used.
+	Path types.String `tfsdk:"path"`
+	// Provider-specific configuration supplied on every evaluation, as a JSON
+	// object.
+	PolicyConfig types.String `tfsdk:"policy_config"`
+	// Maximum external evaluation time, from 1ms to 10s. If unset, 5 seconds is
+	// used.
+	Timeout timetypes.GoDuration `tfsdk:"timeout"`
+}
+
+func (to *ServiceOptionsExternal) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsExternal) {
+}
+
+func (to *ServiceOptionsExternal) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsExternal) {
+}
+
+func (m ServiceOptionsExternal) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["connection_name"] = attrs["connection_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["path"] = attrs["path"].SetOptional()
+	attrs["policy_config"] = attrs["policy_config"].SetOptional()
+	attrs["timeout"] = attrs["timeout"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsExternal.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsExternal) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsExternal
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsExternal) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"connection_name": m.ConnectionName,
+			"is_deleted":      m.IsDeleted,
+			"path":            m.Path,
+			"policy_config":   m.PolicyConfig,
+			"timeout":         m.Timeout,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsExternal) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"connection_name": types.StringType,
+			"is_deleted":      types.BoolType,
+			"path":            types.StringType,
+			"policy_config":   types.StringType,
+			"timeout":         timetypes.GoDuration{}.Type(ctx),
+		},
+	}
+}
+
 type SetArtifactAllowlist struct {
 	// A list of allowed artifact match patterns.
 	ArtifactMatchers types.List `tfsdk:"artifact_matchers"`
@@ -38070,7 +39667,7 @@ func (m SetArtifactAllowlist) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SetArtifactAllowlist) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"artifact_matchers": reflect.TypeOf(ArtifactMatcher{}),
+		"artifact_matchers": reflect.TypeFor[ArtifactMatcher](),
 	}
 }
 
@@ -38196,21 +39793,23 @@ type Skill struct {
 	// differ from the final component of the Skill resource name. Unset until
 	// FinalizeSkill succeeds.
 	BundleName types.String `tfsdk:"bundle_name"`
-	// User-provided comment for the skill. Free-text, user-editable via
-	// UpdateSkill (listed in its `update_mask`). DISTINCT from `description`,
-	// which is the server-parsed, OUTPUT_ONLY SKILL.md frontmatter value:
-	// `comment` is the customer's own annotation and is preserved across bundle
-	// re-uploads. When `comment` is in the update mask, omitting it clears the
-	// field, while an explicitly empty string is retained.
+	// User-provided comment for the skill, which you can change with
+	// UpdateSkill. It is separate from `description`, which the server reads
+	// from the SKILL.md frontmatter, and it is preserved across bundle
+	// re-uploads and FinalizeSkill. When `comment` is in the update mask,
+	// omitting it clears the field, while an explicitly empty string is
+	// retained.
 	Comment types.String `tfsdk:"comment"`
 	// Time the skill was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Creator identity.
+	// Username or service principal application ID of the principal that
+	// created the skill.
 	CreatedBy types.String `tfsdk:"created_by"`
 	// Description from the most recently successfully finalized SKILL.md. Unset
 	// until FinalizeSkill succeeds.
 	Description types.String `tfsdk:"description"`
-	// Owner of the skill.
+	// Username, group name, or service principal application ID of the skill
+	// owner.
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
 	// Optimistic concurrency token returned on every read. To make an Update or
 	// Delete conditional, pass the last-read value in that request's `etag`
@@ -38220,17 +39819,18 @@ type Skill struct {
 	// Time of the most recent successful FinalizeSkill. Unset until one
 	// succeeds.
 	FinalizeTime timetypes.RFC3339 `tfsdk:"finalize_time"`
-	// Metastore hosting the skill.
+	// Unique identifier of the metastore that contains the skill.
 	MetastoreId types.String `tfsdk:"metastore_id"`
 	// Resource name of the skill. Format: `skills/{catalog}.{schema}.{skill}`.
-	// Each `{...}` component is capped at 255 characters individually.
-	// Server-derived on Create from `parent` + `skill_id`; required and
-	// immutable on Update/Get/Delete.
+	// Each `{...}` component is capped at 255 characters individually. The
+	// server derives the name on Create from `parent` and `skill_id`; it is
+	// required and immutable on Update, Get, and Delete.
 	Name types.String `tfsdk:"name"`
 	// Time of the most recent Skill metadata mutation. Uploading bundle files
 	// alone does not change this value.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// Identity of the last updater.
+	// Username or service principal application ID of the principal that last
+	// updated the skill.
 	UpdatedBy types.String `tfsdk:"updated_by"`
 }
 
@@ -38539,11 +40139,11 @@ func (m StorageCredentialInfo) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m StorageCredentialInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleResponse{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityResponse{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountResponse{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleResponse](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityResponse](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountResponse](),
 	}
 }
 
@@ -38832,12 +40432,15 @@ func (m SystemSchemaInfo) Type(ctx context.Context) attr.Type {
 
 // A table constraint, as defined by *one* of the following fields being set:
 // __primary_key_constraint__, __foreign_key_constraint__,
-// __named_table_constraint__.
+// __named_table_constraint__. Constraints are informational: Databricks stores
+// them as table metadata and does not enforce them on the data. A constraint
+// name must be unique among the constraints in the table's schema.
 type TableConstraint struct {
+	// A foreign key constraint that references a key of a parent table.
 	ForeignKeyConstraint types.Object `tfsdk:"foreign_key_constraint"`
-
+	// A constraint that is identified only by its name.
 	NamedTableConstraint types.Object `tfsdk:"named_table_constraint"`
-
+	// A primary key constraint. A table can have at most one primary key.
 	PrimaryKeyConstraint types.Object `tfsdk:"primary_key_constraint"`
 }
 
@@ -38915,9 +40518,9 @@ func (m TableConstraint) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TableConstraint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"foreign_key_constraint": reflect.TypeOf(ForeignKeyConstraint{}),
-		"named_table_constraint": reflect.TypeOf(NamedTableConstraint{}),
-		"primary_key_constraint": reflect.TypeOf(PrimaryKeyConstraint{}),
+		"foreign_key_constraint": reflect.TypeFor[ForeignKeyConstraint](),
+		"named_table_constraint": reflect.TypeFor[NamedTableConstraint](),
+		"primary_key_constraint": reflect.TypeFor[PrimaryKeyConstraint](),
 	}
 }
 
@@ -39130,7 +40733,8 @@ type TableInfo struct {
 	// associated object through the BROWSE privilege when include_browse is
 	// enabled in the request.
 	BrowseOnly types.Bool `tfsdk:"browse_only"`
-	// Name of parent catalog.
+	// Name of parent catalog. Required for creation using catalog and schema
+	// names.
 	CatalogName types.String `tfsdk:"catalog_name"`
 	// The array of __ColumnInfo__ definitions of the table's columns.
 	Columns types.List `tfsdk:"columns"`
@@ -39182,7 +40786,8 @@ type TableInfo struct {
 	// https://docs.databricks.com/aws/en/tables/row-and-column-filters for
 	// details.
 	RowFilter types.Object `tfsdk:"row_filter"`
-	// Name of parent schema relative to its parent catalog.
+	// Name of parent schema relative to its parent catalog. Required for
+	// creation using catalog and schema names.
 	SchemaName types.String `tfsdk:"schema_name"`
 	// SecurableKindManifest of table, including capabilities the table has.
 	SecurableKindManifest types.Object `tfsdk:"securable_kind_manifest"`
@@ -39468,15 +41073,15 @@ func (m TableInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m TableInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":                                reflect.TypeOf(ColumnInfo{}),
-		"delta_runtime_properties_kvpairs":       reflect.TypeOf(DeltaRuntimePropertiesKvPairs{}),
-		"effective_predictive_optimization_flag": reflect.TypeOf(EffectivePredictiveOptimizationFlag{}),
-		"encryption_details":                     reflect.TypeOf(EncryptionDetails{}),
-		"properties":                             reflect.TypeOf(types.String{}),
-		"row_filter":                             reflect.TypeOf(TableRowFilter{}),
-		"securable_kind_manifest":                reflect.TypeOf(SecurableKindManifest{}),
-		"table_constraints":                      reflect.TypeOf(TableConstraint{}),
-		"view_dependencies":                      reflect.TypeOf(DependencyList{}),
+		"columns":                                reflect.TypeFor[ColumnInfo](),
+		"delta_runtime_properties_kvpairs":       reflect.TypeFor[DeltaRuntimePropertiesKvPairs](),
+		"effective_predictive_optimization_flag": reflect.TypeFor[EffectivePredictiveOptimizationFlag](),
+		"encryption_details":                     reflect.TypeFor[EncryptionDetails](),
+		"properties":                             reflect.TypeFor[types.String](),
+		"row_filter":                             reflect.TypeFor[TableRowFilter](),
+		"securable_kind_manifest":                reflect.TypeFor[SecurableKindManifest](),
+		"table_constraints":                      reflect.TypeFor[TableConstraint](),
+		"view_dependencies":                      reflect.TypeFor[DependencyList](),
 	}
 }
 
@@ -39872,8 +41477,8 @@ func (m TableRowFilter) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m TableRowFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_arguments":    reflect.TypeOf(PolicyFunctionArgument{}),
-		"input_column_names": reflect.TypeOf(types.String{}),
+		"input_arguments":    reflect.TypeFor[PolicyFunctionArgument](),
+		"input_column_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -40006,7 +41611,7 @@ func (m TableSummary) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m TableSummary) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"securable_kind_manifest": reflect.TypeOf(SecurableKindManifest{}),
+		"securable_kind_manifest": reflect.TypeFor[SecurableKindManifest](),
 	}
 }
 
@@ -40123,8 +41728,8 @@ func (m TagIntrospectionExpression) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m TagIntrospectionExpression) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_tag_value": reflect.TypeOf(ColumnTagValueExtraction{}),
-		"tag_value":        reflect.TypeOf(TagValueExtraction{}),
+		"column_tag_value": reflect.TypeFor[ColumnTagValueExtraction](),
+		"tag_value":        reflect.TypeFor[TagValueExtraction](),
 	}
 }
 
@@ -40412,10 +42017,10 @@ func (m TemporaryCredentials) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m TemporaryCredentials) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_temp_credentials": reflect.TypeOf(AwsCredentials{}),
-		"azure_aad":            reflect.TypeOf(AzureActiveDirectoryToken{}),
-		"gcp_oauth_token":      reflect.TypeOf(GcpOauthToken{}),
-		"r2_temp_credentials":  reflect.TypeOf(R2Credentials{}),
+		"aws_temp_credentials": reflect.TypeFor[AwsCredentials](),
+		"azure_aad":            reflect.TypeFor[AzureActiveDirectoryToken](),
+		"gcp_oauth_token":      reflect.TypeFor[GcpOauthToken](),
+		"r2_temp_credentials":  reflect.TypeFor[R2Credentials](),
 	}
 }
 
@@ -40601,7 +42206,7 @@ func (m TriggeredUpdateStatus) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m TriggeredUpdateStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"triggered_update_progress": reflect.TypeOf(PipelineProgress{}),
+		"triggered_update_progress": reflect.TypeFor[PipelineProgress](),
 	}
 }
 
@@ -40846,7 +42451,7 @@ func (m UpdateAccessRequestDestinationsRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateAccessRequestDestinationsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_request_destinations": reflect.TypeOf(AccessRequestDestinations{}),
+		"access_request_destinations": reflect.TypeFor[AccessRequestDestinations](),
 	}
 }
 
@@ -41120,11 +42725,11 @@ func (m UpdateAccountsStorageCredential) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateAccountsStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleRequest{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityResponse{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountRequest{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleRequest](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityResponse](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountRequest](),
 	}
 }
 
@@ -41438,9 +43043,9 @@ func (m UpdateCatalog) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m UpdateCatalog) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_encryption_settings": reflect.TypeOf(EncryptionSettings{}),
-		"options":                     reflect.TypeOf(types.String{}),
-		"properties":                  reflect.TypeOf(types.String{}),
+		"managed_encryption_settings": reflect.TypeFor[EncryptionSettings](),
+		"options":                     reflect.TypeFor[types.String](),
+		"properties":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -41564,7 +43169,7 @@ func (m *UpdateCatalog) SetProperties(ctx context.Context, v map[string]types.St
 }
 
 type UpdateCatalogWorkspaceBindingsResponse struct {
-	// A list of workspace IDs
+	// The IDs of the workspaces that are bound to the catalog.
 	Workspaces types.List `tfsdk:"workspaces"`
 }
 
@@ -41601,7 +43206,7 @@ func (m UpdateCatalogWorkspaceBindingsResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateCatalogWorkspaceBindingsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspaces": reflect.TypeOf(types.Int64{}),
+		"workspaces": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -41727,9 +43332,9 @@ func (m UpdateConnection) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m UpdateConnection) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"environment_settings": reflect.TypeOf(EnvironmentSettings{}),
-		"options":              reflect.TypeOf(types.String{}),
-		"secrets":              reflect.TypeOf(types.String{}),
+		"environment_settings": reflect.TypeFor[EnvironmentSettings](),
+		"options":              reflect.TypeFor[types.String](),
+		"secrets":              reflect.TypeFor[types.String](),
 	}
 }
 
@@ -41976,10 +43581,10 @@ func (m UpdateCredentialRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRole{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentity{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccount{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRole](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentity](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccount](),
 	}
 }
 
@@ -42128,7 +43733,9 @@ func (m *UpdateCredentialRequest) SetDatabricksGcpServiceAccount(ctx context.Con
 type UpdateEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 
 	TagAssignment types.Object `tfsdk:"tag_assignment"`
@@ -42193,7 +43800,7 @@ func (m UpdateEntityTagAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateEntityTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(EntityTagAssignment{}),
+		"tag_assignment": reflect.TypeFor[EntityTagAssignment](),
 	}
 }
 
@@ -42298,7 +43905,7 @@ func (m UpdateExternalLineageRelationshipRequest) ApplySchemaCustomizations(attr
 // SDK values.
 func (m UpdateExternalLineageRelationshipRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_lineage_relationship": reflect.TypeOf(UpdateRequestExternalLineage{}),
+		"external_lineage_relationship": reflect.TypeFor[UpdateRequestExternalLineage](),
 	}
 }
 
@@ -42487,9 +44094,9 @@ func (m UpdateExternalLocation) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateExternalLocation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_file_event_queue": reflect.TypeOf(FileEventQueue{}),
-		"encryption_details":         reflect.TypeOf(EncryptionDetails{}),
-		"file_event_queue":           reflect.TypeOf(FileEventQueue{}),
+		"effective_file_event_queue": reflect.TypeFor[FileEventQueue](),
+		"encryption_details":         reflect.TypeFor[EncryptionDetails](),
+		"file_event_queue":           reflect.TypeFor[FileEventQueue](),
 	}
 }
 
@@ -42673,7 +44280,7 @@ func (m UpdateExternalMetadataRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateExternalMetadataRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"external_metadata": reflect.TypeOf(ExternalMetadata{}),
+		"external_metadata": reflect.TypeFor[ExternalMetadata](),
 	}
 }
 
@@ -42846,7 +44453,7 @@ func (m UpdateMcpServiceRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateMcpServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mcp_service": reflect.TypeOf(McpService{}),
+		"mcp_service": reflect.TypeFor[McpService](),
 	}
 }
 
@@ -43070,15 +44677,16 @@ type UpdateModelProviderServiceRequest struct {
 	// `model_provider_service_id`; it is required and immutable on Update, Get,
 	// and Delete.
 	Name types.String `tfsdk:"-"`
-	// Fields to update. Use `config` to replace the entire configuration. The
-	// replacement must include every required field; any optional field you
-	// omit is cleared. To preserve sibling fields, use one or more granular
-	// paths: `comment`; `config.provider` to replace the active
-	// provider-specific value (for example, `config.openai`; the mask path
-	// remains `config.provider`); `config.allow_all_targets`, `config.targets`,
-	// `config.forward_headers`, `config.forward_query_parameters`,
-	// `config.forward_unmanaged_paths`, `config.rate_limits`,
-	// `config.pricing.default_discount_basis_points`, or
+	// Fields to update. Use `config` to replace the configuration's supported
+	// fields. The replacement must include every required field. Omitted
+	// optional fields in the published schema are cleared, except for the
+	// authentication binding behavior described below. To preserve sibling
+	// fields, use granular paths: `comment`; `config.provider` to replace the
+	// active provider-specific value (for example, `config.openai`; the mask
+	// path remains `config.provider`); `config.allow_all_targets`,
+	// `config.targets`, `config.forward_headers`,
+	// `config.forward_query_parameters`, `config.forward_unmanaged_paths`,
+	// `config.rate_limits`, `config.pricing.default_discount_basis_points`, or
 	// `config.inference_table`. For a pricing update, an explicitly empty
 	// `pricing` object clears the discount but retains the object; omitting
 	// `pricing` clears it. `config.pricing` is not a supported mask path. The
@@ -43131,7 +44739,7 @@ func (m UpdateModelProviderServiceRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateModelProviderServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_provider_service": reflect.TypeOf(ModelProviderService{}),
+		"model_provider_service": reflect.TypeFor[ModelProviderService](),
 	}
 }
 
@@ -43202,13 +44810,13 @@ type UpdateModelServiceRequest struct {
 	// the name on Create from `parent` and `model_service_id`; it is required
 	// and immutable on Update, Get, and Delete.
 	Name types.String `tfsdk:"-"`
-	// Fields to update. Use `config` to replace the entire configuration. The
-	// replacement must include every required field; any optional field you
-	// omit is cleared. To preserve sibling fields, use one or more granular
-	// paths: `comment`, `config.routing.destinations`,
-	// `config.routing.fallback.destinations`, `config.rate_limits`, or
-	// `config.inference_table`. Intermediate paths such as `config.routing` and
-	// `config.routing.fallback` are not supported.
+	// Fields to update. Use `config` to replace the configuration's supported
+	// fields. The replacement must include every required field. Omitted
+	// optional fields in the published schema are cleared. To preserve sibling
+	// fields, use one or more granular paths: `comment`,
+	// `config.routing.destinations`, `config.routing.fallback.destinations`,
+	// `config.rate_limits`, or `config.inference_table`. Intermediate paths
+	// such as `config.routing` and `config.routing.fallback` are not supported.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -43254,7 +44862,7 @@ func (m UpdateModelServiceRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateModelServiceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_service": reflect.TypeOf(ModelService{}),
+		"model_service": reflect.TypeFor[ModelService](),
 	}
 }
 
@@ -43316,11 +44924,12 @@ type UpdateModelVersionRequest struct {
 	CatalogName types.String `tfsdk:"catalog_name"`
 	// The comment attached to the model version
 	Comment types.String `tfsdk:"comment"`
-
+	// Time at which the model version was created, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
 	// The identifier of the user who created the model version
 	CreatedBy types.String `tfsdk:"created_by"`
-	// The three-level (fully qualified) name of the model version
+	// The three-level (fully qualified) name of the parent registered model, in
+	// the form `catalog_name.schema_name.model_name`.
 	FullName types.String `tfsdk:"-"`
 	// The unique identifier of the model version
 	Id types.String `tfsdk:"id"`
@@ -43351,7 +44960,7 @@ type UpdateModelVersionRequest struct {
 	// The storage location on the cloud under which model version data files
 	// are stored
 	StorageLocation types.String `tfsdk:"storage_location"`
-
+	// Time at which the model version was last updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
 	// The identifier of the user who updated the model version last time
 	UpdatedBy types.String `tfsdk:"updated_by"`
@@ -43452,8 +45061,8 @@ func (m UpdateModelVersionRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateModelVersionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases":                    reflect.TypeOf(RegisteredModelAlias{}),
-		"model_version_dependencies": reflect.TypeOf(DependencyList{}),
+		"aliases":                    reflect.TypeFor[RegisteredModelAlias](),
+		"model_version_dependencies": reflect.TypeFor[DependencyList](),
 	}
 }
 
@@ -43790,14 +45399,14 @@ func (m UpdateMonitor) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m UpdateMonitor) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":             reflect.TypeOf(MonitorMetric{}),
-		"data_classification_config": reflect.TypeOf(MonitorDataClassificationConfig{}),
-		"inference_log":              reflect.TypeOf(MonitorInferenceLog{}),
-		"notifications":              reflect.TypeOf(MonitorNotifications{}),
-		"schedule":                   reflect.TypeOf(MonitorCronSchedule{}),
-		"slicing_exprs":              reflect.TypeOf(types.String{}),
-		"snapshot":                   reflect.TypeOf(MonitorSnapshot{}),
-		"time_series":                reflect.TypeOf(MonitorTimeSeries{}),
+		"custom_metrics":             reflect.TypeFor[MonitorMetric](),
+		"data_classification_config": reflect.TypeFor[MonitorDataClassificationConfig](),
+		"inference_log":              reflect.TypeFor[MonitorInferenceLog](),
+		"notifications":              reflect.TypeFor[MonitorNotifications](),
+		"schedule":                   reflect.TypeFor[MonitorCronSchedule](),
+		"slicing_exprs":              reflect.TypeFor[types.String](),
+		"snapshot":                   reflect.TypeFor[MonitorSnapshot](),
+		"time_series":                reflect.TypeFor[MonitorTimeSeries](),
 	}
 }
 
@@ -44054,12 +45663,16 @@ func (m *UpdateMonitor) SetTimeSeries(ctx context.Context, v MonitorTimeSeries) 
 type UpdatePermissions struct {
 	// Array of permissions change objects.
 	Changes types.List `tfsdk:"changes"`
-	// Full name of securable.
+	// Full name of the securable. Tables, views, volumes and functions use the
+	// three-level name `catalog.schema.object`; a metastore uses its metastore
+	// ID.
 	FullName types.String `tfsdk:"-"`
-	// Optional, default false. Specifies whether all the permissions should be
-	// returned in the response.
+	// Whether to omit the privilege assignments from the response. When false,
+	// the response lists all direct privilege assignments on the securable
+	// after the update.
 	OmitPermissionsInResponse types.Bool `tfsdk:"omit_permissions_in_response"`
-	// Type of securable.
+	// Type of the securable, such as `catalog`, `schema`, `table` or `volume`.
+	// The value is case-insensitive.
 	SecurableType types.String `tfsdk:"-"`
 }
 
@@ -44124,7 +45737,7 @@ func (m UpdatePermissions) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdatePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(PermissionsChange{}),
+		"changes": reflect.TypeFor[PermissionsChange](),
 	}
 }
 
@@ -44245,7 +45858,7 @@ func (m UpdatePermissionsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdatePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -44361,7 +45974,7 @@ func (m UpdatePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdatePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy_info": reflect.TypeOf(PolicyInfo{}),
+		"policy_info": reflect.TypeFor[PolicyInfo](),
 	}
 }
 
@@ -44528,7 +46141,7 @@ func (m UpdateRegisteredModelRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateRegisteredModelRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases": reflect.TypeOf(RegisteredModelAlias{}),
+		"aliases": reflect.TypeFor[RegisteredModelAlias](),
 	}
 }
 
@@ -44738,10 +46351,10 @@ func (m UpdateRequestExternalLineage) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateRequestExternalLineage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":    reflect.TypeOf(ColumnRelationship{}),
-		"properties": reflect.TypeOf(types.String{}),
-		"source":     reflect.TypeOf(ExternalLineageObject{}),
-		"target":     reflect.TypeOf(ExternalLineageObject{}),
+		"columns":    reflect.TypeFor[ColumnRelationship](),
+		"properties": reflect.TypeFor[types.String](),
+		"source":     reflect.TypeFor[ExternalLineageObject](),
+		"target":     reflect.TypeFor[ExternalLineageObject](),
 	}
 }
 
@@ -44943,6 +46556,23 @@ type UpdateSchema struct {
 	Owner types.String `tfsdk:"owner"`
 	// A map of key-value properties attached to the securable.
 	Properties types.Map `tfsdk:"properties"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 }
 
 func (to *UpdateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateSchema) {
@@ -44951,6 +46581,15 @@ func (to *UpdateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 		// If a user specified a non-Null, empty map for Properties, and the deserialized field value is Null,
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
+	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
 	}
 }
 
@@ -44961,6 +46600,14 @@ func (to *UpdateSchema) SyncFieldsDuringRead(ctx context.Context, from UpdateSch
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -44970,6 +46617,7 @@ func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["new_name"] = attrs["new_name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties"] = attrs["properties"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["full_name"] = attrs["full_name"].SetRequired()
 
 	return attrs
@@ -44984,7 +46632,8 @@ func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m UpdateSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeOf(types.String{}),
+		"properties":     reflect.TypeFor[types.String](),
+		"secret_storage": reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -45002,6 +46651,7 @@ func (m UpdateSchema) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"new_name":                       m.NewName,
 			"owner":                          m.Owner,
 			"properties":                     m.Properties,
+			"secret_storage":                 m.SecretStorage,
 		})
 }
 
@@ -45018,6 +46668,7 @@ func (m UpdateSchema) Type(ctx context.Context) attr.Type {
 			"properties": basetypes.MapType{
 				ElemType: types.StringType,
 			},
+			"secret_storage": SchemaInfoSchemaSecretStorage{}.Type(ctx),
 		},
 	}
 }
@@ -45048,6 +46699,31 @@ func (m *UpdateSchema) SetProperties(ctx context.Context, v map[string]types.Str
 	m.Properties = types.MapValueMust(t, vs)
 }
 
+// GetSecretStorage returns the value of the SecretStorage field in UpdateSchema as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateSchema) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in UpdateSchema.
+func (m *UpdateSchema) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
+}
+
 type UpdateSecretRequest struct {
 	// The three-level (fully qualified) name of the secret (for example,
 	// **catalog_name.schema_name.secret_name**).
@@ -45057,10 +46733,10 @@ type UpdateSecretRequest struct {
 	Secret types.Object `tfsdk:"secret"`
 	// The field mask specifying which fields of the secret to update. - If
 	// **update_mask** is **"*"**, all fields specified in **secret** are
-	// updated. - If **update_mask** specifies one or more fields, only those
-	// fields are updated. Each specified field must be set in **secret**.
-	// Supported fields: **value**, **comment**, **owner**, **expire_time**. To
-	// change the secret name, delete and recreate the secret.
+	// updated. - To update individual fields, list them in **update_mask** and
+	// supply their values in **secret**. Supported fields: **value**,
+	// **comment**, **owner**, **expire_time**. To change the secret name,
+	// delete and recreate the secret.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -45104,7 +46780,7 @@ func (m UpdateSecretRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdateSecretRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secret": reflect.TypeOf(Secret{}),
+		"secret": reflect.TypeFor[Secret](),
 	}
 }
 
@@ -45164,16 +46840,16 @@ type UpdateSkillRequest struct {
 	// returned by the API when setting the `etag` query parameter.
 	Etag types.String `tfsdk:"-"`
 	// Resource name of the skill. Format: `skills/{catalog}.{schema}.{skill}`.
-	// Each `{...}` component is capped at 255 characters individually.
-	// Server-derived on Create from `parent` + `skill_id`; required and
-	// immutable on Update/Get/Delete.
+	// Each `{...}` component is capped at 255 characters individually. The
+	// server derives the name on Create from `parent` and `skill_id`; it is
+	// required and immutable on Update, Get, and Delete.
 	Name types.String `tfsdk:"-"`
 	// The skill with the updated field values. `name` identifies the resource
 	// (`skills/{catalog}.{schema}.{skill}`); only fields listed in
 	// `update_mask` are applied.
 	Skill types.Object `tfsdk:"skill"`
-	// Fields to update; validated against `skill`. REQUIRED, matching the
-	// sibling Update RPCs. `comment` is the only mutable field.
+	// Comma-separated list of `skill` fields to update. `comment` is the only
+	// field that can be updated.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -45219,7 +46895,7 @@ func (m UpdateSkillRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateSkillRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"skill": reflect.TypeOf(Skill{}),
+		"skill": reflect.TypeFor[Skill](),
 	}
 }
 
@@ -45425,11 +47101,11 @@ func (m UpdateStorageCredential) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleRequest{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityResponse{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountRequest{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleRequest](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityResponse](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountRequest](),
 	}
 }
 
@@ -45721,11 +47397,11 @@ func (m UpdateVolumeRequestContent) Type(ctx context.Context) attr.Type {
 }
 
 type UpdateWorkspaceBindings struct {
-	// A list of workspace IDs.
+	// The IDs of the workspaces to bind to the catalog.
 	AssignWorkspaces types.List `tfsdk:"assign_workspaces"`
 	// The name of the catalog.
 	Name types.String `tfsdk:"-"`
-	// A list of workspace IDs.
+	// The IDs of the workspaces to unbind from the catalog.
 	UnassignWorkspaces types.List `tfsdk:"unassign_workspaces"`
 }
 
@@ -45776,8 +47452,8 @@ func (m UpdateWorkspaceBindings) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateWorkspaceBindings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assign_workspaces":   reflect.TypeOf(types.Int64{}),
-		"unassign_workspaces": reflect.TypeOf(types.Int64{}),
+		"assign_workspaces":   reflect.TypeFor[types.Int64](),
+		"unassign_workspaces": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -45974,8 +47650,8 @@ func (m UpdateWorkspaceBindingsParameters) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateWorkspaceBindingsParameters) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add":    reflect.TypeOf(WorkspaceBinding{}),
-		"remove": reflect.TypeOf(WorkspaceBinding{}),
+		"add":    reflect.TypeFor[WorkspaceBinding](),
+		"remove": reflect.TypeFor[WorkspaceBinding](),
 	}
 }
 
@@ -46125,7 +47801,7 @@ func (m UpdateWorkspaceBindingsResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateWorkspaceBindingsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"bindings": reflect.TypeOf(WorkspaceBinding{}),
+		"bindings": reflect.TypeFor[WorkspaceBinding](),
 	}
 }
 
@@ -46175,6 +47851,88 @@ func (m *UpdateWorkspaceBindingsResponse) SetBindings(ctx context.Context, v []W
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["bindings"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Bindings = types.ListValueMust(t, vs)
+}
+
+// Access request URLs shared by every workspace in a metastore.
+type UrlConfiguration struct {
+	// The URL template for access requests on catalogs and the securables
+	// inside them, such as schemas, tables, volumes, functions, and registered
+	// models. Placeholders are replaced with percent-encoded values from the
+	// requested securable: `{catalog}` with the catalog name (`main`),
+	// `{catalog.schema}` with the catalog and schema names (`main.sales`),
+	// `{catalog.schema.object}` with the full name (`main.sales.orders`),
+	// `{securable_type}` with the securable type (`TABLE`), and
+	// `{securable_id}` with the securable ID. Name placeholders leave out
+	// levels the securable does not have, so `{catalog.schema.object}` is
+	// `main.sales` for a schema. When the deepest name placeholder stops above
+	// the requested securable, such as `{catalog.schema}` for a table,
+	// `{securable_type}` and `{securable_id}` describe that parent. If the
+	// filled-in URL is longer than 4,096 characters, the **redirect_url** is
+	// used instead.
+	//
+	// Must start with `http://` or `https://`, contain only printable ASCII
+	// characters without spaces or backslashes, and be at most 2,048
+	// characters. Braces are only allowed around a placeholder.
+	DynamicUrl types.String `tfsdk:"dynamic_url"`
+	// The URL for access requests on the metastore and on securables outside
+	// catalogs, such as external locations, connections, and credentials. Also
+	// used for catalogs and the securables inside them when **dynamic_url** is
+	// not set or cannot produce a valid URL. Must start with `http://` or
+	// `https://`, contain only printable ASCII characters without spaces or
+	// backslashes, and be at most 2,048 characters.
+	RedirectUrl types.String `tfsdk:"redirect_url"`
+	// The version of the placeholder syntax used in **dynamic_url**. The only
+	// supported version is `1`.
+	SyntaxVersion types.Int64 `tfsdk:"syntax_version"`
+}
+
+func (to *UrlConfiguration) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UrlConfiguration) {
+}
+
+func (to *UrlConfiguration) SyncFieldsDuringRead(ctx context.Context, from UrlConfiguration) {
+}
+
+func (m UrlConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["dynamic_url"] = attrs["dynamic_url"].SetOptional()
+	attrs["redirect_url"] = attrs["redirect_url"].SetOptional()
+	attrs["syntax_version"] = attrs["syntax_version"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in UrlConfiguration.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m UrlConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, UrlConfiguration
+// only implements ToObjectValue() and Type().
+func (m UrlConfiguration) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"dynamic_url":    m.DynamicUrl,
+			"redirect_url":   m.RedirectUrl,
+			"syntax_version": m.SyntaxVersion,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m UrlConfiguration) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"dynamic_url":    types.StringType,
+			"redirect_url":   types.StringType,
+			"syntax_version": types.Int64Type,
+		},
+	}
 }
 
 type ValidateCredentialRequest struct {
@@ -46280,9 +48038,9 @@ func (m ValidateCredentialRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ValidateCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRole{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentity{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccount{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRole](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentity](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccount](),
 	}
 }
 
@@ -46462,7 +48220,7 @@ func (m ValidateCredentialResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ValidateCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(CredentialValidationResult{}),
+		"results": reflect.TypeFor[CredentialValidationResult](),
 	}
 }
 
@@ -46660,11 +48418,11 @@ func (m ValidateStorageCredential) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ValidateStorageCredential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_iam_role":                   reflect.TypeOf(AwsIamRoleRequest{}),
-		"azure_managed_identity":         reflect.TypeOf(AzureManagedIdentityRequest{}),
-		"azure_service_principal":        reflect.TypeOf(AzureServicePrincipal{}),
-		"cloudflare_api_token":           reflect.TypeOf(CloudflareApiToken{}),
-		"databricks_gcp_service_account": reflect.TypeOf(DatabricksGcpServiceAccountRequest{}),
+		"aws_iam_role":                   reflect.TypeFor[AwsIamRoleRequest](),
+		"azure_managed_identity":         reflect.TypeFor[AzureManagedIdentityRequest](),
+		"azure_service_principal":        reflect.TypeFor[AzureServicePrincipal](),
+		"cloudflare_api_token":           reflect.TypeFor[CloudflareApiToken](),
+		"databricks_gcp_service_account": reflect.TypeFor[DatabricksGcpServiceAccountRequest](),
 	}
 }
 
@@ -46895,7 +48653,7 @@ func (m ValidateStorageCredentialResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ValidateStorageCredentialResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ValidationResult{}),
+		"results": reflect.TypeFor[ValidationResult](),
 	}
 }
 
@@ -47113,7 +48871,7 @@ func (m VolumeInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m VolumeInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"encryption_details": reflect.TypeOf(EncryptionDetails{}),
+		"encryption_details": reflect.TypeFor[EncryptionDetails](),
 	}
 }
 
@@ -47194,10 +48952,14 @@ func (m *VolumeInfo) SetEncryptionDetails(ctx context.Context, v EncryptionDetai
 	m.EncryptionDetails = vs
 }
 
+// A binding between a workspace and a securable. When the isolation mode of the
+// securable is `ISOLATED`, only bound workspaces can access it.
 type WorkspaceBinding struct {
-	// One of READ_WRITE/READ_ONLY. Default is READ_WRITE.
+	// One of READ_WRITE/READ_ONLY. Default is READ_WRITE. Only catalogs support
+	// `BINDING_TYPE_READ_ONLY`; other securable types accept only
+	// `BINDING_TYPE_READ_WRITE`.
 	BindingType types.String `tfsdk:"binding_type"`
-	// Required
+	// The ID of the workspace that the binding applies to.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`
 }
 

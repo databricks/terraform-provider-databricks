@@ -12,7 +12,7 @@ The following example looks up an existing Genie Agent by its resource name.
 
 ```hcl
 data "databricks_genie_agent" "this" {
-  name = "agents/1234567890abcdef"
+  name = "agents/01f0a1b2c3d4e5f60718293a4b5c6d7e"
 }
 ```
 
@@ -28,16 +28,18 @@ The following arguments are supported:
 ## Attributes
 The following attributes are exported:
 * `create_time` (string) - Time when the Genie Agent was created
-* `definition` (GenieAgentDefinition) - The definition of the Genie Agent: its sample questions, data sources, instructions, and
-  benchmarks. Must set at least one field. Returned on get and on list with
-  `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted definition unchanged; one the
-  service would store differently, or with a column config the workspace can't keep (unknown
-  column, or a display name while those are disabled), is rejected with INVALID_PARAMETER_VALUE
+* `definition` (GenieAgentDefinition) - The definition of the Genie Agent: its sample questions, resources, instructions, and
+  benchmarks. Create requires at least one table, volume, MCP connection, or sub-agent in
+  `resources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
+  return a submitted definition unchanged. A definition that the service would not store
+  exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for example a column config
+  for a column that doesn't exist, or a column display name when display names are disabled for
+  the workspace
 * `description` (string) - Description of the Genie Agent.
   
   The maximum length is 4,096 characters. Requests with a longer value are rejected with
   INVALID_PARAMETER_VALUE
-* `display_name` (string) - Display name of the Genie Agent. Must be unique within its folder (effective_parent_path): a
+* `display_name` (string) - Display name of the Genie Agent. Must be unique within its folder (`effective_parent_path`): a
   create, rename, or move that would collide with an existing Genie Agent's name in the target
   folder is rejected with ALREADY_EXISTS.
   
@@ -49,9 +51,10 @@ The following attributes are exported:
 * `name` (string) - The resource name of the Genie Agent, in the form `agents/{genie_agent_id}`. Ignored on create
 * `parent_path` (string) - The workspace folder to create the Genie Agent in. If omitted, the caller's home folder is
   used. Returned exactly as submitted; see `effective_parent_path` for the current folder. On
-  update, setting it moves the Genie Agent and clearing it does not. At most 4,096 characters
+  update, setting it moves the Genie Agent and clearing it does not. The maximum length is 4,096
+  characters
 * `update_time` (string) - Time when the Genie Agent was last modified
-* `warehouse_id` (string) - Warehouse associated with the Genie Agent
+* `warehouse_id` (string) - The ID of the SQL warehouse the Genie Agent uses to run queries
 
 ### GenieAgentBenchmarkAnswer
 * `content` (string) - The answer
@@ -81,16 +84,11 @@ The following attributes are exported:
 ### GenieAgentConfig
 * `sample_questions` (list of GenieAgentSampleQuestion) - Sample questions shown to users of the Genie Agent, sorted by `id`
 
-### GenieAgentDataSources
-* `mcp_connections` (list of GenieAgentMcpConnection) - Unity Catalog MCP connections, sorted by `mcp_connection`
-* `tables` (list of GenieAgentTable) - Unity Catalog tables, views, and metric views, sorted by `identifier`
-* `volumes` (list of GenieAgentVolume) - Unity Catalog volumes, sorted by `path`
-
 ### GenieAgentDefinition
 * `benchmarks` (GenieAgentBenchmarks) - Benchmarks for evaluating the quality of the Genie Agent's answers
 * `config` (GenieAgentConfig) - General settings of the Genie Agent
-* `data_sources` (GenieAgentDataSources) - The data the Genie Agent can access
 * `instructions` (GenieAgentInstructions) - Instructions and SQL that guide how the Genie Agent answers questions
+* `resources` (GenieAgentResources) - The resources the Genie Agent can use: data, SQL functions, connections, and sub-agents
 
 ### GenieAgentExampleQuestionSql
 * `id` (string) - Identifier of the example: 32 lowercase hexadecimal characters, unique within the Genie Agent
@@ -102,9 +100,8 @@ The following attributes are exported:
 ### GenieAgentInstructions
 * `example_question_sqls` (list of GenieAgentExampleQuestionSql) - Example questions paired with the SQL that answers them
 * `join_specs` (list of GenieAgentJoinSpec) - Predefined joins between tables or metric views
-* `sql_functions` (list of GenieAgentSqlFunction) - Unity Catalog SQL functions the generated SQL may call
 * `sql_snippets` (GenieAgentSqlSnippets) - Reusable SQL filters, expressions, and measures
-* `text_instructions` (list of GenieAgentTextInstruction) - General text instructions. At most one text instruction is supported
+* `text_instruction` (GenieAgentTextInstruction) - The general text instruction
 
 ### GenieAgentJoinSource
 * `alias` (string) - The alias the join condition uses for this side
@@ -121,6 +118,12 @@ The following attributes are exported:
 
 ### GenieAgentMcpConnection
 * `mcp_connection` (string) - The name of the Unity Catalog connection, for example `system.ai.google_calendar`
+
+### GenieAgentResources
+* `mcp_connections` (list of GenieAgentMcpConnection) - Unity Catalog MCP connections, sorted by `mcp_connection`
+* `sql_functions` (list of GenieAgentSqlFunction) - Unity Catalog SQL functions the generated SQL may call, sorted by `id`, then `identifier`
+* `tables` (list of GenieAgentTable) - Unity Catalog tables, views, and metric views, sorted by `identifier`
+* `volumes` (list of GenieAgentVolume) - Unity Catalog volumes, sorted by `path`
 
 ### GenieAgentSampleQuestion
 * `id` (string) - Identifier of the sample question: 32 lowercase hexadecimal characters, unique within the

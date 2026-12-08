@@ -553,7 +553,8 @@ type DirectoryEntry_SdkV2 struct {
 	FileSize types.Int64 `tfsdk:"file_size"`
 	// True if the path is a directory.
 	IsDirectory types.Bool `tfsdk:"is_directory"`
-	// Last modification time of given file in milliseconds since unix epoch.
+	// Last modification time of the file in milliseconds since the Unix epoch.
+	// This field is omitted for directories.
 	LastModified types.Int64 `tfsdk:"last_modified"`
 	// The name of the file or directory. This is the last component of the
 	// path.
@@ -1183,7 +1184,7 @@ func (m ListDirectoryResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListDirectoryResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"contents": reflect.TypeOf(DirectoryEntry_SdkV2{}),
+		"contents": reflect.TypeFor[DirectoryEntry_SdkV2](),
 	}
 }
 
@@ -1301,7 +1302,7 @@ func (m ListStatusResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListStatusResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(FileInfo_SdkV2{}),
+		"files": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 

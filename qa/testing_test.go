@@ -159,6 +159,59 @@ func TestResourceFixture_ID(t *testing.T) {
 	f.ApplyNoError(t)
 }
 
+func TestResourceFixture_Removed(t *testing.T) {
+	keepID := func(_ context.Context, _ *schema.ResourceData, _ *common.DatabricksClient) error {
+		return nil
+	}
+	clearID := func(_ context.Context, d *schema.ResourceData, _ *common.DatabricksClient) error {
+		d.SetId("")
+		return nil
+	}
+	// Each resource gets its own schema map, because ToResource can modify it.
+	newResource := func(read func(context.Context, *schema.ResourceData, *common.DatabricksClient) error) common.Resource {
+		return common.Resource{
+			Schema: map[string]*schema.Schema{
+				"dummy": {Type: schema.TypeBool, Required: true},
+			},
+			Create: keepID,
+			Read:   read,
+			Update: keepID,
+			Delete: keepID,
+		}
+	}
+	cases := []struct {
+		name    string
+		fixture ResourceFixture
+		want    string
+	}{
+		{
+			name:    "removed and ID kept",
+			fixture: ResourceFixture{Resource: newResource(keepID), ID: "x", Read: true, Removed: true, HCL: `dummy = true`},
+			want:    `resource is expected to be removed, but its ID is still "x"`,
+		},
+		{
+			name:    "removed and ID cleared",
+			fixture: ResourceFixture{Resource: newResource(clearID), ID: "x", Read: true, Removed: true, HCL: `dummy = true`},
+			want:    "",
+		},
+		{
+			name:    "not removed and ID kept",
+			fixture: ResourceFixture{Resource: newResource(keepID), ID: "x", Read: true, HCL: `dummy = true`},
+			want:    "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tc.fixture.Apply(t)
+			if tc.want == "" {
+				assert.NoError(t, err, "ResourceFixture.Apply(Removed=%t, ID=%q)", tc.fixture.Removed, tc.fixture.ID)
+				return
+			}
+			assert.EqualError(t, err, tc.want, "ResourceFixture.Apply(Removed=%t, ID=%q)", tc.fixture.Removed, tc.fixture.ID)
+		})
+	}
+}
+
 func TestResourceFixture_Apply(t *testing.T) {
 	ResourceFixture{
 		CommandMock: func(commandStr string) common.CommandResults {

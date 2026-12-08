@@ -539,24 +539,24 @@ func (m AggregationFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AggregationFunction_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"approx_count_distinct": reflect.TypeOf(ApproxCountDistinctFunction_SdkV2{}),
-		"approx_percentile":     reflect.TypeOf(ApproxPercentileFunction_SdkV2{}),
-		"avg":                   reflect.TypeOf(AvgFunction_SdkV2{}),
-		"count_function":        reflect.TypeOf(CountFunction_SdkV2{}),
-		"first":                 reflect.TypeOf(FirstFunction_SdkV2{}),
-		"first_distinct":        reflect.TypeOf(FirstDistinctFunction_SdkV2{}),
-		"first_n":               reflect.TypeOf(FirstNFunction_SdkV2{}),
-		"last":                  reflect.TypeOf(LastFunction_SdkV2{}),
-		"last_distinct":         reflect.TypeOf(LastDistinctFunction_SdkV2{}),
-		"last_n":                reflect.TypeOf(LastNFunction_SdkV2{}),
-		"max":                   reflect.TypeOf(MaxFunction_SdkV2{}),
-		"min":                   reflect.TypeOf(MinFunction_SdkV2{}),
-		"stddev_pop":            reflect.TypeOf(StddevPopFunction_SdkV2{}),
-		"stddev_samp":           reflect.TypeOf(StddevSampFunction_SdkV2{}),
-		"sum":                   reflect.TypeOf(SumFunction_SdkV2{}),
-		"time_window":           reflect.TypeOf(TimeWindow_SdkV2{}),
-		"var_pop":               reflect.TypeOf(VarPopFunction_SdkV2{}),
-		"var_samp":              reflect.TypeOf(VarSampFunction_SdkV2{}),
+		"approx_count_distinct": reflect.TypeFor[ApproxCountDistinctFunction_SdkV2](),
+		"approx_percentile":     reflect.TypeFor[ApproxPercentileFunction_SdkV2](),
+		"avg":                   reflect.TypeFor[AvgFunction_SdkV2](),
+		"count_function":        reflect.TypeFor[CountFunction_SdkV2](),
+		"first":                 reflect.TypeFor[FirstFunction_SdkV2](),
+		"first_distinct":        reflect.TypeFor[FirstDistinctFunction_SdkV2](),
+		"first_n":               reflect.TypeFor[FirstNFunction_SdkV2](),
+		"last":                  reflect.TypeFor[LastFunction_SdkV2](),
+		"last_distinct":         reflect.TypeFor[LastDistinctFunction_SdkV2](),
+		"last_n":                reflect.TypeFor[LastNFunction_SdkV2](),
+		"max":                   reflect.TypeFor[MaxFunction_SdkV2](),
+		"min":                   reflect.TypeFor[MinFunction_SdkV2](),
+		"stddev_pop":            reflect.TypeFor[StddevPopFunction_SdkV2](),
+		"stddev_samp":           reflect.TypeFor[StddevSampFunction_SdkV2](),
+		"sum":                   reflect.TypeFor[SumFunction_SdkV2](),
+		"time_window":           reflect.TypeFor[TimeWindow_SdkV2](),
+		"var_pop":               reflect.TypeFor[VarPopFunction_SdkV2](),
+		"var_samp":              reflect.TypeFor[VarSampFunction_SdkV2](),
 	}
 }
 
@@ -1241,7 +1241,7 @@ func (m ApproveTransitionRequestResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ApproveTransitionRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity_SdkV2{}),
+		"activity": reflect.TypeFor[Activity_SdkV2](),
 	}
 }
 
@@ -1482,7 +1482,7 @@ func (m AuthConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AuthConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mtls_config": reflect.TypeOf(MtlsConfig_SdkV2{}),
+		"mtls_config": reflect.TypeFor[MtlsConfig_SdkV2](),
 	}
 }
 
@@ -1676,9 +1676,9 @@ func (m BackfillFeaturesRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m BackfillFeaturesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_ranges":    reflect.TypeOf(BackfillRange_SdkV2{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
-		"tags":               reflect.TypeOf(types.String{}),
+		"backfill_ranges":    reflect.TypeFor[BackfillRange_SdkV2](),
+		"feature_full_names": reflect.TypeFor[types.String](),
+		"tags":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1921,8 +1921,8 @@ func (m BackfillOperationMetadata_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m BackfillOperationMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_ranges":    reflect.TypeOf(BackfillRange_SdkV2{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
+		"backfill_ranges":    reflect.TypeFor[BackfillRange_SdkV2](),
+		"feature_full_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2118,7 +2118,7 @@ func (m BackfillSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m BackfillSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_source": reflect.TypeOf(DeltaTableSource_SdkV2{}),
+		"delta_table_source": reflect.TypeFor[DeltaTableSource_SdkV2](),
 	}
 }
 
@@ -2223,7 +2223,7 @@ func (m BatchCreateMaterializedFeaturesRequest_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m BatchCreateMaterializedFeaturesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requests": reflect.TypeOf(CreateMaterializedFeatureRequest_SdkV2{}),
+		"requests": reflect.TypeFor[CreateMaterializedFeatureRequest_SdkV2](),
 	}
 }
 
@@ -2338,7 +2338,7 @@ func (m BatchCreateMaterializedFeaturesResponse_SdkV2) ApplySchemaCustomizations
 // SDK values.
 func (m BatchCreateMaterializedFeaturesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature_SdkV2{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature_SdkV2](),
 	}
 }
 
@@ -2388,6 +2388,158 @@ func (m *BatchCreateMaterializedFeaturesResponse_SdkV2) SetMaterializedFeatures(
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["materialized_features"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaterializedFeatures = types.ListValueMust(t, vs)
+}
+
+// A request to cancel one of an experiment's issue detection runs.
+type CancelIssueDetectionRunRequest_SdkV2 struct {
+	// The run to cancel, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *CancelIssueDetectionRunRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CancelIssueDetectionRunRequest_SdkV2) {
+}
+
+func (to *CancelIssueDetectionRunRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CancelIssueDetectionRunRequest_SdkV2) {
+}
+
+func (m CancelIssueDetectionRunRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CancelIssueDetectionRunRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CancelIssueDetectionRunRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CancelIssueDetectionRunRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CancelIssueDetectionRunRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CancelIssueDetectionRunRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+// The issue detection run after the cancellation request. A run that had
+// already ended is returned unchanged.
+type CancelIssueDetectionRunResponse_SdkV2 struct {
+	// The run, which reaches CANCELED once its agent's session ends, unless it
+	// had already ended.
+	IssueDetectionRun types.List `tfsdk:"issue_detection_run"`
+}
+
+func (to *CancelIssueDetectionRunResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CancelIssueDetectionRunResponse_SdkV2) {
+	if !from.IssueDetectionRun.IsNull() && !from.IssueDetectionRun.IsUnknown() {
+		if toIssueDetectionRun, ok := to.GetIssueDetectionRun(ctx); ok {
+			if fromIssueDetectionRun, ok := from.GetIssueDetectionRun(ctx); ok {
+				// Recursively sync the fields of IssueDetectionRun
+				toIssueDetectionRun.SyncFieldsDuringCreateOrUpdate(ctx, fromIssueDetectionRun)
+				to.SetIssueDetectionRun(ctx, toIssueDetectionRun)
+			}
+		}
+	}
+}
+
+func (to *CancelIssueDetectionRunResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CancelIssueDetectionRunResponse_SdkV2) {
+	if !from.IssueDetectionRun.IsNull() && !from.IssueDetectionRun.IsUnknown() {
+		if toIssueDetectionRun, ok := to.GetIssueDetectionRun(ctx); ok {
+			if fromIssueDetectionRun, ok := from.GetIssueDetectionRun(ctx); ok {
+				toIssueDetectionRun.SyncFieldsDuringRead(ctx, fromIssueDetectionRun)
+				to.SetIssueDetectionRun(ctx, toIssueDetectionRun)
+			}
+		}
+	}
+}
+
+func (m CancelIssueDetectionRunResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["issue_detection_run"] = attrs["issue_detection_run"].SetOptional()
+	attrs["issue_detection_run"] = attrs["issue_detection_run"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CancelIssueDetectionRunResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CancelIssueDetectionRunResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"issue_detection_run": reflect.TypeFor[IssueDetectionRun_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CancelIssueDetectionRunResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CancelIssueDetectionRunResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"issue_detection_run": m.IssueDetectionRun,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CancelIssueDetectionRunResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"issue_detection_run": basetypes.ListType{
+				ElemType: IssueDetectionRun_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetIssueDetectionRun returns the value of the IssueDetectionRun field in CancelIssueDetectionRunResponse_SdkV2 as
+// a IssueDetectionRun_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CancelIssueDetectionRunResponse_SdkV2) GetIssueDetectionRun(ctx context.Context) (IssueDetectionRun_SdkV2, bool) {
+	var e IssueDetectionRun_SdkV2
+	if m.IssueDetectionRun.IsNull() || m.IssueDetectionRun.IsUnknown() {
+		return e, false
+	}
+	var v []IssueDetectionRun_SdkV2
+	d := m.IssueDetectionRun.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetIssueDetectionRun sets the value of the IssueDetectionRun field in CancelIssueDetectionRunResponse_SdkV2.
+func (m *CancelIssueDetectionRunResponse_SdkV2) SetIssueDetectionRun(ctx context.Context, v IssueDetectionRun_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["issue_detection_run"]
+	m.IssueDetectionRun = types.ListValueMust(t, vs)
 }
 
 // The request message for `CancelOperation` method.
@@ -2595,7 +2747,7 @@ func (m CommentObject_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CommentObject_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_actions": reflect.TypeOf(types.String{}),
+		"available_actions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2866,7 +3018,7 @@ func (m CreateCommentResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateCommentResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comment": reflect.TypeOf(CommentObject_SdkV2{}),
+		"comment": reflect.TypeFor[CommentObject_SdkV2](),
 	}
 }
 
@@ -3021,8 +3173,8 @@ func (m CreateExperiment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateExperiment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":           reflect.TypeOf(ExperimentTag_SdkV2{}),
-		"trace_location": reflect.TypeOf(ExperimentTraceLocation_SdkV2{}),
+		"tags":           reflect.TypeFor[ExperimentTag_SdkV2](),
+		"trace_location": reflect.TypeFor[ExperimentTraceLocation_SdkV2](),
 	}
 }
 
@@ -3200,7 +3352,7 @@ func (m CreateFeatureRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateFeatureRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(Feature_SdkV2{}),
+		"feature": reflect.TypeFor[Feature_SdkV2](),
 	}
 }
 
@@ -3296,7 +3448,7 @@ func (m CreateFeatureSpecRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateFeatureSpecRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_spec": reflect.TypeOf(FeatureSpec_SdkV2{}),
+		"feature_spec": reflect.TypeFor[FeatureSpec_SdkV2](),
 	}
 }
 
@@ -3397,7 +3549,7 @@ func (m CreateFeatureTagRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateFeatureTagRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tag": reflect.TypeOf(FeatureTag_SdkV2{}),
+		"feature_tag": reflect.TypeFor[FeatureTag_SdkV2](),
 	}
 }
 
@@ -3601,10 +3753,10 @@ func (m CreateForecastingExperimentRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m CreateForecastingExperimentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"holiday_regions":               reflect.TypeOf(types.String{}),
-		"include_features":              reflect.TypeOf(types.String{}),
-		"timeseries_identifier_columns": reflect.TypeOf(types.String{}),
-		"training_frameworks":           reflect.TypeOf(types.String{}),
+		"holiday_regions":               reflect.TypeFor[types.String](),
+		"include_features":              reflect.TypeFor[types.String](),
+		"timeseries_identifier_columns": reflect.TypeFor[types.String](),
+		"training_frameworks":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3874,7 +4026,7 @@ func (m CreateIssueRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateIssueRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issue": reflect.TypeOf(Issue_SdkV2{}),
+		"issue": reflect.TypeFor[Issue_SdkV2](),
 	}
 }
 
@@ -3973,7 +4125,7 @@ func (m CreateKafkaConfigRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateKafkaConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_config": reflect.TypeOf(KafkaConfig_SdkV2{}),
+		"kafka_config": reflect.TypeFor[KafkaConfig_SdkV2](),
 	}
 }
 
@@ -4140,8 +4292,8 @@ func (m CreateLoggedModelRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateLoggedModelRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params": reflect.TypeOf(LoggedModelParameter_SdkV2{}),
-		"tags":   reflect.TypeOf(LoggedModelTag_SdkV2{}),
+		"params": reflect.TypeFor[LoggedModelParameter_SdkV2](),
+		"tags":   reflect.TypeFor[LoggedModelTag_SdkV2](),
 	}
 }
 
@@ -4275,7 +4427,7 @@ func (m CreateLoggedModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateLoggedModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel_SdkV2{}),
+		"model": reflect.TypeFor[LoggedModel_SdkV2](),
 	}
 }
 
@@ -4384,7 +4536,7 @@ func (m CreateMaterializationSetRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateMaterializationSetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialization_set": reflect.TypeOf(MaterializationSet_SdkV2{}),
+		"materialization_set": reflect.TypeFor[MaterializationSet_SdkV2](),
 	}
 }
 
@@ -4482,7 +4634,7 @@ func (m CreateMaterializedFeatureRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateMaterializedFeatureRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_feature": reflect.TypeOf(MaterializedFeature_SdkV2{}),
+		"materialized_feature": reflect.TypeFor[MaterializedFeature_SdkV2](),
 	}
 }
 
@@ -4603,7 +4755,7 @@ func (m CreateModelRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateModelRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelTag_SdkV2{}),
+		"tags": reflect.TypeFor[ModelTag_SdkV2](),
 	}
 }
 
@@ -4702,7 +4854,7 @@ func (m CreateModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model_SdkV2{}),
+		"registered_model": reflect.TypeFor[Model_SdkV2](),
 	}
 }
 
@@ -4838,7 +4990,7 @@ func (m CreateModelVersionRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateModelVersionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelVersionTag_SdkV2{}),
+		"tags": reflect.TypeFor[ModelVersionTag_SdkV2](),
 	}
 }
 
@@ -4945,7 +5097,7 @@ func (m CreateModelVersionResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateModelVersionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion_SdkV2{}),
+		"model_version": reflect.TypeFor[ModelVersion_SdkV2](),
 	}
 }
 
@@ -5041,7 +5193,7 @@ func (m CreateOnlineStoreRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateOnlineStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_store": reflect.TypeOf(OnlineStore_SdkV2{}),
+		"online_store": reflect.TypeFor[OnlineStore_SdkV2](),
 	}
 }
 
@@ -5212,9 +5364,9 @@ func (m CreateRegistryWebhook_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateRegistryWebhook_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpec_SdkV2{}),
-		"job_spec":      reflect.TypeOf(JobSpec_SdkV2{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpec_SdkV2](),
+		"job_spec":      reflect.TypeFor[JobSpec_SdkV2](),
 	}
 }
 
@@ -5409,7 +5561,7 @@ func (m CreateRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CreateRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(RunTag_SdkV2{}),
+		"tags": reflect.TypeFor[RunTag_SdkV2](),
 	}
 }
 
@@ -5513,7 +5665,7 @@ func (m CreateRunResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateRunResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run": reflect.TypeOf(Run_SdkV2{}),
+		"run": reflect.TypeFor[Run_SdkV2](),
 	}
 }
 
@@ -5609,7 +5761,7 @@ func (m CreateStreamRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateStreamRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stream": reflect.TypeOf(Stream_SdkV2{}),
+		"stream": reflect.TypeFor[Stream_SdkV2](),
 	}
 }
 
@@ -5777,7 +5929,7 @@ func (m CreateTransitionRequestResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateTransitionRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"request": reflect.TypeOf(TransitionRequest_SdkV2{}),
+		"request": reflect.TypeFor[TransitionRequest_SdkV2](),
 	}
 }
 
@@ -5872,7 +6024,7 @@ func (m CreateWebhookResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateWebhookResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhook": reflect.TypeOf(RegistryWebhook_SdkV2{}),
+		"webhook": reflect.TypeFor[RegistryWebhook_SdkV2](),
 	}
 }
 
@@ -6069,7 +6221,7 @@ func (m CustomUdf_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CustomUdf_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_bindings": reflect.TypeOf(InputBinding_SdkV2{}),
+		"input_bindings": reflect.TypeFor[InputBinding_SdkV2](),
 	}
 }
 
@@ -6318,14 +6470,14 @@ func (m DataSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m DataSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_source":   reflect.TypeOf(DeltaTableSource_SdkV2{}),
-		"feature_view_source":  reflect.TypeOf(FeatureViewSource_SdkV2{}),
-		"iceberg_table_source": reflect.TypeOf(IcebergTableSource_SdkV2{}),
-		"kafka_source":         reflect.TypeOf(KafkaSource_SdkV2{}),
-		"lateness":             reflect.TypeOf(SourceLateness_SdkV2{}),
-		"request_source":       reflect.TypeOf(RequestSource_SdkV2{}),
-		"sdp_source":           reflect.TypeOf(SdpSource_SdkV2{}),
-		"stream_source":        reflect.TypeOf(StreamSource_SdkV2{}),
+		"delta_table_source":   reflect.TypeFor[DeltaTableSource_SdkV2](),
+		"feature_view_source":  reflect.TypeFor[FeatureViewSource_SdkV2](),
+		"iceberg_table_source": reflect.TypeFor[IcebergTableSource_SdkV2](),
+		"kafka_source":         reflect.TypeFor[KafkaSource_SdkV2](),
+		"lateness":             reflect.TypeFor[SourceLateness_SdkV2](),
+		"request_source":       reflect.TypeFor[RequestSource_SdkV2](),
+		"sdp_source":           reflect.TypeFor[SdpSource_SdkV2](),
+		"stream_source":        reflect.TypeFor[StreamSource_SdkV2](),
 	}
 }
 
@@ -6634,7 +6786,7 @@ func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -6861,8 +7013,8 @@ func (m DatasetInput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m DatasetInput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataset": reflect.TypeOf(Dataset_SdkV2{}),
-		"tags":    reflect.TypeOf(InputTag_SdkV2{}),
+		"dataset": reflect.TypeFor[Dataset_SdkV2](),
+		"tags":    reflect.TypeFor[InputTag_SdkV2](),
 	}
 }
 
@@ -6942,6 +7094,67 @@ func (m *DatasetInput_SdkV2) SetTags(ctx context.Context, v []InputTag_SdkV2) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
+}
+
+// Optional pruning hint relating a source column to event time.
+type DatePartition_SdkV2 struct {
+	// Name of a DATE, TIMESTAMP, TIMESTAMP_NTZ, or formatted STRING column
+	// exposed after the source transformation. Specify a date column that
+	// partitions the source to enable data pruning, making training set
+	// generation and feature materialization more efficient.
+	Column types.String `tfsdk:"column"`
+	// Spark datetime pattern. Required for STRING columns; omit for DATE,
+	// TIMESTAMP, and TIMESTAMP_NTZ columns. Pruning uses a single contiguous
+	// range of partition values. For formats with recurring values, such as
+	// MM-dd, this range may include additional partitions or retain all
+	// partitions. Exact event-time filters still apply.
+	SparkDatetimeFormat types.String `tfsdk:"spark_datetime_format"`
+}
+
+func (to *DatePartition_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatePartition_SdkV2) {
+}
+
+func (to *DatePartition_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DatePartition_SdkV2) {
+}
+
+func (m DatePartition_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["column"] = attrs["column"].SetRequired()
+	attrs["spark_datetime_format"] = attrs["spark_datetime_format"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatePartition.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatePartition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatePartition_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DatePartition_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"column":                m.Column,
+			"spark_datetime_format": m.SparkDatetimeFormat,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatePartition_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"column":                types.StringType,
+			"spark_datetime_format": types.StringType,
+		},
+	}
 }
 
 // A reference to a Feature.
@@ -7377,6 +7590,69 @@ func (m DeleteFeatureTagRequest_SdkV2) Type(ctx context.Context) attr.Type {
 			"feature_name": types.StringType,
 			"key":          types.StringType,
 			"table_name":   types.StringType,
+		},
+	}
+}
+
+type DeleteIssueRequest_SdkV2 struct {
+	// Whether to also delete the assessments that reference the Issue on the
+	// experiment's Unity Catalog traces. Defaults to false.
+	Force types.Bool `tfsdk:"-"`
+	// The Issue to delete, as `experiments/{experiment}/issues/{issue}`, where
+	// `{experiment}` is the experiment ID and `{issue}` is the Issue ID: `iss-`
+	// followed by 32 lowercase hex digits. For example,
+	// `experiments/1234567890/issues/iss-0123456789abcdef0123456789abcdef`.
+	Name types.String `tfsdk:"-"`
+	// The SQL warehouse that searches and deletes the Issue's assessments.
+	// Required when the experiment's traces are stored in Unity Catalog.
+	SqlWarehouseId types.String `tfsdk:"-"`
+}
+
+func (to *DeleteIssueRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DeleteIssueRequest_SdkV2) {
+}
+
+func (to *DeleteIssueRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DeleteIssueRequest_SdkV2) {
+}
+
+func (m DeleteIssueRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+	attrs["sql_warehouse_id"] = attrs["sql_warehouse_id"].SetOptional()
+	attrs["force"] = attrs["force"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DeleteIssueRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DeleteIssueRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DeleteIssueRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DeleteIssueRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"force":            m.Force,
+			"name":             m.Name,
+			"sql_warehouse_id": m.SqlWarehouseId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DeleteIssueRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"force":            types.BoolType,
+			"name":             types.StringType,
+			"sql_warehouse_id": types.StringType,
 		},
 	}
 }
@@ -8659,7 +8935,7 @@ func (m DeleteTransitionRequestResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m DeleteTransitionRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity_SdkV2{}),
+		"activity": reflect.TypeFor[Activity_SdkV2](),
 	}
 }
 
@@ -8806,6 +9082,10 @@ type DeltaTableSource_SdkV2 struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema types.String `tfsdk:"dataframe_schema"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition types.List `tfsdk:"date_partition"`
 
 	EntityColumns types.List `tfsdk:"entity_columns"`
 	// A single WHERE clause to filter the Delta table before applying
@@ -8823,6 +9103,15 @@ type DeltaTableSource_SdkV2 struct {
 }
 
 func (to *DeltaTableSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DeltaTableSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				// Recursively sync the fields of DatePartition
+				toDatePartition.SyncFieldsDuringCreateOrUpdate(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 	if !from.EntityColumns.IsNull() && !from.EntityColumns.IsUnknown() && to.EntityColumns.IsNull() && len(from.EntityColumns.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for EntityColumns, and the deserialized field value is Null,
@@ -8832,6 +9121,14 @@ func (to *DeltaTableSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Con
 }
 
 func (to *DeltaTableSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DeltaTableSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				toDatePartition.SyncFieldsDuringRead(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 	if !from.EntityColumns.IsNull() && !from.EntityColumns.IsUnknown() && to.EntityColumns.IsNull() && len(from.EntityColumns.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for EntityColumns, and the deserialized field value is Null,
@@ -8842,6 +9139,8 @@ func (to *DeltaTableSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from
 
 func (m DeltaTableSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dataframe_schema"] = attrs["dataframe_schema"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["entity_columns"] = attrs["entity_columns"].SetOptional()
 	attrs["filter_condition"] = attrs["filter_condition"].SetOptional()
 	attrs["full_name"] = attrs["full_name"].SetRequired()
@@ -8860,7 +9159,8 @@ func (m DeltaTableSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DeltaTableSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_columns": reflect.TypeOf(types.String{}),
+		"date_partition": reflect.TypeFor[DatePartition_SdkV2](),
+		"entity_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8872,6 +9172,7 @@ func (m DeltaTableSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.Obj
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dataframe_schema":   m.DataframeSchema,
+			"date_partition":     m.DatePartition,
 			"entity_columns":     m.EntityColumns,
 			"filter_condition":   m.FilterCondition,
 			"full_name":          m.FullName,
@@ -8885,6 +9186,9 @@ func (m DeltaTableSource_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"dataframe_schema": types.StringType,
+			"date_partition": basetypes.ListType{
+				ElemType: DatePartition_SdkV2{}.Type(ctx),
+			},
 			"entity_columns": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -8894,6 +9198,32 @@ func (m DeltaTableSource_SdkV2) Type(ctx context.Context) attr.Type {
 			"transformation_sql": types.StringType,
 		},
 	}
+}
+
+// GetDatePartition returns the value of the DatePartition field in DeltaTableSource_SdkV2 as
+// a DatePartition_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DeltaTableSource_SdkV2) GetDatePartition(ctx context.Context) (DatePartition_SdkV2, bool) {
+	var e DatePartition_SdkV2
+	if m.DatePartition.IsNull() || m.DatePartition.IsUnknown() {
+		return e, false
+	}
+	var v []DatePartition_SdkV2
+	d := m.DatePartition.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDatePartition sets the value of the DatePartition field in DeltaTableSource_SdkV2.
+func (m *DeltaTableSource_SdkV2) SetDatePartition(ctx context.Context, v DatePartition_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_partition"]
+	m.DatePartition = types.ListValueMust(t, vs)
 }
 
 // GetEntityColumns returns the value of the EntityColumns field in DeltaTableSource_SdkV2 as
@@ -8920,6 +9250,245 @@ func (m *DeltaTableSource_SdkV2) SetEntityColumns(ctx context.Context, v []types
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["entity_columns"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.EntityColumns = types.ListValueMust(t, vs)
+}
+
+// A request to start an issue detection run over an experiment's traces.
+type DetectIssuesRequest_SdkV2 struct {
+	// Restricts the run to traces that match this filter, written in MLflow's
+	// trace search syntax: conditions joined with AND, on fields such as
+	// trace.status, trace.name, trace.timestamp_ms, trace.execution_time_ms,
+	// tags.<key> and metadata.<key>. For example: `trace.timestamp_ms >
+	// 1711089570679 AND tags.env = 'prod'`. DetectIssues doesn't parse the
+	// filter, so a filter that MLflow rejects fails the run. The filter can be
+	// at most 2048 UTF-8 bytes, with no control characters.
+	//
+	// The run has no default time window. When the filter has no bounds on
+	// trace.timestamp_ms, or is unset, the run's agent chooses which matching
+	// traces to analyze. It starts with a broad search of the most recent
+	// traces, and adds targeted searches, such as for traces with errors, slow
+	// traces and particular trace names. Each search returns at most 100
+	// traces. That limit applies to each search rather than to the run, and the
+	// run doesn't promise to cover every matching trace: it analyzes the traces
+	// its searches return, without sampling them at random.
+	FilterString types.String `tfsdk:"filter_string"`
+	// A token the caller generates to make the request safe to retry. Generate
+	// a new token, such as a random UUID, for each run to start, and send the
+	// same token when retrying that request. A request with the same token as
+	// the caller's earlier request in the experiment returns the run that
+	// request started, instead of starting another. Requests with different
+	// tokens, or without one, each start a run. The token can be any string of
+	// at most 64 characters, with no control characters. For example,
+	// `6b2d1c7e-4f3a-4e8b-9a1d-2c5e7f9b0a13`.
+	IdempotencyToken types.String `tfsdk:"idempotency_token"`
+	// The experiment whose traces the run analyzes, as
+	// `experiments/{experiment}`, where `{experiment}` is the experiment ID.
+	// For example, `experiments/1234567890`.
+	Parent types.String `tfsdk:"-"`
+	// The SQL warehouse the run reads the experiment's traces through. If set,
+	// every trace read uses this warehouse; when unset, the run uses the
+	// compute the experiment's traces page would choose for the caller.
+	SqlWarehouseId types.String `tfsdk:"sql_warehouse_id"`
+	// Restricts the run to exactly these traces, such as the traces a user
+	// selected. When set, the run's agent reads only these traces, and the
+	// request can't also set `filter_string`. Each ID is a Unity Catalog trace
+	// ID: 32 lowercase hex digits, with no `tr-` prefix. The list can hold at
+	// most 100 distinct IDs. For example, `5b8aedc3e2a4f1b09c7d6e5f4a3b2c1d`.
+	TraceIds types.List `tfsdk:"trace_ids"`
+}
+
+func (to *DetectIssuesRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DetectIssuesRequest_SdkV2) {
+	if !from.TraceIds.IsNull() && !from.TraceIds.IsUnknown() && to.TraceIds.IsNull() && len(from.TraceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TraceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TraceIds = from.TraceIds
+	}
+}
+
+func (to *DetectIssuesRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DetectIssuesRequest_SdkV2) {
+	if !from.TraceIds.IsNull() && !from.TraceIds.IsUnknown() && to.TraceIds.IsNull() && len(from.TraceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TraceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TraceIds = from.TraceIds
+	}
+}
+
+func (m DetectIssuesRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["filter_string"] = attrs["filter_string"].SetOptional()
+	attrs["idempotency_token"] = attrs["idempotency_token"].SetOptional()
+	attrs["sql_warehouse_id"] = attrs["sql_warehouse_id"].SetOptional()
+	attrs["trace_ids"] = attrs["trace_ids"].SetOptional()
+	attrs["parent"] = attrs["parent"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DetectIssuesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DetectIssuesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"trace_ids": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DetectIssuesRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DetectIssuesRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"filter_string":     m.FilterString,
+			"idempotency_token": m.IdempotencyToken,
+			"parent":            m.Parent,
+			"sql_warehouse_id":  m.SqlWarehouseId,
+			"trace_ids":         m.TraceIds,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DetectIssuesRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"filter_string":     types.StringType,
+			"idempotency_token": types.StringType,
+			"parent":            types.StringType,
+			"sql_warehouse_id":  types.StringType,
+			"trace_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetTraceIds returns the value of the TraceIds field in DetectIssuesRequest_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DetectIssuesRequest_SdkV2) GetTraceIds(ctx context.Context) ([]types.String, bool) {
+	if m.TraceIds.IsNull() || m.TraceIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.TraceIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTraceIds sets the value of the TraceIds field in DetectIssuesRequest_SdkV2.
+func (m *DetectIssuesRequest_SdkV2) SetTraceIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trace_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TraceIds = types.ListValueMust(t, vs)
+}
+
+// The issue detection run that the request started, or that an earlier request
+// with the same `idempotency_token` started.
+type DetectIssuesResponse_SdkV2 struct {
+	// The run DetectIssues started.
+	IssueDetectionRun types.List `tfsdk:"issue_detection_run"`
+}
+
+func (to *DetectIssuesResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DetectIssuesResponse_SdkV2) {
+	if !from.IssueDetectionRun.IsNull() && !from.IssueDetectionRun.IsUnknown() {
+		if toIssueDetectionRun, ok := to.GetIssueDetectionRun(ctx); ok {
+			if fromIssueDetectionRun, ok := from.GetIssueDetectionRun(ctx); ok {
+				// Recursively sync the fields of IssueDetectionRun
+				toIssueDetectionRun.SyncFieldsDuringCreateOrUpdate(ctx, fromIssueDetectionRun)
+				to.SetIssueDetectionRun(ctx, toIssueDetectionRun)
+			}
+		}
+	}
+}
+
+func (to *DetectIssuesResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DetectIssuesResponse_SdkV2) {
+	if !from.IssueDetectionRun.IsNull() && !from.IssueDetectionRun.IsUnknown() {
+		if toIssueDetectionRun, ok := to.GetIssueDetectionRun(ctx); ok {
+			if fromIssueDetectionRun, ok := from.GetIssueDetectionRun(ctx); ok {
+				toIssueDetectionRun.SyncFieldsDuringRead(ctx, fromIssueDetectionRun)
+				to.SetIssueDetectionRun(ctx, toIssueDetectionRun)
+			}
+		}
+	}
+}
+
+func (m DetectIssuesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["issue_detection_run"] = attrs["issue_detection_run"].SetOptional()
+	attrs["issue_detection_run"] = attrs["issue_detection_run"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DetectIssuesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DetectIssuesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"issue_detection_run": reflect.TypeFor[IssueDetectionRun_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DetectIssuesResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DetectIssuesResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"issue_detection_run": m.IssueDetectionRun,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DetectIssuesResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"issue_detection_run": basetypes.ListType{
+				ElemType: IssueDetectionRun_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetIssueDetectionRun returns the value of the IssueDetectionRun field in DetectIssuesResponse_SdkV2 as
+// a IssueDetectionRun_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DetectIssuesResponse_SdkV2) GetIssueDetectionRun(ctx context.Context) (IssueDetectionRun_SdkV2, bool) {
+	var e IssueDetectionRun_SdkV2
+	if m.IssueDetectionRun.IsNull() || m.IssueDetectionRun.IsUnknown() {
+		return e, false
+	}
+	var v []IssueDetectionRun_SdkV2
+	d := m.IssueDetectionRun.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetIssueDetectionRun sets the value of the IssueDetectionRun field in DetectIssuesResponse_SdkV2.
+func (m *DetectIssuesResponse_SdkV2) SetIssueDetectionRun(ctx context.Context, v IssueDetectionRun_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["issue_detection_run"]
+	m.IssueDetectionRun = types.ListValueMust(t, vs)
 }
 
 // Direct connection configs for mTLS, as Kafka Connections do not support mTLS
@@ -8972,7 +9541,7 @@ func (m DirectMtlsConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DirectMtlsConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"mtls_config": reflect.TypeOf(MtlsConfig_SdkV2{}),
+		"mtls_config": reflect.TypeFor[MtlsConfig_SdkV2](),
 	}
 }
 
@@ -9097,8 +9666,8 @@ func (m DirectSchemas_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m DirectSchemas_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_schema":     reflect.TypeOf(SchemaConfig_SdkV2{}),
-		"payload_schema": reflect.TypeOf(SchemaConfig_SdkV2{}),
+		"key_schema":     reflect.TypeFor[SchemaConfig_SdkV2](),
+		"payload_schema": reflect.TypeFor[SchemaConfig_SdkV2](),
 	}
 }
 
@@ -9178,6 +9747,109 @@ func (m *DirectSchemas_SdkV2) SetPayloadSchema(ctx context.Context, v SchemaConf
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["payload_schema"]
 	m.PayloadSchema = types.ListValueMust(t, vs)
+}
+
+// Binds one entity column of a Lookup's upstream Feature to the input that
+// supplies its values.
+type EntityBinding_SdkV2 struct {
+	// Specifies the entity column of the upstream Feature.
+	Entity types.String `tfsdk:"entity"`
+	// Specifies where the column's values come from.
+	Input types.List `tfsdk:"input"`
+}
+
+func (to *EntityBinding_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EntityBinding_SdkV2) {
+	if !from.Input.IsNull() && !from.Input.IsUnknown() {
+		if toInput, ok := to.GetInput(ctx); ok {
+			if fromInput, ok := from.GetInput(ctx); ok {
+				// Recursively sync the fields of Input
+				toInput.SyncFieldsDuringCreateOrUpdate(ctx, fromInput)
+				to.SetInput(ctx, toInput)
+			}
+		}
+	}
+}
+
+func (to *EntityBinding_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EntityBinding_SdkV2) {
+	if !from.Input.IsNull() && !from.Input.IsUnknown() {
+		if toInput, ok := to.GetInput(ctx); ok {
+			if fromInput, ok := from.GetInput(ctx); ok {
+				toInput.SyncFieldsDuringRead(ctx, fromInput)
+				to.SetInput(ctx, toInput)
+			}
+		}
+	}
+}
+
+func (m EntityBinding_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["entity"] = attrs["entity"].SetRequired()
+	attrs["input"] = attrs["input"].SetRequired()
+	attrs["input"] = attrs["input"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EntityBinding.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EntityBinding_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"input": reflect.TypeFor[InputReference_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EntityBinding_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EntityBinding_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"entity": m.Entity,
+			"input":  m.Input,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EntityBinding_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"entity": types.StringType,
+			"input": basetypes.ListType{
+				ElemType: InputReference_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetInput returns the value of the Input field in EntityBinding_SdkV2 as
+// a InputReference_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EntityBinding_SdkV2) GetInput(ctx context.Context) (InputReference_SdkV2, bool) {
+	var e InputReference_SdkV2
+	if m.Input.IsNull() || m.Input.IsUnknown() {
+		return e, false
+	}
+	var v []InputReference_SdkV2
+	d := m.Input.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetInput sets the value of the Input field in EntityBinding_SdkV2.
+func (m *EntityBinding_SdkV2) SetInput(ctx context.Context, v InputReference_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input"]
+	m.Input = types.ListValueMust(t, vs)
 }
 
 type EntityColumn_SdkV2 struct {
@@ -9351,8 +10023,8 @@ func (m Experiment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Experiment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":           reflect.TypeOf(ExperimentTag_SdkV2{}),
-		"trace_location": reflect.TypeOf(ExperimentTraceLocation_SdkV2{}),
+		"tags":           reflect.TypeFor[ExperimentTag_SdkV2](),
+		"trace_location": reflect.TypeFor[ExperimentTraceLocation_SdkV2](),
 	}
 }
 
@@ -9584,7 +10256,7 @@ func (m ExperimentAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ExperimentAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ExperimentPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[ExperimentPermission_SdkV2](),
 	}
 }
 
@@ -9687,7 +10359,7 @@ func (m ExperimentPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ExperimentPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9811,7 +10483,7 @@ func (m ExperimentPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ExperimentPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ExperimentAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[ExperimentAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -9984,7 +10656,7 @@ func (m ExperimentPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ExperimentPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ExperimentAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[ExperimentAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -10138,7 +10810,7 @@ func (m ExperimentTraceLocation_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ExperimentTraceLocation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"uc_trace_location": reflect.TypeOf(UcTraceLocation_SdkV2{}),
+		"uc_trace_location": reflect.TypeFor[UcTraceLocation_SdkV2](),
 	}
 }
 
@@ -10476,13 +11148,13 @@ func (m Feature_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Feature_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entities":          reflect.TypeOf(EntityColumn_SdkV2{}),
-		"function":          reflect.TypeOf(Function_SdkV2{}),
-		"inputs":            reflect.TypeOf(types.String{}),
-		"lineage_context":   reflect.TypeOf(LineageContext_SdkV2{}),
-		"source":            reflect.TypeOf(DataSource_SdkV2{}),
-		"time_window":       reflect.TypeOf(TimeWindow_SdkV2{}),
-		"timeseries_column": reflect.TypeOf(TimeseriesColumn_SdkV2{}),
+		"entities":          reflect.TypeFor[EntityColumn_SdkV2](),
+		"function":          reflect.TypeFor[Function_SdkV2](),
+		"inputs":            reflect.TypeFor[types.String](),
+		"lineage_context":   reflect.TypeFor[LineageContext_SdkV2](),
+		"source":            reflect.TypeFor[DataSource_SdkV2](),
+		"time_window":       reflect.TypeFor[TimeWindow_SdkV2](),
+		"timeseries_column": reflect.TypeFor[TimeseriesColumn_SdkV2](),
 	}
 }
 
@@ -10803,7 +11475,7 @@ func (m FeatureFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m FeatureFunction_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_bindings": reflect.TypeOf(FeatureFunctionInputBinding_SdkV2{}),
+		"input_bindings": reflect.TypeFor[FeatureFunctionInputBinding_SdkV2](),
 	}
 }
 
@@ -11056,9 +11728,9 @@ func (m FeatureLineage_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m FeatureLineage_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_specs":   reflect.TypeOf(FeatureLineageFeatureSpec_SdkV2{}),
-		"models":          reflect.TypeOf(FeatureLineageModel_SdkV2{}),
-		"online_features": reflect.TypeOf(FeatureLineageOnlineFeature_SdkV2{}),
+		"feature_specs":   reflect.TypeFor[FeatureLineageFeatureSpec_SdkV2](),
+		"models":          reflect.TypeFor[FeatureLineageModel_SdkV2](),
+		"online_features": reflect.TypeFor[FeatureLineageOnlineFeature_SdkV2](),
 	}
 }
 
@@ -11387,7 +12059,7 @@ func (m FeatureList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m FeatureList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(LinkedFeature_SdkV2{}),
+		"features": reflect.TypeFor[LinkedFeature_SdkV2](),
 	}
 }
 
@@ -11586,11 +12258,11 @@ func (m FeatureLookup_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m FeatureLookup_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_values":        reflect.TypeOf(DefaultValue_SdkV2{}),
-		"feature_names":         reflect.TypeOf(types.String{}),
-		"lookup_keys":           reflect.TypeOf(types.String{}),
-		"rename_outputs":        reflect.TypeOf(RenameOutput_SdkV2{}),
-		"timestamp_lookup_keys": reflect.TypeOf(types.String{}),
+		"default_values":        reflect.TypeFor[DefaultValue_SdkV2](),
+		"feature_names":         reflect.TypeFor[types.String](),
+		"lookup_keys":           reflect.TypeFor[types.String](),
+		"rename_outputs":        reflect.TypeFor[RenameOutput_SdkV2](),
+		"timestamp_lookup_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11929,9 +12601,9 @@ func (m FeatureSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m FeatureSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclude_columns":        reflect.TypeOf(types.String{}),
-		"extra_pip_requirements": reflect.TypeOf(PipRequirements_SdkV2{}),
-		"features":               reflect.TypeOf(Features_SdkV2{}),
+		"exclude_columns":        reflect.TypeFor[types.String](),
+		"extra_pip_requirements": reflect.TypeFor[PipRequirements_SdkV2](),
+		"features":               reflect.TypeFor[Features_SdkV2](),
 	}
 }
 
@@ -12163,7 +12835,7 @@ func (m FeatureViewSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m FeatureViewSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_references": reflect.TypeOf(FeatureReference_SdkV2{}),
+		"feature_references": reflect.TypeFor[FeatureReference_SdkV2](),
 	}
 }
 
@@ -12303,9 +12975,9 @@ func (m Features_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Features_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"declarative_feature": reflect.TypeOf(DeclarativeFeature_SdkV2{}),
-		"feature_function":    reflect.TypeOf(FeatureFunction_SdkV2{}),
-		"feature_lookup":      reflect.TypeOf(FeatureLookup_SdkV2{}),
+		"declarative_feature": reflect.TypeFor[DeclarativeFeature_SdkV2](),
+		"feature_function":    reflect.TypeFor[FeatureFunction_SdkV2](),
+		"feature_lookup":      reflect.TypeFor[FeatureLookup_SdkV2](),
 	}
 }
 
@@ -12631,7 +13303,7 @@ func (m FinalizeLoggedModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m FinalizeLoggedModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel_SdkV2{}),
+		"model": reflect.TypeFor[LoggedModel_SdkV2](),
 	}
 }
 
@@ -12686,6 +13358,8 @@ func (m *FinalizeLoggedModelResponse_SdkV2) SetModel(ctx context.Context, v Logg
 // Returns the first N distinct values, ordered by the feature's timeseries
 // column.
 type FirstDistinctFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the first N distinct values are returned.
 	Input types.String `tfsdk:"input"`
 	// The number of distinct values to return.
@@ -12699,6 +13373,7 @@ func (to *FirstDistinctFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context,
 }
 
 func (m FirstDistinctFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 	attrs["n"] = attrs["n"].SetRequired()
 
@@ -12723,8 +13398,9 @@ func (m FirstDistinctFunction_SdkV2) ToObjectValue(ctx context.Context) basetype
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
-			"n":     m.N,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
+			"n":            m.N,
 		})
 }
 
@@ -12732,14 +13408,17 @@ func (m FirstDistinctFunction_SdkV2) ToObjectValue(ctx context.Context) basetype
 func (m FirstDistinctFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
-			"n":     types.Int64Type,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
+			"n":            types.Int64Type,
 		},
 	}
 }
 
 // Returns the first value.
 type FirstFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the first value is returned.
 	Input types.String `tfsdk:"input"`
 }
@@ -12751,6 +13430,7 @@ func (to *FirstFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Fi
 }
 
 func (m FirstFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 
 	return attrs
@@ -12774,7 +13454,8 @@ func (m FirstFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
 		})
 }
 
@@ -12782,13 +13463,16 @@ func (m FirstFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 func (m FirstFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
 		},
 	}
 }
 
 // Returns the first N values, ordered by the feature's timeseries column.
 type FirstNFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the first N values are returned.
 	Input types.String `tfsdk:"input"`
 	// The number of values to return.
@@ -12802,6 +13486,7 @@ func (to *FirstNFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context, from F
 }
 
 func (m FirstNFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 	attrs["n"] = attrs["n"].SetRequired()
 
@@ -12826,8 +13511,9 @@ func (m FirstNFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
-			"n":     m.N,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
+			"n":            m.N,
 		})
 }
 
@@ -12835,8 +13521,9 @@ func (m FirstNFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m FirstNFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
-			"n":     types.Int64Type,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
+			"n":            types.Int64Type,
 		},
 	}
 }
@@ -12894,7 +13581,7 @@ func (m FlatSchema_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m FlatSchema_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fields": reflect.TypeOf(FieldDefinition_SdkV2{}),
+		"fields": reflect.TypeFor[FieldDefinition_SdkV2](),
 	}
 }
 
@@ -13017,6 +13704,12 @@ type Function_SdkV2 struct {
 	ExtraParameters types.List `tfsdk:"extra_parameters"`
 
 	FunctionType types.String `tfsdk:"function_type"`
+	// Looks up an upstream Feature using entity values from other Features or
+	// the request.
+	Lookup types.List `tfsdk:"lookup"`
+	// Selects the secondary key values an upstream Feature has stored for the
+	// request's entity.
+	SecondaryKeys types.List `tfsdk:"secondary_keys"`
 }
 
 func (to *Function_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Function_SdkV2) {
@@ -13066,6 +13759,24 @@ func (to *Function_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 			}
 		}
 	}
+	if !from.Lookup.IsNull() && !from.Lookup.IsUnknown() {
+		if toLookup, ok := to.GetLookup(ctx); ok {
+			if fromLookup, ok := from.GetLookup(ctx); ok {
+				// Recursively sync the fields of Lookup
+				toLookup.SyncFieldsDuringCreateOrUpdate(ctx, fromLookup)
+				to.SetLookup(ctx, toLookup)
+			}
+		}
+	}
+	if !from.SecondaryKeys.IsNull() && !from.SecondaryKeys.IsUnknown() {
+		if toSecondaryKeys, ok := to.GetSecondaryKeys(ctx); ok {
+			if fromSecondaryKeys, ok := from.GetSecondaryKeys(ctx); ok {
+				// Recursively sync the fields of SecondaryKeys
+				toSecondaryKeys.SyncFieldsDuringCreateOrUpdate(ctx, fromSecondaryKeys)
+				to.SetSecondaryKeys(ctx, toSecondaryKeys)
+			}
+		}
+	}
 }
 
 func (to *Function_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Function_SdkV2) {
@@ -13111,6 +13822,22 @@ func (to *Function_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Functio
 			}
 		}
 	}
+	if !from.Lookup.IsNull() && !from.Lookup.IsUnknown() {
+		if toLookup, ok := to.GetLookup(ctx); ok {
+			if fromLookup, ok := from.GetLookup(ctx); ok {
+				toLookup.SyncFieldsDuringRead(ctx, fromLookup)
+				to.SetLookup(ctx, toLookup)
+			}
+		}
+	}
+	if !from.SecondaryKeys.IsNull() && !from.SecondaryKeys.IsUnknown() {
+		if toSecondaryKeys, ok := to.GetSecondaryKeys(ctx); ok {
+			if fromSecondaryKeys, ok := from.GetSecondaryKeys(ctx); ok {
+				toSecondaryKeys.SyncFieldsDuringRead(ctx, fromSecondaryKeys)
+				to.SetSecondaryKeys(ctx, toSecondaryKeys)
+			}
+		}
+	}
 }
 
 func (m Function_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -13122,6 +13849,10 @@ func (m Function_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["custom_udf"] = attrs["custom_udf"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["extra_parameters"] = attrs["extra_parameters"].SetOptional()
 	attrs["function_type"] = attrs["function_type"].SetOptional()
+	attrs["lookup"] = attrs["lookup"].SetOptional()
+	attrs["lookup"] = attrs["lookup"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["secondary_keys"] = attrs["secondary_keys"].SetOptional()
+	attrs["secondary_keys"] = attrs["secondary_keys"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -13135,10 +13866,12 @@ func (m Function_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Function_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aggregation_function": reflect.TypeOf(AggregationFunction_SdkV2{}),
-		"column_selection":     reflect.TypeOf(ColumnSelection_SdkV2{}),
-		"custom_udf":           reflect.TypeOf(CustomUdf_SdkV2{}),
-		"extra_parameters":     reflect.TypeOf(FunctionExtraParameter_SdkV2{}),
+		"aggregation_function": reflect.TypeFor[AggregationFunction_SdkV2](),
+		"column_selection":     reflect.TypeFor[ColumnSelection_SdkV2](),
+		"custom_udf":           reflect.TypeFor[CustomUdf_SdkV2](),
+		"extra_parameters":     reflect.TypeFor[FunctionExtraParameter_SdkV2](),
+		"lookup":               reflect.TypeFor[Lookup_SdkV2](),
+		"secondary_keys":       reflect.TypeFor[SecondaryKeys_SdkV2](),
 	}
 }
 
@@ -13154,6 +13887,8 @@ func (m Function_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 			"custom_udf":           m.CustomUdf,
 			"extra_parameters":     m.ExtraParameters,
 			"function_type":        m.FunctionType,
+			"lookup":               m.Lookup,
+			"secondary_keys":       m.SecondaryKeys,
 		})
 }
 
@@ -13174,6 +13909,12 @@ func (m Function_SdkV2) Type(ctx context.Context) attr.Type {
 				ElemType: FunctionExtraParameter_SdkV2{}.Type(ctx),
 			},
 			"function_type": types.StringType,
+			"lookup": basetypes.ListType{
+				ElemType: Lookup_SdkV2{}.Type(ctx),
+			},
+			"secondary_keys": basetypes.ListType{
+				ElemType: SecondaryKeys_SdkV2{}.Type(ctx),
+			},
 		},
 	}
 }
@@ -13280,6 +14021,58 @@ func (m *Function_SdkV2) SetExtraParameters(ctx context.Context, v []FunctionExt
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["extra_parameters"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExtraParameters = types.ListValueMust(t, vs)
+}
+
+// GetLookup returns the value of the Lookup field in Function_SdkV2 as
+// a Lookup_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Function_SdkV2) GetLookup(ctx context.Context) (Lookup_SdkV2, bool) {
+	var e Lookup_SdkV2
+	if m.Lookup.IsNull() || m.Lookup.IsUnknown() {
+		return e, false
+	}
+	var v []Lookup_SdkV2
+	d := m.Lookup.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetLookup sets the value of the Lookup field in Function_SdkV2.
+func (m *Function_SdkV2) SetLookup(ctx context.Context, v Lookup_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["lookup"]
+	m.Lookup = types.ListValueMust(t, vs)
+}
+
+// GetSecondaryKeys returns the value of the SecondaryKeys field in Function_SdkV2 as
+// a SecondaryKeys_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Function_SdkV2) GetSecondaryKeys(ctx context.Context) (SecondaryKeys_SdkV2, bool) {
+	var e SecondaryKeys_SdkV2
+	if m.SecondaryKeys.IsNull() || m.SecondaryKeys.IsUnknown() {
+		return e, false
+	}
+	var v []SecondaryKeys_SdkV2
+	d := m.SecondaryKeys.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSecondaryKeys sets the value of the SecondaryKeys field in Function_SdkV2.
+func (m *Function_SdkV2) SetSecondaryKeys(ctx context.Context, v SecondaryKeys_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secondary_keys"]
+	m.SecondaryKeys = types.ListValueMust(t, vs)
 }
 
 type FunctionExtraParameter_SdkV2 struct {
@@ -13427,7 +14220,7 @@ func (m GetExperimentByNameResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GetExperimentByNameResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment": reflect.TypeOf(Experiment_SdkV2{}),
+		"experiment": reflect.TypeFor[Experiment_SdkV2](),
 	}
 }
 
@@ -13590,7 +14383,7 @@ func (m GetExperimentPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m GetExperimentPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ExperimentPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[ExperimentPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -13782,7 +14575,7 @@ func (m GetExperimentResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GetExperimentResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment": reflect.TypeOf(Experiment_SdkV2{}),
+		"experiment": reflect.TypeFor[Experiment_SdkV2](),
 	}
 }
 
@@ -14159,6 +14952,58 @@ func (m GetHistoryRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type GetIssueDetectionRunRequest_SdkV2 struct {
+	// The run to get, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetIssueDetectionRunRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetIssueDetectionRunRequest_SdkV2) {
+}
+
+func (to *GetIssueDetectionRunRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from GetIssueDetectionRunRequest_SdkV2) {
+}
+
+func (m GetIssueDetectionRunRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetIssueDetectionRunRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetIssueDetectionRunRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetIssueDetectionRunRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m GetIssueDetectionRunRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetIssueDetectionRunRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
 type GetIssueRequest_SdkV2 struct {
 	// The Issue to get, as `experiments/{experiment}/issues/{issue}`, where
 	// `{experiment}` is the experiment ID and `{issue}` is the Issue ID: `iss-`
@@ -14299,7 +15144,7 @@ func (m GetLatestVersionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetLatestVersionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stages": reflect.TypeOf(types.String{}),
+		"stages": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14418,7 +15263,7 @@ func (m GetLatestVersionsResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m GetLatestVersionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_versions": reflect.TypeOf(ModelVersion_SdkV2{}),
+		"model_versions": reflect.TypeFor[ModelVersion_SdkV2](),
 	}
 }
 
@@ -14562,7 +15407,7 @@ func (m GetLoggedModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GetLoggedModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model": reflect.TypeOf(LoggedModel_SdkV2{}),
+		"model": reflect.TypeFor[LoggedModel_SdkV2](),
 	}
 }
 
@@ -14781,7 +15626,7 @@ func (m GetMetricHistoryResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetMetricHistoryResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric_SdkV2{}),
+		"metrics": reflect.TypeFor[Metric_SdkV2](),
 	}
 }
 
@@ -14926,7 +15771,7 @@ func (m GetModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GetModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model_databricks": reflect.TypeOf(ModelDatabricks_SdkV2{}),
+		"registered_model_databricks": reflect.TypeFor[ModelDatabricks_SdkV2](),
 	}
 }
 
@@ -15175,7 +16020,7 @@ func (m GetModelVersionResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m GetModelVersionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion_SdkV2{}),
+		"model_version": reflect.TypeFor[ModelVersion_SdkV2](),
 	}
 }
 
@@ -15434,7 +16279,7 @@ func (m GetRegisteredModelPermissionLevelsResponse_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m GetRegisteredModelPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(RegisteredModelPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[RegisteredModelPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -15633,7 +16478,7 @@ func (m GetRunResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m GetRunResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run": reflect.TypeOf(Run_SdkV2{}),
+		"run": reflect.TypeFor[Run_SdkV2](),
 	}
 }
 
@@ -15875,6 +16720,10 @@ type IcebergTableSource_SdkV2 struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema types.String `tfsdk:"dataframe_schema"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition types.List `tfsdk:"date_partition"`
 	// A single WHERE clause to filter the Iceberg table before applying
 	// transformations. The predicate is evaluated for each row.
 	FilterCondition types.String `tfsdk:"filter_condition"`
@@ -15889,13 +16738,32 @@ type IcebergTableSource_SdkV2 struct {
 }
 
 func (to *IcebergTableSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IcebergTableSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				// Recursively sync the fields of DatePartition
+				toDatePartition.SyncFieldsDuringCreateOrUpdate(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 }
 
 func (to *IcebergTableSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from IcebergTableSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				toDatePartition.SyncFieldsDuringRead(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 }
 
 func (m IcebergTableSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dataframe_schema"] = attrs["dataframe_schema"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["filter_condition"] = attrs["filter_condition"].SetOptional()
 	attrs["full_name"] = attrs["full_name"].SetRequired()
 	attrs["transformation_sql"] = attrs["transformation_sql"].SetOptional()
@@ -15911,7 +16779,9 @@ func (m IcebergTableSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m IcebergTableSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"date_partition": reflect.TypeFor[DatePartition_SdkV2](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -15922,6 +16792,7 @@ func (m IcebergTableSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dataframe_schema":   m.DataframeSchema,
+			"date_partition":     m.DatePartition,
 			"filter_condition":   m.FilterCondition,
 			"full_name":          m.FullName,
 			"transformation_sql": m.TransformationSql,
@@ -15932,12 +16803,41 @@ func (m IcebergTableSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m IcebergTableSource_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"dataframe_schema":   types.StringType,
+			"dataframe_schema": types.StringType,
+			"date_partition": basetypes.ListType{
+				ElemType: DatePartition_SdkV2{}.Type(ctx),
+			},
 			"filter_condition":   types.StringType,
 			"full_name":          types.StringType,
 			"transformation_sql": types.StringType,
 		},
 	}
+}
+
+// GetDatePartition returns the value of the DatePartition field in IcebergTableSource_SdkV2 as
+// a DatePartition_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *IcebergTableSource_SdkV2) GetDatePartition(ctx context.Context) (DatePartition_SdkV2, bool) {
+	var e DatePartition_SdkV2
+	if m.DatePartition.IsNull() || m.DatePartition.IsUnknown() {
+		return e, false
+	}
+	var v []DatePartition_SdkV2
+	d := m.DatePartition.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDatePartition sets the value of the DatePartition field in IcebergTableSource_SdkV2.
+func (m *IcebergTableSource_SdkV2) SetDatePartition(ctx context.Context, v DatePartition_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_partition"]
+	m.DatePartition = types.ListValueMust(t, vs)
 }
 
 // Configuration for the Databricks-managed ingestion pipeline. Groups the
@@ -16073,10 +16973,10 @@ func (m IngestionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m IngestionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_source":       reflect.TypeOf(BackfillSource_SdkV2{}),
-		"deduplication_columns": reflect.TypeOf(types.String{}),
-		"ingestion_destination": reflect.TypeOf(IngestionDestination_SdkV2{}),
-		"tags":                  reflect.TypeOf(types.String{}),
+		"backfill_source":       reflect.TypeFor[BackfillSource_SdkV2](),
+		"deduplication_columns": reflect.TypeFor[types.String](),
+		"ingestion_destination": reflect.TypeFor[IngestionDestination_SdkV2](),
+		"tags":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16338,6 +17238,104 @@ func (m InputBinding_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// The input that supplies a value. A value from the request comes from a
+// Feature whose source is a RequestSource.
+type InputReference_SdkV2 struct {
+	// Specifies another Feature whose output supplies the value.
+	Feature types.List `tfsdk:"feature"`
+}
+
+func (to *InputReference_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from InputReference_SdkV2) {
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				// Recursively sync the fields of Feature
+				toFeature.SyncFieldsDuringCreateOrUpdate(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (to *InputReference_SdkV2) SyncFieldsDuringRead(ctx context.Context, from InputReference_SdkV2) {
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				toFeature.SyncFieldsDuringRead(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (m InputReference_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["feature"] = attrs["feature"].SetOptional()
+	attrs["feature"] = attrs["feature"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in InputReference.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m InputReference_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"feature": reflect.TypeFor[FeatureReference_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, InputReference_SdkV2
+// only implements ToObjectValue() and Type().
+func (m InputReference_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"feature": m.Feature,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m InputReference_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"feature": basetypes.ListType{
+				ElemType: FeatureReference_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetFeature returns the value of the Feature field in InputReference_SdkV2 as
+// a FeatureReference_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *InputReference_SdkV2) GetFeature(ctx context.Context) (FeatureReference_SdkV2, bool) {
+	var e FeatureReference_SdkV2
+	if m.Feature.IsNull() || m.Feature.IsUnknown() {
+		return e, false
+	}
+	var v []FeatureReference_SdkV2
+	d := m.Feature.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFeature sets the value of the Feature field in InputReference_SdkV2.
+func (m *InputReference_SdkV2) SetFeature(ctx context.Context, v FeatureReference_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feature"]
+	m.Feature = types.ListValueMust(t, vs)
+}
+
 // Tag for a dataset input.
 type InputTag_SdkV2 struct {
 	// The tag key.
@@ -16416,7 +17414,8 @@ type Issue_SdkV2 struct {
 	// Additional details about the Issue, such as how issue detection observed
 	// it. Not a stable contract: keys and values can change without notice, so
 	// clients must tolerate unknown and missing keys. At most 20 entries, with
-	// keys of at most 64 UTF-8 bytes.
+	// keys of at most 64 UTF-8 bytes. Values are at most 256 UTF-8 bytes,
+	// except recent_affected_trace_ids (4 KiB) and suggested_fix (16 KiB).
 	Metadata types.Map `tfsdk:"metadata"`
 	// The Issue's resource name, as `experiments/{experiment}/issues/{issue}`,
 	// where `{experiment}` is the experiment ID and `{issue}` is the Issue ID:
@@ -16516,9 +17515,9 @@ func (m Issue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Issue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories": reflect.TypeOf(types.String{}),
-		"metadata":   reflect.TypeOf(types.String{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"categories": reflect.TypeFor[types.String](),
+		"metadata":   reflect.TypeFor[types.String](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16656,6 +17655,87 @@ func (m *Issue_SdkV2) SetTags(ctx context.Context, v map[string]types.String) {
 	m.Tags = types.MapValueMust(t, vs)
 }
 
+// An issue detection run, which a Genie Code agent carries out as a Jobs run.
+type IssueDetectionRun_SdkV2 struct {
+	// The time the run ended. It is set once the run is SUCCEEDED, FAILED or
+	// CANCELED.
+	EndTime timetypes.RFC3339 `tfsdk:"end_time"`
+	// The reason the run FAILED. It is unset otherwise.
+	ErrorMessage types.String `tfsdk:"error_message"`
+	// The run's Jobs run ID. The Issues the run files have source_type
+	// ADHOC_RUN and source_id `jobs:<job_run_id>`.
+	JobRunId types.String `tfsdk:"job_run_id"`
+	// The run's resource name, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name types.String `tfsdk:"name"`
+	// The time the run started, which can be before its agent begins analyzing
+	// traces.
+	StartTime timetypes.RFC3339 `tfsdk:"start_time"`
+	// The run's current state.
+	State types.String `tfsdk:"state"`
+}
+
+func (to *IssueDetectionRun_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IssueDetectionRun_SdkV2) {
+}
+
+func (to *IssueDetectionRun_SdkV2) SyncFieldsDuringRead(ctx context.Context, from IssueDetectionRun_SdkV2) {
+}
+
+func (m IssueDetectionRun_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["end_time"] = attrs["end_time"].SetComputed()
+	attrs["error_message"] = attrs["error_message"].SetComputed()
+	attrs["job_run_id"] = attrs["job_run_id"].SetComputed()
+	attrs["name"] = attrs["name"].SetComputed()
+	attrs["start_time"] = attrs["start_time"].SetComputed()
+	attrs["state"] = attrs["state"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in IssueDetectionRun.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m IssueDetectionRun_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, IssueDetectionRun_SdkV2
+// only implements ToObjectValue() and Type().
+func (m IssueDetectionRun_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"end_time":      m.EndTime,
+			"error_message": m.ErrorMessage,
+			"job_run_id":    m.JobRunId,
+			"name":          m.Name,
+			"start_time":    m.StartTime,
+			"state":         m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m IssueDetectionRun_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"end_time":      timetypes.RFC3339{}.Type(ctx),
+			"error_message": types.StringType,
+			"job_run_id":    types.StringType,
+			"name":          types.StringType,
+			"start_time":    timetypes.RFC3339{}.Type(ctx),
+			"state":         types.StringType,
+		},
+	}
+}
+
 // One predicate over Issue.tags.
 type IssueTagFilter_SdkV2 struct {
 	// Matched exactly.
@@ -16699,7 +17779,7 @@ func (m IssueTagFilter_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m IssueTagFilter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.String{}),
+		"values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17102,13 +18182,13 @@ func (m KafkaConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m KafkaConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auth_config":       reflect.TypeOf(AuthConfig_SdkV2{}),
-		"backfill_source":   reflect.TypeOf(BackfillSource_SdkV2{}),
-		"extra_options":     reflect.TypeOf(types.String{}),
-		"ingestion_config":  reflect.TypeOf(IngestionConfig_SdkV2{}),
-		"key_schema":        reflect.TypeOf(SchemaConfig_SdkV2{}),
-		"subscription_mode": reflect.TypeOf(SubscriptionMode_SdkV2{}),
-		"value_schema":      reflect.TypeOf(SchemaConfig_SdkV2{}),
+		"auth_config":       reflect.TypeFor[AuthConfig_SdkV2](),
+		"backfill_source":   reflect.TypeFor[BackfillSource_SdkV2](),
+		"extra_options":     reflect.TypeFor[types.String](),
+		"ingestion_config":  reflect.TypeFor[IngestionConfig_SdkV2](),
+		"key_schema":        reflect.TypeFor[SchemaConfig_SdkV2](),
+		"subscription_mode": reflect.TypeFor[SubscriptionMode_SdkV2](),
+		"value_schema":      reflect.TypeFor[SchemaConfig_SdkV2](),
 	}
 }
 
@@ -17434,8 +18514,8 @@ func (m KafkaSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m KafkaSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_column_identifiers":    reflect.TypeOf(ColumnIdentifier_SdkV2{}),
-		"timeseries_column_identifier": reflect.TypeOf(ColumnIdentifier_SdkV2{}),
+		"entity_column_identifiers":    reflect.TypeFor[ColumnIdentifier_SdkV2](),
+		"timeseries_column_identifier": reflect.TypeFor[ColumnIdentifier_SdkV2](),
 	}
 }
 
@@ -17588,8 +18668,8 @@ func (m KafkaStreamConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m KafkaStreamConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_options":     reflect.TypeOf(types.String{}),
-		"subscription_mode": reflect.TypeOf(KafkaSubscriptionMode_SdkV2{}),
+		"extra_options":     reflect.TypeFor[types.String](),
+		"subscription_mode": reflect.TypeFor[KafkaSubscriptionMode_SdkV2](),
 	}
 }
 
@@ -17826,9 +18906,9 @@ func (m KinesisStreamConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m KinesisStreamConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_options": reflect.TypeOf(types.String{}),
-		"stream_arns":   reflect.TypeOf(StreamArnList_SdkV2{}),
-		"stream_names":  reflect.TypeOf(StreamNameList_SdkV2{}),
+		"extra_options": reflect.TypeFor[types.String](),
+		"stream_arns":   reflect.TypeFor[StreamArnList_SdkV2](),
+		"stream_names":  reflect.TypeFor[StreamNameList_SdkV2](),
 	}
 }
 
@@ -17943,6 +19023,8 @@ func (m *KinesisStreamConfig_SdkV2) SetStreamNames(ctx context.Context, v Stream
 // Returns the last N distinct values, ordered by the feature's timeseries
 // column.
 type LastDistinctFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the last N distinct values are returned.
 	Input types.String `tfsdk:"input"`
 	// The number of distinct values to return.
@@ -17956,6 +19038,7 @@ func (to *LastDistinctFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context, 
 }
 
 func (m LastDistinctFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 	attrs["n"] = attrs["n"].SetRequired()
 
@@ -17980,8 +19063,9 @@ func (m LastDistinctFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
-			"n":     m.N,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
+			"n":            m.N,
 		})
 }
 
@@ -17989,14 +19073,17 @@ func (m LastDistinctFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes
 func (m LastDistinctFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
-			"n":     types.Int64Type,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
+			"n":            types.Int64Type,
 		},
 	}
 }
 
 // Returns the last value.
 type LastFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the last value is returned.
 	Input types.String `tfsdk:"input"`
 }
@@ -18008,6 +19095,7 @@ func (to *LastFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Las
 }
 
 func (m LastFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 
 	return attrs
@@ -18031,7 +19119,8 @@ func (m LastFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
 		})
 }
 
@@ -18039,13 +19128,16 @@ func (m LastFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m LastFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
 		},
 	}
 }
 
 // Returns the last N values, ordered by the feature's timeseries column.
 type LastNFunction_SdkV2 struct {
+	// When true, rows whose input is NULL are skipped.
+	IgnoreNulls types.Bool `tfsdk:"ignore_nulls"`
 	// The input column from which the last N values are returned.
 	Input types.String `tfsdk:"input"`
 	// The number of values to return.
@@ -18059,6 +19151,7 @@ func (to *LastNFunction_SdkV2) SyncFieldsDuringRead(ctx context.Context, from La
 }
 
 func (m LastNFunction_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ignore_nulls"] = attrs["ignore_nulls"].SetOptional()
 	attrs["input"] = attrs["input"].SetRequired()
 	attrs["n"] = attrs["n"].SetRequired()
 
@@ -18083,8 +19176,9 @@ func (m LastNFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"input": m.Input,
-			"n":     m.N,
+			"ignore_nulls": m.IgnoreNulls,
+			"input":        m.Input,
+			"n":            m.N,
 		})
 }
 
@@ -18092,8 +19186,9 @@ func (m LastNFunction_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 func (m LastNFunction_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"input": types.StringType,
-			"n":     types.Int64Type,
+			"ignore_nulls": types.BoolType,
+			"input":        types.StringType,
+			"n":            types.Int64Type,
 		},
 	}
 }
@@ -18148,7 +19243,7 @@ func (m LineageContext_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m LineageContext_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_context": reflect.TypeOf(JobContext_SdkV2{}),
+		"job_context": reflect.TypeFor[JobContext_SdkV2](),
 	}
 }
 
@@ -18400,7 +19495,7 @@ func (m ListArtifactsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListArtifactsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"files": reflect.TypeOf(FileInfo_SdkV2{}),
+		"files": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -18588,7 +19683,7 @@ func (m ListExperimentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListExperimentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiments": reflect.TypeOf(Experiment_SdkV2{}),
+		"experiments": reflect.TypeFor[Experiment_SdkV2](),
 	}
 }
 
@@ -18770,7 +19865,7 @@ func (m ListFeatureTagsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListFeatureTagsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tags": reflect.TypeOf(FeatureTag_SdkV2{}),
+		"feature_tags": reflect.TypeFor[FeatureTag_SdkV2](),
 	}
 }
 
@@ -18953,7 +20048,7 @@ func (m ListFeaturesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListFeaturesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(Feature_SdkV2{}),
+		"features": reflect.TypeFor[Feature_SdkV2](),
 	}
 }
 
@@ -19114,7 +20209,7 @@ func (m ListKafkaConfigsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListKafkaConfigsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_configs": reflect.TypeOf(KafkaConfig_SdkV2{}),
+		"kafka_configs": reflect.TypeFor[KafkaConfig_SdkV2](),
 	}
 }
 
@@ -19294,7 +20389,7 @@ func (m ListMaterializedFeaturesResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListMaterializedFeaturesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature_SdkV2{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature_SdkV2](),
 	}
 }
 
@@ -19467,7 +20562,7 @@ func (m ListModelsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListModelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_models": reflect.TypeOf(Model_SdkV2{}),
+		"registered_models": reflect.TypeFor[Model_SdkV2](),
 	}
 }
 
@@ -19641,7 +20736,7 @@ func (m ListOnlineStoresResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListOnlineStoresResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_stores": reflect.TypeOf(OnlineStore_SdkV2{}),
+		"online_stores": reflect.TypeFor[OnlineStore_SdkV2](),
 	}
 }
 
@@ -19761,7 +20856,7 @@ func (m ListRegistryWebhooks_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListRegistryWebhooks_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhooks": reflect.TypeOf(RegistryWebhook_SdkV2{}),
+		"webhooks": reflect.TypeFor[RegistryWebhook_SdkV2](),
 	}
 }
 
@@ -19947,7 +21042,7 @@ func (m ListStreamsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListStreamsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"streams": reflect.TypeOf(Stream_SdkV2{}),
+		"streams": reflect.TypeFor[Stream_SdkV2](),
 	}
 }
 
@@ -20117,7 +21212,7 @@ func (m ListTransitionRequestsResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ListTransitionRequestsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requests": reflect.TypeOf(Activity_SdkV2{}),
+		"requests": reflect.TypeFor[Activity_SdkV2](),
 	}
 }
 
@@ -20253,7 +21348,7 @@ func (m ListWebhooksRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListWebhooksRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events": reflect.TypeOf(types.String{}),
+		"events": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -20460,9 +21555,9 @@ func (m LogBatch_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m LogBatch_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric_SdkV2{}),
-		"params":  reflect.TypeOf(Param_SdkV2{}),
-		"tags":    reflect.TypeOf(RunTag_SdkV2{}),
+		"metrics": reflect.TypeFor[Metric_SdkV2](),
+		"params":  reflect.TypeFor[Param_SdkV2](),
+		"tags":    reflect.TypeFor[RunTag_SdkV2](),
 	}
 }
 
@@ -20723,8 +21818,8 @@ func (m LogInputs_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m LogInputs_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets": reflect.TypeOf(DatasetInput_SdkV2{}),
-		"models":   reflect.TypeOf(ModelInput_SdkV2{}),
+		"datasets": reflect.TypeFor[DatasetInput_SdkV2](),
+		"models":   reflect.TypeFor[ModelInput_SdkV2](),
 	}
 }
 
@@ -20915,7 +22010,7 @@ func (m LogLoggedModelParamsRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m LogLoggedModelParamsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params": reflect.TypeOf(LoggedModelParameter_SdkV2{}),
+		"params": reflect.TypeFor[LoggedModelParameter_SdkV2](),
 	}
 }
 
@@ -21303,7 +22398,7 @@ func (m LogOutputsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m LogOutputsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"models": reflect.TypeOf(ModelOutput_SdkV2{}),
+		"models": reflect.TypeFor[ModelOutput_SdkV2](),
 	}
 }
 
@@ -21503,8 +22598,8 @@ func (m LogParamResponse_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A logged model message includes logged model attributes, tags, registration
-// info, params, and linked run metrics.
+// A logged model message includes logged model attributes, tags, params, and
+// linked run metrics.
 type LoggedModel_SdkV2 struct {
 	// The params and metrics attached to the logged model.
 	Data types.List `tfsdk:"data"`
@@ -21570,8 +22665,8 @@ func (m LoggedModel_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LoggedModel_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data": reflect.TypeOf(LoggedModelData_SdkV2{}),
-		"info": reflect.TypeOf(LoggedModelInfo_SdkV2{}),
+		"data": reflect.TypeFor[LoggedModelData_SdkV2](),
+		"info": reflect.TypeFor[LoggedModelInfo_SdkV2](),
 	}
 }
 
@@ -21757,8 +22852,8 @@ func (m LoggedModelData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m LoggedModelData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric_SdkV2{}),
-		"params":  reflect.TypeOf(LoggedModelParameter_SdkV2{}),
+		"metrics": reflect.TypeFor[Metric_SdkV2](),
+		"params":  reflect.TypeFor[LoggedModelParameter_SdkV2](),
 	}
 }
 
@@ -21840,8 +22935,7 @@ func (m *LoggedModelData_SdkV2) SetParams(ctx context.Context, v []LoggedModelPa
 	m.Params = types.ListValueMust(t, vs)
 }
 
-// A LoggedModelInfo includes logged model attributes, tags, and registration
-// info.
+// A LoggedModelInfo includes logged model attributes and tags.
 type LoggedModelInfo_SdkV2 struct {
 	// The URI of the directory where model artifacts are stored.
 	ArtifactUri types.String `tfsdk:"artifact_uri"`
@@ -21940,7 +23034,7 @@ func (m LoggedModelInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m LoggedModelInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(LoggedModelTag_SdkV2{}),
+		"tags": reflect.TypeFor[LoggedModelTag_SdkV2](),
 	}
 }
 
@@ -22122,6 +23216,317 @@ func (m LoggedModelTag_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Looks up an upstream Feature using entity values bound from other Features or
+// from the request. When a binding is an array, such as the output of a
+// SecondaryKeys Feature, returns one value per position as an array aligned
+// with that binding. The Feature's source must be a FeatureViewSource that
+// includes `feature` and every Feature referenced in `entities`. Currently,
+// exactly one entity must be bound to a Feature: a SecondaryKeys Feature whose
+// key has the same name as that entity. Its target can be `feature` or another
+// Feature. Every other entity must be bound to a request column of the same
+// name. Names are compared without struct prefixes, so `user_id` matches
+// `value.user_id`. A FeatureSpec can't also look up `feature` with all of its
+// entities supplied.
+type Lookup_SdkV2 struct {
+	// One binding per entity column of the upstream Feature. Every entity
+	// column must be bound exactly once.
+	Entities types.List `tfsdk:"entities"`
+	// The upstream Feature to look up.
+	Feature types.List `tfsdk:"feature"`
+}
+
+func (to *Lookup_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Lookup_SdkV2) {
+	if !from.Entities.IsNull() && !from.Entities.IsUnknown() {
+		if toEntities, ok := to.GetEntities(ctx); ok {
+			if fromEntities, ok := from.GetEntities(ctx); ok {
+				// Recursively sync the fields of each Entities element by position.
+				for i := range toEntities {
+					if i < len(fromEntities) {
+						toEntities[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEntities[i])
+					}
+				}
+				to.SetEntities(ctx, toEntities)
+			}
+		}
+	}
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				// Recursively sync the fields of Feature
+				toFeature.SyncFieldsDuringCreateOrUpdate(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (to *Lookup_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Lookup_SdkV2) {
+	if !from.Entities.IsNull() && !from.Entities.IsUnknown() {
+		if toEntities, ok := to.GetEntities(ctx); ok {
+			if fromEntities, ok := from.GetEntities(ctx); ok {
+				for i := range toEntities {
+					if i < len(fromEntities) {
+						toEntities[i].SyncFieldsDuringRead(ctx, fromEntities[i])
+					}
+				}
+				to.SetEntities(ctx, toEntities)
+			}
+		}
+	}
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				toFeature.SyncFieldsDuringRead(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (m Lookup_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["entities"] = attrs["entities"].SetRequired()
+	attrs["feature"] = attrs["feature"].SetRequired()
+	attrs["feature"] = attrs["feature"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Lookup.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Lookup_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"entities": reflect.TypeFor[EntityBinding_SdkV2](),
+		"feature":  reflect.TypeFor[FeatureReference_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Lookup_SdkV2
+// only implements ToObjectValue() and Type().
+func (m Lookup_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"entities": m.Entities,
+			"feature":  m.Feature,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Lookup_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"entities": basetypes.ListType{
+				ElemType: EntityBinding_SdkV2{}.Type(ctx),
+			},
+			"feature": basetypes.ListType{
+				ElemType: FeatureReference_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetEntities returns the value of the Entities field in Lookup_SdkV2 as
+// a slice of EntityBinding_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Lookup_SdkV2) GetEntities(ctx context.Context) ([]EntityBinding_SdkV2, bool) {
+	if m.Entities.IsNull() || m.Entities.IsUnknown() {
+		return nil, false
+	}
+	var v []EntityBinding_SdkV2
+	d := m.Entities.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEntities sets the value of the Entities field in Lookup_SdkV2.
+func (m *Lookup_SdkV2) SetEntities(ctx context.Context, v []EntityBinding_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["entities"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Entities = types.ListValueMust(t, vs)
+}
+
+// GetFeature returns the value of the Feature field in Lookup_SdkV2 as
+// a FeatureReference_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Lookup_SdkV2) GetFeature(ctx context.Context) (FeatureReference_SdkV2, bool) {
+	var e FeatureReference_SdkV2
+	if m.Feature.IsNull() || m.Feature.IsUnknown() {
+		return e, false
+	}
+	var v []FeatureReference_SdkV2
+	d := m.Feature.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFeature sets the value of the Feature field in Lookup_SdkV2.
+func (m *Lookup_SdkV2) SetFeature(ctx context.Context, v FeatureReference_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feature"]
+	m.Feature = types.ListValueMust(t, vs)
+}
+
+// Who to notify when a materialization run takes longer than `threshold`.
+type MaterializationDurationWarningNotification_SdkV2 struct {
+	// IDs of the notification destinations (for example Slack, Microsoft Teams,
+	// PagerDuty, or a generic webhook) to notify.
+	DestinationIds types.List `tfsdk:"destination_ids"`
+	// Email addresses to notify.
+	EmailAddresses types.List `tfsdk:"email_addresses"`
+	// How long a run can take before the notification is sent, in whole seconds
+	// and greater than zero.
+	Threshold timetypes.GoDuration `tfsdk:"threshold"`
+}
+
+func (to *MaterializationDurationWarningNotification_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationDurationWarningNotification_SdkV2) {
+	if !from.DestinationIds.IsNull() && !from.DestinationIds.IsUnknown() && to.DestinationIds.IsNull() && len(from.DestinationIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationIds = from.DestinationIds
+	}
+	if !from.EmailAddresses.IsNull() && !from.EmailAddresses.IsUnknown() && to.EmailAddresses.IsNull() && len(from.EmailAddresses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EmailAddresses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EmailAddresses = from.EmailAddresses
+	}
+}
+
+func (to *MaterializationDurationWarningNotification_SdkV2) SyncFieldsDuringRead(ctx context.Context, from MaterializationDurationWarningNotification_SdkV2) {
+	if !from.DestinationIds.IsNull() && !from.DestinationIds.IsUnknown() && to.DestinationIds.IsNull() && len(from.DestinationIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationIds = from.DestinationIds
+	}
+	if !from.EmailAddresses.IsNull() && !from.EmailAddresses.IsUnknown() && to.EmailAddresses.IsNull() && len(from.EmailAddresses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EmailAddresses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EmailAddresses = from.EmailAddresses
+	}
+}
+
+func (m MaterializationDurationWarningNotification_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["destination_ids"] = attrs["destination_ids"].SetOptional()
+	attrs["email_addresses"] = attrs["email_addresses"].SetOptional()
+	attrs["threshold"] = attrs["threshold"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in MaterializationDurationWarningNotification.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m MaterializationDurationWarningNotification_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"destination_ids": reflect.TypeFor[types.String](),
+		"email_addresses": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, MaterializationDurationWarningNotification_SdkV2
+// only implements ToObjectValue() and Type().
+func (m MaterializationDurationWarningNotification_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"destination_ids": m.DestinationIds,
+			"email_addresses": m.EmailAddresses,
+			"threshold":       m.Threshold,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m MaterializationDurationWarningNotification_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"destination_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"email_addresses": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"threshold": timetypes.GoDuration{}.Type(ctx),
+		},
+	}
+}
+
+// GetDestinationIds returns the value of the DestinationIds field in MaterializationDurationWarningNotification_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MaterializationDurationWarningNotification_SdkV2) GetDestinationIds(ctx context.Context) ([]types.String, bool) {
+	if m.DestinationIds.IsNull() || m.DestinationIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.DestinationIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDestinationIds sets the value of the DestinationIds field in MaterializationDurationWarningNotification_SdkV2.
+func (m *MaterializationDurationWarningNotification_SdkV2) SetDestinationIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DestinationIds = types.ListValueMust(t, vs)
+}
+
+// GetEmailAddresses returns the value of the EmailAddresses field in MaterializationDurationWarningNotification_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MaterializationDurationWarningNotification_SdkV2) GetEmailAddresses(ctx context.Context) ([]types.String, bool) {
+	if m.EmailAddresses.IsNull() || m.EmailAddresses.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EmailAddresses.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEmailAddresses sets the value of the EmailAddresses field in MaterializationDurationWarningNotification_SdkV2.
+func (m *MaterializationDurationWarningNotification_SdkV2) SetEmailAddresses(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_addresses"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EmailAddresses = types.ListValueMust(t, vs)
+}
+
 // Recipients to notify when a materialization run fails.
 type MaterializationFailureNotification_SdkV2 struct {
 	// IDs of the notification destinations (for example Slack, Microsoft Teams,
@@ -22130,19 +23535,6 @@ type MaterializationFailureNotification_SdkV2 struct {
 	DestinationIds types.List `tfsdk:"destination_ids"`
 	// Email addresses to notify.
 	EmailAddresses types.List `tfsdk:"email_addresses"`
-	// If true, notify only when the final attempt of a run fails. If false or
-	// unset, notify on every failed attempt, including attempts that will be
-	// retried.
-	//
-	// Batch materialization does not retry failures that need a fix on your
-	// side, such as missing permissions or invalid configuration, so the first
-	// attempt is the final one. Other batch failures are retried up to twice.
-	//
-	// Streaming materialization restarts a failed update indefinitely unless
-	// the error cannot be retried. With this set, a streaming materialized
-	// feature notifies only on errors that cannot be retried, and never on
-	// failures that are restarted.
-	FinalAttemptOnly types.Bool `tfsdk:"final_attempt_only"`
 }
 
 func (to *MaterializationFailureNotification_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationFailureNotification_SdkV2) {
@@ -22178,7 +23570,6 @@ func (to *MaterializationFailureNotification_SdkV2) SyncFieldsDuringRead(ctx con
 func (m MaterializationFailureNotification_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["destination_ids"] = attrs["destination_ids"].SetOptional()
 	attrs["email_addresses"] = attrs["email_addresses"].SetOptional()
-	attrs["final_attempt_only"] = attrs["final_attempt_only"].SetOptional()
 
 	return attrs
 }
@@ -22192,8 +23583,8 @@ func (m MaterializationFailureNotification_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m MaterializationFailureNotification_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids": reflect.TypeOf(types.String{}),
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"destination_ids": reflect.TypeFor[types.String](),
+		"email_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22204,9 +23595,8 @@ func (m MaterializationFailureNotification_SdkV2) ToObjectValue(ctx context.Cont
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"destination_ids":    m.DestinationIds,
-			"email_addresses":    m.EmailAddresses,
-			"final_attempt_only": m.FinalAttemptOnly,
+			"destination_ids": m.DestinationIds,
+			"email_addresses": m.EmailAddresses,
 		})
 }
 
@@ -22220,7 +23610,6 @@ func (m MaterializationFailureNotification_SdkV2) Type(ctx context.Context) attr
 			"email_addresses": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"final_attempt_only": types.BoolType,
 		},
 	}
 }
@@ -22280,13 +23669,25 @@ func (m *MaterializationFailureNotification_SdkV2) SetEmailAddresses(ctx context
 // Notifications for the jobs and pipelines that materialize features, one field
 // per trigger.
 type MaterializationNotifications_SdkV2 struct {
-	// Who to notify when a run fails, and on which attempts.
+	// Who to notify when a run takes longer than a threshold. Not supported for
+	// streaming materialized features.
+	OnDurationWarning types.List `tfsdk:"on_duration_warning"`
+	// Who to notify when a run fails.
 	OnFailure types.List `tfsdk:"on_failure"`
 	// Who to notify when a run succeeds.
 	OnSuccess types.List `tfsdk:"on_success"`
 }
 
 func (to *MaterializationNotifications_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationNotifications_SdkV2) {
+	if !from.OnDurationWarning.IsNull() && !from.OnDurationWarning.IsUnknown() {
+		if toOnDurationWarning, ok := to.GetOnDurationWarning(ctx); ok {
+			if fromOnDurationWarning, ok := from.GetOnDurationWarning(ctx); ok {
+				// Recursively sync the fields of OnDurationWarning
+				toOnDurationWarning.SyncFieldsDuringCreateOrUpdate(ctx, fromOnDurationWarning)
+				to.SetOnDurationWarning(ctx, toOnDurationWarning)
+			}
+		}
+	}
 	if !from.OnFailure.IsNull() && !from.OnFailure.IsUnknown() {
 		if toOnFailure, ok := to.GetOnFailure(ctx); ok {
 			if fromOnFailure, ok := from.GetOnFailure(ctx); ok {
@@ -22308,6 +23709,14 @@ func (to *MaterializationNotifications_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx
 }
 
 func (to *MaterializationNotifications_SdkV2) SyncFieldsDuringRead(ctx context.Context, from MaterializationNotifications_SdkV2) {
+	if !from.OnDurationWarning.IsNull() && !from.OnDurationWarning.IsUnknown() {
+		if toOnDurationWarning, ok := to.GetOnDurationWarning(ctx); ok {
+			if fromOnDurationWarning, ok := from.GetOnDurationWarning(ctx); ok {
+				toOnDurationWarning.SyncFieldsDuringRead(ctx, fromOnDurationWarning)
+				to.SetOnDurationWarning(ctx, toOnDurationWarning)
+			}
+		}
+	}
 	if !from.OnFailure.IsNull() && !from.OnFailure.IsUnknown() {
 		if toOnFailure, ok := to.GetOnFailure(ctx); ok {
 			if fromOnFailure, ok := from.GetOnFailure(ctx); ok {
@@ -22327,6 +23736,8 @@ func (to *MaterializationNotifications_SdkV2) SyncFieldsDuringRead(ctx context.C
 }
 
 func (m MaterializationNotifications_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["on_duration_warning"] = attrs["on_duration_warning"].SetOptional()
+	attrs["on_duration_warning"] = attrs["on_duration_warning"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["on_failure"] = attrs["on_failure"].SetOptional()
 	attrs["on_failure"] = attrs["on_failure"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["on_success"] = attrs["on_success"].SetOptional()
@@ -22344,8 +23755,9 @@ func (m MaterializationNotifications_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m MaterializationNotifications_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure": reflect.TypeOf(MaterializationFailureNotification_SdkV2{}),
-		"on_success": reflect.TypeOf(MaterializationSuccessNotification_SdkV2{}),
+		"on_duration_warning": reflect.TypeFor[MaterializationDurationWarningNotification_SdkV2](),
+		"on_failure":          reflect.TypeFor[MaterializationFailureNotification_SdkV2](),
+		"on_success":          reflect.TypeFor[MaterializationSuccessNotification_SdkV2](),
 	}
 }
 
@@ -22356,8 +23768,9 @@ func (m MaterializationNotifications_SdkV2) ToObjectValue(ctx context.Context) b
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"on_failure": m.OnFailure,
-			"on_success": m.OnSuccess,
+			"on_duration_warning": m.OnDurationWarning,
+			"on_failure":          m.OnFailure,
+			"on_success":          m.OnSuccess,
 		})
 }
 
@@ -22365,6 +23778,9 @@ func (m MaterializationNotifications_SdkV2) ToObjectValue(ctx context.Context) b
 func (m MaterializationNotifications_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"on_duration_warning": basetypes.ListType{
+				ElemType: MaterializationDurationWarningNotification_SdkV2{}.Type(ctx),
+			},
 			"on_failure": basetypes.ListType{
 				ElemType: MaterializationFailureNotification_SdkV2{}.Type(ctx),
 			},
@@ -22373,6 +23789,32 @@ func (m MaterializationNotifications_SdkV2) Type(ctx context.Context) attr.Type 
 			},
 		},
 	}
+}
+
+// GetOnDurationWarning returns the value of the OnDurationWarning field in MaterializationNotifications_SdkV2 as
+// a MaterializationDurationWarningNotification_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MaterializationNotifications_SdkV2) GetOnDurationWarning(ctx context.Context) (MaterializationDurationWarningNotification_SdkV2, bool) {
+	var e MaterializationDurationWarningNotification_SdkV2
+	if m.OnDurationWarning.IsNull() || m.OnDurationWarning.IsUnknown() {
+		return e, false
+	}
+	var v []MaterializationDurationWarningNotification_SdkV2
+	d := m.OnDurationWarning.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetOnDurationWarning sets the value of the OnDurationWarning field in MaterializationNotifications_SdkV2.
+func (m *MaterializationNotifications_SdkV2) SetOnDurationWarning(ctx context.Context, v MaterializationDurationWarningNotification_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_duration_warning"]
+	m.OnDurationWarning = types.ListValueMust(t, vs)
 }
 
 // GetOnFailure returns the value of the OnFailure field in MaterializationNotifications_SdkV2 as
@@ -22493,8 +23935,8 @@ func (m MaterializationRunProgress_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m MaterializationRunProgress_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":                    reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
-		"materialized_feature_ids": reflect.TypeOf(types.String{}),
+		"error":                    reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
+		"materialized_feature_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22586,11 +24028,6 @@ type MaterializationSet_SdkV2 struct {
 	// `UpdateMaterializationSet` request with `materialized_features` or `*` in
 	// its update mask deletes omitted materialized features.
 	MaterializedFeatures types.List `tfsdk:"materialized_features"`
-	// Notification configuration around the materialization job or pipeline
-	// lifecycle. They are applied to every job and pipeline that materializes a
-	// feature in this set. Features which are materialized in the same pipeline
-	// will share the same notification.
-	Notifications types.List `tfsdk:"notifications"`
 }
 
 func (to *MaterializationSet_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationSet_SdkV2) {
@@ -22610,15 +24047,6 @@ func (to *MaterializationSet_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.C
 					}
 				}
 				to.SetMaterializedFeatures(ctx, toMaterializedFeatures)
-			}
-		}
-	}
-	if !from.Notifications.IsNull() && !from.Notifications.IsUnknown() {
-		if toNotifications, ok := to.GetNotifications(ctx); ok {
-			if fromNotifications, ok := from.GetNotifications(ctx); ok {
-				// Recursively sync the fields of Notifications
-				toNotifications.SyncFieldsDuringCreateOrUpdate(ctx, fromNotifications)
-				to.SetNotifications(ctx, toNotifications)
 			}
 		}
 	}
@@ -22643,22 +24071,12 @@ func (to *MaterializationSet_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 			}
 		}
 	}
-	if !from.Notifications.IsNull() && !from.Notifications.IsUnknown() {
-		if toNotifications, ok := to.GetNotifications(ctx); ok {
-			if fromNotifications, ok := from.GetNotifications(ctx); ok {
-				toNotifications.SyncFieldsDuringRead(ctx, fromNotifications)
-				to.SetNotifications(ctx, toNotifications)
-			}
-		}
-	}
 }
 
 func (m MaterializationSet_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].SetOptional()
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["materialized_features"] = attrs["materialized_features"].SetOptional()
-	attrs["notifications"] = attrs["notifications"].SetOptional()
-	attrs["notifications"] = attrs["notifications"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -22672,8 +24090,7 @@ func (m MaterializationSet_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m MaterializationSet_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_features": reflect.TypeOf(MaterializedFeature_SdkV2{}),
-		"notifications":         reflect.TypeOf(MaterializationNotifications_SdkV2{}),
+		"materialized_features": reflect.TypeFor[MaterializedFeature_SdkV2](),
 	}
 }
 
@@ -22686,7 +24103,6 @@ func (m MaterializationSet_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 		map[string]attr.Value{
 			"materialization_set_id": m.MaterializationSetId,
 			"materialized_features":  m.MaterializedFeatures,
-			"notifications":          m.Notifications,
 		})
 }
 
@@ -22697,9 +24113,6 @@ func (m MaterializationSet_SdkV2) Type(ctx context.Context) attr.Type {
 			"materialization_set_id": types.StringType,
 			"materialized_features": basetypes.ListType{
 				ElemType: MaterializedFeature_SdkV2{}.Type(ctx),
-			},
-			"notifications": basetypes.ListType{
-				ElemType: MaterializationNotifications_SdkV2{}.Type(ctx),
 			},
 		},
 	}
@@ -22729,32 +24142,6 @@ func (m *MaterializationSet_SdkV2) SetMaterializedFeatures(ctx context.Context, 
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["materialized_features"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaterializedFeatures = types.ListValueMust(t, vs)
-}
-
-// GetNotifications returns the value of the Notifications field in MaterializationSet_SdkV2 as
-// a MaterializationNotifications_SdkV2 value.
-// If the field is unknown or null, the boolean return value is false.
-func (m *MaterializationSet_SdkV2) GetNotifications(ctx context.Context) (MaterializationNotifications_SdkV2, bool) {
-	var e MaterializationNotifications_SdkV2
-	if m.Notifications.IsNull() || m.Notifications.IsUnknown() {
-		return e, false
-	}
-	var v []MaterializationNotifications_SdkV2
-	d := m.Notifications.ElementsAs(ctx, &v, true)
-	if d.HasError() {
-		panic(pluginfwcommon.DiagToString(d))
-	}
-	if len(v) == 0 {
-		return e, false
-	}
-	return v[0], true
-}
-
-// SetNotifications sets the value of the Notifications field in MaterializationSet_SdkV2.
-func (m *MaterializationSet_SdkV2) SetNotifications(ctx context.Context, v MaterializationNotifications_SdkV2) {
-	vs := []attr.Value{v.ToObjectValue(ctx)}
-	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notifications"]
-	m.Notifications = types.ListValueMust(t, vs)
 }
 
 // What a partly failed DeleteMaterializationSet got through, attached to the
@@ -22840,8 +24227,8 @@ func (m MaterializationSetDeletionProgress_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m MaterializationSetDeletionProgress_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deleted_materialized_feature_ids": reflect.TypeOf(types.String{}),
-		"failed_materialized_features":     reflect.TypeOf(MaterializedFeatureChangeFailure_SdkV2{}),
+		"deleted_materialized_feature_ids": reflect.TypeFor[types.String](),
+		"failed_materialized_features":     reflect.TypeFor[MaterializedFeatureChangeFailure_SdkV2](),
 	}
 }
 
@@ -23034,10 +24421,10 @@ func (m MaterializationSetOperationMetadata_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m MaterializationSetOperationMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deletion_progress":  reflect.TypeOf(MaterializationSetDeletionProgress_SdkV2{}),
-		"feature_full_names": reflect.TypeOf(types.String{}),
-		"trigger_progress":   reflect.TypeOf(MaterializationSetTriggerProgress_SdkV2{}),
-		"update_progress":    reflect.TypeOf(MaterializationSetUpdateProgress_SdkV2{}),
+		"deletion_progress":  reflect.TypeFor[MaterializationSetDeletionProgress_SdkV2](),
+		"feature_full_names": reflect.TypeFor[types.String](),
+		"trigger_progress":   reflect.TypeFor[MaterializationSetTriggerProgress_SdkV2](),
+		"update_progress":    reflect.TypeFor[MaterializationSetUpdateProgress_SdkV2](),
 	}
 }
 
@@ -23186,12 +24573,17 @@ func (m *MaterializationSetOperationMetadata_SdkV2) SetUpdateProgress(ctx contex
 }
 
 // Progress and outcomes of the runs requested by `TriggerMaterializationSet`.
-// Entries remain available after the operation finishes.
+// Run outcomes are read from Jobs, including after the operation finishes. If
+// Jobs no longer provides a run's status, reading the operation returns a
+// status-read error.
 //
 // Once all requested runs have finished, the operation fails if any run failed.
 // Otherwise, it is cancelled if any run was cancelled, and succeeds if all runs
 // succeeded.
 type MaterializationSetTriggerProgress_SdkV2 struct {
+	// The requested materialization time at millisecond precision. Unset if no
+	// time was specified in the request.
+	MaterializationTime timetypes.RFC3339 `tfsdk:"materialization_time"`
 	// One entry per requested run, including runs that fail or are cancelled
 	// before submission.
 	Runs types.List `tfsdk:"runs"`
@@ -23241,6 +24633,7 @@ func (to *MaterializationSetTriggerProgress_SdkV2) SyncFieldsDuringRead(ctx cont
 }
 
 func (m MaterializationSetTriggerProgress_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["materialization_time"] = attrs["materialization_time"].SetComputed()
 	attrs["runs"] = attrs["runs"].SetComputed()
 
 	return attrs
@@ -23255,7 +24648,7 @@ func (m MaterializationSetTriggerProgress_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m MaterializationSetTriggerProgress_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(MaterializationRunProgress_SdkV2{}),
+		"runs": reflect.TypeFor[MaterializationRunProgress_SdkV2](),
 	}
 }
 
@@ -23266,7 +24659,8 @@ func (m MaterializationSetTriggerProgress_SdkV2) ToObjectValue(ctx context.Conte
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"runs": m.Runs,
+			"materialization_time": m.MaterializationTime,
+			"runs":                 m.Runs,
 		})
 }
 
@@ -23274,6 +24668,7 @@ func (m MaterializationSetTriggerProgress_SdkV2) ToObjectValue(ctx context.Conte
 func (m MaterializationSetTriggerProgress_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"materialization_time": timetypes.RFC3339{}.Type(ctx),
 			"runs": basetypes.ListType{
 				ElemType: MaterializationRunProgress_SdkV2{}.Type(ctx),
 			},
@@ -23402,9 +24797,9 @@ func (m MaterializationSetUpdateProgress_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m MaterializationSetUpdateProgress_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deleted_materialized_feature_ids": reflect.TypeOf(types.String{}),
-		"failed_materialized_features":     reflect.TypeOf(MaterializedFeatureChangeFailure_SdkV2{}),
-		"updated_materialized_feature_ids": reflect.TypeOf(types.String{}),
+		"deleted_materialized_feature_ids": reflect.TypeFor[types.String](),
+		"failed_materialized_features":     reflect.TypeFor[MaterializedFeatureChangeFailure_SdkV2](),
+		"updated_materialized_feature_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23572,8 +24967,8 @@ func (m MaterializationSuccessNotification_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m MaterializationSuccessNotification_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids": reflect.TypeOf(types.String{}),
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"destination_ids": reflect.TypeFor[types.String](),
+		"email_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23941,15 +25336,15 @@ func (m MaterializedFeature_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m MaterializedFeature_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron_schedule_trigger": reflect.TypeOf(CronSchedule_SdkV2{}),
-		"external_trigger":      reflect.TypeOf(ExternalTrigger_SdkV2{}),
-		"notifications":         reflect.TypeOf(MaterializationNotifications_SdkV2{}),
-		"offline_store_config":  reflect.TypeOf(OfflineStoreConfig_SdkV2{}),
-		"online_store_config":   reflect.TypeOf(OnlineStoreConfig_SdkV2{}),
-		"operations":            reflect.TypeOf(MaterializedFeatureOperations_SdkV2{}),
-		"streaming_mode":        reflect.TypeOf(StreamingMode_SdkV2{}),
-		"table_trigger":         reflect.TypeOf(TableTrigger_SdkV2{}),
-		"tags":                  reflect.TypeOf(types.String{}),
+		"cron_schedule_trigger": reflect.TypeFor[CronSchedule_SdkV2](),
+		"external_trigger":      reflect.TypeFor[ExternalTrigger_SdkV2](),
+		"notifications":         reflect.TypeFor[MaterializationNotifications_SdkV2](),
+		"offline_store_config":  reflect.TypeFor[OfflineStoreConfig_SdkV2](),
+		"online_store_config":   reflect.TypeFor[OnlineStoreConfig_SdkV2](),
+		"operations":            reflect.TypeFor[MaterializedFeatureOperations_SdkV2](),
+		"streaming_mode":        reflect.TypeFor[StreamingMode_SdkV2](),
+		"table_trigger":         reflect.TypeFor[TableTrigger_SdkV2](),
+		"tags":                  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -24442,7 +25837,8 @@ type Metric_SdkV2 struct {
 	RunId types.String `tfsdk:"run_id"`
 	// The step at which the metric was logged.
 	Step types.Int64 `tfsdk:"step"`
-	// The timestamp at which the metric was recorded.
+	// Time at which the metric was recorded, as a Unix timestamp in
+	// milliseconds.
 	Timestamp types.Int64 `tfsdk:"timestamp"`
 	// The value of the metric.
 	Value types.Float64 `tfsdk:"value"`
@@ -24681,8 +26077,8 @@ func (m Model_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Model_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_versions": reflect.TypeOf(ModelVersion_SdkV2{}),
-		"tags":            reflect.TypeOf(ModelTag_SdkV2{}),
+		"latest_versions": reflect.TypeFor[ModelVersion_SdkV2](),
+		"tags":            reflect.TypeFor[ModelTag_SdkV2](),
 	}
 }
 
@@ -24898,8 +26294,8 @@ func (m ModelDatabricks_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ModelDatabricks_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_versions": reflect.TypeOf(ModelVersion_SdkV2{}),
-		"tags":            reflect.TypeOf(ModelTag_SdkV2{}),
+		"latest_versions": reflect.TypeFor[ModelVersion_SdkV2](),
+		"tags":            reflect.TypeFor[ModelTag_SdkV2](),
 	}
 }
 
@@ -25264,7 +26660,7 @@ func (m ModelVersion_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ModelVersion_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(ModelVersionTag_SdkV2{}),
+		"tags": reflect.TypeFor[ModelVersionTag_SdkV2](),
 	}
 }
 
@@ -25515,9 +26911,9 @@ func (m ModelVersionDatabricks_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ModelVersionDatabricks_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_list":  reflect.TypeOf(FeatureList_SdkV2{}),
-		"open_requests": reflect.TypeOf(Activity_SdkV2{}),
-		"tags":          reflect.TypeOf(ModelVersionTag_SdkV2{}),
+		"feature_list":  reflect.TypeFor[FeatureList_SdkV2](),
+		"open_requests": reflect.TypeFor[Activity_SdkV2](),
+		"tags":          reflect.TypeFor[ModelVersionTag_SdkV2](),
 	}
 }
 
@@ -25826,9 +27222,9 @@ func (m MtlsConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m MtlsConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_password_ref":        reflect.TypeOf(SecretScopeReference_SdkV2{}),
-		"keystore_password_ref":   reflect.TypeOf(SecretScopeReference_SdkV2{}),
-		"truststore_password_ref": reflect.TypeOf(SecretScopeReference_SdkV2{}),
+		"key_password_ref":        reflect.TypeFor[SecretScopeReference_SdkV2](),
+		"keystore_password_ref":   reflect.TypeFor[SecretScopeReference_SdkV2](),
+		"truststore_password_ref": reflect.TypeFor[SecretScopeReference_SdkV2](),
 	}
 }
 
@@ -26100,6 +27496,8 @@ type OnlineStoreConfig_SdkV2 struct {
 	// schema name under the database. Quoting is handled by the backend where
 	// needed, do not pre-quote it.
 	SchemaName types.String `tfsdk:"schema_name"`
+	// Read optimizations for the online table.
+	ServingOptimizations types.List `tfsdk:"serving_optimizations"`
 	// Prefix for Unity Catalog table name. The materialized feature will be
 	// stored in a Lakebase table with this prefix and a generated postfix.
 	TableNamePrefix types.String `tfsdk:"table_name_prefix"`
@@ -26113,6 +27511,15 @@ func (to *OnlineStoreConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Co
 	if !from.SchemaName.IsUnknown() && !from.SchemaName.IsNull() {
 		// SchemaName is an input only field and not returned by the service, so we keep the value from the prior state.
 		to.SchemaName = from.SchemaName
+	}
+	if !from.ServingOptimizations.IsNull() && !from.ServingOptimizations.IsUnknown() {
+		if toServingOptimizations, ok := to.GetServingOptimizations(ctx); ok {
+			if fromServingOptimizations, ok := from.GetServingOptimizations(ctx); ok {
+				// Recursively sync the fields of ServingOptimizations
+				toServingOptimizations.SyncFieldsDuringCreateOrUpdate(ctx, fromServingOptimizations)
+				to.SetServingOptimizations(ctx, toServingOptimizations)
+			}
+		}
 	}
 	if !from.TableNamePrefix.IsUnknown() && !from.TableNamePrefix.IsNull() {
 		// TableNamePrefix is an input only field and not returned by the service, so we keep the value from the prior state.
@@ -26129,6 +27536,14 @@ func (to *OnlineStoreConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, fro
 		// SchemaName is an input only field and not returned by the service, so we keep the value from the prior state.
 		to.SchemaName = from.SchemaName
 	}
+	if !from.ServingOptimizations.IsNull() && !from.ServingOptimizations.IsUnknown() {
+		if toServingOptimizations, ok := to.GetServingOptimizations(ctx); ok {
+			if fromServingOptimizations, ok := from.GetServingOptimizations(ctx); ok {
+				toServingOptimizations.SyncFieldsDuringRead(ctx, fromServingOptimizations)
+				to.SetServingOptimizations(ctx, toServingOptimizations)
+			}
+		}
+	}
 	if !from.TableNamePrefix.IsUnknown() && !from.TableNamePrefix.IsNull() {
 		// TableNamePrefix is an input only field and not returned by the service, so we keep the value from the prior state.
 		to.TableNamePrefix = from.TableNamePrefix
@@ -26139,6 +27554,8 @@ func (m OnlineStoreConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 	attrs["catalog_name"] = attrs["catalog_name"].SetRequired()
 	attrs["online_store_name"] = attrs["online_store_name"].SetRequired()
 	attrs["schema_name"] = attrs["schema_name"].SetRequired()
+	attrs["serving_optimizations"] = attrs["serving_optimizations"].SetOptional()
+	attrs["serving_optimizations"] = attrs["serving_optimizations"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["table_name_prefix"] = attrs["table_name_prefix"].SetRequired()
 
 	return attrs
@@ -26152,7 +27569,9 @@ func (m OnlineStoreConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m OnlineStoreConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"serving_optimizations": reflect.TypeFor[OnlineStoreConfigServingOptimizations_SdkV2](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -26162,10 +27581,11 @@ func (m OnlineStoreConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.Ob
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"catalog_name":      m.CatalogName,
-			"online_store_name": m.OnlineStoreName,
-			"schema_name":       m.SchemaName,
-			"table_name_prefix": m.TableNamePrefix,
+			"catalog_name":          m.CatalogName,
+			"online_store_name":     m.OnlineStoreName,
+			"schema_name":           m.SchemaName,
+			"serving_optimizations": m.ServingOptimizations,
+			"table_name_prefix":     m.TableNamePrefix,
 		})
 }
 
@@ -26176,7 +27596,91 @@ func (m OnlineStoreConfig_SdkV2) Type(ctx context.Context) attr.Type {
 			"catalog_name":      types.StringType,
 			"online_store_name": types.StringType,
 			"schema_name":       types.StringType,
+			"serving_optimizations": basetypes.ListType{
+				ElemType: OnlineStoreConfigServingOptimizations_SdkV2{}.Type(ctx),
+			},
 			"table_name_prefix": types.StringType,
+		},
+	}
+}
+
+// GetServingOptimizations returns the value of the ServingOptimizations field in OnlineStoreConfig_SdkV2 as
+// a OnlineStoreConfigServingOptimizations_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *OnlineStoreConfig_SdkV2) GetServingOptimizations(ctx context.Context) (OnlineStoreConfigServingOptimizations_SdkV2, bool) {
+	var e OnlineStoreConfigServingOptimizations_SdkV2
+	if m.ServingOptimizations.IsNull() || m.ServingOptimizations.IsUnknown() {
+		return e, false
+	}
+	var v []OnlineStoreConfigServingOptimizations_SdkV2
+	d := m.ServingOptimizations.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetServingOptimizations sets the value of the ServingOptimizations field in OnlineStoreConfig_SdkV2.
+func (m *OnlineStoreConfig_SdkV2) SetServingOptimizations(ctx context.Context, v OnlineStoreConfigServingOptimizations_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serving_optimizations"]
+	m.ServingOptimizations = types.ListValueMust(t, vs)
+}
+
+// How the online table is tuned for the reads it will serve. Only supported for
+// streaming materializations.
+type OnlineStoreConfigServingOptimizations_SdkV2 struct {
+	// Adds a covering index so SecondaryKeys Features can read all of an
+	// entity's rows from the index alone. The index holds every Feature value,
+	// so Postgres's index limits apply: at most 32 key and value columns in
+	// total, and Features with ARRAY, MAP, STRUCT, APPROX_COUNT_DISTINCT or
+	// APPROX_PERCENTILE values cannot be materialized to a table with this
+	// optimization.
+	SecondaryKeyIndex types.Bool `tfsdk:"secondary_key_index"`
+}
+
+func (to *OnlineStoreConfigServingOptimizations_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from OnlineStoreConfigServingOptimizations_SdkV2) {
+}
+
+func (to *OnlineStoreConfigServingOptimizations_SdkV2) SyncFieldsDuringRead(ctx context.Context, from OnlineStoreConfigServingOptimizations_SdkV2) {
+}
+
+func (m OnlineStoreConfigServingOptimizations_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["secondary_key_index"] = attrs["secondary_key_index"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in OnlineStoreConfigServingOptimizations.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m OnlineStoreConfigServingOptimizations_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, OnlineStoreConfigServingOptimizations_SdkV2
+// only implements ToObjectValue() and Type().
+func (m OnlineStoreConfigServingOptimizations_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"secondary_key_index": m.SecondaryKeyIndex,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m OnlineStoreConfigServingOptimizations_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"secondary_key_index": types.BoolType,
 		},
 	}
 }
@@ -26245,7 +27749,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Operation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
 	}
 }
 
@@ -26386,7 +27890,7 @@ func (m PipRequirements_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PipRequirements_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"requirements": reflect.TypeOf(types.String{}),
+		"requirements": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26565,7 +28069,7 @@ func (m PublishSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PublishSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26674,7 +28178,7 @@ func (m PublishTableRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m PublishTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"publish_spec": reflect.TypeOf(PublishSpec_SdkV2{}),
+		"publish_spec": reflect.TypeFor[PublishSpec_SdkV2](),
 	}
 }
 
@@ -26840,7 +28344,7 @@ func (m PurgeFeatureEntitiesMetadata_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m PurgeFeatureEntitiesMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(types.String{}),
+		"features": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26980,8 +28484,8 @@ func (m PurgeFeatureEntitiesRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m PurgeFeatureEntitiesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"features": reflect.TypeOf(types.String{}),
-		"tags":     reflect.TypeOf(types.String{}),
+		"features": reflect.TypeFor[types.String](),
+		"tags":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -27181,9 +28685,9 @@ func (m PurgeFeatureEntitiesResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m PurgeFeatureEntitiesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":    reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
-		"metadata": reflect.TypeOf(PurgeFeatureEntitiesMetadata_SdkV2{}),
-		"results":  reflect.TypeOf(PurgeFeatureEntitiesResult_SdkV2{}),
+		"error":    reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
+		"metadata": reflect.TypeFor[PurgeFeatureEntitiesMetadata_SdkV2](),
+		"results":  reflect.TypeFor[PurgeFeatureEntitiesResult_SdkV2](),
 	}
 }
 
@@ -27351,7 +28855,7 @@ func (m PurgeFeatureEntitiesResult_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m PurgeFeatureEntitiesResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
 	}
 }
 
@@ -27547,7 +29051,7 @@ func (m RegisteredModelAccessControlResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m RegisteredModelAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(RegisteredModelPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[RegisteredModelPermission_SdkV2](),
 	}
 }
 
@@ -27650,7 +29154,7 @@ func (m RegisteredModelPermission_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m RegisteredModelPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -27774,7 +29278,7 @@ func (m RegisteredModelPermissions_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m RegisteredModelPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RegisteredModelAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[RegisteredModelAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -27947,7 +29451,7 @@ func (m RegisteredModelPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m RegisteredModelPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(RegisteredModelAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[RegisteredModelAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -28131,9 +29635,9 @@ func (m RegistryWebhook_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RegistryWebhook_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpecWithoutSecret_SdkV2{}),
-		"job_spec":      reflect.TypeOf(JobSpecWithoutSecret_SdkV2{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpecWithoutSecret_SdkV2](),
+		"job_spec":      reflect.TypeFor[JobSpecWithoutSecret_SdkV2](),
 	}
 }
 
@@ -28374,7 +29878,7 @@ func (m RejectTransitionRequestResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m RejectTransitionRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"activity": reflect.TypeOf(Activity_SdkV2{}),
+		"activity": reflect.TypeFor[Activity_SdkV2](),
 	}
 }
 
@@ -28522,7 +30026,7 @@ func (m RenameModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m RenameModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model_SdkV2{}),
+		"registered_model": reflect.TypeFor[Model_SdkV2](),
 	}
 }
 
@@ -28679,7 +30183,7 @@ func (m RequestSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m RequestSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"flat_schema": reflect.TypeOf(FlatSchema_SdkV2{}),
+		"flat_schema": reflect.TypeFor[FlatSchema_SdkV2](),
 	}
 }
 
@@ -29165,9 +30669,9 @@ func (m Run_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Run_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data":   reflect.TypeOf(RunData_SdkV2{}),
-		"info":   reflect.TypeOf(RunInfo_SdkV2{}),
-		"inputs": reflect.TypeOf(RunInputs_SdkV2{}),
+		"data":   reflect.TypeFor[RunData_SdkV2](),
+		"info":   reflect.TypeFor[RunInfo_SdkV2](),
+		"inputs": reflect.TypeFor[RunInputs_SdkV2](),
 	}
 }
 
@@ -29423,9 +30927,9 @@ func (m RunData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RunData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics": reflect.TypeOf(Metric_SdkV2{}),
-		"params":  reflect.TypeOf(Param_SdkV2{}),
-		"tags":    reflect.TypeOf(RunTag_SdkV2{}),
+		"metrics": reflect.TypeFor[Metric_SdkV2](),
+		"params":  reflect.TypeFor[Param_SdkV2](),
+		"tags":    reflect.TypeFor[RunTag_SdkV2](),
 	}
 }
 
@@ -29539,16 +31043,15 @@ func (m *RunData_SdkV2) SetTags(ctx context.Context, v []RunTag_SdkV2) {
 
 // Metadata of a single run.
 type RunInfo_SdkV2 struct {
-	// URI of the directory where artifacts should be uploaded. This can be a
-	// local path (starting with "/"), or a distributed file system (DFS) path,
-	// like ``s3://bucket/directory`` or ``dbfs:/my/directory``. If not set, the
-	// local ``./mlruns`` directory is chosen.
+	// URI of the directory where the run's artifacts are stored. MLflow sets it
+	// when the run is created, as the `artifact_location` of the run's
+	// experiment followed by `/<run_id>/artifacts`.
 	ArtifactUri types.String `tfsdk:"artifact_uri"`
 	// Unix timestamp of when the run ended in milliseconds.
 	EndTime types.Int64 `tfsdk:"end_time"`
-	// The experiment ID.
+	// ID of the experiment that the run belongs to.
 	ExperimentId types.String `tfsdk:"experiment_id"`
-	// Current life cycle stage of the experiment : OneOf("active", "deleted")
+	// Current life cycle stage of the run: `active` or `deleted`.
 	LifecycleStage types.String `tfsdk:"lifecycle_stage"`
 	// Unique identifier for the run.
 	RunId types.String `tfsdk:"run_id"`
@@ -29639,7 +31142,7 @@ func (m RunInfo_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Run inputs.
 type RunInputs_SdkV2 struct {
-	// Run metrics.
+	// Datasets used as inputs to the run.
 	DatasetInputs types.List `tfsdk:"dataset_inputs"`
 	// Model inputs to the Run.
 	ModelInputs types.List `tfsdk:"model_inputs"`
@@ -29741,8 +31244,8 @@ func (m RunInputs_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RunInputs_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataset_inputs": reflect.TypeOf(DatasetInput_SdkV2{}),
-		"model_inputs":   reflect.TypeOf(ModelInput_SdkV2{}),
+		"dataset_inputs": reflect.TypeFor[DatasetInput_SdkV2](),
+		"model_inputs":   reflect.TypeFor[ModelInput_SdkV2](),
 	}
 }
 
@@ -29887,11 +31390,17 @@ func (m RunTag_SdkV2) Type(ctx context.Context) attr.Type {
 type SawtoothWindow_SdkV2 struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay timetypes.GoDuration `tfsdk:"delay"`
-	// The duration of the window. Must be positive and span more than two days
-	// when set, so that both the batch (N-1 day) and stale-path (N-2 day)
-	// partial aggregates are well defined. The duration need not be a whole
-	// number of days (e.g. 3 days 15 minutes is allowed). Absent means lifetime
-	// (aggregate over the entity's entire history).
+	// How often the batch-computed part of the window refreshes. The served
+	// window covers between window_duration - step and window_duration of data.
+	// Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and window_duration
+	// must be more than twice the step. Defaults to 24h.
+	Step timetypes.GoDuration `tfsdk:"step"`
+	// The duration of the window. Must be positive and span more than twice the
+	// step (two days at the default 24h step) when set, so that both the batch
+	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
+	// The duration need not be a whole number of days (e.g. 3 days 15 minutes
+	// is allowed). Absent means lifetime (aggregate over the entity's entire
+	// history).
 	WindowDuration timetypes.GoDuration `tfsdk:"window_duration"`
 }
 
@@ -29903,6 +31412,7 @@ func (to *SawtoothWindow_SdkV2) SyncFieldsDuringRead(ctx context.Context, from S
 
 func (m SawtoothWindow_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["delay"] = attrs["delay"].SetOptional()
+	attrs["step"] = attrs["step"].SetOptional()
 	attrs["window_duration"] = attrs["window_duration"].SetOptional()
 
 	return attrs
@@ -29927,6 +31437,7 @@ func (m SawtoothWindow_SdkV2) ToObjectValue(ctx context.Context) basetypes.Objec
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"delay":           m.Delay,
+			"step":            m.Step,
 			"window_duration": m.WindowDuration,
 		})
 }
@@ -29936,6 +31447,7 @@ func (m SawtoothWindow_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"delay":           timetypes.GoDuration{}.Type(ctx),
+			"step":            timetypes.GoDuration{}.Type(ctx),
 			"window_duration": timetypes.GoDuration{}.Type(ctx),
 		},
 	}
@@ -29993,7 +31505,7 @@ func (m SchemaConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SchemaConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"proto_schema": reflect.TypeOf(ProtoSchemaSpec_SdkV2{}),
+		"proto_schema": reflect.TypeFor[ProtoSchemaSpec_SdkV2](),
 	}
 }
 
@@ -30098,7 +31610,7 @@ func (m SchemaLocator_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SchemaLocator_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"confluent_schema": reflect.TypeOf(SchemaLocatorConfluentSchema_SdkV2{}),
+		"confluent_schema": reflect.TypeFor[SchemaLocatorConfluentSchema_SdkV2](),
 	}
 }
 
@@ -30303,9 +31815,9 @@ func (m SchemaRegistryConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SchemaRegistryConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_secret_ref":         reflect.TypeOf(SecretScopeReference_SdkV2{}),
-		"key_schema_locator":     reflect.TypeOf(SchemaLocator_SdkV2{}),
-		"payload_schema_locator": reflect.TypeOf(SchemaLocator_SdkV2{}),
+		"api_secret_ref":         reflect.TypeFor[SecretScopeReference_SdkV2](),
+		"key_schema_locator":     reflect.TypeFor[SchemaLocator_SdkV2](),
+		"payload_schema_locator": reflect.TypeFor[SchemaLocator_SdkV2](),
 	}
 }
 
@@ -30426,6 +31938,11 @@ type SdpSource_SdkV2 struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema types.String `tfsdk:"dataframe_schema"`
+	// Optional date or ingestion-time pruning configuration for the output
+	// table. Exact event-time filters still apply. Retained even before the
+	// output table exists. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition types.List `tfsdk:"date_partition"`
 	// Single WHERE clause to filter the pipeline's output table before applying
 	// transformations. Will be row-wise evaluated, so should only include
 	// conditionals and projections.
@@ -30460,6 +31977,15 @@ type SdpSource_SdkV2 struct {
 }
 
 func (to *SdpSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SdpSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				// Recursively sync the fields of DatePartition
+				toDatePartition.SyncFieldsDuringCreateOrUpdate(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 	if !from.InputTables.IsNull() && !from.InputTables.IsUnknown() && to.InputTables.IsNull() && len(from.InputTables.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InputTables, and the deserialized field value is Null,
@@ -30469,6 +31995,14 @@ func (to *SdpSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 }
 
 func (to *SdpSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SdpSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				toDatePartition.SyncFieldsDuringRead(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 	if !from.InputTables.IsNull() && !from.InputTables.IsUnknown() && to.InputTables.IsNull() && len(from.InputTables.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InputTables, and the deserialized field value is Null,
@@ -30479,6 +32013,8 @@ func (to *SdpSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SdpSou
 
 func (m SdpSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dataframe_schema"] = attrs["dataframe_schema"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["filter_condition"] = attrs["filter_condition"].SetOptional()
 	attrs["input_tables"] = attrs["input_tables"].SetOptional()
 	attrs["output_table"] = attrs["output_table"].SetOptional()
@@ -30498,7 +32034,8 @@ func (m SdpSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m SdpSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_tables": reflect.TypeOf(types.String{}),
+		"date_partition": reflect.TypeFor[DatePartition_SdkV2](),
+		"input_tables":   reflect.TypeFor[types.String](),
 	}
 }
 
@@ -30510,6 +32047,7 @@ func (m SdpSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dataframe_schema":   m.DataframeSchema,
+			"date_partition":     m.DatePartition,
 			"filter_condition":   m.FilterCondition,
 			"input_tables":       m.InputTables,
 			"output_table":       m.OutputTable,
@@ -30524,6 +32062,9 @@ func (m SdpSource_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"dataframe_schema": types.StringType,
+			"date_partition": basetypes.ListType{
+				ElemType: DatePartition_SdkV2{}.Type(ctx),
+			},
 			"filter_condition": types.StringType,
 			"input_tables": basetypes.ListType{
 				ElemType: types.StringType,
@@ -30534,6 +32075,32 @@ func (m SdpSource_SdkV2) Type(ctx context.Context) attr.Type {
 			"transformation_sql": types.StringType,
 		},
 	}
+}
+
+// GetDatePartition returns the value of the DatePartition field in SdpSource_SdkV2 as
+// a DatePartition_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SdpSource_SdkV2) GetDatePartition(ctx context.Context) (DatePartition_SdkV2, bool) {
+	var e DatePartition_SdkV2
+	if m.DatePartition.IsNull() || m.DatePartition.IsUnknown() {
+		return e, false
+	}
+	var v []DatePartition_SdkV2
+	d := m.DatePartition.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDatePartition sets the value of the DatePartition field in SdpSource_SdkV2.
+func (m *SdpSource_SdkV2) SetDatePartition(ctx context.Context, v DatePartition_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_partition"]
+	m.DatePartition = types.ListValueMust(t, vs)
 }
 
 // GetInputTables returns the value of the InputTables field in SdpSource_SdkV2 as
@@ -30624,7 +32191,7 @@ func (m SearchExperiments_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m SearchExperiments_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -30751,7 +32318,7 @@ func (m SearchExperimentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m SearchExperimentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiments": reflect.TypeOf(Experiment_SdkV2{}),
+		"experiments": reflect.TypeFor[Experiment_SdkV2](),
 	}
 }
 
@@ -30940,10 +32507,10 @@ func (m SearchIssuesRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SearchIssuesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories":  reflect.TypeOf(types.String{}),
-		"severities":  reflect.TypeOf(types.String{}),
-		"statuses":    reflect.TypeOf(types.String{}),
-		"tag_filters": reflect.TypeOf(IssueTagFilter_SdkV2{}),
+		"categories":  reflect.TypeFor[types.String](),
+		"severities":  reflect.TypeFor[types.String](),
+		"statuses":    reflect.TypeFor[types.String](),
+		"tag_filters": reflect.TypeFor[IssueTagFilter_SdkV2](),
 	}
 }
 
@@ -31169,7 +32736,7 @@ func (m SearchIssuesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SearchIssuesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issues": reflect.TypeOf(Issue_SdkV2{}),
+		"issues": reflect.TypeFor[Issue_SdkV2](),
 	}
 }
 
@@ -31484,9 +33051,9 @@ func (m SearchLoggedModelsRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m SearchLoggedModelsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets":       reflect.TypeOf(SearchLoggedModelsDataset_SdkV2{}),
-		"experiment_ids": reflect.TypeOf(types.String{}),
-		"order_by":       reflect.TypeOf(SearchLoggedModelsOrderBy_SdkV2{}),
+		"datasets":       reflect.TypeFor[SearchLoggedModelsDataset_SdkV2](),
+		"experiment_ids": reflect.TypeFor[types.String](),
+		"order_by":       reflect.TypeFor[SearchLoggedModelsOrderBy_SdkV2](),
 	}
 }
 
@@ -31670,7 +33237,7 @@ func (m SearchLoggedModelsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m SearchLoggedModelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"models": reflect.TypeOf(LoggedModel_SdkV2{}),
+		"models": reflect.TypeFor[LoggedModel_SdkV2](),
 	}
 }
 
@@ -31779,7 +33346,7 @@ func (m SearchModelVersionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m SearchModelVersionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -31904,7 +33471,7 @@ func (m SearchModelVersionsResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m SearchModelVersionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_versions": reflect.TypeOf(ModelVersion_SdkV2{}),
+		"model_versions": reflect.TypeFor[ModelVersion_SdkV2](),
 	}
 }
 
@@ -32009,7 +33576,7 @@ func (m SearchModelsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SearchModelsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -32133,7 +33700,7 @@ func (m SearchModelsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SearchModelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_models": reflect.TypeOf(Model_SdkV2{}),
+		"registered_models": reflect.TypeFor[Model_SdkV2](),
 	}
 }
 
@@ -32269,8 +33836,8 @@ func (m SearchRuns_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SearchRuns_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment_ids": reflect.TypeOf(types.String{}),
-		"order_by":       reflect.TypeOf(types.String{}),
+		"experiment_ids": reflect.TypeFor[types.String](),
+		"order_by":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -32426,7 +33993,7 @@ func (m SearchRunsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m SearchRunsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(Run_SdkV2{}),
+		"runs": reflect.TypeFor[Run_SdkV2](),
 	}
 }
 
@@ -32478,6 +34045,119 @@ func (m *SearchRunsResponse_SdkV2) SetRuns(ctx context.Context, v []Run_SdkV2) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["runs"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Runs = types.ListValueMust(t, vs)
+}
+
+// Returns the values of one entity column that an upstream Feature has stored
+// for the request's other entity columns, as an array. For example, given a
+// Feature with entities (user_id, ad_id), returns the ad_ids stored for the
+// requested user_id. The Feature's source must be a FeatureViewSource that
+// includes `feature`.
+type SecondaryKeys_SdkV2 struct {
+	// The upstream Feature whose stored keys are selected.
+	Feature types.List `tfsdk:"feature"`
+	// The entity column of the upstream Feature to return values for. It is not
+	// supplied by the request.
+	Key types.String `tfsdk:"key"`
+	// Maximum number of keys to return per entity, in primary key order. Must
+	// not exceed the workspace limit.
+	MaxKeys types.Int64 `tfsdk:"max_keys"`
+}
+
+func (to *SecondaryKeys_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SecondaryKeys_SdkV2) {
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				// Recursively sync the fields of Feature
+				toFeature.SyncFieldsDuringCreateOrUpdate(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (to *SecondaryKeys_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SecondaryKeys_SdkV2) {
+	if !from.Feature.IsNull() && !from.Feature.IsUnknown() {
+		if toFeature, ok := to.GetFeature(ctx); ok {
+			if fromFeature, ok := from.GetFeature(ctx); ok {
+				toFeature.SyncFieldsDuringRead(ctx, fromFeature)
+				to.SetFeature(ctx, toFeature)
+			}
+		}
+	}
+}
+
+func (m SecondaryKeys_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["feature"] = attrs["feature"].SetRequired()
+	attrs["feature"] = attrs["feature"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["key"] = attrs["key"].SetRequired()
+	attrs["max_keys"] = attrs["max_keys"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SecondaryKeys.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SecondaryKeys_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"feature": reflect.TypeFor[FeatureReference_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SecondaryKeys_SdkV2
+// only implements ToObjectValue() and Type().
+func (m SecondaryKeys_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"feature":  m.Feature,
+			"key":      m.Key,
+			"max_keys": m.MaxKeys,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SecondaryKeys_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"feature": basetypes.ListType{
+				ElemType: FeatureReference_SdkV2{}.Type(ctx),
+			},
+			"key":      types.StringType,
+			"max_keys": types.Int64Type,
+		},
+	}
+}
+
+// GetFeature returns the value of the Feature field in SecondaryKeys_SdkV2 as
+// a FeatureReference_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SecondaryKeys_SdkV2) GetFeature(ctx context.Context) (FeatureReference_SdkV2, bool) {
+	var e FeatureReference_SdkV2
+	if m.Feature.IsNull() || m.Feature.IsUnknown() {
+		return e, false
+	}
+	var v []FeatureReference_SdkV2
+	d := m.Feature.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFeature sets the value of the Feature field in SecondaryKeys_SdkV2.
+func (m *SecondaryKeys_SdkV2) SetFeature(ctx context.Context, v FeatureReference_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feature"]
+	m.Feature = types.ListValueMust(t, vs)
 }
 
 // Reference to an entry in a Databricks secret scope.
@@ -32701,7 +34381,7 @@ func (m SetLoggedModelTagsRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m SetLoggedModelTagsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(LoggedModelTag_SdkV2{}),
+		"tags": reflect.TypeFor[LoggedModelTag_SdkV2](),
 	}
 }
 
@@ -33508,11 +35188,11 @@ func (m Stream_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Stream_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connection_config": reflect.TypeOf(StreamConnectionConfig_SdkV2{}),
-		"excluded_columns":  reflect.TypeOf(types.String{}),
-		"ingestion_config":  reflect.TypeOf(IngestionConfig_SdkV2{}),
-		"schema_config":     reflect.TypeOf(StreamSchemaConfig_SdkV2{}),
-		"source_config":     reflect.TypeOf(StreamSourceConfig_SdkV2{}),
+		"connection_config": reflect.TypeFor[StreamConnectionConfig_SdkV2](),
+		"excluded_columns":  reflect.TypeFor[types.String](),
+		"ingestion_config":  reflect.TypeFor[IngestionConfig_SdkV2](),
+		"schema_config":     reflect.TypeFor[StreamSchemaConfig_SdkV2](),
+		"source_config":     reflect.TypeFor[StreamSourceConfig_SdkV2](),
 	}
 }
 
@@ -33740,7 +35420,7 @@ func (m StreamArnList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m StreamArnList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"arns": reflect.TypeOf(types.String{}),
+		"arns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -33842,7 +35522,7 @@ func (m StreamConnectionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m StreamConnectionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_mtls_config": reflect.TypeOf(DirectMtlsConfig_SdkV2{}),
+		"direct_mtls_config": reflect.TypeFor[DirectMtlsConfig_SdkV2](),
 	}
 }
 
@@ -33935,7 +35615,7 @@ func (m StreamNameList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m StreamNameList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -34054,8 +35734,8 @@ func (m StreamSchemaConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m StreamSchemaConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_schemas":         reflect.TypeOf(DirectSchemas_SdkV2{}),
-		"schema_registry_config": reflect.TypeOf(SchemaRegistryConfig_SdkV2{}),
+		"direct_schemas":         reflect.TypeFor[DirectSchemas_SdkV2](),
+		"schema_registry_config": reflect.TypeFor[SchemaRegistryConfig_SdkV2](),
 	}
 }
 
@@ -34143,6 +35823,10 @@ type StreamSource_SdkV2 struct {
 	// StructType JSON format (from df.schema.json()). Any subsequent functions
 	// operate against this dataframe.
 	DataframeSchema types.String `tfsdk:"dataframe_schema"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition types.List `tfsdk:"date_partition"`
 	// The filter condition applied to the source data before aggregation.
 	FilterCondition types.String `tfsdk:"filter_condition"`
 	// Three-part full name of the Stream (catalog.schema.stream).
@@ -34153,13 +35837,32 @@ type StreamSource_SdkV2 struct {
 }
 
 func (to *StreamSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from StreamSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				// Recursively sync the fields of DatePartition
+				toDatePartition.SyncFieldsDuringCreateOrUpdate(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 }
 
 func (to *StreamSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from StreamSource_SdkV2) {
+	if !from.DatePartition.IsNull() && !from.DatePartition.IsUnknown() {
+		if toDatePartition, ok := to.GetDatePartition(ctx); ok {
+			if fromDatePartition, ok := from.GetDatePartition(ctx); ok {
+				toDatePartition.SyncFieldsDuringRead(ctx, fromDatePartition)
+				to.SetDatePartition(ctx, toDatePartition)
+			}
+		}
+	}
 }
 
 func (m StreamSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dataframe_schema"] = attrs["dataframe_schema"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].SetOptional()
+	attrs["date_partition"] = attrs["date_partition"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["filter_condition"] = attrs["filter_condition"].SetOptional()
 	attrs["full_name"] = attrs["full_name"].SetRequired()
 	attrs["transformation_sql"] = attrs["transformation_sql"].SetOptional()
@@ -34175,7 +35878,9 @@ func (m StreamSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m StreamSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"date_partition": reflect.TypeFor[DatePartition_SdkV2](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -34186,6 +35891,7 @@ func (m StreamSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dataframe_schema":   m.DataframeSchema,
+			"date_partition":     m.DatePartition,
 			"filter_condition":   m.FilterCondition,
 			"full_name":          m.FullName,
 			"transformation_sql": m.TransformationSql,
@@ -34196,12 +35902,41 @@ func (m StreamSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m StreamSource_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"dataframe_schema":   types.StringType,
+			"dataframe_schema": types.StringType,
+			"date_partition": basetypes.ListType{
+				ElemType: DatePartition_SdkV2{}.Type(ctx),
+			},
 			"filter_condition":   types.StringType,
 			"full_name":          types.StringType,
 			"transformation_sql": types.StringType,
 		},
 	}
+}
+
+// GetDatePartition returns the value of the DatePartition field in StreamSource_SdkV2 as
+// a DatePartition_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *StreamSource_SdkV2) GetDatePartition(ctx context.Context) (DatePartition_SdkV2, bool) {
+	var e DatePartition_SdkV2
+	if m.DatePartition.IsNull() || m.DatePartition.IsUnknown() {
+		return e, false
+	}
+	var v []DatePartition_SdkV2
+	d := m.DatePartition.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDatePartition sets the value of the DatePartition field in StreamSource_SdkV2.
+func (m *StreamSource_SdkV2) SetDatePartition(ctx context.Context, v DatePartition_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_partition"]
+	m.DatePartition = types.ListValueMust(t, vs)
 }
 
 // Source-specific configuration. Determines the streaming platform source.
@@ -34270,8 +36005,8 @@ func (m StreamSourceConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m StreamSourceConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_stream_config":   reflect.TypeOf(KafkaStreamConfig_SdkV2{}),
-		"kinesis_stream_config": reflect.TypeOf(KinesisStreamConfig_SdkV2{}),
+		"kafka_stream_config":   reflect.TypeFor[KafkaStreamConfig_SdkV2](),
+		"kinesis_stream_config": reflect.TypeFor[KinesisStreamConfig_SdkV2](),
 	}
 }
 
@@ -34859,11 +36594,11 @@ func (m TimeWindow_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m TimeWindow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous": reflect.TypeOf(ContinuousWindow_SdkV2{}),
-		"rolling":    reflect.TypeOf(RollingWindow_SdkV2{}),
-		"sawtooth":   reflect.TypeOf(SawtoothWindow_SdkV2{}),
-		"sliding":    reflect.TypeOf(SlidingWindow_SdkV2{}),
-		"tumbling":   reflect.TypeOf(TumblingWindow_SdkV2{}),
+		"continuous": reflect.TypeFor[ContinuousWindow_SdkV2](),
+		"rolling":    reflect.TypeFor[RollingWindow_SdkV2](),
+		"sawtooth":   reflect.TypeFor[SawtoothWindow_SdkV2](),
+		"sliding":    reflect.TypeFor[SlidingWindow_SdkV2](),
+		"tumbling":   reflect.TypeFor[TumblingWindow_SdkV2](),
 	}
 }
 
@@ -35233,7 +36968,7 @@ func (m TransitionRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TransitionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_actions": reflect.TypeOf(types.String{}),
+		"available_actions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -35337,7 +37072,7 @@ func (m TransitionStageResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m TransitionStageResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version_databricks": reflect.TypeOf(ModelVersionDatabricks_SdkV2{}),
+		"model_version_databricks": reflect.TypeFor[ModelVersionDatabricks_SdkV2](),
 	}
 }
 
@@ -35393,10 +37128,24 @@ func (m *TransitionStageResponse_SdkV2) SetModelVersionDatabricks(ctx context.Co
 type TriggerMaterializationSetRequest_SdkV2 struct {
 	// The ID of the materialization set to trigger.
 	MaterializationSetId types.String `tfsdk:"-"`
+	// Time used to evaluate feature values. If omitted, materialization uses
+	// the current time. Configured windows and delays still apply. Precision is
+	// milliseconds; sub-millisecond fractions are truncated.
+	//
+	// Must not be in the future. Batch jobs reject a time earlier than a target
+	// snapshot's retained evaluation time. That check occurs during execution:
+	// the affected run fails with "materialization_time ... precedes the
+	// snapshot evaluation time ...", and the failure is reported in the
+	// operation's run progress.
+	//
+	// Uses source data available at execution time. Does not guarantee
+	// recomputation of previously materialized values.
+	MaterializationTime timetypes.RFC3339 `tfsdk:"materialization_time"`
 	// Idempotency token in UUID format. Reusing it returns the original
 	// operation without starting additional runs, even if the request differs
 	// or the operation has finished. If omitted, each request triggers
-	// independently.
+	// independently. Supply a token to recover an uncertain submission by
+	// retrying with the same request_id; requests without one cannot resume it.
 	RequestId types.String `tfsdk:"request_id"`
 }
 
@@ -35407,6 +37156,7 @@ func (to *TriggerMaterializationSetRequest_SdkV2) SyncFieldsDuringRead(ctx conte
 }
 
 func (m TriggerMaterializationSetRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["materialization_time"] = attrs["materialization_time"].SetOptional()
 	attrs["request_id"] = attrs["request_id"].SetOptional()
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].SetRequired()
 
@@ -35432,6 +37182,7 @@ func (m TriggerMaterializationSetRequest_SdkV2) ToObjectValue(ctx context.Contex
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"materialization_set_id": m.MaterializationSetId,
+			"materialization_time":   m.MaterializationTime,
 			"request_id":             m.RequestId,
 		})
 }
@@ -35441,6 +37192,7 @@ func (m TriggerMaterializationSetRequest_SdkV2) Type(ctx context.Context) attr.T
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"materialization_set_id": types.StringType,
+			"materialization_time":   timetypes.RFC3339{}.Type(ctx),
 			"request_id":             types.StringType,
 		},
 	}
@@ -35725,7 +37477,7 @@ func (m UpdateCommentResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateCommentResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comment": reflect.TypeOf(CommentObject_SdkV2{}),
+		"comment": reflect.TypeFor[CommentObject_SdkV2](),
 	}
 }
 
@@ -35924,7 +37676,7 @@ func (m UpdateFeatureRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateFeatureRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature": reflect.TypeOf(Feature_SdkV2{}),
+		"feature": reflect.TypeFor[Feature_SdkV2](),
 	}
 }
 
@@ -36035,7 +37787,7 @@ func (m UpdateFeatureTagRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateFeatureTagRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"feature_tag": reflect.TypeOf(FeatureTag_SdkV2{}),
+		"feature_tag": reflect.TypeFor[FeatureTag_SdkV2](),
 	}
 }
 
@@ -36155,7 +37907,7 @@ func (m UpdateIssueRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateIssueRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"issue": reflect.TypeOf(Issue_SdkV2{}),
+		"issue": reflect.TypeFor[Issue_SdkV2](),
 	}
 }
 
@@ -36263,7 +38015,7 @@ func (m UpdateKafkaConfigRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m UpdateKafkaConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"kafka_config": reflect.TypeOf(KafkaConfig_SdkV2{}),
+		"kafka_config": reflect.TypeFor[KafkaConfig_SdkV2](),
 	}
 }
 
@@ -36392,7 +38144,7 @@ func (m UpdateMaterializationSetRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateMaterializationSetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialization_set": reflect.TypeOf(MaterializationSet_SdkV2{}),
+		"materialization_set": reflect.TypeFor[MaterializationSet_SdkV2](),
 	}
 }
 
@@ -36501,7 +38253,7 @@ func (m UpdateMaterializedFeatureRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateMaterializedFeatureRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"materialized_feature": reflect.TypeOf(MaterializedFeature_SdkV2{}),
+		"materialized_feature": reflect.TypeFor[MaterializedFeature_SdkV2](),
 	}
 }
 
@@ -36653,7 +38405,7 @@ func (m UpdateModelResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateModelResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"registered_model": reflect.TypeOf(Model_SdkV2{}),
+		"registered_model": reflect.TypeFor[Model_SdkV2](),
 	}
 }
 
@@ -36807,7 +38559,7 @@ func (m UpdateModelVersionResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateModelVersionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"model_version": reflect.TypeOf(ModelVersion_SdkV2{}),
+		"model_version": reflect.TypeFor[ModelVersion_SdkV2](),
 	}
 }
 
@@ -36910,7 +38662,7 @@ func (m UpdateOnlineStoreRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m UpdateOnlineStoreRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"online_store": reflect.TypeOf(OnlineStore_SdkV2{}),
+		"online_store": reflect.TypeFor[OnlineStore_SdkV2](),
 	}
 }
 
@@ -37090,9 +38842,9 @@ func (m UpdateRegistryWebhook_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateRegistryWebhook_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":        reflect.TypeOf(types.String{}),
-		"http_url_spec": reflect.TypeOf(HttpUrlSpec_SdkV2{}),
-		"job_spec":      reflect.TypeOf(JobSpec_SdkV2{}),
+		"events":        reflect.TypeFor[types.String](),
+		"http_url_spec": reflect.TypeFor[HttpUrlSpec_SdkV2](),
+		"job_spec":      reflect.TypeFor[JobSpec_SdkV2](),
 	}
 }
 
@@ -37323,7 +39075,7 @@ func (m UpdateRunResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateRunResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"run_info": reflect.TypeOf(RunInfo_SdkV2{}),
+		"run_info": reflect.TypeFor[RunInfo_SdkV2](),
 	}
 }
 
@@ -37425,7 +39177,7 @@ func (m UpdateStreamRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateStreamRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stream": reflect.TypeOf(Stream_SdkV2{}),
+		"stream": reflect.TypeFor[Stream_SdkV2](),
 	}
 }
 
@@ -37524,7 +39276,7 @@ func (m UpdateWebhookResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateWebhookResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"webhook": reflect.TypeOf(RegistryWebhook_SdkV2{}),
+		"webhook": reflect.TypeFor[RegistryWebhook_SdkV2](),
 	}
 }
 

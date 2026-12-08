@@ -72,7 +72,7 @@ func (m CreateAccountFederationPolicyRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m CreateAccountFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -228,10 +228,10 @@ func (m CreateCustomAppIntegration) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateCustomAppIntegration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -485,7 +485,7 @@ func (m CreatePublishedAppIntegration) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreatePublishedAppIntegration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy](),
 	}
 }
 
@@ -635,7 +635,7 @@ func (m CreateServicePrincipalFederationPolicyRequest) ApplySchemaCustomizations
 // SDK values.
 func (m CreateServicePrincipalFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -736,7 +736,7 @@ func (m CreateServicePrincipalSecretRequest) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateServicePrincipalSecretRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -852,7 +852,7 @@ func (m CreateServicePrincipalSecretResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m CreateServicePrincipalSecretResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1333,7 +1333,7 @@ func (m FederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m FederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(OidcFederationPolicy{}),
+		"oidc_policy": reflect.TypeFor[OidcFederationPolicy](),
 	}
 }
 
@@ -1559,10 +1559,10 @@ func (m GetCustomAppIntegrationOutput) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m GetCustomAppIntegrationOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1831,7 +1831,7 @@ func (m GetCustomAppIntegrationsOutput) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetCustomAppIntegrationsOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(GetCustomAppIntegrationOutput{}),
+		"apps": reflect.TypeFor[GetCustomAppIntegrationOutput](),
 	}
 }
 
@@ -1950,7 +1950,7 @@ func (m GetPublishedAppIntegrationOutput) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m GetPublishedAppIntegrationOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy](),
 	}
 }
 
@@ -2125,7 +2125,7 @@ func (m GetPublishedAppIntegrationsOutput) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GetPublishedAppIntegrationsOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(GetPublishedAppIntegrationOutput{}),
+		"apps": reflect.TypeFor[GetPublishedAppIntegrationOutput](),
 	}
 }
 
@@ -2246,7 +2246,7 @@ func (m GetPublishedAppsOutput) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GetPublishedAppsOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(PublishedAppOutput{}),
+		"apps": reflect.TypeFor[PublishedAppOutput](),
 	}
 }
 
@@ -2532,7 +2532,7 @@ func (m ListFederationPoliciesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListFederationPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicy{}),
+		"policies": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -2885,7 +2885,7 @@ func (m ListServicePrincipalSecretsResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListServicePrincipalSecretsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secrets": reflect.TypeOf(SecretInfo{}),
+		"secrets": reflect.TypeFor[SecretInfo](),
 	}
 }
 
@@ -3013,7 +3013,7 @@ func (m OidcFederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m OidcFederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"audiences": reflect.TypeOf(types.String{}),
+		"audiences": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3145,8 +3145,8 @@ func (m PublishedAppOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PublishedAppOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls": reflect.TypeOf(types.String{}),
-		"scopes":        reflect.TypeOf(types.String{}),
+		"redirect_urls": reflect.TypeFor[types.String](),
+		"scopes":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3295,7 +3295,7 @@ func (m SecretInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SecretInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3492,7 +3492,7 @@ func (m UpdateAccountFederationPolicyRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateAccountFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -3644,10 +3644,10 @@ func (m UpdateCustomAppIntegration) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateCustomAppIntegration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3879,7 +3879,7 @@ func (m UpdatePublishedAppIntegration) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdatePublishedAppIntegration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy](),
 	}
 }
 
@@ -4028,7 +4028,7 @@ func (m UpdateServicePrincipalFederationPolicyRequest) ApplySchemaCustomizations
 // SDK values.
 func (m UpdateServicePrincipalFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 

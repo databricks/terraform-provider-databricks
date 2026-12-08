@@ -65,11 +65,19 @@ This data source exports a single attribute, `policies`. It is a list of resourc
   To rename the policy, set `name` to a different value on update
 * `on_securable_fullname` (string) - Full name of the securable on which the policy is defined.
   Required on create
-* `on_securable_type` (string) - Type of the securable on which the policy is defined.
-  Only `CATALOG`, `SCHEMA` and `TABLE` are supported at this moment.
+* `on_securable_type` (string) - Type of the securable on which the policy is defined. Supported types depend on
+  `policy_type`:
+  - Row filter and column mask policies support `METASTORE`, `CATALOG`, `SCHEMA` and `TABLE`.
+  - Grant and deny policies support `METASTORE`, `CATALOG`, `SCHEMA`, `MODEL`,
+  `MODEL_SERVICE`, `MODEL_PROVIDER_SERVICE`, `MCP_SERVICE`, `AGENT_SERVICE` and `SKILL`.
+  - Service policies support `METASTORE`, `CATALOG`, `SCHEMA`, `MODEL_SERVICE`,
+  `MODEL_PROVIDER_SERVICE` and `MCP_SERVICE`.
   Required on create. Possible values are: `AGENT_SERVICE`, `CATALOG`, `CLEAN_ROOM`, `CONNECTION`, `CREDENTIAL`, `EXTERNAL_LOCATION`, `EXTERNAL_METADATA`, `FEATURE`, `FUNCTION`, `MCP_SERVICE`, `METASTORE`, `MODEL`, `MODEL_PROVIDER_SERVICE`, `MODEL_SERVICE`, `PIPELINE`, `PROVIDER`, `RECIPIENT`, `SCHEMA`, `SHARE`, `SKILL`, `STAGING_TABLE`, `STORAGE_CREDENTIAL`, `TABLE`, `VOLUME`
-* `policy_type` (string) - Type of the policy. Required on create. Possible values are: `POLICY_TYPE_COLUMN_MASK`, `POLICY_TYPE_DENY`, `POLICY_TYPE_GRANT`, `POLICY_TYPE_ROW_FILTER`
+* `policy_type` (string) - Type of the policy. Required on create. Possible values are: `POLICY_TYPE_COLUMN_MASK`, `POLICY_TYPE_DENY`, `POLICY_TYPE_GRANT`, `POLICY_TYPE_ROW_FILTER`, `POLICY_TYPE_SERVICE`
 * `row_filter` (RowFilterOptions) - Options for row filter policies. Valid only if `policy_type` is `POLICY_TYPE_ROW_FILTER`.
+  Required on create and optional on update. When specified on update,
+  the new options will replace the existing options as a whole
+* `service` (ServiceOptions) - Options for service policies. Valid only if `policy_type` is `POLICY_TYPE_SERVICE`.
   Required on create and optional on update. When specified on update,
   the new options will replace the existing options as a whole
 * `to_principals` (list of string) - List of user or group names that the policy applies to.
@@ -130,6 +138,98 @@ This data source exports a single attribute, `policies`. It is a list of resourc
   Required on create and update
 * `using` (list of FunctionArgument) - Optional list of column aliases or constant literals to be passed as arguments to the row filter function.
   The type of each column should match the positional argument of the row filter function
+
+### ServiceOptions
+* `builtin` (ServiceOptionsBuiltin) - A Databricks-provided policy
+* `conversation_window` (ServiceOptionsConversationWindow) - Conversation history made available to the policy evaluator. Supported only for policies on
+  model services and model provider services, and requires the PRE_CALL phase unless the policy
+  is external. Not supported for sensitive-data or HALLUCINATION policies.
+  
+  How the window applies depends on the policy:
+  - LLM judges (built-in and custom) evaluate the windowed conversation in PRE_CALL. In
+  POST_CALL they evaluate only the response.
+  - External policies receive the model request trimmed to the window, in both phases.
+  - SQL and Python functions receive the windowed conversation in `event.context.conversation`,
+  in both phases. The rest of `event` is not trimmed.
+  
+  If unset, the entire conversation is made available, the same as an empty window
+* `custom` (ServiceOptionsCustom) - A user-defined policy, such as a Unity Catalog function or an LLM judge with your prompt
+* `external` (ServiceOptionsExternal) - A policy evaluated by a partner or another external provider
+* `mode` (string) - Whether policy outcomes are enforced or only recorded. Possible values are: `ENFORCE`, `LOG`
+* `phases` (list of string) - Invocation phases in which the policy runs. Required for every policy except SQL and Python
+  function policies, which always run in both PRE_CALL and POST_CALL and distinguish them with
+  `event.type`; for those, leave it unset or specify both
+* `rank` (integer) - Order in which policies that apply to the same invocation run, from 1 to 100. Lower ranks run
+  first on the request and last on the response. If unset, the policy runs after all ranked
+  policies on the request and before them on the response
+* `stream_mode` (string) - How POST_CALL policies are evaluated on streamed responses. If unset, responses use full
+  response evaluation (FULLY_BUFFERED) and do not stream. Applies when the policy and request
+  support streaming evaluation. Not supported for policies on MCP services. Possible values are: `FULLY_BUFFERED`, `WINDOWED_SYNC`
+
+### ServiceOptionsBuiltin
+* `llm_judge` (ServiceOptionsBuiltinLlmJudge) - A Databricks-provided LLM judge
+* `sensitive_data` (ServiceOptionsBuiltinSensitiveData) - Deterministic sensitive-data detection
+
+### ServiceOptionsBuiltinLlmJudge
+* `guardrail` (string) - Databricks-provided guardrail to run. Possible values are: `HALLUCINATION`, `JAILBREAK`, `UNSAFE_CONTENT`
+* `is_deleted` (boolean) - Whether the referenced model service has been deleted or can no longer be found. If its
+  name can no longer be determined, `model_service_name` is empty
+* `model_service_name` (string) - Resource name of the model service that evaluates the request or response, in the form
+  `model-services/{catalog}.{schema}.{model_service}`
+
+### ServiceOptionsBuiltinSensitiveData
+* `action` (string) - Action taken when a selected data category is detected: BLOCK, MASK, or ASK. ASK is
+  supported only for MCP services and only in the PRE_CALL phase. Possible values are: `ASK`, `BLOCK`, `MASK`
+* `classifiers` (list of ServiceOptionsBuiltinSensitiveDataClassifier) - One to 15 data classifiers to apply. Classifier names must be unique.
+  A PATCH request that selects only `service.builtin.sensitive_data.action` in the update
+  mask can omit this field. The policy keeps its stored classifiers
+
+### ServiceOptionsBuiltinSensitiveDataClassifier
+* `classifier_name` (string) - Resource name of a built-in data classifier, in the form
+  `classifiers/system.data_classification.{classifier}`, such as
+  `classifiers/system.data_classification.us_ssn`. The classifier name must be lowercase
+
+### ServiceOptionsConversationWindow
+* `max_turns` (integer) - Maximum number of recent conversation turns made available to the evaluator, from 1 to 100.
+  Unset means the entire conversation
+
+### ServiceOptionsCustom
+* `llm_judge` (ServiceOptionsCustomLlmJudge) - A Unity Catalog model service that evaluates requests or responses against your prompt
+* `python_function` (ServiceOptionsCustomPythonFunction) - A Python Unity Catalog function
+* `sql_function` (ServiceOptionsCustomSqlFunction) - A SQL Unity Catalog function
+
+### ServiceOptionsCustomLlmJudge
+* `action` (string) - Action taken when the judge detects a violation: BLOCK or ASK. ASK is supported only
+  for MCP services and only in the PRE_CALL phase. Possible values are: `ASK`, `BLOCK`, `MASK`
+* `is_deleted` (boolean) - Whether the referenced model service has been deleted or can no longer be found. If its
+  name can no longer be determined, `model_service_name` is empty
+* `model_service_name` (string) - Resource name of the model service that evaluates the request or response, in the form
+  `model-services/{catalog}.{schema}.{model_service}`
+* `prompt` (string) - Policy prompt evaluated by the LLM judge. Must not exceed 8 KiB
+
+### ServiceOptionsCustomPythonFunction
+* `config` (object) - Configuration supplied to the Python function as its `config` argument. Up to 32 entries
+  with keys of up to 256 characters; the serialized configuration must not exceed 8 KiB
+* `function_name` (string) - Resource name of the existing Python Unity Catalog function, in the form
+  `functions/{catalog}.{schema}.{function}`
+* `is_deleted` (boolean) - Whether the referenced function has been deleted or can no longer be found. If its name
+  can no longer be determined, `function_name` is empty
+
+### ServiceOptionsCustomSqlFunction
+* `function_name` (string) - Resource name of the existing Unity Catalog function, in the form
+  `functions/{catalog}.{schema}.{function}`. The function must take one VARIANT parameter
+  (`event`) or two (`event`, `config`) and return VARIANT or STRUCT
+* `is_deleted` (boolean) - Whether the referenced function has been deleted or can no longer be found. If its name
+  can no longer be determined, `function_name` is empty
+
+### ServiceOptionsExternal
+* `connection_name` (string) - Resource name of the Unity Catalog connection used to call the external provider, in the form
+  `connections/{catalog}.{schema}.{connection}`
+* `is_deleted` (boolean) - Whether the referenced connection has been deleted or can no longer be found. If its name
+  can no longer be determined, `connection_name` is empty
+* `path` (string) - Subpath appended to the connection's base URL. If unset, `/` is used
+* `policy_config` (string) - Provider-specific configuration supplied on every evaluation, as a JSON object
+* `timeout` (string) - Maximum external evaluation time, from 1ms to 10s. If unset, 5 seconds is used
 
 ### TagIntrospectionExpression
 * `column_tag_value` (ColumnTagValueExtraction) - Extracts the value of a column-level tag

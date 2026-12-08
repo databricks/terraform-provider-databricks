@@ -39,15 +39,23 @@ The following attributes are exported:
 * `update_time` (string) - Output only. The last update time of the sandbox metadata and spec
 
 ### ComputeSpec
+* `cpu` (number) - Number of vCPUs, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 * `inactivity_timeout` (string) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
   auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
   UpdateSandbox
+* `memory_mib` (integer) - Memory in MiB, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 
 ### EnvironmentSpec
 * `image_uri` (string) - The Unity Catalog container image to run the sandbox from, in the form
   `catalog.schema.artifact:tag`, or `catalog.schema.artifact@sha256:<digest>` to pin an
   exact version. When omitted, the sandbox runs the default sandbox image. See
   [custom images](https://docs.databricks.com/en/compute/serverless/sandbox-custom-image)
+
+### NetworkSpec
+* `internet_access` (boolean) - Whether the sandbox can access the public internet. Defaults to true.
+  See [networking](https://docs.databricks.com/en/compute/serverless/sandbox#networking)
 
 ### SandboxMetadata
 * `custom_tags` (object) - Key-value tags associated with the sandbox. Supports up to 54 tags. Keys must be between
@@ -56,15 +64,12 @@ The following attributes are exported:
 ### SandboxSpec
 * `compute` (ComputeSpec) - Compute settings requested for the sandbox, such as the inactivity timeout
 * `environment` (EnvironmentSpec) - Software environment for the sandbox, such as the container image it runs
+* `network` (NetworkSpec) - Network configuration requested for the sandbox
+* `storage` (StorageSpec) - Persistence configuration requested for the sandbox at creation time
 
 ### SandboxStatus
-* `state` (string) - Lifecycle state of the sandbox.
-  
-  - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a create or start request
-  and cannot run commands yet.
-  - `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-  - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-  `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted.
-  - `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request, inactivity auto-stop,
-  or a failed provisioning. Its home directory is kept and it can be started again with
-  StartSandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+* `state` (string) - The current lifecycle state of the sandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+
+### StorageSpec
+* `persistence_enabled` (boolean) - Whether the home directory persists when the sandbox stops. Set at creation.
+  See [storage](https://docs.databricks.com/en/compute/serverless/sandbox#storage)

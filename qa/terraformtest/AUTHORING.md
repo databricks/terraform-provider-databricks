@@ -28,11 +28,11 @@ under test. Model out-of-band changes with later refresh responses.
 ## Add a test
 
 Use a dedicated fixture folder in the resource's package, for example
-`scim/testdata/terraform/`. Add one wrapper for that folder, such as
-`scim/terraform_test.go`:
+`products/group/testdata/terraform/`. Add one wrapper for that folder, such as
+`products/group/terraform_test.go`:
 
 ```go
-package scim_test
+package group_test
 
 import (
     "testing"
@@ -45,12 +45,13 @@ func TestTerraform(t *testing.T) {
 }
 ```
 
-Use the external test package (`scim_test`, not `scim`): the runner imports the
-provider, which already imports resource packages. Do not call `t.Parallel` in
-the wrapper or its ancestors. Discovery is non-recursive; each `.yaml`/`.yml`
+Use the external test package (`group_test`, not `group`): the runner imports
+the provider, which already imports resource packages. Do not call `t.Parallel`
+in the wrapper or its ancestors. Discovery is non-recursive; each `.yaml`/`.yml`
 file becomes a subtest, so further files need no new Go functions.
 
-Save this complete example as `scim/testdata/terraform/group_create.yaml`:
+Save this complete example as
+`products/group/testdata/terraform/group_create.yaml`:
 
 ```yaml
 version: 1
@@ -137,8 +138,8 @@ Install Terraform on `PATH` (CI uses 1.13.5), or set `TF_ACC_TERRAFORM_PATH`.
 From the repository root, run:
 
 ```sh
-go test -short -v ./scim -run '^TestTerraform$/^group_create$'
-go test -race -short ./scim -run '^TestTerraform$'
+go test -short -v ./products/group -run '^TestTerraform$/^group_create$'
+go test -race -short ./products/group -run '^TestTerraform$'
 ```
 
 No provider binary installation, credentials, or `TF_ACC` are needed. For an
@@ -781,6 +782,6 @@ keep the generated step and cleanup hooks so fixtures are verified and destroy
 still requires empty state.
 
 See `qa/replay/features/provider_migration/replay_test.go` for factory switches
-and `qa/replay/resources/mws_workspaces/native_test.go` for SDK checks and an
+and `products/mws_workspaces/replay/native_test.go` for SDK checks and an
 explicit local workspace-host alias. Native fixture files are registered by
 their Go wrappers; do not also discover them through the ordinary YAML wrapper.

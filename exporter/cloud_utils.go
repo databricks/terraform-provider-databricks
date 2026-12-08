@@ -10,9 +10,11 @@ import (
 func (ic *importContext) getSourceCloud() string {
 	if ic.Client.IsAws() {
 		return "aws"
-	} else if ic.Client.IsAzure() {
+	}
+	if ic.Client.IsAzure() {
 		return "azure"
-	} else if ic.Client.IsGcp() {
+	}
+	if ic.Client.IsGcp() {
 		return "gcp"
 	}
 	return ""

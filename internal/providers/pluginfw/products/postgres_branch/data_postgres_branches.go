@@ -43,8 +43,8 @@ type BranchesData struct {
 
 func (BranchesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branches":        reflect.TypeOf(BranchData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"branches":        reflect.TypeFor[BranchData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

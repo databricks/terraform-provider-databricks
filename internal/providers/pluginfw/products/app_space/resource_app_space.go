@@ -36,6 +36,7 @@ const resourceName = "app_space"
 
 var _ resource.ResourceWithConfigure = &SpaceResource{}
 var _ resource.ResourceWithModifyPlan = &SpaceResource{}
+var _ resource.ResourceWithIdentity = &SpaceResource{}
 
 func ResourceSpace() resource.Resource {
 	return &SpaceResource{}
@@ -115,7 +116,7 @@ type Space struct {
 	// instead of doing regular obo token downscoping. Set only at space
 	// creation.
 	AssumeGroupId types.String `tfsdk:"assume_group_id"`
-	// The creation time of the app space. Formatted timestamp in ISO 6801.
+	// The creation time of the app space. Formatted timestamp in ISO 8601.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The email of the user that created the app space.
 	Creator types.String `tfsdk:"creator"`
@@ -129,26 +130,34 @@ type Space struct {
 	Id types.String `tfsdk:"id"`
 	// The name of the app space. The name must contain only lowercase
 	// alphanumeric characters and hyphens. It must be unique within the
-	// workspace.
+	// workspace. It can't start or end with a hyphen, and it can't be changed
+	// after the space is created.
 	Name types.String `tfsdk:"name"`
 	// Resources for the app space. Resources configured at the space level are
 	// available to all apps in the space.
 	Resources types.List `tfsdk:"resources"`
-	// The service principal client ID for the app space.
+	// OAuth client ID of the app space's service principal.
 	ServicePrincipalClientId types.String `tfsdk:"service_principal_client_id"`
-	// The service principal ID for the app space.
+	// Numeric ID of the app space's service principal.
 	ServicePrincipalId types.Int64 `tfsdk:"service_principal_id"`
-	// The service principal name for the app space.
+	// Display name of the app space's service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
+	// Decides what the creator of an app in this space is granted on it. Set
+	// only at space creation.
+	SharingPolicy types.String `tfsdk:"sharing_policy"`
+	// The kind of app space. A default space is available to every workspace
+	// user and can't be updated or deleted.
+	SpaceType types.String `tfsdk:"space_type"`
 	// The status of the app space.
 	Status types.Object `tfsdk:"status"`
-	// The update time of the app space. Formatted timestamp in ISO 6801.
+	// The update time of the app space. Formatted timestamp in ISO 8601.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// The email of the user that last updated the app space.
 	Updater types.String `tfsdk:"updater"`
 	// The usage policy ID for managing cost at the space level.
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
-	// OAuth scopes for apps in the space.
+	// API scopes that apps in the space can request for user authorization. See
+	// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth.
 	UserApiScopes  types.List   `tfsdk:"user_api_scopes"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
@@ -162,11 +171,11 @@ type Space struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Space) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_user_api_scopes": reflect.TypeOf(types.String{}),
-		"resources":                 reflect.TypeOf(apps_tf.AppResource{}),
-		"status":                    reflect.TypeOf(apps_tf.SpaceStatus{}),
-		"user_api_scopes":           reflect.TypeOf(types.String{}),
-		"provider_config":           reflect.TypeOf(ProviderConfig{}),
+		"effective_user_api_scopes": reflect.TypeFor[types.String](),
+		"resources":                 reflect.TypeFor[apps_tf.AppResource](),
+		"status":                    reflect.TypeFor[apps_tf.SpaceStatus](),
+		"user_api_scopes":           reflect.TypeFor[types.String](),
+		"provider_config":           reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -191,6 +200,8 @@ func (m Space) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"service_principal_client_id": m.ServicePrincipalClientId,
 			"service_principal_id":        m.ServicePrincipalId,
 			"service_principal_name":      m.ServicePrincipalName,
+			"sharing_policy":              m.SharingPolicy,
+			"space_type":                  m.SpaceType,
 			"status":                      m.Status,
 			"update_time":                 m.UpdateTime,
 			"updater":                     m.Updater,
@@ -222,6 +233,8 @@ func (m Space) Type(ctx context.Context) attr.Type {
 			"service_principal_client_id": types.StringType,
 			"service_principal_id":        types.Int64Type,
 			"service_principal_name":      types.StringType,
+			"sharing_policy":              types.StringType,
+			"space_type":                  types.StringType,
 			"status":                      apps_tf.SpaceStatus{}.Type(ctx),
 			"update_time":                 timetypes.RFC3339{}.Type(ctx),
 			"updater":                     types.StringType,
@@ -342,6 +355,9 @@ func (m Space) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 	attrs["service_principal_client_id"] = attrs["service_principal_client_id"].SetComputed()
 	attrs["service_principal_id"] = attrs["service_principal_id"].SetComputed()
 	attrs["service_principal_name"] = attrs["service_principal_name"].SetComputed()
+	attrs["sharing_policy"] = attrs["sharing_policy"].SetOptional()
+	attrs["sharing_policy"] = attrs["sharing_policy"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["space_type"] = attrs["space_type"].SetComputed()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["updater"] = attrs["updater"].SetComputed()
@@ -461,6 +477,11 @@ func (m *Space) SetUserApiScopes(ctx context.Context, v []types.String) {
 
 func (r *SpaceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *SpaceResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -485,6 +506,27 @@ func (r *SpaceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *SpaceResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *SpaceResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *SpaceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -548,6 +590,10 @@ func (r *SpaceResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SpaceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -582,6 +628,9 @@ func (r *SpaceResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	response, err := client.Apps.GetSpace(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -602,6 +651,10 @@ func (r *SpaceResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SpaceResource) update(ctx context.Context, plan Space, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -666,6 +719,12 @@ func (r *SpaceResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SpaceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -726,14 +785,19 @@ func (r *SpaceResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 var _ resource.ResourceWithImportState = &SpaceResource{}
 
 func (r *SpaceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -741,4 +805,6 @@ func (r *SpaceResource) ImportState(ctx context.Context, req resource.ImportStat
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

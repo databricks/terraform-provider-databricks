@@ -65,7 +65,7 @@ func (m CreateTagAssignmentRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -156,7 +156,7 @@ func (m CreateTagPolicyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateTagPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy{}),
+		"tag_policy": reflect.TypeFor[TagPolicy](),
 	}
 }
 
@@ -267,6 +267,7 @@ func (m DeleteTagAssignmentRequest) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteTagPolicyRequest struct {
+	// The key of the governed tag whose policy to delete.
 	TagKey types.String `tfsdk:"-"`
 }
 
@@ -375,6 +376,7 @@ func (m GetTagAssignmentRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetTagPolicyRequest struct {
+	// The key of the governed tag whose policy to get.
 	TagKey types.String `tfsdk:"-"`
 }
 
@@ -553,7 +555,7 @@ func (m ListTagAssignmentsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListTagAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignments": reflect.TypeOf(TagAssignment{}),
+		"tag_assignments": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -728,7 +730,7 @@ func (m ListTagPoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListTagPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policies": reflect.TypeOf(TagPolicy{}),
+		"tag_policies": reflect.TypeFor[TagPolicy](),
 	}
 }
 
@@ -782,6 +784,12 @@ func (m *ListTagPoliciesResponse) SetTagPolicies(ctx context.Context, v []TagPol
 	m.TagPolicies = types.ListValueMust(t, vs)
 }
 
+// A tag assignment attaches a tag, which is a key with an optional value, to a
+// workspace object such as a dashboard, notebook, Genie space or app. An object
+// can have at most one assignment for each tag key. If the key belongs to a
+// governed tag, the caller needs the ASSIGN permission on that governed tag,
+// and the value must be one of its allowed values. See
+// https://docs.databricks.com/aws/en/admin/governed-tags/.
 type TagAssignment struct {
 	// The identifier of the entity to which the tag is assigned. For apps, the
 	// entity_id is the app name
@@ -792,7 +800,8 @@ type TagAssignment struct {
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
 	TagKey types.String `tfsdk:"tag_key"`
-	// The value of the tag
+	// The value of the tag. If the value is omitted, the tag is assigned with
+	// its key only.
 	TagValue types.String `tfsdk:"tag_value"`
 }
 
@@ -851,18 +860,26 @@ func (m TagAssignment) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A tag policy makes a tag key governed and defines the values that can be
+// assigned to it. Governed tags are enforced across all workspaces in the
+// account, and only users with the ASSIGN permission on the governed tag can
+// assign it. See https://docs.databricks.com/aws/en/admin/governed-tags/.
 type TagPolicy struct {
 	// Timestamp when the tag policy was created
 	CreateTime types.String `tfsdk:"create_time"`
-
+	// A description of the governed tag, such as its purpose or the meaning of
+	// its values.
 	Description types.String `tfsdk:"description"`
-
+	// The unique identifier of the tag policy, generated when the policy is
+	// created.
 	Id types.String `tfsdk:"id"`
-
+	// The tag key that this policy governs. Tag keys are case-sensitive.
 	TagKey types.String `tfsdk:"tag_key"`
 	// Timestamp when the tag policy was last updated
 	UpdateTime types.String `tfsdk:"update_time"`
-
+	// The allowed values of the governed tag. Only these values can be assigned
+	// to the tag key, and each value must be unique. A policy without values
+	// defines a key-only governed tag.
 	Values types.Set `tfsdk:"values"`
 }
 
@@ -907,7 +924,7 @@ func (m TagPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m TagPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(Value{}),
+		"values": reflect.TypeFor[Value](),
 	}
 }
 
@@ -981,17 +998,9 @@ type UpdateTagAssignmentRequest struct {
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
 	TagKey types.String `tfsdk:"-"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// The comma-separated list of fields to update. Only `tag_value` can be
+	// updated, because the entity type, entity ID and tag key identify the tag
+	// assignment.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -1040,7 +1049,7 @@ func (m UpdateTagAssignmentRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateTagAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment](),
 	}
 }
 
@@ -1098,20 +1107,13 @@ func (m *UpdateTagAssignmentRequest) SetTagAssignment(ctx context.Context, v Tag
 }
 
 type UpdateTagPolicyRequest struct {
+	// The tag key that this policy governs. Tag keys are case-sensitive.
 	TagKey types.String `tfsdk:"-"`
 
 	TagPolicy types.Object `tfsdk:"tag_policy"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// The comma-separated list of tag policy fields to update. When the mask
+	// includes `values`, the values in the request replace all existing allowed
+	// values.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -1156,7 +1158,7 @@ func (m UpdateTagPolicyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateTagPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy{}),
+		"tag_policy": reflect.TypeFor[TagPolicy](),
 	}
 }
 
@@ -1209,7 +1211,9 @@ func (m *UpdateTagPolicyRequest) SetTagPolicy(ctx context.Context, v TagPolicy) 
 	m.TagPolicy = vs
 }
 
+// An allowed value of a governed tag.
 type Value struct {
+	// The value that can be assigned to the tag key. Values are case-sensitive.
 	Name types.String `tfsdk:"name"`
 }
 

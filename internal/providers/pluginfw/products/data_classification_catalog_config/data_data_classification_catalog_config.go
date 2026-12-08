@@ -98,17 +98,20 @@ func (r ProviderConfigData) Type(ctx context.Context) attr.Type {
 
 // CatalogConfigData extends the main model with additional fields.
 type CatalogConfigData struct {
-	// List of auto-tagging configurations for this catalog. Empty list means no
-	// auto-tagging is enabled.
+	// Auto-tagging configurations that apply to this catalog. Each entry
+	// overrides the metastore-level auto-tagging setting for its classification
+	// tag; tags without an entry inherit the metastore-level setting.
 	AutoTagConfigs types.List `tfsdk:"auto_tag_configs"`
 	// Schemas to exclude from the scan, each named relative to the parent
 	// catalog. If specified, all schemas except the specified ones will be
-	// scanned. Mutually exclusive with `included_schemas`: only one may be set
-	// per request. If neither `included_schemas` nor `excluded_schemas` is set,
-	// all schemas are scanned.
+	// scanned, including schemas created later. Mutually exclusive with
+	// `included_schemas`: only one may be set per request. If neither
+	// `included_schemas` nor `excluded_schemas` is set, all schemas are
+	// scanned.
 	ExcludedSchemas types.Object `tfsdk:"excluded_schemas"`
 	// Schemas to include in the scan, each named relative to the parent
-	// catalog. If specified, only listed schemas will be scanned. Mutually
+	// catalog. If specified, only listed schemas will be scanned. Schemas
+	// created later are not scanned until you add them to the list. Mutually
 	// exclusive with `excluded_schemas`: only one may be set per request. If
 	// neither `included_schemas` nor `excluded_schemas` is set, all schemas are
 	// scanned.
@@ -127,10 +130,10 @@ type CatalogConfigData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m CatalogConfigData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_tag_configs": reflect.TypeOf(dataclassification_tf.AutoTaggingConfig{}),
-		"excluded_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"included_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"provider_config":  reflect.TypeOf(ProviderConfigData{}),
+		"auto_tag_configs": reflect.TypeFor[dataclassification_tf.AutoTaggingConfig](),
+		"excluded_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"included_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"provider_config":  reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

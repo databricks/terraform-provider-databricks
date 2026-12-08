@@ -36,6 +36,7 @@ const resourceName = "ai_gateway_mcp_service"
 
 var _ resource.ResourceWithConfigure = &McpServiceResource{}
 var _ resource.ResourceWithModifyPlan = &McpServiceResource{}
+var _ resource.ResourceWithIdentity = &McpServiceResource{}
 
 func ResourceMcpService() resource.Resource {
 	return &McpServiceResource{}
@@ -118,30 +119,36 @@ type McpService struct {
 	Config types.Object `tfsdk:"config"`
 	// Time the MCP service was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Creator identity.
+	// Username or service principal application ID of the principal that
+	// created the MCP service.
 	CreatedBy types.String `tfsdk:"created_by"`
-	// Owner of the MCP service.
+	// Username, group name, or service principal application ID of the MCP
+	// service owner.
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
 	// Optimistic concurrency token returned on every read. To make an Update or
 	// Delete conditional, pass the last-read value in that request's `etag`
 	// field. In REST responses, this value is a base64 string; URL-encode it
 	// when setting the `etag` query parameter.
 	Etag types.String `tfsdk:"etag"`
-	// Name for the MCP service, e.g. "my_mcp_service".
+	// Name of the MCP service within the parent schema. The name must not
+	// contain periods, spaces, forward slashes, percent signs, or control
+	// characters, and it is stored in lowercase.
 	McpServiceId types.String `tfsdk:"mcp_service_id"`
-	// Metastore hosting the MCP service.
+	// Unique identifier of the metastore that contains the MCP service.
 	MetastoreId types.String `tfsdk:"metastore_id"`
 	// Resource name of the MCP service. Format:
 	// `mcp-services/{catalog}.{schema}.{mcp_service}`. Each `{...}` component
-	// is capped at 255 characters individually. Server-derived on Create from
-	// `parent` + `mcp_service_id`; required and immutable on Update/Get/Delete.
+	// is capped at 255 characters individually. The server derives the name on
+	// Create from `parent` and `mcp_service_id`; it is required and immutable
+	// on Update, Get, and Delete.
 	Name types.String `tfsdk:"name"`
 	// Name of the parent schema. Format: `schemas/{catalog}.{schema}`. Each
 	// `{...}` component is capped at 255 characters individually.
 	Parent types.String `tfsdk:"parent"`
 	// Time the MCP service was last modified.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// Identity of the last updater.
+	// Username or service principal application ID of the principal that last
+	// updated the MCP service.
 	UpdatedBy      types.String `tfsdk:"updated_by"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
@@ -155,8 +162,8 @@ type McpService struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m McpService) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":          reflect.TypeOf(catalog_tf.McpServiceConfig{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"config":          reflect.TypeFor[catalog_tf.McpServiceConfig](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -308,6 +315,11 @@ func (m *McpService) SetConfig(ctx context.Context, v catalog_tf.McpServiceConfi
 
 func (r *McpServiceResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *McpServiceResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -332,6 +344,27 @@ func (r *McpServiceResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *McpServiceResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *McpServiceResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *McpServiceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -391,6 +424,10 @@ func (r *McpServiceResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -428,6 +465,9 @@ func (r *McpServiceResource) Read(ctx context.Context, req resource.ReadRequest,
 	response, err := client.AiGateway.GetMcpService(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -448,6 +488,10 @@ func (r *McpServiceResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *McpServiceResource) update(ctx context.Context, plan McpService, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -506,6 +550,12 @@ func (r *McpServiceResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -555,14 +605,19 @@ func (r *McpServiceResource) Delete(ctx context.Context, req resource.DeleteRequ
 var _ resource.ResourceWithImportState = &McpServiceResource{}
 
 func (r *McpServiceResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -570,4 +625,6 @@ func (r *McpServiceResource) ImportState(ctx context.Context, req resource.Impor
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

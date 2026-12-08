@@ -74,7 +74,7 @@ func (m CreateAccountFederationPolicyRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateAccountFederationPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -234,10 +234,10 @@ func (m CreateCustomAppIntegration_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateCustomAppIntegration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy_SdkV2](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -444,10 +444,13 @@ func (m CreateCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.T
 }
 
 type CreatePublishedAppIntegration_SdkV2 struct {
-	// App id of the OAuth published app integration. For example power-bi,
-	// tableau-deskop
+	// ID of the published OAuth app to enable, as returned in app_id by the
+	// list of published OAuth apps. The short legacy IDs of the original
+	// published apps, such as power-bi and tableau-desktop, are also accepted.
+	// The request fails if the app is already enabled for the account.
 	AppId types.String `tfsdk:"app_id"`
-	// Token access policy
+	// Lifetimes of the tokens issued to the app. If omitted, the app's default
+	// token lifetimes apply. If set, both TTL fields are required.
 	TokenAccessPolicy types.List `tfsdk:"token_access_policy"`
 }
 
@@ -492,7 +495,7 @@ func (m CreatePublishedAppIntegration_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreatePublishedAppIntegration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy_SdkV2](),
 	}
 }
 
@@ -547,7 +550,7 @@ func (m *CreatePublishedAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.C
 }
 
 type CreatePublishedAppIntegrationOutput_SdkV2 struct {
-	// Unique integration id for the published OAuth app
+	// ID of the published OAuth app integration.
 	IntegrationId types.String `tfsdk:"integration_id"`
 }
 
@@ -646,7 +649,7 @@ func (m CreateServicePrincipalFederationPolicyRequest_SdkV2) ApplySchemaCustomiz
 // SDK values.
 func (m CreateServicePrincipalFederationPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -750,7 +753,7 @@ func (m CreateServicePrincipalSecretRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m CreateServicePrincipalSecretRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -866,7 +869,7 @@ func (m CreateServicePrincipalSecretResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateServicePrincipalSecretResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1113,6 +1116,7 @@ func (m DeletePublishedAppIntegrationOutput_SdkV2) Type(ctx context.Context) att
 }
 
 type DeletePublishedAppIntegrationRequest_SdkV2 struct {
+	// ID of the published OAuth app integration to delete.
 	IntegrationId types.String `tfsdk:"-"`
 }
 
@@ -1347,7 +1351,7 @@ func (m FederationPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m FederationPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(OidcFederationPolicy_SdkV2{}),
+		"oidc_policy": reflect.TypeFor[OidcFederationPolicy_SdkV2](),
 	}
 }
 
@@ -1577,10 +1581,10 @@ func (m GetCustomAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m GetCustomAppIntegrationOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy_SdkV2](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1852,7 +1856,7 @@ func (m GetCustomAppIntegrationsOutput_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetCustomAppIntegrationsOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(GetCustomAppIntegrationOutput_SdkV2{}),
+		"apps": reflect.TypeFor[GetCustomAppIntegrationOutput_SdkV2](),
 	}
 }
 
@@ -1906,18 +1910,25 @@ func (m *GetCustomAppIntegrationsOutput_SdkV2) SetApps(ctx context.Context, v []
 	m.Apps = types.ListValueMust(t, vs)
 }
 
+// A published OAuth app integration enables an OAuth app published by
+// Databricks, such as Power BI or Tableau Desktop, for the account. Databricks
+// manages the app's client ID, redirect URLs and scopes; the integration only
+// sets the lifetimes of the tokens issued to the app. To register your own
+// application, use a custom OAuth app integration instead. See
+// https://docs.databricks.com/aws/en/integrations/enable-disable-oauth.
 type GetPublishedAppIntegrationOutput_SdkV2 struct {
-	// App-id of the published app integration
+	// ID of the published OAuth app, as returned in app_id by the list of
+	// published OAuth apps.
 	AppId types.String `tfsdk:"app_id"`
-
+	// Time the integration was created, as an ISO 8601 timestamp.
 	CreateTime types.String `tfsdk:"create_time"`
-
+	// ID of the user who created the integration.
 	CreatedBy types.Int64 `tfsdk:"created_by"`
-	// Unique integration id for the published OAuth app
+	// ID of the published OAuth app integration in the account.
 	IntegrationId types.String `tfsdk:"integration_id"`
-	// Display name of the published OAuth app
+	// Display name of the published OAuth app.
 	Name types.String `tfsdk:"name"`
-	// Token access policy
+	// Lifetimes of the access and refresh tokens issued to the app.
 	TokenAccessPolicy types.List `tfsdk:"token_access_policy"`
 }
 
@@ -1965,7 +1976,7 @@ func (m GetPublishedAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m GetPublishedAppIntegrationOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy_SdkV2](),
 	}
 }
 
@@ -2028,6 +2039,7 @@ func (m *GetPublishedAppIntegrationOutput_SdkV2) SetTokenAccessPolicy(ctx contex
 }
 
 type GetPublishedAppIntegrationRequest_SdkV2 struct {
+	// ID of the published OAuth app integration.
 	IntegrationId types.String `tfsdk:"-"`
 }
 
@@ -2078,7 +2090,8 @@ func (m GetPublishedAppIntegrationRequest_SdkV2) Type(ctx context.Context) attr.
 type GetPublishedAppIntegrationsOutput_SdkV2 struct {
 	// List of Published OAuth App Integrations defined for the account.
 	Apps types.List `tfsdk:"apps"`
-
+	// Token for the next page of results. If not present, there are no more
+	// results to show.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -2141,7 +2154,7 @@ func (m GetPublishedAppIntegrationsOutput_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetPublishedAppIntegrationsOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(GetPublishedAppIntegrationOutput_SdkV2{}),
+		"apps": reflect.TypeFor[GetPublishedAppIntegrationOutput_SdkV2](),
 	}
 }
 
@@ -2262,7 +2275,7 @@ func (m GetPublishedAppsOutput_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GetPublishedAppsOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(PublishedAppOutput_SdkV2{}),
+		"apps": reflect.TypeFor[PublishedAppOutput_SdkV2](),
 	}
 }
 
@@ -2548,7 +2561,7 @@ func (m ListFederationPoliciesResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m ListFederationPoliciesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policies": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -2657,8 +2670,10 @@ func (m ListOAuthPublishedAppsRequest_SdkV2) Type(ctx context.Context) attr.Type
 }
 
 type ListPublishedAppIntegrationsRequest_SdkV2 struct {
+	// Maximum number of integrations to return in one page, at most 1000.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the next_page_token field of a previous response. Omit it to
+	// request the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -2899,7 +2914,7 @@ func (m ListServicePrincipalSecretsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m ListServicePrincipalSecretsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secrets": reflect.TypeOf(SecretInfo_SdkV2{}),
+		"secrets": reflect.TypeFor[SecretInfo_SdkV2](),
 	}
 }
 
@@ -3027,7 +3042,7 @@ func (m OidcFederationPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m OidcFederationPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"audiences": reflect.TypeOf(types.String{}),
+		"audiences": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3092,8 +3107,8 @@ func (m *OidcFederationPolicy_SdkV2) SetAudiences(ctx context.Context, v []types
 type PublishedAppOutput_SdkV2 struct {
 	// Unique ID of the published OAuth app.
 	AppId types.String `tfsdk:"app_id"`
-	// Client ID of the published OAuth app. It is the client_id in the OAuth
-	// flow
+	// Client ID of the published OAuth app. The app sends it as client_id in
+	// the OAuth flow.
 	ClientId types.String `tfsdk:"client_id"`
 	// Description of the published OAuth app.
 	Description types.String `tfsdk:"description"`
@@ -3159,8 +3174,8 @@ func (m PublishedAppOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PublishedAppOutput_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls": reflect.TypeOf(types.String{}),
-		"scopes":        reflect.TypeOf(types.String{}),
+		"redirect_urls": reflect.TypeFor[types.String](),
+		"scopes":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3309,7 +3324,7 @@ func (m SecretInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SecretInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3507,7 +3522,7 @@ func (m UpdateAccountFederationPolicyRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdateAccountFederationPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 
@@ -3663,10 +3678,10 @@ func (m UpdateCustomAppIntegration_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateCustomAppIntegration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"redirect_urls":          reflect.TypeOf(types.String{}),
-		"scopes":                 reflect.TypeOf(types.String{}),
-		"token_access_policy":    reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
-		"user_authorized_scopes": reflect.TypeOf(types.String{}),
+		"redirect_urls":          reflect.TypeFor[types.String](),
+		"scopes":                 reflect.TypeFor[types.String](),
+		"token_access_policy":    reflect.TypeFor[TokenAccessPolicy_SdkV2](),
+		"user_authorized_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3852,8 +3867,12 @@ func (m UpdateCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.T
 }
 
 type UpdatePublishedAppIntegration_SdkV2 struct {
+	// ID of the published OAuth app integration to update.
 	IntegrationId types.String `tfsdk:"-"`
-	// Token access policy to be updated in the published OAuth app integration
+	// New token lifetimes for the app. Both TTL fields are required when the
+	// policy is set; the single-use refresh token settings keep their current
+	// values when omitted. If the policy is omitted, the integration is left
+	// unchanged.
 	TokenAccessPolicy types.List `tfsdk:"token_access_policy"`
 }
 
@@ -3898,7 +3917,7 @@ func (m UpdatePublishedAppIntegration_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdatePublishedAppIntegration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_access_policy": reflect.TypeOf(TokenAccessPolicy_SdkV2{}),
+		"token_access_policy": reflect.TypeFor[TokenAccessPolicy_SdkV2](),
 	}
 }
 
@@ -4051,7 +4070,7 @@ func (m UpdateServicePrincipalFederationPolicyRequest_SdkV2) ApplySchemaCustomiz
 // SDK values.
 func (m UpdateServicePrincipalFederationPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[FederationPolicy_SdkV2](),
 	}
 }
 

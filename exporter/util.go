@@ -88,6 +88,19 @@ func (ic *importContext) emitIfWsfsFile(path string) {
 	}
 }
 
+// emitVolumeByPath emits a databricks_volume for a path in the format
+// `/Volumes/<catalog>/<schema>/<volume>/<optional subdirs/files>`.
+func (ic *importContext) emitVolumeByPath(path string) {
+	parts := strings.Split(path, "/")
+	if len(parts) >= 5 && parts[0] == "" && parts[1] == "Volumes" &&
+		parts[2] != "" && parts[3] != "" && parts[4] != "" {
+		ic.Emit(&resource{
+			Resource: "databricks_volume",
+			ID:       strings.Join(parts[2:5], "."),
+		})
+	}
+}
+
 func (ic *importContext) emitIfVolumeFile(path string) {
 	if strings.HasPrefix(path, "/Volumes/") {
 		ic.Emit(&resource{
@@ -330,7 +343,8 @@ func (ic *importContext) saveReaderIn(dir, name string, reader io.Reader) (strin
 func defaultShouldOmitFieldFunc(_ *importContext, pathString string, as *schema.Schema, d *schema.ResourceData, _ *resource) bool {
 	if as.Computed {
 		return true
-	} else if as.Default != nil && d.Get(pathString) == as.Default {
+	}
+	if as.Default != nil && d.Get(pathString) == as.Default {
 		return true
 	}
 
@@ -530,7 +544,8 @@ func appendEndingSlashToDirName(dir string) string {
 func getResourceAttribute(res *resource, path string) (interface{}, bool) {
 	if res.DataWrapper != nil {
 		return res.DataWrapper.GetOk(path)
-	} else if res.Data != nil {
+	}
+	if res.Data != nil {
 		return res.Data.GetOk(path)
 	}
 	return nil, false

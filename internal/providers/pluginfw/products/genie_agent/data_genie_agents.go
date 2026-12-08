@@ -43,8 +43,8 @@ type GenieAgentsData struct {
 
 func (GenieAgentsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"genie_agents":    reflect.TypeOf(GenieAgentData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"genie_agents":    reflect.TypeFor[GenieAgentData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

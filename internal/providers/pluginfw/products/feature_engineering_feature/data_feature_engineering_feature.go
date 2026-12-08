@@ -155,14 +155,14 @@ type FeatureData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m FeatureData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entities":          reflect.TypeOf(ml_tf.EntityColumn{}),
-		"function":          reflect.TypeOf(ml_tf.Function{}),
-		"inputs":            reflect.TypeOf(types.String{}),
-		"lineage_context":   reflect.TypeOf(ml_tf.LineageContext{}),
-		"source":            reflect.TypeOf(ml_tf.DataSource{}),
-		"time_window":       reflect.TypeOf(ml_tf.TimeWindow{}),
-		"timeseries_column": reflect.TypeOf(ml_tf.TimeseriesColumn{}),
-		"provider_config":   reflect.TypeOf(ProviderConfigData{}),
+		"entities":          reflect.TypeFor[ml_tf.EntityColumn](),
+		"function":          reflect.TypeFor[ml_tf.Function](),
+		"inputs":            reflect.TypeFor[types.String](),
+		"lineage_context":   reflect.TypeFor[ml_tf.LineageContext](),
+		"source":            reflect.TypeFor[ml_tf.DataSource](),
+		"time_window":       reflect.TypeFor[ml_tf.TimeWindow](),
+		"timeseries_column": reflect.TypeFor[ml_tf.TimeseriesColumn](),
+		"provider_config":   reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

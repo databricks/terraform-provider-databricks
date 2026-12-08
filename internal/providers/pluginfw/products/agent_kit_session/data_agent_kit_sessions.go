@@ -50,8 +50,8 @@ type SessionsData struct {
 
 func (SessionsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sessions":        reflect.TypeOf(SessionData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"sessions":        reflect.TypeFor[SessionData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

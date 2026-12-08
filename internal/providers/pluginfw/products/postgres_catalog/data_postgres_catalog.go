@@ -130,9 +130,9 @@ type CatalogData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m CatalogData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(postgres_tf.CatalogCatalogSpec{}),
-		"status":          reflect.TypeOf(postgres_tf.CatalogCatalogStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"spec":            reflect.TypeFor[postgres_tf.CatalogCatalogSpec](),
+		"status":          reflect.TypeFor[postgres_tf.CatalogCatalogStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

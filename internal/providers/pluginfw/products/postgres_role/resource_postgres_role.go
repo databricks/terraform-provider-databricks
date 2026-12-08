@@ -36,6 +36,7 @@ const resourceName = "postgres_role"
 
 var _ resource.ResourceWithConfigure = &RoleResource{}
 var _ resource.ResourceWithModifyPlan = &RoleResource{}
+var _ resource.ResourceWithIdentity = &RoleResource{}
 
 func ResourceRole() resource.Resource {
 	return &RoleResource{}
@@ -110,6 +111,7 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // Role extends the main model with additional fields.
 type Role struct {
+	// A timestamp indicating when the role was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// Output only. The full resource path of the role. Format:
 	// projects/{project_id}/branches/{branch_id}/roles/{role_id}
@@ -144,7 +146,7 @@ type Role struct {
 	// Current status of the role, including its identity type, authentication
 	// method, and role attributes.
 	Status types.Object `tfsdk:"status"`
-
+	// A timestamp indicating when the role was last updated.
 	UpdateTime     timetypes.RFC3339 `tfsdk:"update_time"`
 	ProviderConfig types.Object      `tfsdk:"provider_config"`
 }
@@ -158,9 +160,9 @@ type Role struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Role) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(postgres_tf.RoleRoleSpec{}),
-		"status":          reflect.TypeOf(postgres_tf.RoleRoleStatus{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"spec":            reflect.TypeFor[postgres_tf.RoleRoleSpec](),
+		"status":          reflect.TypeFor[postgres_tf.RoleRoleStatus](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -335,6 +337,11 @@ func (m *Role) SetStatus(ctx context.Context, v postgres_tf.RoleRoleStatus) {
 
 func (r *RoleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *RoleResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -359,6 +366,27 @@ func (r *RoleResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *RoleResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *RoleResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -427,6 +455,10 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -464,6 +496,9 @@ func (r *RoleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	response, err := client.Postgres.GetRole(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -484,6 +519,10 @@ func (r *RoleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *RoleResource) update(ctx context.Context, plan Role, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -548,6 +587,12 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -611,14 +656,19 @@ func (r *RoleResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 var _ resource.ResourceWithImportState = &RoleResource{}
 
 func (r *RoleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -626,4 +676,6 @@ func (r *RoleResource) ImportState(ctx context.Context, req resource.ImportState
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

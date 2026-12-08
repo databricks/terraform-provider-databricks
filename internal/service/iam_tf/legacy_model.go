@@ -24,13 +24,13 @@ import (
 )
 
 type AccessControlRequest_SdkV2 struct {
-	// name of the group
+	// Display name of the group.
 	GroupName types.String `tfsdk:"group_name"`
-
+	// Permission level to grant to the principal.
 	PermissionLevel types.String `tfsdk:"permission_level"`
-	// application ID of a service principal
+	// Application ID of the service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
-	// name of the user
+	// Username of the user, which is the user's email address.
 	UserName types.String `tfsdk:"user_name"`
 }
 
@@ -87,15 +87,16 @@ func (m AccessControlRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type AccessControlResponse_SdkV2 struct {
-	// All permissions.
+	// Permission levels the principal holds on the object, both granted
+	// directly and inherited.
 	AllPermissions types.List `tfsdk:"all_permissions"`
 	// Display name of the user or service principal.
 	DisplayName types.String `tfsdk:"display_name"`
-	// name of the group
+	// Display name of the group.
 	GroupName types.String `tfsdk:"group_name"`
-	// Name of the service principal.
+	// Application ID of the service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
-	// name of the user
+	// Username of the user, which is the user's email address.
 	UserName types.String `tfsdk:"user_name"`
 }
 
@@ -161,7 +162,7 @@ func (m AccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(Permission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[Permission_SdkV2](),
 	}
 }
 
@@ -221,20 +222,29 @@ func (m *AccessControlResponse_SdkV2) SetAllPermissions(ctx context.Context, v [
 	m.AllPermissions = types.ListValueMust(t, vs)
 }
 
+// Represents a group of users, service principals and other groups in the
+// Databricks account. Members inherit the permissions that are granted to the
+// group.
 type AccountGroup_SdkV2 struct {
-	// Databricks account ID
+	// Identifies the Databricks account that the group belongs to.
 	AccountId types.String `tfsdk:"account_id"`
-	// String that represents a human-readable group name
+	// Identifies the group by a human-readable name. The name must be unique
+	// within the account and must not exceed 255 characters.
 	DisplayName types.String `tfsdk:"display_name"`
-	// external_id should be unique for identifying groups
+	// Identifies the group in an external identity provider. Identity providers
+	// use it to match the groups they manage to Databricks groups, so it should
+	// be unique among the groups in the account.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks group ID
+	// Identifies the group within Databricks. Databricks generates the ID when
+	// the group is created.
 	Id types.String `tfsdk:"id"`
-
+	// Lists the members of the group. Each entry identifies a user, service
+	// principal or group in the account by its ID in the value sub-attribute.
 	Members types.List `tfsdk:"members"`
 	// Container for the group identifier. Workspace local versus account.
 	Meta types.List `tfsdk:"meta"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the group. The only
+	// supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -357,9 +367,9 @@ func (m AccountGroup_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m AccountGroup_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"members": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":    reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":   reflect.TypeOf(ComplexValue_SdkV2{}),
+		"members": reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":    reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":   reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -479,20 +489,31 @@ func (m *AccountGroup_SdkV2) SetRoles(ctx context.Context, v []ComplexValue_SdkV
 	m.Roles = types.ListValueMust(t, vs)
 }
 
+// Represents a service principal in the Databricks account. Service principals
+// are identities for jobs, automated tools and systems such as scripts, apps
+// and CI/CD platforms.
 type AccountServicePrincipal_SdkV2 struct {
-	// Databricks account ID
+	// Identifies the Databricks account that the service principal belongs to.
 	AccountId types.String `tfsdk:"account_id"`
-	// If this user is active
+	// Indicates whether the service principal is active. A deactivated service
+	// principal cannot authenticate or access Databricks APIs, but it keeps its
+	// permissions.
 	Active types.Bool `tfsdk:"active"`
-	// UUID relating to the service principal
+	// Identifies the service principal when it authenticates to Databricks.
+	// Databricks generates the application ID, except on Azure, where it can be
+	// the application ID of a Microsoft Entra ID service principal.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// String that represents a concatenation of given and family names.
+	// Identifies the service principal by a human-readable name.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Identifies the service principal in an external identity provider.
+	// Identity providers use it to match the service principals they manage to
+	// Databricks service principals.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks service principal ID.
+	// Identifies the service principal within Databricks. Databricks generates
+	// the ID when the service principal is created.
 	Id types.String `tfsdk:"id"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the service principal. The
+	// only supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -560,7 +581,7 @@ func (m AccountServicePrincipal_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AccountServicePrincipal_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(ComplexValue_SdkV2{}),
+		"roles": reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -770,9 +791,9 @@ func (m AccountUser_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AccountUser_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":   reflect.TypeOf(Name_SdkV2{}),
-		"roles":  reflect.TypeOf(ComplexValue_SdkV2{}),
+		"emails": reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":   reflect.TypeFor[Name_SdkV2](),
+		"roles":  reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -992,7 +1013,7 @@ func (m CheckPolicyResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CheckPolicyResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"consistency_token": reflect.TypeOf(ConsistencyToken_SdkV2{}),
+		"consistency_token": reflect.TypeFor[ConsistencyToken_SdkV2](),
 	}
 }
 
@@ -1161,17 +1182,20 @@ func (m ConsistencyToken_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type CreateAccountGroupRequest_SdkV2 struct {
-	// String that represents a human-readable group name
+	// Sets the human-readable name of the group. The name must be unique within
+	// the account and must not exceed 255 characters.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Sets the identifier of the group in an external identity provider.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks group ID
+	// Identifies the group within Databricks.
 	Id types.String `tfsdk:"id"`
-
+	// Lists the members of the group. Each entry identifies a user, service
+	// principal or group in the account by its ID in the value sub-attribute.
 	Members types.List `tfsdk:"members"`
 	// Container for the group identifier. Workspace local versus account.
 	Meta types.List `tfsdk:"meta"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the group. The only
+	// supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -1294,9 +1318,9 @@ func (m CreateAccountGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateAccountGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"members": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":    reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":   reflect.TypeOf(ComplexValue_SdkV2{}),
+		"members": reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":    reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":   reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -1415,17 +1439,24 @@ func (m *CreateAccountGroupRequest_SdkV2) SetRoles(ctx context.Context, v []Comp
 }
 
 type CreateAccountServicePrincipalRequest_SdkV2 struct {
-	// If this user is active
+	// Indicates whether the service principal is active. A deactivated service
+	// principal cannot authenticate or access Databricks APIs, but it keeps its
+	// permissions.
 	Active types.Bool `tfsdk:"active"`
-	// UUID relating to the service principal
+	// Sets the application ID of a Microsoft Entra ID service principal. Only
+	// Azure accepts this field. On AWS and GCP, Databricks generates the
+	// application ID and rejects requests that set it.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// String that represents a concatenation of given and family names.
+	// Sets the human-readable name of the service principal. The name is
+	// required unless the request sets `applicationId`.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Sets the identifier of the service principal in an external identity
+	// provider.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks service principal ID.
+	// Identifies the service principal within Databricks.
 	Id types.String `tfsdk:"id"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the service principal. The
+	// only supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -1493,7 +1524,7 @@ func (m CreateAccountServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateAccountServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(ComplexValue_SdkV2{}),
+		"roles": reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -1696,9 +1727,9 @@ func (m CreateAccountUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateAccountUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":   reflect.TypeOf(Name_SdkV2{}),
-		"roles":  reflect.TypeOf(ComplexValue_SdkV2{}),
+		"emails": reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":   reflect.TypeFor[Name_SdkV2](),
+		"roles":  reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -2051,12 +2082,12 @@ func (m CreateGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"members":      reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":         reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"members":      reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":         reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2268,8 +2299,8 @@ type CreateRestrictedSharingGroupRequest_SdkV2 struct {
 	// The restricted sharing group to create. It has no client-set fields; the
 	// group is identified by restricted_sharing_group_id.
 	RestrictedSharingGroup types.List `tfsdk:"restricted_sharing_group"`
-	// The id of the workspace group to restrict: the numeric id of an existing
-	// and non-system workspace group.
+	// The numeric id of the group to restrict. The group must belong to the
+	// caller's account and can't be a system group.
 	RestrictedSharingGroupId types.String `tfsdk:"-"`
 }
 
@@ -2313,7 +2344,7 @@ func (m CreateRestrictedSharingGroupRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m CreateRestrictedSharingGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"restricted_sharing_group": reflect.TypeOf(RestrictedSharingGroup_SdkV2{}),
+		"restricted_sharing_group": reflect.TypeFor[RestrictedSharingGroup_SdkV2](),
 	}
 }
 
@@ -2543,10 +2574,10 @@ func (m CreateServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2940,12 +2971,12 @@ func (m CreateUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":         reflect.TypeOf(Name_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"emails":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":         reflect.TypeFor[Name_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3900,7 +3931,7 @@ func (m GetAssignableRolesForResourceResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m GetAssignableRolesForResourceResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(Role_SdkV2{}),
+		"roles": reflect.TypeFor[Role_SdkV2](),
 	}
 }
 
@@ -4104,7 +4135,7 @@ func (m GetPasswordPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m GetPasswordPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(PasswordPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[PasswordPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -4198,6 +4229,10 @@ func (m GetPasswordPermissionsRequest_SdkV2) Type(ctx context.Context) attr.Type
 }
 
 type GetPermissionLevelsRequest_SdkV2 struct {
+	// The id of the object. It is the id that the object's own API uses, for
+	// example the cluster id for clusters, the job id for jobs, and the
+	// workspace object id for notebooks and directories. For the
+	// `authorization` object type, use `tokens` to manage token permissions.
 	RequestObjectId types.String `tfsdk:"-"`
 	// The type of the request object. Can be one of the following: alerts,
 	// alertsv2, authorization, clusters, cluster-policies, dashboards,
@@ -4255,7 +4290,7 @@ func (m GetPermissionLevelsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetPermissionLevelsResponse_SdkV2 struct {
-	// Specific permission levels
+	// Permission levels that can be granted on objects of the requested type.
 	PermissionLevels types.List `tfsdk:"permission_levels"`
 }
 
@@ -4317,7 +4352,7 @@ func (m GetPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GetPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(PermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[PermissionsDescription_SdkV2](),
 	}
 }
 
@@ -4370,7 +4405,10 @@ func (m *GetPermissionLevelsResponse_SdkV2) SetPermissionLevels(ctx context.Cont
 }
 
 type GetPermissionRequest_SdkV2 struct {
-	// The id of the request object.
+	// The id of the object. It is the id that the object's own API uses, for
+	// example the cluster id for clusters, the job id for jobs, and the
+	// workspace object id for notebooks and directories. For the
+	// `authorization` object type, use `tokens` to manage token permissions.
 	RequestObjectId types.String `tfsdk:"-"`
 	// The type of the request object. Can be one of the following: alerts,
 	// alertsv2, authorization, clusters, cluster-policies, dashboards,
@@ -4784,7 +4822,7 @@ func (m GrantRule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GrantRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principals": reflect.TypeOf(types.String{}),
+		"principals": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5069,12 +5107,12 @@ func (m Group_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Group_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"members":      reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":         reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"members":      reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":         reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5285,7 +5323,8 @@ func (m *Group_SdkV2) SetSchemas(ctx context.Context, v []types.String) {
 type ListAccountGroupsRequest_SdkV2 struct {
 	// Comma-separated list of attributes to return in response.
 	Attributes types.String `tfsdk:"-"`
-	// Desired number of results per page. Default is 10000.
+	// Specifies the number of results per page. When omitted, the server uses
+	// its default page size.
 	Count types.Int64 `tfsdk:"-"`
 	// Comma-separated list of attributes to exclude in response.
 	ExcludedAttributes types.String `tfsdk:"-"`
@@ -5370,7 +5409,7 @@ func (m ListAccountGroupsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 type ListAccountGroupsResponse_SdkV2 struct {
 	// Total results returned in the response.
 	ItemsPerPage types.Int64 `tfsdk:"items_per_page"`
-	// User objects returned in the response.
+	// Group objects returned in the response.
 	Resources types.List `tfsdk:"resources"`
 	// Starting index of all the results that matched the request filters. First
 	// item is number 1.
@@ -5440,7 +5479,7 @@ func (m ListAccountGroupsResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListAccountGroupsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(AccountGroup_SdkV2{}),
+		"resources": reflect.TypeFor[AccountGroup_SdkV2](),
 	}
 }
 
@@ -5586,7 +5625,7 @@ func (m ListAccountServicePrincipalsRequest_SdkV2) Type(ctx context.Context) att
 type ListAccountServicePrincipalsResponse_SdkV2 struct {
 	// Total results returned in the response.
 	ItemsPerPage types.Int64 `tfsdk:"items_per_page"`
-	// User objects returned in the response.
+	// Lists the service principals that are returned in the response.
 	Resources types.List `tfsdk:"resources"`
 	// Starting index of all the results that matched the request filters. First
 	// item is number 1.
@@ -5656,7 +5695,7 @@ func (m ListAccountServicePrincipalsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListAccountServicePrincipalsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(AccountServicePrincipal_SdkV2{}),
+		"resources": reflect.TypeFor[AccountServicePrincipal_SdkV2](),
 	}
 }
 
@@ -5873,7 +5912,7 @@ func (m ListAccountUsersResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListAccountUsersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(AccountUser_SdkV2{}),
+		"resources": reflect.TypeFor[AccountUser_SdkV2](),
 	}
 }
 
@@ -6103,8 +6142,8 @@ func (m ListGroupsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListGroupsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(Group_SdkV2{}),
-		"schemas":   reflect.TypeOf(types.String{}),
+		"resources": reflect.TypeFor[Group_SdkV2](),
+		"schemas":   reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6253,7 +6292,8 @@ type ListRestrictedSharingGroupsResponse_SdkV2 struct {
 	// A token that can be sent as page_token to retrieve the next page. If this
 	// field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
-	// The restricted sharing groups in the workspace.
+	// The restricted sharing groups in the workspace. Only groups that still
+	// belong to the caller's account are returned.
 	RestrictedSharingGroups types.List `tfsdk:"restricted_sharing_groups"`
 }
 
@@ -6316,7 +6356,7 @@ func (m ListRestrictedSharingGroupsResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m ListRestrictedSharingGroupsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"restricted_sharing_groups": reflect.TypeOf(RestrictedSharingGroup_SdkV2{}),
+		"restricted_sharing_groups": reflect.TypeFor[RestrictedSharingGroup_SdkV2](),
 	}
 }
 
@@ -6458,8 +6498,8 @@ func (m ListServicePrincipalResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListServicePrincipalResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(ServicePrincipal_SdkV2{}),
-		"schemas":   reflect.TypeOf(types.String{}),
+		"resources": reflect.TypeFor[ServicePrincipal_SdkV2](),
+		"schemas":   reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6804,8 +6844,8 @@ func (m ListUsersResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListUsersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(User_SdkV2{}),
-		"schemas":   reflect.TypeOf(types.String{}),
+		"resources": reflect.TypeFor[User_SdkV2](),
+		"schemas":   reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7160,11 +7200,18 @@ func (m Name_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// The permissions set on an object, with one entry per principal that holds a
+// permission on it.
 type ObjectPermissions_SdkV2 struct {
+	// Permissions on the object, with one entry per principal. Each entry lists
+	// the principal's direct and inherited permission levels.
 	AccessControlList types.List `tfsdk:"access_control_list"`
-
+	// Path that identifies the object in the access control list, built from
+	// the object type and the object id.
 	ObjectId types.String `tfsdk:"object_id"`
-
+	// Type of the object, as recorded in the access control list. It can differ
+	// from the `request_object_type` path segment, for example a request for
+	// `clusters` returns `cluster`.
 	ObjectType types.String `tfsdk:"object_type"`
 }
 
@@ -7228,7 +7275,7 @@ func (m ObjectPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ObjectPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControlResponse_SdkV2](),
 	}
 }
 
@@ -7422,7 +7469,7 @@ func (m PasswordAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m PasswordAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(PasswordPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[PasswordPermission_SdkV2](),
 	}
 }
 
@@ -7525,7 +7572,7 @@ func (m PasswordPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m PasswordPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7649,7 +7696,7 @@ func (m PasswordPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m PasswordPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PasswordAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[PasswordAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -7819,7 +7866,7 @@ func (m PasswordPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m PasswordPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PasswordAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[PasswordAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -7930,9 +7977,9 @@ func (m Patch_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type PatchAccountGroupRequest_SdkV2 struct {
-	// Unique ID in the Databricks workspace.
+	// Unique ID for a group in the Databricks account.
 	Id types.String `tfsdk:"-"`
-
+	// Lists the patch operations to apply to the group.
 	Operations types.List `tfsdk:"operations"`
 	// The schema of the patch request. Must be
 	// ["urn:ietf:params:scim:api:messages:2.0:PatchOp"].
@@ -8012,8 +8059,8 @@ func (m PatchAccountGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m PatchAccountGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8098,9 +8145,9 @@ func (m *PatchAccountGroupRequest_SdkV2) SetSchemas(ctx context.Context, v []typ
 }
 
 type PatchAccountServicePrincipalRequest_SdkV2 struct {
-	// Unique ID in the Databricks workspace.
+	// Unique ID for a service principal in the Databricks account.
 	Id types.String `tfsdk:"-"`
-
+	// Lists the patch operations to apply to the service principal.
 	Operations types.List `tfsdk:"operations"`
 	// The schema of the patch request. Must be
 	// ["urn:ietf:params:scim:api:messages:2.0:PatchOp"].
@@ -8180,8 +8227,8 @@ func (m PatchAccountServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m PatchAccountServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8348,8 +8395,8 @@ func (m PatchAccountUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m PatchAccountUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8515,8 +8562,8 @@ func (m PatchGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m PatchGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8682,8 +8729,8 @@ func (m PatchServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m PatchServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8849,8 +8896,8 @@ func (m PatchUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m PatchUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Patch_SdkV2{}),
-		"schemas":    reflect.TypeOf(types.String{}),
+		"operations": reflect.TypeFor[Patch_SdkV2](),
+		"schemas":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8935,10 +8982,13 @@ func (m *PatchUserRequest_SdkV2) SetSchemas(ctx context.Context, v []types.Strin
 }
 
 type Permission_SdkV2 struct {
+	// Whether the permission is inherited from a parent object or the root
+	// object instead of being granted directly on the object.
 	Inherited types.Bool `tfsdk:"inherited"`
-
+	// Paths of the objects the permission is inherited from. It is only set
+	// when `inherited` is true.
 	InheritedFromObject types.List `tfsdk:"inherited_from_object"`
-
+	// Permission level the principal holds on the object.
 	PermissionLevel types.String `tfsdk:"permission_level"`
 }
 
@@ -8977,7 +9027,7 @@ func (m Permission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Permission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9097,8 +9147,8 @@ func (m PermissionAssignment_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m PermissionAssignment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(types.String{}),
-		"principal":   reflect.TypeOf(PrincipalOutput_SdkV2{}),
+		"permissions": reflect.TypeFor[types.String](),
+		"principal":   reflect.TypeFor[PrincipalOutput_SdkV2](),
 	}
 }
 
@@ -9245,7 +9295,7 @@ func (m PermissionAssignments_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m PermissionAssignments_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_assignments": reflect.TypeOf(PermissionAssignment_SdkV2{}),
+		"permission_assignments": reflect.TypeFor[PermissionAssignment_SdkV2](),
 	}
 }
 
@@ -9351,8 +9401,9 @@ func (m PermissionOutput_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type PermissionsDescription_SdkV2 struct {
+	// Human-readable description of the permission level.
 	Description types.String `tfsdk:"description"`
-
+	// Permission level that can be granted on the object.
 	PermissionLevel types.String `tfsdk:"permission_level"`
 }
 
@@ -9521,18 +9572,20 @@ func (m ResourceMeta_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A RestrictedSharingGroup is a workspace group whose members cannot grant or
-// revoke permissions on workspace assets while they have assumed the group or
-// one of its child groups. Users acting as themselves are not affected.
+// A RestrictedSharingGroup is a group on the workspace's restrict sharing list.
+// The group must belong to the caller's account. A user or service principal
+// acting as the group, or as a group nested under it, can't share workspace
+// assets owned by that group. Users and service principals acting as their own
+// identities aren't affected.
 type RestrictedSharingGroup_SdkV2 struct {
-	// The display name of the restricted workspace group.
+	// The display name of the restricted group.
 	GroupDisplayName types.String `tfsdk:"group_display_name"`
 	// The resource name of the restricted sharing group. Format:
 	// `restricted-sharing-groups/{restricted_sharing_group_id}` Example:
 	// `restricted-sharing-groups/123`
 	Name types.String `tfsdk:"name"`
-	// The id of the restricted workspace group: the numeric id of an existing
-	// and non-system workspace group.
+	// The numeric id of the restricted group. The group must belong to the
+	// caller's account and can't be a system group.
 	RestrictedSharingGroupId types.String `tfsdk:"restricted_sharing_group_id"`
 }
 
@@ -9710,7 +9763,7 @@ func (m RuleSetResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RuleSetResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"grant_rules": reflect.TypeOf(GrantRule_SdkV2{}),
+		"grant_rules": reflect.TypeFor[GrantRule_SdkV2](),
 	}
 }
 
@@ -9843,7 +9896,7 @@ func (m RuleSetUpdateRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m RuleSetUpdateRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"grant_rules": reflect.TypeOf(GrantRule_SdkV2{}),
+		"grant_rules": reflect.TypeFor[GrantRule_SdkV2](),
 	}
 }
 
@@ -10075,10 +10128,10 @@ func (m ServicePrincipal_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ServicePrincipal_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10231,8 +10284,14 @@ func (m *ServicePrincipal_SdkV2) SetSchemas(ctx context.Context, v []types.Strin
 }
 
 type SetObjectPermissions_SdkV2 struct {
+	// Permissions to apply to the object, with one entry per principal. Each
+	// entry names exactly one principal through `user_name`, `group_name` or
+	// `service_principal_name` and the `permission_level` for that principal.
 	AccessControlList types.List `tfsdk:"access_control_list"`
-	// The id of the request object.
+	// The id of the object. It is the id that the object's own API uses, for
+	// example the cluster id for clusters, the job id for jobs, and the
+	// workspace object id for notebooks and directories. For the
+	// `authorization` object type, use `tokens` to manage token permissions.
 	RequestObjectId types.String `tfsdk:"-"`
 	// The type of the request object. Can be one of the following: alerts,
 	// alertsv2, authorization, clusters, cluster-policies, dashboards,
@@ -10303,7 +10362,7 @@ func (m SetObjectPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SetObjectPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControlRequest_SdkV2](),
 	}
 }
 
@@ -10360,17 +10419,20 @@ func (m *SetObjectPermissions_SdkV2) SetAccessControlList(ctx context.Context, v
 }
 
 type UpdateAccountGroupRequest_SdkV2 struct {
-	// String that represents a human-readable group name
+	// Sets the human-readable name of the group. The name must be unique within
+	// the account and must not exceed 255 characters.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Sets the identifier of the group in an external identity provider.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks group ID
+	// Identifies the group within Databricks.
 	Id types.String `tfsdk:"-"`
-
+	// Lists the members of the group. Each entry identifies a user, service
+	// principal or group in the account by its ID in the value sub-attribute.
 	Members types.List `tfsdk:"members"`
 	// Container for the group identifier. Workspace local versus account.
 	Meta types.List `tfsdk:"meta"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the group. The only
+	// supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -10493,9 +10555,9 @@ func (m UpdateAccountGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateAccountGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"members": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":    reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":   reflect.TypeOf(ComplexValue_SdkV2{}),
+		"members": reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":    reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":   reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -10614,17 +10676,24 @@ func (m *UpdateAccountGroupRequest_SdkV2) SetRoles(ctx context.Context, v []Comp
 }
 
 type UpdateAccountServicePrincipalRequest_SdkV2 struct {
-	// If this user is active
+	// Indicates whether the service principal is active. A deactivated service
+	// principal cannot authenticate or access Databricks APIs, but it keeps its
+	// permissions.
 	Active types.Bool `tfsdk:"active"`
-	// UUID relating to the service principal
+	// Sets the application ID of a Microsoft Entra ID service principal. Only
+	// Azure accepts this field. On AWS and GCP, Databricks generates the
+	// application ID and rejects requests that set it.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// String that represents a concatenation of given and family names.
+	// Sets the human-readable name of the service principal. The name is
+	// required unless the request sets `applicationId`.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Sets the identifier of the service principal in an external identity
+	// provider.
 	ExternalId types.String `tfsdk:"external_id"`
-	// Databricks service principal ID.
+	// Identifies the service principal within Databricks.
 	Id types.String `tfsdk:"-"`
-	// Indicates if the group has the admin role.
+	// Lists the account roles that are assigned to the service principal. The
+	// only supported role value is `account_admin`.
 	Roles types.List `tfsdk:"roles"`
 }
 
@@ -10692,7 +10761,7 @@ func (m UpdateAccountServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdateAccountServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(ComplexValue_SdkV2{}),
+		"roles": reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -10898,9 +10967,9 @@ func (m UpdateAccountUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m UpdateAccountUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":   reflect.TypeOf(Name_SdkV2{}),
-		"roles":  reflect.TypeOf(ComplexValue_SdkV2{}),
+		"emails": reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":   reflect.TypeFor[Name_SdkV2](),
+		"roles":  reflect.TypeFor[ComplexValue_SdkV2](),
 	}
 }
 
@@ -11253,12 +11322,12 @@ func (m UpdateGroupRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateGroupRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"members":      reflect.TypeOf(ComplexValue_SdkV2{}),
-		"meta":         reflect.TypeOf(ResourceMeta_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"members":      reflect.TypeFor[ComplexValue_SdkV2](),
+		"meta":         reflect.TypeFor[ResourceMeta_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11467,8 +11536,14 @@ func (m *UpdateGroupRequest_SdkV2) SetSchemas(ctx context.Context, v []types.Str
 }
 
 type UpdateObjectPermissions_SdkV2 struct {
+	// Permissions to apply to the object, with one entry per principal. Each
+	// entry names exactly one principal through `user_name`, `group_name` or
+	// `service_principal_name` and the `permission_level` for that principal.
 	AccessControlList types.List `tfsdk:"access_control_list"`
-	// The id of the request object.
+	// The id of the object. It is the id that the object's own API uses, for
+	// example the cluster id for clusters, the job id for jobs, and the
+	// workspace object id for notebooks and directories. For the
+	// `authorization` object type, use `tokens` to manage token permissions.
 	RequestObjectId types.String `tfsdk:"-"`
 	// The type of the request object. Can be one of the following: alerts,
 	// alertsv2, authorization, clusters, cluster-policies, dashboards,
@@ -11539,7 +11614,7 @@ func (m UpdateObjectPermissions_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateObjectPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControlRequest_SdkV2](),
 	}
 }
 
@@ -11643,7 +11718,7 @@ func (m UpdateRuleSetRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateRuleSetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rule_set": reflect.TypeOf(RuleSetUpdateRequest_SdkV2{}),
+		"rule_set": reflect.TypeFor[RuleSetUpdateRequest_SdkV2](),
 	}
 }
 
@@ -11873,10 +11948,10 @@ func (m UpdateServicePrincipalRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateServicePrincipalRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12273,12 +12348,12 @@ func (m UpdateUserRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateUserRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":         reflect.TypeOf(Name_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"emails":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":         reflect.TypeFor[Name_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12540,7 +12615,7 @@ func (m UpdateWorkspaceAssignments_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateWorkspaceAssignments_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(types.String{}),
+		"permissions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12841,12 +12916,12 @@ func (m User_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m User_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"emails":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"entitlements": reflect.TypeOf(ComplexValue_SdkV2{}),
-		"groups":       reflect.TypeOf(ComplexValue_SdkV2{}),
-		"name":         reflect.TypeOf(Name_SdkV2{}),
-		"roles":        reflect.TypeOf(ComplexValue_SdkV2{}),
-		"schemas":      reflect.TypeOf(types.String{}),
+		"emails":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"entitlements": reflect.TypeFor[ComplexValue_SdkV2](),
+		"groups":       reflect.TypeFor[ComplexValue_SdkV2](),
+		"name":         reflect.TypeFor[Name_SdkV2](),
+		"roles":        reflect.TypeFor[ComplexValue_SdkV2](),
+		"schemas":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13121,7 +13196,7 @@ func (m WorkspacePermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m WorkspacePermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(PermissionOutput_SdkV2{}),
+		"permissions": reflect.TypeFor[PermissionOutput_SdkV2](),
 	}
 }
 

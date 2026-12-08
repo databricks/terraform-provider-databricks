@@ -69,7 +69,7 @@ type FederationPolicyData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m FederationPolicyData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(oauth2_tf.OidcFederationPolicy{}),
+		"oidc_policy": reflect.TypeFor[oauth2_tf.OidcFederationPolicy](),
 	}
 }
 

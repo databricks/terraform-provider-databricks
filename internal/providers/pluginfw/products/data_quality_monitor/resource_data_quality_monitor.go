@@ -34,6 +34,7 @@ const resourceName = "data_quality_monitor"
 
 var _ resource.ResourceWithConfigure = &MonitorResource{}
 var _ resource.ResourceWithModifyPlan = &MonitorResource{}
+var _ resource.ResourceWithIdentity = &MonitorResource{}
 
 func ResourceMonitor() resource.Resource {
 	return &MonitorResource{}
@@ -108,10 +109,12 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // Monitor extends the main model with additional fields.
 type Monitor struct {
-	// Anomaly Detection Configuration, applicable to `schema` object types.
+	// Anomaly detection settings. Required when `object_type` is `schema`. When
+	// reading a `table` monitor, this holds the settings of the parent schema's
+	// monitor if the schema has one.
 	AnomalyDetectionConfig types.Object `tfsdk:"anomaly_detection_config"`
-	// Data Profiling Configuration, applicable to `table` object types. Exactly
-	// one `Analysis Configuration` must be present.
+	// Data profiling settings. Required when `object_type` is `table`. Exactly
+	// one of `inference_log`, `time_series` or `snapshot` must be set.
 	DataProfilingConfig types.Object `tfsdk:"data_profiling_config"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -143,9 +146,9 @@ type Monitor struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Monitor) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(dataquality_tf.AnomalyDetectionConfig{}),
-		"data_profiling_config":    reflect.TypeOf(dataquality_tf.DataProfilingConfig{}),
-		"provider_config":          reflect.TypeOf(ProviderConfig{}),
+		"anomaly_detection_config": reflect.TypeFor[dataquality_tf.AnomalyDetectionConfig](),
+		"data_profiling_config":    reflect.TypeFor[dataquality_tf.DataProfilingConfig](),
+		"provider_config":          reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -299,6 +302,11 @@ func (m *Monitor) SetDataProfilingConfig(ctx context.Context, v dataquality_tf.D
 
 func (r *MonitorResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *MonitorResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -323,6 +331,31 @@ func (r *MonitorResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *MonitorResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *MonitorResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var objectType types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("object_type"), &objectType)...)
+	importIDParts = append(importIDParts, objectType.ValueString())
+
+	var objectId types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("object_id"), &objectId)...)
+	importIDParts = append(importIDParts, objectId.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -380,6 +413,10 @@ func (r *MonitorResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -414,6 +451,9 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
 	response, err := client.DataQuality.GetMonitor(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -434,6 +474,10 @@ func (r *MonitorResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *MonitorResource) update(ctx context.Context, plan Monitor, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -493,6 +537,12 @@ func (r *MonitorResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *MonitorResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -539,14 +589,19 @@ func (r *MonitorResource) Delete(ctx context.Context, req resource.DeleteRequest
 var _ resource.ResourceWithImportState = &MonitorResource{}
 
 func (r *MonitorResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: object_type,object_id. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -556,4 +611,6 @@ func (r *MonitorResource) ImportState(ctx context.Context, req resource.ImportSt
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("object_type"), objectType)...)
 	objectId := parts[1]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("object_id"), objectId)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

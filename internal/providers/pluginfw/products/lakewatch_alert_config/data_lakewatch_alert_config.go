@@ -150,10 +150,10 @@ type AlertConfigData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AlertConfigData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"security_alert_export_config": reflect.TypeOf(lakewatch_tf.ExportConfig{}),
-		"system_alert_export_config":   reflect.TypeOf(lakewatch_tf.ExportConfig{}),
-		"updated_by":                   reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config":              reflect.TypeOf(ProviderConfigData{}),
+		"security_alert_export_config": reflect.TypeFor[lakewatch_tf.ExportConfig](),
+		"system_alert_export_config":   reflect.TypeFor[lakewatch_tf.ExportConfig](),
+		"updated_by":                   reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config":              reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

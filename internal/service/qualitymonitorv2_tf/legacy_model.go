@@ -68,7 +68,7 @@ func (m AnomalyDetectionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AnomalyDetectionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_table_full_names": reflect.TypeOf(types.String{}),
+		"excluded_table_full_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -167,7 +167,7 @@ func (m CreateQualityMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateQualityMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quality_monitor": reflect.TypeOf(QualityMonitor_SdkV2{}),
+		"quality_monitor": reflect.TypeFor[QualityMonitor_SdkV2](),
 	}
 }
 
@@ -442,7 +442,7 @@ func (m ListQualityMonitorResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListQualityMonitorResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quality_monitors": reflect.TypeOf(QualityMonitor_SdkV2{}),
+		"quality_monitors": reflect.TypeFor[QualityMonitor_SdkV2](),
 	}
 }
 
@@ -537,7 +537,7 @@ func (m PercentNullValidityCheck_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m PercentNullValidityCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_names": reflect.TypeOf(types.String{}),
+		"column_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -690,8 +690,8 @@ func (m QualityMonitor_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m QualityMonitor_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config":      reflect.TypeOf(AnomalyDetectionConfig_SdkV2{}),
-		"validity_check_configurations": reflect.TypeOf(ValidityCheckConfiguration_SdkV2{}),
+		"anomaly_detection_config":      reflect.TypeFor[AnomalyDetectionConfig_SdkV2](),
+		"validity_check_configurations": reflect.TypeFor[ValidityCheckConfiguration_SdkV2](),
 	}
 }
 
@@ -821,7 +821,7 @@ func (m RangeValidityCheck_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m RangeValidityCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_names": reflect.TypeOf(types.String{}),
+		"column_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -915,7 +915,7 @@ func (m UniquenessValidityCheck_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UniquenessValidityCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column_names": reflect.TypeOf(types.String{}),
+		"column_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1017,7 +1017,7 @@ func (m UpdateQualityMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateQualityMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"quality_monitor": reflect.TypeOf(QualityMonitor_SdkV2{}),
+		"quality_monitor": reflect.TypeFor[QualityMonitor_SdkV2](),
 	}
 }
 
@@ -1162,9 +1162,9 @@ func (m ValidityCheckConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ValidityCheckConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"percent_null_validity_check": reflect.TypeOf(PercentNullValidityCheck_SdkV2{}),
-		"range_validity_check":        reflect.TypeOf(RangeValidityCheck_SdkV2{}),
-		"uniqueness_validity_check":   reflect.TypeOf(UniquenessValidityCheck_SdkV2{}),
+		"percent_null_validity_check": reflect.TypeFor[PercentNullValidityCheck_SdkV2](),
+		"range_validity_check":        reflect.TypeFor[RangeValidityCheck_SdkV2](),
+		"uniqueness_validity_check":   reflect.TypeFor[UniquenessValidityCheck_SdkV2](),
 	}
 }
 

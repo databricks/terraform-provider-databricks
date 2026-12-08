@@ -35,6 +35,7 @@ const resourceName = "environments_workspace_base_environment"
 
 var _ resource.ResourceWithConfigure = &WorkspaceBaseEnvironmentResource{}
 var _ resource.ResourceWithModifyPlan = &WorkspaceBaseEnvironmentResource{}
+var _ resource.ResourceWithIdentity = &WorkspaceBaseEnvironmentResource{}
 
 func ResourceWorkspaceBaseEnvironment() resource.Resource {
 	return &WorkspaceBaseEnvironmentResource{}
@@ -109,7 +110,7 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // WorkspaceBaseEnvironment extends the main model with additional fields.
 type WorkspaceBaseEnvironment struct {
-	// The type of base environment (CPU or GPU).
+	// The type of base environment (CPU or GPU). The default is `CPU`.
 	BaseEnvironmentType          types.String `tfsdk:"base_environment_type"`
 	EffectiveBaseEnvironmentType types.String `tfsdk:"effective_base_environment_type"`
 	// Timestamp when the environment was created.
@@ -118,20 +119,29 @@ type WorkspaceBaseEnvironment struct {
 	CreatorUserId types.String `tfsdk:"creator_user_id"`
 	// Human-readable display name for the workspace base environment.
 	DisplayName types.String `tfsdk:"display_name"`
-	// The WSFS or UC Volumes path to the environment YAML file.
+	// The workspace file or Unity Catalog volume path to the YAML file that
+	// defines the environment version and dependencies. The file name must end
+	// in `.yaml` or `.yml`. Create and update requests must set this field.
 	Filepath types.String `tfsdk:"filepath"`
 	// Whether this is the default environment for the workspace.
 	IsDefault types.Bool `tfsdk:"is_default"`
 	// User ID of the last user who updated the environment.
 	LastUpdatedUserId types.String `tfsdk:"last_updated_user_id"`
 	// Status message providing additional details about the environment status.
+	// When the status is `FAILED`, the message contains the build error.
 	Message types.String `tfsdk:"message"`
 	// The resource name of the workspace base environment. Format:
-	// workspace-base-environments/{workspace-base-environment}
+	// workspace-base-environments/{workspace-base-environment} The server
+	// ignores this field on create and builds the name from
+	// `workspace_base_environment_id`, or from `display_name` plus a random
+	// suffix when no ID is given.
 	Name types.String `tfsdk:"name"`
-	// The environment specification containing version and dependencies.
+	// The environment specification containing version and dependencies, read
+	// from the YAML file at `filepath`.
 	Spec types.Object `tfsdk:"spec"`
-	// The status of the materialized workspace base environment.
+	// The status of the materialized workspace base environment, which the
+	// server builds from the YAML file. The status is `CREATED` once the build
+	// has succeeded.
 	Status types.String `tfsdk:"status"`
 	// Timestamp when the environment was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
@@ -151,8 +161,8 @@ type WorkspaceBaseEnvironment struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m WorkspaceBaseEnvironment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":            reflect.TypeOf(environments_tf.EnvironmentSpec{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"spec":            reflect.TypeFor[environments_tf.EnvironmentSpec](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -307,6 +317,11 @@ func (m *WorkspaceBaseEnvironment) SetSpec(ctx context.Context, v environments_t
 
 func (r *WorkspaceBaseEnvironmentResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *WorkspaceBaseEnvironmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -331,6 +346,27 @@ func (r *WorkspaceBaseEnvironmentResource) ModifyPlan(ctx context.Context, req r
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *WorkspaceBaseEnvironmentResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *WorkspaceBaseEnvironmentResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *WorkspaceBaseEnvironmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -395,6 +431,10 @@ func (r *WorkspaceBaseEnvironmentResource) Create(ctx context.Context, req resou
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -432,6 +472,9 @@ func (r *WorkspaceBaseEnvironmentResource) Read(ctx context.Context, req resourc
 	response, err := client.Environments.GetWorkspaceBaseEnvironment(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -452,6 +495,10 @@ func (r *WorkspaceBaseEnvironmentResource) Read(ctx context.Context, req resourc
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *WorkspaceBaseEnvironmentResource) update(ctx context.Context, plan WorkspaceBaseEnvironment, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -515,6 +562,12 @@ func (r *WorkspaceBaseEnvironmentResource) Update(ctx context.Context, req resou
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -564,14 +617,19 @@ func (r *WorkspaceBaseEnvironmentResource) Delete(ctx context.Context, req resou
 var _ resource.ResourceWithImportState = &WorkspaceBaseEnvironmentResource{}
 
 func (r *WorkspaceBaseEnvironmentResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -579,4 +637,6 @@ func (r *WorkspaceBaseEnvironmentResource) ImportState(ctx context.Context, req 
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

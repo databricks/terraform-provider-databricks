@@ -39,32 +39,31 @@ func (a PermissionAssignmentAPI) CreateOrUpdate(assignment permissionAssignmentE
 			err = errors.New(resp.Error)
 		}
 		return resp.Principal, err
-	} else {
-		var principal permissionAssignmentResponse
-		request := permissionAssignmentRequest{
-			PermissionAssignments: []permissionAssignmentRequestItem{
-				{
-					principalInfo: principalInfo{
-						ServicePrincipalName: assignment.ServicePrincipalName,
-						UserName:             assignment.UserName,
-						GroupName:            assignment.GroupName,
-					},
-					Permissions: assignment.Permissions,
-				},
-			},
-		}
-		err := a.client.Post(a.context, "/preview/permissionassignments", request, &principal, a.client.AddWorkspaceIdHeader)
-		if err != nil {
-			return principalInfo{}, err
-		}
-		if len(principal.PermissionAssignments) == 0 {
-			return principalInfo{}, fmt.Errorf("no permission assignment found")
-		}
-		if principal.PermissionAssignments[0].Error != "" {
-			return principalInfo{}, errors.New(principal.PermissionAssignments[0].Error)
-		}
-		return principal.PermissionAssignments[0].Principal, nil
 	}
+	var principal permissionAssignmentResponse
+	request := permissionAssignmentRequest{
+		PermissionAssignments: []permissionAssignmentRequestItem{
+			{
+				principalInfo: principalInfo{
+					ServicePrincipalName: assignment.ServicePrincipalName,
+					UserName:             assignment.UserName,
+					GroupName:            assignment.GroupName,
+				},
+				Permissions: assignment.Permissions,
+			},
+		},
+	}
+	err := a.client.Post(a.context, "/preview/permissionassignments", request, &principal, a.client.AddWorkspaceIdHeader)
+	if err != nil {
+		return principalInfo{}, err
+	}
+	if len(principal.PermissionAssignments) == 0 {
+		return principalInfo{}, fmt.Errorf("no permission assignment found")
+	}
+	if principal.PermissionAssignments[0].Error != "" {
+		return principalInfo{}, errors.New(principal.PermissionAssignments[0].Error)
+	}
+	return principal.PermissionAssignments[0].Principal, nil
 }
 
 func (a PermissionAssignmentAPI) Remove(principalId string) error {

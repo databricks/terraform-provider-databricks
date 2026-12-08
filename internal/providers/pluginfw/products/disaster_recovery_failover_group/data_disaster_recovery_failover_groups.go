@@ -40,7 +40,7 @@ type FailoverGroupsData struct {
 
 func (FailoverGroupsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failover_groups": reflect.TypeOf(FailoverGroupData{}),
+		"failover_groups": reflect.TypeFor[FailoverGroupData](),
 	}
 }
 

@@ -1,6 +1,7 @@
 package scim
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/databricks/databricks-sdk-go/apierr"
@@ -797,4 +798,22 @@ func TestResourceEntitlementsCreate_AccountLevelShouldError(t *testing.T) {
 		Create:    true,
 	}.Apply(t)
 	assert.Error(t, err)
+}
+
+func TestIsNoEntitlementsError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{name: "nil", err: nil, want: false},
+		{name: "no entitlements", err: &apierr.APIError{ErrorCode: "INVALID_PATH", Message: "invalidPath No such attribute with the name : entitlements in the current resource"}, want: true},
+		{name: "no entitlements and wrapped", err: fmt.Errorf("patch group abc: %w", &apierr.APIError{Message: "invalidPath No such attribute with the name : entitlements in the current resource"}), want: true},
+		{name: "other invalid path", err: &apierr.APIError{ErrorCode: "INVALID_PATH", Message: "invalidPath No such attribute with the name : roles in the current resource"}, want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, isNoEntitlementsError(tc.err), "isNoEntitlementsError(%v)", tc.err)
+		})
+	}
 }

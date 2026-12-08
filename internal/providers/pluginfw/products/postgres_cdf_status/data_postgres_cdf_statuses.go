@@ -39,8 +39,8 @@ type CdfStatusesData struct {
 
 func (CdfStatusesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_statuses":    reflect.TypeOf(CdfStatusData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"cdf_statuses":    reflect.TypeFor[CdfStatusData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

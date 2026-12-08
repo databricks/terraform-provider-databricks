@@ -37,8 +37,8 @@ type SessionStoresData struct {
 
 func (SessionStoresData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_stores":  reflect.TypeOf(SessionStoreData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"session_stores":  reflect.TypeFor[SessionStoreData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

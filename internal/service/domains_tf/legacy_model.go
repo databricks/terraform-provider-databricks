@@ -27,6 +27,8 @@ import (
 )
 
 type CreateDomainRequest_SdkV2 struct {
+	// The domain to create. `tag_key` must be set; it binds the domain to an
+	// existing tag policy key.
 	Domain types.List `tfsdk:"domain"`
 	// Client-supplied resource ID for the new domain. If omitted, the server
 	// generates one.
@@ -73,7 +75,7 @@ func (m CreateDomainRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateDomainRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain": reflect.TypeOf(Domain_SdkV2{}),
+		"domain": reflect.TypeFor[Domain_SdkV2](),
 	}
 }
 
@@ -317,9 +319,9 @@ func (m Domain_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Domain_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"business_owner_ids":  reflect.TypeOf(types.Int64{}),
-		"icon":                reflect.TypeOf(DomainIcon_SdkV2{}),
-		"technical_owner_ids": reflect.TypeOf(types.Int64{}),
+		"business_owner_ids":  reflect.TypeFor[types.Int64](),
+		"icon":                reflect.TypeFor[DomainIcon_SdkV2](),
+		"technical_owner_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -555,8 +557,11 @@ func (m GetDomainRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListDomainsRequest_SdkV2 struct {
+	// Maximum number of domains to return in a single page. Must be positive
+	// and at most 1000; defaults to 1000 when omitted.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Pagination token from a previous ListDomainsResponse. Returns the first
+	// page when absent.
 	PageToken types.String `tfsdk:"-"`
 	// Filter by parent domain. - Absent: return all domains regardless of
 	// hierarchy. - Present: return only direct children of the specified
@@ -614,8 +619,10 @@ func (m ListDomainsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListDomainsResponse_SdkV2 struct {
+	// The domains on the requested page.
 	Domains types.List `tfsdk:"domains"`
-
+	// Pagination token to request the next page of domains. Absent when no
+	// further pages remain.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -678,7 +685,7 @@ func (m ListDomainsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListDomainsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domains": reflect.TypeOf(Domain_SdkV2{}),
+		"domains": reflect.TypeFor[Domain_SdkV2](),
 	}
 }
 
@@ -733,23 +740,16 @@ func (m *ListDomainsResponse_SdkV2) SetDomains(ctx context.Context, v []Domain_S
 }
 
 type UpdateDomainRequest_SdkV2 struct {
+	// The domain to update. Its `name` field (`domains/{domain_id}`) identifies
+	// the domain; masked fields are replaced with the values supplied here.
 	Domain types.List `tfsdk:"domain"`
 	// Full resource name of the domain. The primary identifier for this
 	// resource. Format: `domains/{domain_id}` Identifies the domain on get,
 	// update, and delete. Not an input on create — to choose the id, set
 	// `CreateDomainRequest.domain_id`.
 	Name types.String `tfsdk:"-"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// The field mask specifying which fields of the domain to update. Must be
+	// non-empty. Fields not in the mask keep their existing values.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -795,7 +795,7 @@ func (m UpdateDomainRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateDomainRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain": reflect.TypeOf(Domain_SdkV2{}),
+		"domain": reflect.TypeFor[Domain_SdkV2](),
 	}
 }
 

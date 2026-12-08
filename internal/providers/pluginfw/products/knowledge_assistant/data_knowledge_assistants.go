@@ -38,8 +38,8 @@ type KnowledgeAssistantsData struct {
 
 func (KnowledgeAssistantsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistants": reflect.TypeOf(KnowledgeAssistantData{}),
-		"provider_config":      reflect.TypeOf(ProviderConfigData{}),
+		"knowledge_assistants": reflect.TypeFor[KnowledgeAssistantData](),
+		"provider_config":      reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

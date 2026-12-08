@@ -35,6 +35,7 @@ const resourceName = "data_classification_catalog_config"
 
 var _ resource.ResourceWithConfigure = &CatalogConfigResource{}
 var _ resource.ResourceWithModifyPlan = &CatalogConfigResource{}
+var _ resource.ResourceWithIdentity = &CatalogConfigResource{}
 
 func ResourceCatalogConfig() resource.Resource {
 	return &CatalogConfigResource{}
@@ -109,24 +110,27 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // CatalogConfig extends the main model with additional fields.
 type CatalogConfig struct {
-	// List of auto-tagging configurations for this catalog. Empty list means no
-	// auto-tagging is enabled.
+	// Auto-tagging configurations that apply to this catalog. Each entry
+	// overrides the metastore-level auto-tagging setting for its classification
+	// tag; tags without an entry inherit the metastore-level setting.
 	AutoTagConfigs types.List `tfsdk:"auto_tag_configs"`
 	// Schemas to exclude from the scan, each named relative to the parent
 	// catalog. If specified, all schemas except the specified ones will be
-	// scanned. Mutually exclusive with `included_schemas`: only one may be set
-	// per request. If neither `included_schemas` nor `excluded_schemas` is set,
-	// all schemas are scanned.
+	// scanned, including schemas created later. Mutually exclusive with
+	// `included_schemas`: only one may be set per request. If neither
+	// `included_schemas` nor `excluded_schemas` is set, all schemas are
+	// scanned.
 	ExcludedSchemas types.Object `tfsdk:"excluded_schemas"`
 	// Schemas to include in the scan, each named relative to the parent
-	// catalog. If specified, only listed schemas will be scanned. Mutually
+	// catalog. If specified, only listed schemas will be scanned. Schemas
+	// created later are not scanned until you add them to the list. Mutually
 	// exclusive with `excluded_schemas`: only one may be set per request. If
 	// neither `included_schemas` nor `excluded_schemas` is set, all schemas are
 	// scanned.
 	IncludedSchemas types.Object `tfsdk:"included_schemas"`
 	// Resource name in the format: catalogs/{catalog_name}/config.
 	Name types.String `tfsdk:"name"`
-	// Parent resource in the format: catalogs/{catalog_name}
+	// Name of the catalog to enable, in the format catalogs/{catalog_name}.
 	Parent         types.String `tfsdk:"parent"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
@@ -140,10 +144,10 @@ type CatalogConfig struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m CatalogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_tag_configs": reflect.TypeOf(dataclassification_tf.AutoTaggingConfig{}),
-		"excluded_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"included_schemas": reflect.TypeOf(dataclassification_tf.CatalogConfigSchemaNames{}),
-		"provider_config":  reflect.TypeOf(ProviderConfig{}),
+		"auto_tag_configs": reflect.TypeFor[dataclassification_tf.AutoTaggingConfig](),
+		"excluded_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"included_schemas": reflect.TypeFor[dataclassification_tf.CatalogConfigSchemaNames](),
+		"provider_config":  reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -372,6 +376,11 @@ func (m *CatalogConfig) SetIncludedSchemas(ctx context.Context, v dataclassifica
 
 func (r *CatalogConfigResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *CatalogConfigResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -396,6 +405,27 @@ func (r *CatalogConfigResource) ModifyPlan(ctx context.Context, req resource.Mod
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *CatalogConfigResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *CatalogConfigResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *CatalogConfigResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -454,6 +484,10 @@ func (r *CatalogConfigResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -491,6 +525,9 @@ func (r *CatalogConfigResource) Read(ctx context.Context, req resource.ReadReque
 	response, err := client.DataClassification.GetCatalogConfig(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -511,6 +548,10 @@ func (r *CatalogConfigResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *CatalogConfigResource) update(ctx context.Context, plan CatalogConfig, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -569,6 +610,12 @@ func (r *CatalogConfigResource) Update(ctx context.Context, req resource.UpdateR
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -618,14 +665,19 @@ func (r *CatalogConfigResource) Delete(ctx context.Context, req resource.DeleteR
 var _ resource.ResourceWithImportState = &CatalogConfigResource{}
 
 func (r *CatalogConfigResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -633,4 +685,6 @@ func (r *CatalogConfigResource) ImportState(ctx context.Context, req resource.Im
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

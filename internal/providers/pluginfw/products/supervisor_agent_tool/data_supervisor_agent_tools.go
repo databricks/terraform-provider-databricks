@@ -39,8 +39,8 @@ type ToolsData struct {
 
 func (ToolsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tools":           reflect.TypeOf(ToolData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"tools":           reflect.TypeFor[ToolData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

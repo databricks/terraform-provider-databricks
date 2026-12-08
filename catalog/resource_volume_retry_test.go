@@ -45,10 +45,10 @@ type inMemoryVolumeAPI struct {
 	respond  func(attempt int32) (status int, body string)
 }
 
-func (api *inMemoryVolumeAPI) RoundTrip(req *http.Request) (*http.Response, error) {
+func (a *inMemoryVolumeAPI) RoundTrip(req *http.Request) (*http.Response, error) {
 	recorder := httptest.NewRecorder()
 	if req.URL.Path == retryVolumePath {
-		status, body := api.respond(api.attempts.Add(1))
+		status, body := a.respond(a.attempts.Add(1))
 		recorder.Header().Set("Content-Type", "application/json")
 		recorder.WriteHeader(status)
 		_, _ = recorder.WriteString(body)

@@ -76,9 +76,9 @@ type EndpointData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m EndpointData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_vpc_endpoint_info":       reflect.TypeOf(networking_tf.AwsVpcEndpointInfo{}),
-		"azure_private_endpoint_info": reflect.TypeOf(networking_tf.AzurePrivateEndpointInfo{}),
-		"gcp_psc_endpoint_info":       reflect.TypeOf(networking_tf.GcpPscEndpointInfo{}),
+		"aws_vpc_endpoint_info":       reflect.TypeFor[networking_tf.AwsVpcEndpointInfo](),
+		"azure_private_endpoint_info": reflect.TypeFor[networking_tf.AzurePrivateEndpointInfo](),
+		"gcp_psc_endpoint_info":       reflect.TypeFor[networking_tf.GcpPscEndpointInfo](),
 	}
 }
 

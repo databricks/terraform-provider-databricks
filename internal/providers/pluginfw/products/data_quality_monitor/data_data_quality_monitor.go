@@ -98,10 +98,12 @@ func (r ProviderConfigData) Type(ctx context.Context) attr.Type {
 
 // MonitorData extends the main model with additional fields.
 type MonitorData struct {
-	// Anomaly Detection Configuration, applicable to `schema` object types.
+	// Anomaly detection settings. Required when `object_type` is `schema`. When
+	// reading a `table` monitor, this holds the settings of the parent schema's
+	// monitor if the schema has one.
 	AnomalyDetectionConfig types.Object `tfsdk:"anomaly_detection_config"`
-	// Data Profiling Configuration, applicable to `table` object types. Exactly
-	// one `Analysis Configuration` must be present.
+	// Data profiling settings. Required when `object_type` is `table`. Exactly
+	// one of `inference_log`, `time_series` or `snapshot` must be set.
 	DataProfilingConfig types.Object `tfsdk:"data_profiling_config"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -133,9 +135,9 @@ type MonitorData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m MonitorData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(dataquality_tf.AnomalyDetectionConfig{}),
-		"data_profiling_config":    reflect.TypeOf(dataquality_tf.DataProfilingConfig{}),
-		"provider_config":          reflect.TypeOf(ProviderConfigData{}),
+		"anomaly_detection_config": reflect.TypeFor[dataquality_tf.AnomalyDetectionConfig](),
+		"data_profiling_config":    reflect.TypeFor[dataquality_tf.DataProfilingConfig](),
+		"provider_config":          reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

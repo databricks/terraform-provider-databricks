@@ -33,6 +33,7 @@ const resourceName = "rfa_access_request_destinations"
 
 var _ resource.ResourceWithConfigure = &AccessRequestDestinationResource{}
 var _ resource.ResourceWithModifyPlan = &AccessRequestDestinationResource{}
+var _ resource.ResourceWithIdentity = &AccessRequestDestinationResource{}
 
 func ResourceAccessRequestDestination() resource.Resource {
 	return &AccessRequestDestinationResource{}
@@ -123,8 +124,22 @@ type AccessRequestDestinations struct {
 	// modified or read.
 	Securable types.Object `tfsdk:"securable"`
 	// The type of the securable, repeated from **securable** as a plain string.
-	SecurableType  types.String `tfsdk:"securable_type"`
-	ProviderConfig types.Object `tfsdk:"provider_config"`
+	SecurableType types.String `tfsdk:"securable_type"`
+	// The access request URLs shared by every workspace in the metastore. Only
+	// set when the securable is a metastore. These URLs are used when neither
+	// the requested securable nor its parents have an explicit destination or a
+	// default owner email destination, and they take precedence over metastore
+	// destinations.
+	//
+	// A **dynamic_url** and default owner email destinations cannot both be on:
+	// saving one turns the other off. Saving a **dynamic_url** while they are
+	// on requires a metastore admin.
+	//
+	// Setting this field removes the metastore destinations in this workspace.
+	// The first save also removes the metastore URL destinations of other
+	// workspaces. Once set, the configuration can be cleared but not removed.
+	UrlConfiguration types.Object `tfsdk:"url_configuration"`
+	ProviderConfig   types.Object `tfsdk:"provider_config"`
 }
 
 // GetComplexFieldTypes returns a map of the types of elements in complex fields in the extended
@@ -136,10 +151,11 @@ type AccessRequestDestinations struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccessRequestDestinations) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_source_securable": reflect.TypeOf(catalog_tf.Securable{}),
-		"destinations":                 reflect.TypeOf(catalog_tf.NotificationDestination{}),
-		"securable":                    reflect.TypeOf(catalog_tf.Securable{}),
-		"provider_config":              reflect.TypeOf(ProviderConfig{}),
+		"destination_source_securable": reflect.TypeFor[catalog_tf.Securable](),
+		"destinations":                 reflect.TypeFor[catalog_tf.NotificationDestination](),
+		"securable":                    reflect.TypeFor[catalog_tf.Securable](),
+		"url_configuration":            reflect.TypeFor[catalog_tf.UrlConfiguration](),
+		"provider_config":              reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -158,6 +174,7 @@ func (m AccessRequestDestinations) ToObjectValue(ctx context.Context) basetypes.
 			"full_name":                    m.FullName,
 			"securable":                    m.Securable,
 			"securable_type":               m.SecurableType,
+			"url_configuration":            m.UrlConfiguration,
 
 			"provider_config": m.ProviderConfig,
 		},
@@ -173,9 +190,10 @@ func (m AccessRequestDestinations) Type(ctx context.Context) attr.Type {
 			"destinations": basetypes.SetType{
 				ElemType: catalog_tf.NotificationDestination{}.Type(ctx),
 			},
-			"full_name":      types.StringType,
-			"securable":      catalog_tf.Securable{}.Type(ctx),
-			"securable_type": types.StringType,
+			"full_name":         types.StringType,
+			"securable":         catalog_tf.Securable{}.Type(ctx),
+			"securable_type":    types.StringType,
+			"url_configuration": catalog_tf.UrlConfiguration{}.Type(ctx),
 
 			"provider_config": ProviderConfig{}.Type(ctx),
 		},
@@ -210,6 +228,15 @@ func (to *AccessRequestDestinations) SyncFieldsDuringCreateOrUpdate(ctx context.
 			}
 		}
 	}
+	if !from.UrlConfiguration.IsNull() && !from.UrlConfiguration.IsUnknown() {
+		if toUrlConfiguration, ok := to.GetUrlConfiguration(ctx); ok {
+			if fromUrlConfiguration, ok := from.GetUrlConfiguration(ctx); ok {
+				// Recursively sync the fields of UrlConfiguration
+				toUrlConfiguration.SyncFieldsDuringCreateOrUpdate(ctx, fromUrlConfiguration)
+				to.SetUrlConfiguration(ctx, toUrlConfiguration)
+			}
+		}
+	}
 	to.ProviderConfig = from.ProviderConfig
 
 }
@@ -240,6 +267,14 @@ func (to *AccessRequestDestinations) SyncFieldsDuringRead(ctx context.Context, f
 			}
 		}
 	}
+	if !from.UrlConfiguration.IsNull() && !from.UrlConfiguration.IsUnknown() {
+		if toUrlConfiguration, ok := to.GetUrlConfiguration(ctx); ok {
+			if fromUrlConfiguration, ok := from.GetUrlConfiguration(ctx); ok {
+				toUrlConfiguration.SyncFieldsDuringRead(ctx, fromUrlConfiguration)
+				to.SetUrlConfiguration(ctx, toUrlConfiguration)
+			}
+		}
+	}
 	to.ProviderConfig = from.ProviderConfig
 
 }
@@ -251,6 +286,7 @@ func (m AccessRequestDestinations) ApplySchemaCustomizations(attrs map[string]tf
 	attrs["full_name"] = attrs["full_name"].SetComputed()
 	attrs["securable"] = attrs["securable"].SetRequired()
 	attrs["securable_type"] = attrs["securable_type"].SetComputed()
+	attrs["url_configuration"] = attrs["url_configuration"].SetOptional()
 
 	attrs["securable_type"] = attrs["securable_type"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["full_name"] = attrs["full_name"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
@@ -337,8 +373,38 @@ func (m *AccessRequestDestinations) SetSecurable(ctx context.Context, v catalog_
 	m.Securable = vs
 }
 
+// GetUrlConfiguration returns the value of the UrlConfiguration field in AccessRequestDestinations as
+// a catalog_tf.UrlConfiguration value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccessRequestDestinations) GetUrlConfiguration(ctx context.Context) (catalog_tf.UrlConfiguration, bool) {
+	var e catalog_tf.UrlConfiguration
+	if m.UrlConfiguration.IsNull() || m.UrlConfiguration.IsUnknown() {
+		return e, false
+	}
+	var v catalog_tf.UrlConfiguration
+	d := m.UrlConfiguration.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetUrlConfiguration sets the value of the UrlConfiguration field in AccessRequestDestinations.
+func (m *AccessRequestDestinations) SetUrlConfiguration(ctx context.Context, v catalog_tf.UrlConfiguration) {
+	vs := v.ToObjectValue(ctx)
+	m.UrlConfiguration = vs
+}
+
 func (r *AccessRequestDestinationResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *AccessRequestDestinationResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -365,6 +431,31 @@ func (r *AccessRequestDestinationResource) ModifyPlan(ctx context.Context, req r
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
 }
 
+func (r *AccessRequestDestinationResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *AccessRequestDestinationResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var securableType types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("securable_type"), &securableType)...)
+	importIDParts = append(importIDParts, securableType.ValueString())
+
+	var fullName types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("full_name"), &fullName)...)
+	importIDParts = append(importIDParts, fullName.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
+}
+
 func (r *AccessRequestDestinationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	ctx = pluginfwcontext.SetUserAgentInResourceContext(ctx, resourceName)
 
@@ -379,6 +470,10 @@ func (r *AccessRequestDestinationResource) Create(ctx context.Context, req resou
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -413,6 +508,9 @@ func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resourc
 	response, err := client.Rfa.GetAccessRequestDestinations(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -433,6 +531,10 @@ func (r *AccessRequestDestinationResource) Read(ctx context.Context, req resourc
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) update(ctx context.Context, plan AccessRequestDestinations, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -445,7 +547,7 @@ func (r *AccessRequestDestinationResource) update(ctx context.Context, plan Acce
 
 	updateRequest := catalog.UpdateAccessRequestDestinationsRequest{
 		AccessRequestDestinations: access_request_destinations,
-		UpdateMask:                "destinations,securable",
+		UpdateMask:                "destinations,securable,url_configuration",
 	}
 
 	var namespace ProviderConfig
@@ -490,6 +592,12 @@ func (r *AccessRequestDestinationResource) Update(ctx context.Context, req resou
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *AccessRequestDestinationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -498,14 +606,19 @@ func (r *AccessRequestDestinationResource) Delete(ctx context.Context, req resou
 var _ resource.ResourceWithImportState = &AccessRequestDestinationResource{}
 
 func (r *AccessRequestDestinationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: securable_type,full_name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -515,4 +628,6 @@ func (r *AccessRequestDestinationResource) ImportState(ctx context.Context, req 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("securable_type"), securableType)...)
 	fullName := parts[1]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("full_name"), fullName)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

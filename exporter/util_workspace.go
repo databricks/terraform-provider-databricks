@@ -212,11 +212,9 @@ func workspaceObjectResouceName(ic *importContext, d *schema.ResourceData) strin
 	name := d.Get("path").(string)
 	if name == "" {
 		return d.Id()
-	} else {
-		name = nameNormalizationRegex.ReplaceAllString(name[1:], "_") + "_" +
-			strconv.FormatInt(int64(d.Get("object_id").(int)), 10)
 	}
-	return name
+	return nameNormalizationRegex.ReplaceAllString(name[1:], "_") + "_" +
+		strconv.FormatInt(int64(d.Get("object_id").(int)), 10)
 }
 
 func wsObjectGetModifiedAt(obs workspace.ObjectStatus) int64 {

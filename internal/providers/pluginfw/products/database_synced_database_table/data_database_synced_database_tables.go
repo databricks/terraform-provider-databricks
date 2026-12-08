@@ -38,8 +38,8 @@ type SyncedDatabaseTablesData struct {
 
 func (SyncedDatabaseTablesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_tables":   reflect.TypeOf(SyncedDatabaseTableData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"synced_tables":   reflect.TypeFor[SyncedDatabaseTableData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

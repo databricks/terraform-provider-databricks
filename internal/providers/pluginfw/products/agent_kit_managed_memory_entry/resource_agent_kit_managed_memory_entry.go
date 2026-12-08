@@ -34,6 +34,7 @@ const resourceName = "agent_kit_managed_memory_entry"
 
 var _ resource.ResourceWithConfigure = &ManagedMemoryEntryResource{}
 var _ resource.ResourceWithModifyPlan = &ManagedMemoryEntryResource{}
+var _ resource.ResourceWithIdentity = &ManagedMemoryEntryResource{}
 
 func ResourceManagedMemoryEntry() resource.Resource {
 	return &ManagedMemoryEntryResource{}
@@ -117,8 +118,9 @@ type ManagedMemoryEntry struct {
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// Human-readable description of the memory entry.
 	Description types.String `tfsdk:"description"`
-	// Optional caller-selected memory entry ID. The service generates an ID
-	// when omitted.
+	// Caller-selected memory entry ID. It must contain 1-255 letters, digits,
+	// hyphens, or underscores, and it becomes the last segment of the entry's
+	// `name`. The service generates a UUID when it is omitted.
 	ManagedMemoryEntryId types.String `tfsdk:"managed_memory_entry_id"`
 	// Resource name in the form
 	// `memory-stores/{managed_memory_store_id}/entries/{managed_memory_entry_id}`.
@@ -127,17 +129,18 @@ type ManagedMemoryEntry struct {
 	// Memory store that will contain the entry, in the form
 	// `memory-stores/{managed_memory_store_id}`.
 	Parent types.String `tfsdk:"parent"`
-	// Absolute, case-sensitive path identifying the entry within its actor and
-	// optional session. Paths must begin with `/` and must not contain empty,
-	// `.` or `..` segments.
+	// Absolute, case-sensitive path identifying the entry within its actor and,
+	// until the deprecated `session_id` is ignored, its optional session. Paths
+	// must begin with `/` and must not contain empty, `.` or `..` segments.
 	Path types.String `tfsdk:"path"`
-	// Optional identifier for the session associated with this memory entry.
-	// When omitted, the entry applies across the actor's sessions.
+	// Deprecated: memory entries will be identified by `(actor_id, path)`, and
+	// the service will ignore this field on writes and omit it from responses.
+	// Until then, an omitted value means the entry applies across the actor's
+	// sessions.
 	SessionId types.String `tfsdk:"session_id"`
 	// Which writer created this entry. Caller sets this on Create; immutable
-	// after creation. While the workspace's default-source-type rollout flag is
-	// on, omitted or UNSPECIFIED is stored as AGENT. While it is off, omitted
-	// is stored unset and UNSPECIFIED as UNSPECIFIED.
+	// after creation. The server may store an omitted or UNSPECIFIED value as
+	// AGENT.
 	SourceType types.String `tfsdk:"source_type"`
 	// Time when the entry was last updated.
 	UpdateTime     timetypes.RFC3339 `tfsdk:"update_time"`
@@ -153,7 +156,7 @@ type ManagedMemoryEntry struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ManagedMemoryEntry) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -264,6 +267,11 @@ func (m ManagedMemoryEntry) ApplySchemaCustomizations(attrs map[string]tfschema.
 
 func (r *ManagedMemoryEntryResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *ManagedMemoryEntryResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -288,6 +296,27 @@ func (r *ManagedMemoryEntryResource) ModifyPlan(ctx context.Context, req resourc
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *ManagedMemoryEntryResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *ManagedMemoryEntryResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *ManagedMemoryEntryResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -347,6 +376,10 @@ func (r *ManagedMemoryEntryResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -384,6 +417,9 @@ func (r *ManagedMemoryEntryResource) Read(ctx context.Context, req resource.Read
 	response, err := client.AgentKit.GetMemory(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -404,6 +440,10 @@ func (r *ManagedMemoryEntryResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *ManagedMemoryEntryResource) update(ctx context.Context, plan ManagedMemoryEntry, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -462,6 +502,12 @@ func (r *ManagedMemoryEntryResource) Update(ctx context.Context, req resource.Up
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -511,14 +557,19 @@ func (r *ManagedMemoryEntryResource) Delete(ctx context.Context, req resource.De
 var _ resource.ResourceWithImportState = &ManagedMemoryEntryResource{}
 
 func (r *ManagedMemoryEntryResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -526,4 +577,6 @@ func (r *ManagedMemoryEntryResource) ImportState(ctx context.Context, req resour
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

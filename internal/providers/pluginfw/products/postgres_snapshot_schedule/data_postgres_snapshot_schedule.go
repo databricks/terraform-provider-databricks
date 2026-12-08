@@ -118,8 +118,8 @@ type SnapshotScheduleData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m SnapshotScheduleData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule":        reflect.TypeOf(postgres_tf.ScheduleCadence{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"schedule":        reflect.TypeFor[postgres_tf.ScheduleCadence](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

@@ -145,10 +145,10 @@ type DomainData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DomainData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"business_owner_ids":  reflect.TypeOf(types.Int64{}),
-		"icon":                reflect.TypeOf(domains_tf.DomainIcon{}),
-		"technical_owner_ids": reflect.TypeOf(types.Int64{}),
-		"provider_config":     reflect.TypeOf(ProviderConfigData{}),
+		"business_owner_ids":  reflect.TypeFor[types.Int64](),
+		"icon":                reflect.TypeFor[domains_tf.DomainIcon](),
+		"technical_owner_ids": reflect.TypeFor[types.Int64](),
+		"provider_config":     reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

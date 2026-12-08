@@ -47,8 +47,8 @@ type SecretsData struct {
 
 func (SecretsData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"secrets":         reflect.TypeOf(SecretData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"secrets":         reflect.TypeFor[SecretData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

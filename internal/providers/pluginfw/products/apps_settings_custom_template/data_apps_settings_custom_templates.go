@@ -36,8 +36,8 @@ type CustomTemplatesData struct {
 
 func (CustomTemplatesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"templates":       reflect.TypeOf(CustomTemplateData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"templates":       reflect.TypeFor[CustomTemplateData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

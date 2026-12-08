@@ -38,8 +38,8 @@ type RefreshesData struct {
 
 func (RefreshesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refreshes":       reflect.TypeOf(RefreshData{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"refreshes":       reflect.TypeFor[RefreshData](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

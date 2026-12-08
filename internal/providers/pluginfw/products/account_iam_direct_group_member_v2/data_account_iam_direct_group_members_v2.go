@@ -38,7 +38,7 @@ type DirectGroupMembersData struct {
 
 func (DirectGroupMembersData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_members": reflect.TypeOf(DirectGroupMemberData{}),
+		"direct_group_members": reflect.TypeFor[DirectGroupMemberData](),
 	}
 }
 

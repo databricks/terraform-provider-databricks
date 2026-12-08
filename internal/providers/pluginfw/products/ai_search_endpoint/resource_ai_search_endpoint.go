@@ -36,6 +36,7 @@ const resourceName = "ai_search_endpoint"
 
 var _ resource.ResourceWithConfigure = &EndpointResource{}
 var _ resource.ResourceWithModifyPlan = &EndpointResource{}
+var _ resource.ResourceWithIdentity = &EndpointResource{}
 
 func ResourceEndpoint() resource.Resource {
 	return &EndpointResource{}
@@ -110,37 +111,43 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // Endpoint extends the main model with additional fields.
 type Endpoint struct {
-	// The user-selected budget policy id for the endpoint.
+	// ID of the serverless budget policy to apply to the endpoint. The caller
+	// must have permission to use the policy. Set either this field or
+	// `usage_policy_id`, not both. Responses do not echo this field; they
+	// report the applied policy in `effective_budget_policy_id`.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// Time the endpoint was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Creator of the endpoint
+	// User name of the principal that created the endpoint. For a user, it is
+	// the user's email address; for any other principal, it is the principal's
+	// unique name.
 	Creator types.String `tfsdk:"creator"`
-	// The custom tags assigned to the endpoint
+	// Custom tags assigned to the endpoint. On update, the list replaces all of
+	// the endpoint's existing tags.
 	CustomTags types.List `tfsdk:"custom_tags"`
-	// The budget policy id applied to the endpoint
+	// ID of the budget policy that is currently applied to the endpoint.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
-	// The user-supplied short name for the Endpoint, per AIP-133. The server
-	// composes the full `Endpoint.name` as `{parent}/endpoints/{endpoint_id}`.
-	// AIP-133 does not list `endpoint_id` as a fields-may-be-required entry, so
-	// we annotate it OPTIONAL on the wire; the server still rejects empty
-	// values with INVALID_PARAMETER_VALUE.
+	// Short name of the endpoint, which becomes the last segment of `name`. The
+	// server rejects a request without it. The name can have at most 50
+	// characters, can contain only lowercase letters, digits, hyphens, periods,
+	// and underscores, and must start and end with a letter or digit.
 	EndpointId types.String `tfsdk:"endpoint_id"`
-	// Current status of the endpoint
+	// Current lifecycle state of the endpoint, with an optional message that
+	// explains it.
 	EndpointStatus types.Object `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
-	// Unique identifier of the endpoint
+	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
 	IndexCount types.Int64 `tfsdk:"index_count"`
-	// User who last updated the endpoint
+	// User name of the principal that last updated the endpoint, in the same
+	// format as `creator`.
 	LastUpdatedUser types.String `tfsdk:"last_updated_user"`
-	// Name of the AI Search endpoint. Server-assigned full resource path
-	// (`workspaces/{workspace}/endpoints/{endpoint}`) on output. On create, the
-	// user-supplied short name is conveyed via
-	// `CreateEndpointRequest.endpoint_id`; the server composes the full `name`
-	// and returns it on the response.
+	// Full resource name of the endpoint, in the form
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the
+	// server composes it from `parent` and `endpoint_id` and ignores any value
+	// supplied in the request body.
 	Name types.String `tfsdk:"name"`
 	// The Workspace where this Endpoint will be created. Format:
 	// `workspaces/{workspace_id}`
@@ -152,12 +159,15 @@ type Endpoint struct {
 	ScalingInfo types.Object `tfsdk:"scaling_info"`
 	// Target QPS for the endpoint. Mutually exclusive with `replica_count`.
 	// Best-effort; the system does not guarantee this QPS will be achieved.
+	// Responses report the requested value in
+	// `scaling_info.requested_target_qps`.
 	TargetQps types.Int64 `tfsdk:"target_qps"`
 	// Throughput information for the endpoint
 	ThroughputInfo types.Object `tfsdk:"throughput_info"`
 	// Time the endpoint was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// The usage policy id applied to the endpoint.
+	// ID of the usage policy to apply to the endpoint. The server treats it as
+	// the same setting as `budget_policy_id`, so set only one of the two.
 	UsagePolicyId  types.String `tfsdk:"usage_policy_id"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
@@ -171,11 +181,11 @@ type Endpoint struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Endpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":     reflect.TypeOf(aisearch_tf.CustomTag{}),
-		"endpoint_status": reflect.TypeOf(aisearch_tf.EndpointStatus{}),
-		"scaling_info":    reflect.TypeOf(aisearch_tf.EndpointScalingInfo{}),
-		"throughput_info": reflect.TypeOf(aisearch_tf.EndpointThroughputInfo{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"custom_tags":     reflect.TypeFor[aisearch_tf.CustomTag](),
+		"endpoint_status": reflect.TypeFor[aisearch_tf.EndpointStatus](),
+		"scaling_info":    reflect.TypeFor[aisearch_tf.EndpointScalingInfo](),
+		"throughput_info": reflect.TypeFor[aisearch_tf.EndpointThroughputInfo](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -498,6 +508,11 @@ func (m *Endpoint) SetThroughputInfo(ctx context.Context, v aisearch_tf.Endpoint
 
 func (r *EndpointResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *EndpointResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -522,6 +537,27 @@ func (r *EndpointResource) ModifyPlan(ctx context.Context, req resource.ModifyPl
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *EndpointResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *EndpointResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *EndpointResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -581,6 +617,10 @@ func (r *EndpointResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -618,6 +658,9 @@ func (r *EndpointResource) Read(ctx context.Context, req resource.ReadRequest, r
 	response, err := client.AiSearch.GetEndpoint(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -638,6 +681,10 @@ func (r *EndpointResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *EndpointResource) update(ctx context.Context, plan Endpoint, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -696,6 +743,12 @@ func (r *EndpointResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -745,14 +798,19 @@ func (r *EndpointResource) Delete(ctx context.Context, req resource.DeleteReques
 var _ resource.ResourceWithImportState = &EndpointResource{}
 
 func (r *EndpointResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -760,4 +818,6 @@ func (r *EndpointResource) ImportState(ctx context.Context, req resource.ImportS
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

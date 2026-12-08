@@ -59,8 +59,10 @@ resource "databricks_environments_default_workspace_base_environment" "this" {}
 ## Arguments
 The following arguments are supported:
 * `cpu_workspace_base_environment` (string, optional) - The default workspace base environment for CPU compute.
+  If unset, CPU compute defaults to the Databricks Standard base environment (Standard Latest).
   Format: workspace-base-environments/{workspace_base_environment}
 * `gpu_workspace_base_environment` (string, optional) - The default workspace base environment for GPU compute.
+  If unset, GPU compute defaults to the Databricks Standard base environment (Standard Latest).
   Format: workspace-base-environments/{workspace_base_environment}
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
@@ -84,4 +86,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_environments_default_workspace_base_environment.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_environments_default_workspace_base_environment.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_environments_default_workspace_base_environment" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

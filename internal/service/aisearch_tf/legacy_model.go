@@ -87,11 +87,10 @@ type CreateEndpointRequest_SdkV2 struct {
 	// the desired configuration; `endpoint.name` is server-assigned from
 	// `parent` and `endpoint_id`.
 	Endpoint types.List `tfsdk:"endpoint"`
-	// The user-supplied short name for the Endpoint, per AIP-133. The server
-	// composes the full `Endpoint.name` as `{parent}/endpoints/{endpoint_id}`.
-	// AIP-133 does not list `endpoint_id` as a fields-may-be-required entry, so
-	// we annotate it OPTIONAL on the wire; the server still rejects empty
-	// values with INVALID_PARAMETER_VALUE.
+	// Short name of the endpoint, which becomes the last segment of `name`. The
+	// server rejects a request without it. The name can have at most 50
+	// characters, can contain only lowercase letters, digits, hyphens, periods,
+	// and underscores, and must start and end with a letter or digit.
 	EndpointId types.String `tfsdk:"-"`
 	// The Workspace where this Endpoint will be created. Format:
 	// `workspaces/{workspace_id}`
@@ -139,7 +138,7 @@ func (m CreateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -250,7 +249,7 @@ func (m CreateIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"index": reflect.TypeOf(Index_SdkV2{}),
+		"index": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -403,7 +402,7 @@ func (m DataModificationResult_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m DataModificationResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failed_primary_keys": reflect.TypeOf(types.String{}),
+		"failed_primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -699,9 +698,9 @@ func (m DeltaSyncIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DeltaSyncIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_sync":          reflect.TypeOf(types.String{}),
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"columns_to_sync":          reflect.TypeFor[types.String](),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -935,8 +934,8 @@ func (m DirectAccessIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DirectAccessIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -1140,31 +1139,38 @@ func (m EmbeddingVectorColumn_SdkV2) Type(ctx context.Context) attr.Type {
 // and serves queries against them. Customers create, query, and delete
 // endpoints; the system manages provisioning, scaling, and health status.
 type Endpoint_SdkV2 struct {
-	// The user-selected budget policy id for the endpoint.
+	// ID of the serverless budget policy to apply to the endpoint. The caller
+	// must have permission to use the policy. Set either this field or
+	// `usage_policy_id`, not both. Responses do not echo this field; they
+	// report the applied policy in `effective_budget_policy_id`.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// Time the endpoint was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Creator of the endpoint
+	// User name of the principal that created the endpoint. For a user, it is
+	// the user's email address; for any other principal, it is the principal's
+	// unique name.
 	Creator types.String `tfsdk:"creator"`
-	// The custom tags assigned to the endpoint
+	// Custom tags assigned to the endpoint. On update, the list replaces all of
+	// the endpoint's existing tags.
 	CustomTags types.List `tfsdk:"custom_tags"`
-	// The budget policy id applied to the endpoint
+	// ID of the budget policy that is currently applied to the endpoint.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
-	// Current status of the endpoint
+	// Current lifecycle state of the endpoint, with an optional message that
+	// explains it.
 	EndpointStatus types.List `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
-	// Unique identifier of the endpoint
+	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
 	IndexCount types.Int64 `tfsdk:"index_count"`
-	// User who last updated the endpoint
+	// User name of the principal that last updated the endpoint, in the same
+	// format as `creator`.
 	LastUpdatedUser types.String `tfsdk:"last_updated_user"`
-	// Name of the AI Search endpoint. Server-assigned full resource path
-	// (`workspaces/{workspace}/endpoints/{endpoint}`) on output. On create, the
-	// user-supplied short name is conveyed via
-	// `CreateEndpointRequest.endpoint_id`; the server composes the full `name`
-	// and returns it on the response.
+	// Full resource name of the endpoint, in the form
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the
+	// server composes it from `parent` and `endpoint_id` and ignores any value
+	// supplied in the request body.
 	Name types.String `tfsdk:"name"`
 	// The client-supplied desired number of replicas for the endpoint, applied
 	// at create/update time. Mutually exclusive with `target_qps`.
@@ -1173,12 +1179,15 @@ type Endpoint_SdkV2 struct {
 	ScalingInfo types.List `tfsdk:"scaling_info"`
 	// Target QPS for the endpoint. Mutually exclusive with `replica_count`.
 	// Best-effort; the system does not guarantee this QPS will be achieved.
+	// Responses report the requested value in
+	// `scaling_info.requested_target_qps`.
 	TargetQps types.Int64 `tfsdk:"target_qps"`
 	// Throughput information for the endpoint
 	ThroughputInfo types.List `tfsdk:"throughput_info"`
 	// Time the endpoint was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// The usage policy id applied to the endpoint.
+	// ID of the usage policy to apply to the endpoint. The server treats it as
+	// the same setting as `budget_policy_id`, so set only one of the two.
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
 }
 
@@ -1311,10 +1320,10 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Endpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":     reflect.TypeOf(CustomTag_SdkV2{}),
-		"endpoint_status": reflect.TypeOf(EndpointStatus_SdkV2{}),
-		"scaling_info":    reflect.TypeOf(EndpointScalingInfo_SdkV2{}),
-		"throughput_info": reflect.TypeOf(EndpointThroughputInfo_SdkV2{}),
+		"custom_tags":     reflect.TypeFor[CustomTag_SdkV2](),
+		"endpoint_status": reflect.TypeFor[EndpointStatus_SdkV2](),
+		"scaling_info":    reflect.TypeFor[EndpointScalingInfo_SdkV2](),
+		"throughput_info": reflect.TypeFor[EndpointThroughputInfo_SdkV2](),
 	}
 }
 
@@ -1763,7 +1772,7 @@ func (m FacetResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m FacetResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_array": reflect.TypeOf(types.Object{}),
+		"facet_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -2046,9 +2055,9 @@ func (m Index_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Index_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_sync_index_spec":    reflect.TypeOf(DeltaSyncIndexSpec_SdkV2{}),
-		"direct_access_index_spec": reflect.TypeOf(DirectAccessIndexSpec_SdkV2{}),
-		"status":                   reflect.TypeOf(IndexStatus_SdkV2{}),
+		"delta_sync_index_spec":    reflect.TypeFor[DeltaSyncIndexSpec_SdkV2](),
+		"direct_access_index_spec": reflect.TypeFor[DirectAccessIndexSpec_SdkV2](),
+		"status":                   reflect.TypeFor[IndexStatus_SdkV2](),
 	}
 }
 
@@ -2175,15 +2184,18 @@ func (m *Index_SdkV2) SetStatus(ctx context.Context, v IndexStatus_SdkV2) {
 // Lifecycle and health state of an AI Search index, along with human-readable
 // detail about that state and basic indexing progress.
 type IndexStatus_SdkV2 struct {
+	// Lifecycle and ingestion state. An online index can still have a failed
+	// update.
+	DetailedState types.String `tfsdk:"detailed_state"`
 	// Index API URL used to perform operations on the index.
 	IndexUrl types.String `tfsdk:"index_url"`
 	// Number of rows indexed.
 	IndexedRowCount types.Int64 `tfsdk:"indexed_row_count"`
 	// Human-readable detail about the index's current state.
 	Message types.String `tfsdk:"message"`
-	// Whether the index is ready to serve queries. After CreateIndex, poll
-	// GetIndex until this is true; `message` describes the current state in the
-	// meantime.
+	// Whether the index can serve queries. After CreateIndex, poll GetIndex
+	// until true; message describes progress. This does not guarantee freshness
+	// or update success; check detailed_state for update failures.
 	Ready types.Bool `tfsdk:"ready"`
 }
 
@@ -2194,6 +2206,7 @@ func (to *IndexStatus_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Inde
 }
 
 func (m IndexStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["detailed_state"] = attrs["detailed_state"].SetComputed()
 	attrs["index_url"] = attrs["index_url"].SetComputed()
 	attrs["indexed_row_count"] = attrs["indexed_row_count"].SetComputed()
 	attrs["message"] = attrs["message"].SetComputed()
@@ -2220,6 +2233,7 @@ func (m IndexStatus_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"detailed_state":    m.DetailedState,
 			"index_url":         m.IndexUrl,
 			"indexed_row_count": m.IndexedRowCount,
 			"message":           m.Message,
@@ -2231,6 +2245,7 @@ func (m IndexStatus_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 func (m IndexStatus_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"detailed_state":    types.StringType,
 			"index_url":         types.StringType,
 			"indexed_row_count": types.Int64Type,
 			"message":           types.StringType,
@@ -2240,10 +2255,9 @@ func (m IndexStatus_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListEndpointsRequest_SdkV2 struct {
-	// Best-effort upper bound on the number of results to return. Honored as an
-	// upper bound by the shim: `page_size` only narrows the legacy backend's
-	// response, never widens it, so the practical cap is `min(page_size,
-	// legacy_fixed_page_size)`.
+	// Maximum number of endpoints to return in one page. The server applies its
+	// own page size limit, so a page can hold fewer endpoints than `page_size`
+	// even when more remain.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -2371,7 +2385,7 @@ func (m ListEndpointsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListEndpointsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoints": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -2560,7 +2574,7 @@ func (m ListIndexesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListIndexesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"indexes": reflect.TypeOf(Index_SdkV2{}),
+		"indexes": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -2774,13 +2788,13 @@ func (m QueryIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m QueryIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":           reflect.TypeOf(types.String{}),
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
-		"facets":            reflect.TypeOf(types.String{}),
-		"query_columns":     reflect.TypeOf(types.String{}),
-		"query_vector":      reflect.TypeOf(types.Float64{}),
-		"reranker":          reflect.TypeOf(RerankerConfig_SdkV2{}),
-		"sort_columns":      reflect.TypeOf(types.String{}),
+		"columns":           reflect.TypeFor[types.String](),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
+		"facets":            reflect.TypeFor[types.String](),
+		"query_columns":     reflect.TypeFor[types.String](),
+		"query_vector":      reflect.TypeFor[types.Float64](),
+		"reranker":          reflect.TypeFor[RerankerConfig_SdkV2](),
+		"sort_columns":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3111,9 +3125,9 @@ func (m QueryIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m QueryIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_result": reflect.TypeOf(FacetResultData_SdkV2{}),
-		"manifest":     reflect.TypeOf(ResultManifest_SdkV2{}),
-		"result":       reflect.TypeOf(ResultData_SdkV2{}),
+		"facet_result": reflect.TypeFor[FacetResultData_SdkV2](),
+		"manifest":     reflect.TypeFor[ResultManifest_SdkV2](),
+		"result":       reflect.TypeFor[ResultData_SdkV2](),
 	}
 }
 
@@ -3259,7 +3273,7 @@ func (m RemoveDataRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RemoveDataRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"primary_keys": reflect.TypeOf(types.String{}),
+		"primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3363,7 +3377,7 @@ func (m RemoveDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m RemoveDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 
@@ -3469,7 +3483,7 @@ func (m RerankerConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RerankerConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(RerankerConfigRerankerParameters_SdkV2{}),
+		"parameters": reflect.TypeFor[RerankerConfigRerankerParameters_SdkV2](),
 	}
 }
 
@@ -3564,7 +3578,7 @@ func (m RerankerConfigRerankerParameters_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m RerankerConfigRerankerParameters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3659,7 +3673,7 @@ func (m ResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array": reflect.TypeOf(types.Object{}),
+		"data_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -3825,8 +3839,8 @@ func (m ResultManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResultManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":       reflect.TypeOf(ColumnInfo_SdkV2{}),
-		"facet_columns": reflect.TypeOf(ColumnInfo_SdkV2{}),
+		"columns":       reflect.TypeFor[ColumnInfo_SdkV2](),
+		"facet_columns": reflect.TypeFor[ColumnInfo_SdkV2](),
 	}
 }
 
@@ -4019,7 +4033,7 @@ func (m ScanIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ScanIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data": reflect.TypeOf(types.Object{}),
+		"data": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -4174,13 +4188,15 @@ type UpdateEndpointRequest_SdkV2 struct {
 	// The Endpoint resource to update. `endpoint.name` carries the full
 	// resource path.
 	Endpoint types.List `tfsdk:"endpoint"`
-	// Name of the AI Search endpoint. Server-assigned full resource path
-	// (`workspaces/{workspace}/endpoints/{endpoint}`) on output. On create, the
-	// user-supplied short name is conveyed via
-	// `CreateEndpointRequest.endpoint_id`; the server composes the full `name`
-	// and returns it on the response.
+	// Full resource name of the endpoint, in the form
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the
+	// server composes it from `parent` and `endpoint_id` and ignores any value
+	// supplied in the request body.
 	Name types.String `tfsdk:"-"`
-	// The list of fields to update.
+	// Comma-separated list of `Endpoint` fields to update. The updatable fields
+	// are `budget_policy_id`, `usage_policy_id`, `custom_tags`,
+	// `replica_count`, and `target_qps`. The server rejects nested paths and
+	// unknown fields.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -4225,7 +4241,7 @@ func (m UpdateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -4390,7 +4406,7 @@ func (m UpsertDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpsertDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 

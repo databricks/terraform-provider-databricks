@@ -131,8 +131,7 @@ func deleteWorkspaceConf(ctx context.Context, d *schema.ResourceData, c *common.
 		// cannot delete workspace conf: Some values are not allowed: {"enableGp3":"","enableIpAccessLists":""}
 		// The API for workspace conf is quite limited and doesn't support a generic "reset to original state"
 		// operation. So if our attempted reset fails, don't fail resource deletion.
-		var apiErr *apierr.APIError
-		if errors.As(err, &apiErr) && strings.HasPrefix(apiErr.Message, "Some values are not allowed") {
+		if apiErr, ok := errors.AsType[*apierr.APIError](err); ok && strings.HasPrefix(apiErr.Message, "Some values are not allowed") {
 			tflog.Warn(ctx, fmt.Sprintf("Encountered error while deleting databricks_workspace_conf: %s. The workspace configuration may not be fully restored to its original state. For more information, see %s", apiErr.Message, docs.DocumentationUrl(docs.DocOptions{Slug: "workspace_conf"})))
 		} else if err != nil {
 			return err
@@ -142,10 +141,9 @@ func deleteWorkspaceConf(ctx context.Context, d *schema.ResourceData, c *common.
 }
 
 func parseInvalidKeysFromError(err error) ([]string, error) {
-	var apiErr *apierr.APIError
 	// The workspace conf API returns an error with a message like "Invalid keys: [key1, key2, ...]"
 	// when some keys are invalid. We parse this message to get the list of invalid keys.
-	if errors.As(err, &apiErr) && strings.HasPrefix(apiErr.Message, "Invalid keys: ") {
+	if apiErr, ok := errors.AsType[*apierr.APIError](err); ok && strings.HasPrefix(apiErr.Message, "Invalid keys: ") {
 		invalidKeysStr := strings.TrimPrefix(apiErr.Message, "Invalid keys: ")
 		var invalidKeys []string
 		err = json.Unmarshal([]byte(invalidKeysStr), &invalidKeys)
@@ -167,7 +165,8 @@ func SafeGetStatus(ctx context.Context, w *databricks.WorkspaceClient, keys []st
 	invalidKeys, parseErr := parseInvalidKeysFromError(err)
 	if parseErr != nil {
 		return nil, parseErr
-	} else if invalidKeys != nil {
+	}
+	if invalidKeys != nil {
 		tflog.Warn(ctx, fmt.Sprintf("the following keys are not supported by the api: %s. Remove these keys from the configuration to avoid this warning.", strings.Join(invalidKeys, ", ")))
 		// Request again but remove invalid keys
 		validKeys := make([]string, 0, len(keys))
@@ -179,7 +178,7 @@ func SafeGetStatus(ctx context.Context, w *databricks.WorkspaceClient, keys []st
 		if len(validKeys) == 0 {
 			return nil, fmt.Errorf("failed to get workspace conf because all keys are invalid: %s", strings.Join(keys, ", "))
 		}
-		conf, err = w.WorkspaceConf.GetStatus(context.Background(), settings.GetStatusRequest{
+		conf, err = w.WorkspaceConf.GetStatus(ctx, settings.GetStatusRequest{
 			Keys: strings.Join(validKeys, ","),
 		})
 	}
@@ -197,7 +196,8 @@ func SafeSetStatus(ctx context.Context, w *databricks.WorkspaceClient, removed m
 	invalidKeys, parseErr := parseInvalidKeysFromError(err)
 	if parseErr != nil {
 		return parseErr
-	} else if invalidKeys != nil {
+	}
+	if invalidKeys != nil {
 		// Tolerate the request if all invalid keys are present in the old map, indicating that they are being removed.
 		newInvalidKeys := make([]string, 0, len(invalidKeys))
 		for _, k := range invalidKeys {

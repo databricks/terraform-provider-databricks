@@ -33,6 +33,7 @@ const resourceName = "workspace_setting_v2"
 
 var _ resource.ResourceWithConfigure = &SettingResource{}
 var _ resource.ResourceWithModifyPlan = &SettingResource{}
+var _ resource.ResourceWithIdentity = &SettingResource{}
 
 func ResourceSetting() resource.Resource {
 	return &SettingResource{}
@@ -164,6 +165,9 @@ type Setting struct {
 	// Effective setting value for personal_compute setting. This is the final
 	// effective value of setting. To set a value use personal_compute.
 	EffectivePersonalCompute types.Object `tfsdk:"effective_personal_compute"`
+	// Evaluated Git folder allowlist permission. To set a value, use
+	// repo_allowlist_permission.
+	EffectiveRepoAllowlistPermission types.Object `tfsdk:"effective_repo_allowlist_permission"`
 	// Effective setting value for restrict_workspace_admins setting. This is
 	// the final effective value of setting. To set a value use
 	// restrict_workspace_admins.
@@ -181,7 +185,8 @@ type Setting struct {
 	// Setting value for integer type setting. This is the setting value set by
 	// consumers, check effective_integer_val for final setting value.
 	IntegerVal types.Object `tfsdk:"integer_val"`
-	// Name of the setting.
+	// Name of the setting. The settings metadata endpoint lists the names
+	// available at each scope.
 	Name types.String `tfsdk:"name"`
 	// Setting value for operational_email_custom_recipient setting. This is the
 	// setting value set by consumers, check
@@ -190,6 +195,9 @@ type Setting struct {
 	// Setting value for personal_compute setting. This is the setting value set
 	// by consumers, check effective_personal_compute for final setting value.
 	PersonalCompute types.Object `tfsdk:"personal_compute"`
+	// Saved Git folder allowlist permission. Check
+	// effective_repo_allowlist_permission for the evaluated value.
+	RepoAllowlistPermission types.Object `tfsdk:"repo_allowlist_permission"`
 	// Setting value for restrict_workspace_admins setting. This is the setting
 	// value set by consumers, check effective_restrict_workspace_admins for
 	// final setting value.
@@ -216,33 +224,35 @@ type Setting struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Setting) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aibi_dashboard_embedding_access_policy":              reflect.TypeOf(settingsv2_tf.AibiDashboardEmbeddingAccessPolicy{}),
-		"aibi_dashboard_embedding_approved_domains":           reflect.TypeOf(settingsv2_tf.AibiDashboardEmbeddingApprovedDomains{}),
-		"allowed_apps_user_api_scopes":                        reflect.TypeOf(settingsv2_tf.AllowedAppsUserApiScopesMessage{}),
-		"automatic_cluster_update_workspace":                  reflect.TypeOf(settingsv2_tf.ClusterAutoRestartMessage{}),
-		"boolean_val":                                         reflect.TypeOf(settingsv2_tf.BooleanMessage{}),
-		"collaboration_platform_connectivity":                 reflect.TypeOf(settingsv2_tf.CollaborationPlatformConnectivityMessage{}),
-		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeOf(settingsv2_tf.AibiDashboardEmbeddingAccessPolicy{}),
-		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeOf(settingsv2_tf.AibiDashboardEmbeddingApprovedDomains{}),
-		"effective_allowed_apps_user_api_scopes":              reflect.TypeOf(settingsv2_tf.AllowedAppsUserApiScopesMessage{}),
-		"effective_automatic_cluster_update_workspace":        reflect.TypeOf(settingsv2_tf.ClusterAutoRestartMessage{}),
-		"effective_boolean_val":                               reflect.TypeOf(settingsv2_tf.BooleanMessage{}),
-		"effective_collaboration_platform_connectivity":       reflect.TypeOf(settingsv2_tf.CollaborationPlatformConnectivityMessage{}),
-		"effective_integer_val":                               reflect.TypeOf(settingsv2_tf.IntegerMessage{}),
-		"effective_operational_email_custom_recipient":        reflect.TypeOf(settingsv2_tf.OperationalEmailCustomRecipientMessage{}),
-		"effective_personal_compute":                          reflect.TypeOf(settingsv2_tf.PersonalComputeMessage{}),
-		"effective_restrict_workspace_admins":                 reflect.TypeOf(settingsv2_tf.RestrictWorkspaceAdminsMessage{}),
-		"effective_string_val":                                reflect.TypeOf(settingsv2_tf.StringMessage{}),
-		"effective_workspace_dashboard_theme":                 reflect.TypeOf(settingsv2_tf.DashboardTheme{}),
-		"effective_workspace_label":                           reflect.TypeOf(settingsv2_tf.WorkspaceLabelMessage{}),
-		"integer_val":                                         reflect.TypeOf(settingsv2_tf.IntegerMessage{}),
-		"operational_email_custom_recipient":                  reflect.TypeOf(settingsv2_tf.OperationalEmailCustomRecipientMessage{}),
-		"personal_compute":                                    reflect.TypeOf(settingsv2_tf.PersonalComputeMessage{}),
-		"restrict_workspace_admins":                           reflect.TypeOf(settingsv2_tf.RestrictWorkspaceAdminsMessage{}),
-		"string_val":                                          reflect.TypeOf(settingsv2_tf.StringMessage{}),
-		"workspace_dashboard_theme":                           reflect.TypeOf(settingsv2_tf.DashboardTheme{}),
-		"workspace_label":                                     reflect.TypeOf(settingsv2_tf.WorkspaceLabelMessage{}),
-		"provider_config":                                     reflect.TypeOf(ProviderConfig{}),
+		"aibi_dashboard_embedding_access_policy":              reflect.TypeFor[settingsv2_tf.AibiDashboardEmbeddingAccessPolicy](),
+		"aibi_dashboard_embedding_approved_domains":           reflect.TypeFor[settingsv2_tf.AibiDashboardEmbeddingApprovedDomains](),
+		"allowed_apps_user_api_scopes":                        reflect.TypeFor[settingsv2_tf.AllowedAppsUserApiScopesMessage](),
+		"automatic_cluster_update_workspace":                  reflect.TypeFor[settingsv2_tf.ClusterAutoRestartMessage](),
+		"boolean_val":                                         reflect.TypeFor[settingsv2_tf.BooleanMessage](),
+		"collaboration_platform_connectivity":                 reflect.TypeFor[settingsv2_tf.CollaborationPlatformConnectivityMessage](),
+		"effective_aibi_dashboard_embedding_access_policy":    reflect.TypeFor[settingsv2_tf.AibiDashboardEmbeddingAccessPolicy](),
+		"effective_aibi_dashboard_embedding_approved_domains": reflect.TypeFor[settingsv2_tf.AibiDashboardEmbeddingApprovedDomains](),
+		"effective_allowed_apps_user_api_scopes":              reflect.TypeFor[settingsv2_tf.AllowedAppsUserApiScopesMessage](),
+		"effective_automatic_cluster_update_workspace":        reflect.TypeFor[settingsv2_tf.ClusterAutoRestartMessage](),
+		"effective_boolean_val":                               reflect.TypeFor[settingsv2_tf.BooleanMessage](),
+		"effective_collaboration_platform_connectivity":       reflect.TypeFor[settingsv2_tf.CollaborationPlatformConnectivityMessage](),
+		"effective_integer_val":                               reflect.TypeFor[settingsv2_tf.IntegerMessage](),
+		"effective_operational_email_custom_recipient":        reflect.TypeFor[settingsv2_tf.OperationalEmailCustomRecipientMessage](),
+		"effective_personal_compute":                          reflect.TypeFor[settingsv2_tf.PersonalComputeMessage](),
+		"effective_repo_allowlist_permission":                 reflect.TypeFor[settingsv2_tf.ReposAllowListPermissionMessage](),
+		"effective_restrict_workspace_admins":                 reflect.TypeFor[settingsv2_tf.RestrictWorkspaceAdminsMessage](),
+		"effective_string_val":                                reflect.TypeFor[settingsv2_tf.StringMessage](),
+		"effective_workspace_dashboard_theme":                 reflect.TypeFor[settingsv2_tf.DashboardTheme](),
+		"effective_workspace_label":                           reflect.TypeFor[settingsv2_tf.WorkspaceLabelMessage](),
+		"integer_val":                                         reflect.TypeFor[settingsv2_tf.IntegerMessage](),
+		"operational_email_custom_recipient":                  reflect.TypeFor[settingsv2_tf.OperationalEmailCustomRecipientMessage](),
+		"personal_compute":                                    reflect.TypeFor[settingsv2_tf.PersonalComputeMessage](),
+		"repo_allowlist_permission":                           reflect.TypeFor[settingsv2_tf.ReposAllowListPermissionMessage](),
+		"restrict_workspace_admins":                           reflect.TypeFor[settingsv2_tf.RestrictWorkspaceAdminsMessage](),
+		"string_val":                                          reflect.TypeFor[settingsv2_tf.StringMessage](),
+		"workspace_dashboard_theme":                           reflect.TypeFor[settingsv2_tf.DashboardTheme](),
+		"workspace_label":                                     reflect.TypeFor[settingsv2_tf.WorkspaceLabelMessage](),
+		"provider_config":                                     reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -270,6 +280,7 @@ func (m Setting) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"effective_integer_val":                               m.EffectiveIntegerVal,
 			"effective_operational_email_custom_recipient":        m.EffectiveOperationalEmailCustomRecipient,
 			"effective_personal_compute":                          m.EffectivePersonalCompute,
+			"effective_repo_allowlist_permission":                 m.EffectiveRepoAllowlistPermission,
 			"effective_restrict_workspace_admins":                 m.EffectiveRestrictWorkspaceAdmins,
 			"effective_string_val":                                m.EffectiveStringVal,
 			"effective_workspace_dashboard_theme":                 m.EffectiveWorkspaceDashboardTheme,
@@ -278,6 +289,7 @@ func (m Setting) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"name":                                                m.Name,
 			"operational_email_custom_recipient":                  m.OperationalEmailCustomRecipient,
 			"personal_compute":                                    m.PersonalCompute,
+			"repo_allowlist_permission":                           m.RepoAllowlistPermission,
 			"restrict_workspace_admins":                           m.RestrictWorkspaceAdmins,
 			"string_val":                                          m.StringVal,
 			"workspace_dashboard_theme":                           m.WorkspaceDashboardTheme,
@@ -307,6 +319,7 @@ func (m Setting) Type(ctx context.Context) attr.Type {
 			"effective_integer_val":                               settingsv2_tf.IntegerMessage{}.Type(ctx),
 			"effective_operational_email_custom_recipient":        settingsv2_tf.OperationalEmailCustomRecipientMessage{}.Type(ctx),
 			"effective_personal_compute":                          settingsv2_tf.PersonalComputeMessage{}.Type(ctx),
+			"effective_repo_allowlist_permission":                 settingsv2_tf.ReposAllowListPermissionMessage{}.Type(ctx),
 			"effective_restrict_workspace_admins":                 settingsv2_tf.RestrictWorkspaceAdminsMessage{}.Type(ctx),
 			"effective_string_val":                                settingsv2_tf.StringMessage{}.Type(ctx),
 			"effective_workspace_dashboard_theme":                 settingsv2_tf.DashboardTheme{}.Type(ctx),
@@ -315,6 +328,7 @@ func (m Setting) Type(ctx context.Context) attr.Type {
 			"name":                                                types.StringType,
 			"operational_email_custom_recipient":                  settingsv2_tf.OperationalEmailCustomRecipientMessage{}.Type(ctx),
 			"personal_compute":                                    settingsv2_tf.PersonalComputeMessage{}.Type(ctx),
+			"repo_allowlist_permission":                           settingsv2_tf.ReposAllowListPermissionMessage{}.Type(ctx),
 			"restrict_workspace_admins":                           settingsv2_tf.RestrictWorkspaceAdminsMessage{}.Type(ctx),
 			"string_val":                                          settingsv2_tf.StringMessage{}.Type(ctx),
 			"workspace_dashboard_theme":                           settingsv2_tf.DashboardTheme{}.Type(ctx),
@@ -464,6 +478,15 @@ func (to *Setting) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sett
 			}
 		}
 	}
+	if !from.EffectiveRepoAllowlistPermission.IsNull() && !from.EffectiveRepoAllowlistPermission.IsUnknown() {
+		if toEffectiveRepoAllowlistPermission, ok := to.GetEffectiveRepoAllowlistPermission(ctx); ok {
+			if fromEffectiveRepoAllowlistPermission, ok := from.GetEffectiveRepoAllowlistPermission(ctx); ok {
+				// Recursively sync the fields of EffectiveRepoAllowlistPermission
+				toEffectiveRepoAllowlistPermission.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveRepoAllowlistPermission)
+				to.SetEffectiveRepoAllowlistPermission(ctx, toEffectiveRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.EffectiveRestrictWorkspaceAdmins.IsNull() && !from.EffectiveRestrictWorkspaceAdmins.IsUnknown() {
 		if toEffectiveRestrictWorkspaceAdmins, ok := to.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
 			if fromEffectiveRestrictWorkspaceAdmins, ok := from.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
@@ -524,6 +547,15 @@ func (to *Setting) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sett
 				// Recursively sync the fields of PersonalCompute
 				toPersonalCompute.SyncFieldsDuringCreateOrUpdate(ctx, fromPersonalCompute)
 				to.SetPersonalCompute(ctx, toPersonalCompute)
+			}
+		}
+	}
+	if !from.RepoAllowlistPermission.IsNull() && !from.RepoAllowlistPermission.IsUnknown() {
+		if toRepoAllowlistPermission, ok := to.GetRepoAllowlistPermission(ctx); ok {
+			if fromRepoAllowlistPermission, ok := from.GetRepoAllowlistPermission(ctx); ok {
+				// Recursively sync the fields of RepoAllowlistPermission
+				toRepoAllowlistPermission.SyncFieldsDuringCreateOrUpdate(ctx, fromRepoAllowlistPermission)
+				to.SetRepoAllowlistPermission(ctx, toRepoAllowlistPermission)
 			}
 		}
 	}
@@ -691,6 +723,14 @@ func (to *Setting) SyncFieldsDuringRead(ctx context.Context, from Setting) {
 			}
 		}
 	}
+	if !from.EffectiveRepoAllowlistPermission.IsNull() && !from.EffectiveRepoAllowlistPermission.IsUnknown() {
+		if toEffectiveRepoAllowlistPermission, ok := to.GetEffectiveRepoAllowlistPermission(ctx); ok {
+			if fromEffectiveRepoAllowlistPermission, ok := from.GetEffectiveRepoAllowlistPermission(ctx); ok {
+				toEffectiveRepoAllowlistPermission.SyncFieldsDuringRead(ctx, fromEffectiveRepoAllowlistPermission)
+				to.SetEffectiveRepoAllowlistPermission(ctx, toEffectiveRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.EffectiveRestrictWorkspaceAdmins.IsNull() && !from.EffectiveRestrictWorkspaceAdmins.IsUnknown() {
 		if toEffectiveRestrictWorkspaceAdmins, ok := to.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
 			if fromEffectiveRestrictWorkspaceAdmins, ok := from.GetEffectiveRestrictWorkspaceAdmins(ctx); ok {
@@ -747,6 +787,14 @@ func (to *Setting) SyncFieldsDuringRead(ctx context.Context, from Setting) {
 			}
 		}
 	}
+	if !from.RepoAllowlistPermission.IsNull() && !from.RepoAllowlistPermission.IsUnknown() {
+		if toRepoAllowlistPermission, ok := to.GetRepoAllowlistPermission(ctx); ok {
+			if fromRepoAllowlistPermission, ok := from.GetRepoAllowlistPermission(ctx); ok {
+				toRepoAllowlistPermission.SyncFieldsDuringRead(ctx, fromRepoAllowlistPermission)
+				to.SetRepoAllowlistPermission(ctx, toRepoAllowlistPermission)
+			}
+		}
+	}
 	if !from.RestrictWorkspaceAdmins.IsNull() && !from.RestrictWorkspaceAdmins.IsUnknown() {
 		if toRestrictWorkspaceAdmins, ok := to.GetRestrictWorkspaceAdmins(ctx); ok {
 			if fromRestrictWorkspaceAdmins, ok := from.GetRestrictWorkspaceAdmins(ctx); ok {
@@ -799,6 +847,7 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["effective_integer_val"] = attrs["effective_integer_val"].SetComputed()
 	attrs["effective_operational_email_custom_recipient"] = attrs["effective_operational_email_custom_recipient"].SetComputed()
 	attrs["effective_personal_compute"] = attrs["effective_personal_compute"].SetOptional()
+	attrs["effective_repo_allowlist_permission"] = attrs["effective_repo_allowlist_permission"].SetComputed()
 	attrs["effective_restrict_workspace_admins"] = attrs["effective_restrict_workspace_admins"].SetOptional()
 	attrs["effective_string_val"] = attrs["effective_string_val"].SetComputed()
 	attrs["effective_workspace_dashboard_theme"] = attrs["effective_workspace_dashboard_theme"].SetComputed()
@@ -807,6 +856,7 @@ func (m Setting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["operational_email_custom_recipient"] = attrs["operational_email_custom_recipient"].SetOptional()
 	attrs["personal_compute"] = attrs["personal_compute"].SetOptional()
+	attrs["repo_allowlist_permission"] = attrs["repo_allowlist_permission"].SetOptional()
 	attrs["restrict_workspace_admins"] = attrs["restrict_workspace_admins"].SetOptional()
 	attrs["string_val"] = attrs["string_val"].SetOptional()
 	attrs["workspace_dashboard_theme"] = attrs["workspace_dashboard_theme"].SetOptional()
@@ -1195,6 +1245,31 @@ func (m *Setting) SetEffectivePersonalCompute(ctx context.Context, v settingsv2_
 	m.EffectivePersonalCompute = vs
 }
 
+// GetEffectiveRepoAllowlistPermission returns the value of the EffectiveRepoAllowlistPermission field in Setting as
+// a settingsv2_tf.ReposAllowListPermissionMessage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Setting) GetEffectiveRepoAllowlistPermission(ctx context.Context) (settingsv2_tf.ReposAllowListPermissionMessage, bool) {
+	var e settingsv2_tf.ReposAllowListPermissionMessage
+	if m.EffectiveRepoAllowlistPermission.IsNull() || m.EffectiveRepoAllowlistPermission.IsUnknown() {
+		return e, false
+	}
+	var v settingsv2_tf.ReposAllowListPermissionMessage
+	d := m.EffectiveRepoAllowlistPermission.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveRepoAllowlistPermission sets the value of the EffectiveRepoAllowlistPermission field in Setting.
+func (m *Setting) SetEffectiveRepoAllowlistPermission(ctx context.Context, v settingsv2_tf.ReposAllowListPermissionMessage) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveRepoAllowlistPermission = vs
+}
+
 // GetEffectiveRestrictWorkspaceAdmins returns the value of the EffectiveRestrictWorkspaceAdmins field in Setting as
 // a settingsv2_tf.RestrictWorkspaceAdminsMessage value.
 // If the field is unknown or null, the boolean return value is false.
@@ -1370,6 +1445,31 @@ func (m *Setting) SetPersonalCompute(ctx context.Context, v settingsv2_tf.Person
 	m.PersonalCompute = vs
 }
 
+// GetRepoAllowlistPermission returns the value of the RepoAllowlistPermission field in Setting as
+// a settingsv2_tf.ReposAllowListPermissionMessage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Setting) GetRepoAllowlistPermission(ctx context.Context) (settingsv2_tf.ReposAllowListPermissionMessage, bool) {
+	var e settingsv2_tf.ReposAllowListPermissionMessage
+	if m.RepoAllowlistPermission.IsNull() || m.RepoAllowlistPermission.IsUnknown() {
+		return e, false
+	}
+	var v settingsv2_tf.ReposAllowListPermissionMessage
+	d := m.RepoAllowlistPermission.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRepoAllowlistPermission sets the value of the RepoAllowlistPermission field in Setting.
+func (m *Setting) SetRepoAllowlistPermission(ctx context.Context, v settingsv2_tf.ReposAllowListPermissionMessage) {
+	vs := v.ToObjectValue(ctx)
+	m.RepoAllowlistPermission = vs
+}
+
 // GetRestrictWorkspaceAdmins returns the value of the RestrictWorkspaceAdmins field in Setting as
 // a settingsv2_tf.RestrictWorkspaceAdminsMessage value.
 // If the field is unknown or null, the boolean return value is false.
@@ -1472,6 +1572,11 @@ func (m *Setting) SetWorkspaceLabel(ctx context.Context, v settingsv2_tf.Workspa
 
 func (r *SettingResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *SettingResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -1498,6 +1603,27 @@ func (r *SettingResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
 }
 
+func (r *SettingResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *SettingResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
+}
+
 func (r *SettingResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	ctx = pluginfwcontext.SetUserAgentInResourceContext(ctx, resourceName)
 
@@ -1512,6 +1638,10 @@ func (r *SettingResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SettingResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -1546,6 +1676,9 @@ func (r *SettingResource) Read(ctx context.Context, req resource.ReadRequest, re
 	response, err := client.WorkspaceSettingsV2.GetPublicWorkspaceSetting(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -1566,6 +1699,10 @@ func (r *SettingResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SettingResource) update(ctx context.Context, plan Setting, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -1623,6 +1760,12 @@ func (r *SettingResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *SettingResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -1631,14 +1774,19 @@ func (r *SettingResource) Delete(ctx context.Context, req resource.DeleteRequest
 var _ resource.ResourceWithImportState = &SettingResource{}
 
 func (r *SettingResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -1646,4 +1794,6 @@ func (r *SettingResource) ImportState(ctx context.Context, req resource.ImportSt
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

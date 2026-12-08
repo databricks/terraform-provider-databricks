@@ -138,8 +138,8 @@ type DatasourceConfigData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m DatasourceConfigData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updated_by":      reflect.TypeOf(lakewatch_tf.Principal{}),
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"updated_by":      reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

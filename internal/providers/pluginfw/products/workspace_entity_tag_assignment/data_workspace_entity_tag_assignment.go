@@ -106,7 +106,8 @@ type TagAssignmentData struct {
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
 	TagKey types.String `tfsdk:"tag_key"`
-	// The value of the tag
+	// The value of the tag. If the value is omitted, the tag is assigned with
+	// its key only.
 	TagValue           types.String `tfsdk:"tag_value"`
 	ProviderConfigData types.Object `tfsdk:"provider_config"`
 }
@@ -120,7 +121,7 @@ type TagAssignmentData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m TagAssignmentData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfigData{}),
+		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
 

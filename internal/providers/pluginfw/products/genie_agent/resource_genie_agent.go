@@ -36,6 +36,7 @@ const resourceName = "genie_agent"
 
 var _ resource.ResourceWithConfigure = &GenieAgentResource{}
 var _ resource.ResourceWithModifyPlan = &GenieAgentResource{}
+var _ resource.ResourceWithIdentity = &GenieAgentResource{}
 
 func ResourceGenieAgent() resource.Resource {
 	return &GenieAgentResource{}
@@ -113,12 +114,12 @@ type GenieAgent struct {
 	// Time when the Genie Agent was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The definition of the Genie Agent: its sample questions, data sources,
-	// instructions, and benchmarks. Must set at least one field. Returned on
-	// get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update return a
-	// submitted definition unchanged; one the service would store differently,
-	// or with a column config the workspace can't keep (unknown column, or a
-	// display name while those are disabled), is rejected with
-	// INVALID_PARAMETER_VALUE.
+	// instructions, and benchmarks. Create requires at least one table, volume,
+	// MCP connection, or sub-agent in `data_sources`. Returned on get and on
+	// list with `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted
+	// definition unchanged; one the service would store differently, or with a
+	// column config the workspace can't keep (unknown column, or a display name
+	// while those are disabled), is rejected with INVALID_PARAMETER_VALUE.
 	Definition types.Object `tfsdk:"definition"`
 	// Description of the Genie Agent.
 	//
@@ -168,8 +169,8 @@ type GenieAgent struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m GenieAgent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"definition":      reflect.TypeOf(genieagents_tf.GenieAgentDefinition{}),
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"definition":      reflect.TypeFor[genieagents_tf.GenieAgentDefinition](),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -310,6 +311,11 @@ func (m *GenieAgent) SetDefinition(ctx context.Context, v genieagents_tf.GenieAg
 
 func (r *GenieAgentResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *GenieAgentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -334,6 +340,27 @@ func (r *GenieAgentResource) ModifyPlan(ctx context.Context, req resource.Modify
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *GenieAgentResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *GenieAgentResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *GenieAgentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -392,6 +419,10 @@ func (r *GenieAgentResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -429,6 +460,9 @@ func (r *GenieAgentResource) Read(ctx context.Context, req resource.ReadRequest,
 	response, err := client.GenieAgents.GetGenieAgent(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -449,6 +483,10 @@ func (r *GenieAgentResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *GenieAgentResource) update(ctx context.Context, plan GenieAgent, diags *diag.Diagnostics, state *tfsdk.State) {
@@ -507,6 +545,12 @@ func (r *GenieAgentResource) Update(ctx context.Context, req resource.UpdateRequ
 	}
 
 	r.update(ctx, plan, &resp.Diagnostics, &resp.State)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// State written before identity support has no identity, and Terraform
+	// rejects an update that returns none.
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -556,14 +600,19 @@ func (r *GenieAgentResource) Delete(ctx context.Context, req resource.DeleteRequ
 var _ resource.ResourceWithImportState = &GenieAgentResource{}
 
 func (r *GenieAgentResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -571,4 +620,6 @@ func (r *GenieAgentResource) ImportState(ctx context.Context, req resource.Impor
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

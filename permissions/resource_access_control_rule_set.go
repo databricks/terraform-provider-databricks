@@ -82,8 +82,8 @@ func ResourceAccessControlRuleSet() common.Resource {
 		ruleSetUpdateReq iam.UpdateRuleSetRequest) (*iam.RuleSetResponse, error) {
 		ruleSetUpdateRes, err := updateThroughWsOrAcc(ctx, d, c, ruleSetUpdateReq)
 		if err != nil {
-			var aerr *apierr.APIError
-			if !errors.As(err, &aerr) {
+			aerr, ok := errors.AsType[*apierr.APIError](err)
+			if !ok {
 				return nil, err
 			}
 			if aerr.StatusCode == http.StatusConflict {

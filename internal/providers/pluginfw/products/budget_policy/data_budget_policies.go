@@ -35,15 +35,16 @@ type BudgetPoliciesData struct {
 	// 100 budget policies will be returned. The maximum value is 1000; values
 	// above 1000 will be coerced to 1000.
 	PageSize types.Int64 `tfsdk:"page_size"`
-	// The sort specification.
+	// How to sort the returned policies. If unspecified, policies are sorted by
+	// name in ascending order.
 	SortSpec types.Object `tfsdk:"sort_spec"`
 }
 
 func (BudgetPoliciesData) GetComplexFieldTypes(context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies":  reflect.TypeOf(BudgetPolicyData{}),
-		"filter_by": reflect.TypeOf(billing_tf.Filter{}),
-		"sort_spec": reflect.TypeOf(billing_tf.SortSpec{}),
+		"policies":  reflect.TypeFor[BudgetPolicyData](),
+		"filter_by": reflect.TypeFor[billing_tf.Filter](),
+		"sort_spec": reflect.TypeFor[billing_tf.SortSpec](),
 	}
 }
 

@@ -17,11 +17,13 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
@@ -30,6 +32,7 @@ const resourceName = "assume_group_restricted_sharing_group"
 
 var _ resource.ResourceWithConfigure = &RestrictedSharingGroupResource{}
 var _ resource.ResourceWithModifyPlan = &RestrictedSharingGroupResource{}
+var _ resource.ResourceWithIdentity = &RestrictedSharingGroupResource{}
 
 func ResourceRestrictedSharingGroup() resource.Resource {
 	return &RestrictedSharingGroupResource{}
@@ -104,14 +107,14 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 
 // RestrictedSharingGroup extends the main model with additional fields.
 type RestrictedSharingGroup struct {
-	// The display name of the restricted workspace group.
+	// The display name of the restricted group.
 	GroupDisplayName types.String `tfsdk:"group_display_name"`
 	// The resource name of the restricted sharing group. Format:
 	// `restricted-sharing-groups/{restricted_sharing_group_id}` Example:
 	// `restricted-sharing-groups/123`
 	Name types.String `tfsdk:"name"`
-	// The id of the restricted workspace group: the numeric id of an existing
-	// and non-system workspace group.
+	// The numeric id of the restricted group. The group must belong to the
+	// caller's account and can't be a system group.
 	RestrictedSharingGroupId types.String `tfsdk:"restricted_sharing_group_id"`
 	ProviderConfig           types.Object `tfsdk:"provider_config"`
 }
@@ -125,7 +128,7 @@ type RestrictedSharingGroup struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m RestrictedSharingGroup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider_config": reflect.TypeOf(ProviderConfig{}),
+		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -195,6 +198,11 @@ func (m RestrictedSharingGroup) ApplySchemaCustomizations(attrs map[string]tfsch
 
 func (r *RestrictedSharingGroupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = autogen.GetDatabricksProductionName(resourceName)
+	// The identity id holds the import ID fields, and some of those can change
+	// in place. MutableIdentity turns off the framework check that the identity
+	// never changes, see
+	// https://developer.hashicorp.com/terraform/plugin/framework/resources/identity#mutable-identities
+	resp.ResourceBehavior.MutableIdentity = true
 }
 
 func (r *RestrictedSharingGroupResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -219,6 +227,27 @@ func (r *RestrictedSharingGroupResource) ModifyPlan(ctx context.Context, req res
 		return
 	}
 	tfschema.WorkspaceDriftDetection(ctx, r.Client, req, resp)
+}
+
+func (r *RestrictedSharingGroupResource) IdentitySchema(ctx context.Context, req resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = tfschema.WorkspaceResourceIdentitySchema()
+}
+
+// setIdentity sets the identity id from the import ID fields in state, in the
+// import ID format.
+func (r *RestrictedSharingGroupResource) setIdentity(ctx context.Context, state tfsdk.State, identity *tfsdk.ResourceIdentity) diag.Diagnostics {
+	var diags diag.Diagnostics
+	var importIDParts []string
+
+	var name types.String
+	diags.Append(state.GetAttribute(ctx, path.Root("name"), &name)...)
+	importIDParts = append(importIDParts, name.ValueString())
+
+	if diags.HasError() {
+		return diags
+	}
+	diags.Append(tfschema.SetResourceIdentity(ctx, identity, strings.Join(importIDParts, ","))...)
+	return diags
 }
 
 func (r *RestrictedSharingGroupResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -277,6 +306,10 @@ func (r *RestrictedSharingGroupResource) Create(ctx context.Context, req resourc
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, plan.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 	if !resp.Diagnostics.HasError() {
 		resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 	}
@@ -314,6 +347,9 @@ func (r *RestrictedSharingGroupResource) Read(ctx context.Context, req resource.
 	response, err := client.AssumeGroup.GetRestrictedSharingGroup(ctx, readRequest)
 	if err != nil {
 		if apierr.IsMissing(err) {
+			// Terraform requires an identity even when the resource is gone, and
+			// state written before identity support has none.
+			resp.Diagnostics.Append(r.setIdentity(ctx, req.State, resp.Identity)...)
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -334,10 +370,19 @@ func (r *RestrictedSharingGroupResource) Read(ctx context.Context, req resource.
 		return
 	}
 	resp.Diagnostics.Append(tfschema.PopulateProviderConfigInState(ctx, r.Client, existingState.ProviderConfig, &resp.State)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 }
 
 func (r *RestrictedSharingGroupResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	if tfschema.AdoptImportedCreateFields(ctx, req, resp, "restricted_sharing_group_id") {
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		// Terraform rejects an update that returns no identity.
+		resp.Diagnostics.Append(r.setIdentity(ctx, resp.State, resp.Identity)...)
 		if !resp.Diagnostics.HasError() {
 			resp.Diagnostics.Append(resp.Private.SetKey(ctx, tfschema.CreationInputsAppliedKey, []byte("true"))...)
 		}
@@ -391,14 +436,19 @@ func (r *RestrictedSharingGroupResource) Delete(ctx context.Context, req resourc
 var _ resource.ResourceWithImportState = &RestrictedSharingGroupResource{}
 
 func (r *RestrictedSharingGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	parts := strings.Split(req.ID, ",")
+	importID, workspaceID, identityDiags := tfschema.ResolveImportIdentity(ctx, req)
+	resp.Diagnostics.Append(identityDiags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	parts := strings.Split(importID, ",")
 
 	if len(parts) != 1 || parts[0] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
 			fmt.Sprintf(
 				"Expected import identifier with format: name. Got: %q",
-				req.ID,
+				importID,
 			),
 		)
 		return
@@ -406,4 +456,6 @@ func (r *RestrictedSharingGroupResource) ImportState(ctx context.Context, req re
 
 	name := parts[0]
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
+
+	resp.Diagnostics.Append(tfschema.SetImportWorkspaceID(ctx, &resp.State, workspaceID)...)
 }

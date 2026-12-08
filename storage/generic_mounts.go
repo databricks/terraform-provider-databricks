@@ -29,13 +29,17 @@ type GenericMount struct {
 func (m GenericMount) getBlock() Mount {
 	if m.Abfs != nil {
 		return m.Abfs
-	} else if m.Adl != nil {
+	}
+	if m.Adl != nil {
 		return m.Adl
-	} else if m.Wasb != nil {
+	}
+	if m.Wasb != nil {
 		return m.Wasb
-	} else if m.S3 != nil {
+	}
+	if m.S3 != nil {
 		return m.S3
-	} else if m.Gs != nil {
+	}
+	if m.Gs != nil {
 		return m.Gs
 	}
 	return nil

@@ -121,7 +121,7 @@ func (m AcknowledgeAssessmentWarningsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m AcknowledgeAssessmentWarningsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessment": reflect.TypeOf(Assessment{}),
+		"assessment": reflect.TypeFor[Assessment](),
 	}
 }
 
@@ -264,7 +264,7 @@ func (m AssessMigrationResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AssessMigrationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessment": reflect.TypeOf(Assessment{}),
+		"assessment": reflect.TypeFor[Assessment](),
 	}
 }
 
@@ -394,7 +394,7 @@ func (m Assessment) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Assessment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"checks": reflect.TypeOf(AssessmentCheck{}),
+		"checks": reflect.TypeFor[AssessmentCheck](),
 	}
 }
 
@@ -517,7 +517,7 @@ func (m AssessmentCheck) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AssessmentCheck) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(AssessmentCheckDetails{}),
+		"details": reflect.TypeFor[AssessmentCheckDetails](),
 	}
 }
 
@@ -641,8 +641,8 @@ func (m AssessmentCheckDetails) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AssessmentCheckDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_size":    reflect.TypeOf(DatabaseSizeDetails{}),
-		"long_transaction": reflect.TypeOf(LongTransactionDetails{}),
+		"database_size":    reflect.TypeFor[DatabaseSizeDetails](),
+		"long_transaction": reflect.TypeFor[LongTransactionDetails](),
 	}
 }
 
@@ -809,8 +809,8 @@ func (m Branch) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Branch) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(BranchSpec{}),
-		"status": reflect.TypeOf(BranchStatus{}),
+		"spec":   reflect.TypeFor[BranchSpec](),
+		"status": reflect.TypeFor[BranchStatus](),
 	}
 }
 
@@ -1009,17 +1009,17 @@ func (m BranchSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["is_protected"] = attrs["is_protected"].SetOptional()
 	attrs["no_expiry"] = attrs["no_expiry"].SetOptional()
 	attrs["source_branch"] = attrs["source_branch"].SetOptional()
-	attrs["source_branch"] = attrs["source_branch"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_branch"] = attrs["source_branch"].SetComputed()
 	attrs["source_branch"] = attrs["source_branch"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["source_branch"] = attrs["source_branch"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_branch_lsn"] = attrs["source_branch_lsn"].SetOptional()
-	attrs["source_branch_lsn"] = attrs["source_branch_lsn"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_branch_lsn"] = attrs["source_branch_lsn"].SetComputed()
 	attrs["source_branch_lsn"] = attrs["source_branch_lsn"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["source_branch_lsn"] = attrs["source_branch_lsn"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_branch_time"] = attrs["source_branch_time"].SetOptional()
-	attrs["source_branch_time"] = attrs["source_branch_time"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_branch_time"] = attrs["source_branch_time"].SetComputed()
 	attrs["source_branch_time"] = attrs["source_branch_time"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["source_branch_time"] = attrs["source_branch_time"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["source_snapshot"] = attrs["source_snapshot"].SetOptional()
 	attrs["source_snapshot"] = attrs["source_snapshot"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["ttl"] = attrs["ttl"].SetOptional()
@@ -1286,8 +1286,8 @@ func (m Catalog) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Catalog) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(CatalogCatalogSpec{}),
-		"status": reflect.TypeOf(CatalogCatalogStatus{}),
+		"spec":   reflect.TypeFor[CatalogCatalogSpec](),
+		"status": reflect.TypeFor[CatalogCatalogStatus](),
 	}
 }
 
@@ -1858,7 +1858,7 @@ func (m CreateBranchRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m CreateBranchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branch": reflect.TypeOf(Branch{}),
+		"branch": reflect.TypeFor[Branch](),
 	}
 }
 
@@ -1960,7 +1960,7 @@ func (m CreateCatalogRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateCatalogRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog": reflect.TypeOf(Catalog{}),
+		"catalog": reflect.TypeFor[Catalog](),
 	}
 }
 
@@ -2065,7 +2065,7 @@ func (m CreateCdfConfigRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateCdfConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_config": reflect.TypeOf(CdfConfig{}),
+		"cdf_config": reflect.TypeFor[CdfConfig](),
 	}
 }
 
@@ -2165,7 +2165,7 @@ func (m CreateDataApiRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateDataApiRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_api": reflect.TypeOf(DataApi{}),
+		"data_api": reflect.TypeFor[DataApi](),
 	}
 }
 
@@ -2222,8 +2222,9 @@ type CreateDatabaseRequest struct {
 	// The ID used to identify and manage the Database resource through the API.
 	// The Postgres database name is specified in `spec.postgres_database`.
 	//
-	// This value should be 4-63 characters, and only use characters available
-	// in DNS names, as defined by RFC-1123
+	// This value should be 3-63 characters, start with a lowercase letter, end
+	// with a lowercase letter or digit, and contain only lowercase letters,
+	// digits, and hyphens.
 	//
 	// If database_id is not specified in the request, it is generated
 	// automatically.
@@ -2232,7 +2233,9 @@ type CreateDatabaseRequest struct {
 	// projects/{project_id}/branches/{branch_id}
 	Parent types.String `tfsdk:"-"`
 	// If true, update the database if it already exists instead of returning an
-	// error.
+	// error. This requires `database_id` to be set. Without `database_id`, the
+	// request follows the normal create path and fails if the database name
+	// already exists.
 	ReplaceExisting types.Bool `tfsdk:"-"`
 }
 
@@ -2287,7 +2290,7 @@ func (m CreateDatabaseRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateDatabaseRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database": reflect.TypeOf(Database{}),
+		"database": reflect.TypeFor[Database](),
 	}
 }
 
@@ -2415,7 +2418,7 @@ func (m CreateEndpointRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateEndpointRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint{}),
+		"endpoint": reflect.TypeFor[Endpoint](),
 	}
 }
 
@@ -2519,7 +2522,7 @@ func (m CreateMigrationRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateMigrationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration{}),
+		"migration": reflect.TypeFor[Migration](),
 	}
 }
 
@@ -2621,7 +2624,7 @@ func (m CreateProjectRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateProjectRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project{}),
+		"project": reflect.TypeFor[Project](),
 	}
 }
 
@@ -2696,8 +2699,9 @@ type CreateRoleRequest struct {
 	// The ID used to identify and manage the Role resource through the API. The
 	// Postgres role name is specified in `spec.postgres_role`.
 	//
-	// This value should be 4-63 characters, and valid characters are lowercase
-	// letters, numbers, and hyphens, as defined by RFC 1123.
+	// This value should be 3-63 characters, start with a lowercase letter, end
+	// with a lowercase letter or digit, and contain only lowercase letters,
+	// digits, and hyphens.
 	//
 	// If role_id is not specified in the request, it is generated
 	// automatically.
@@ -2755,7 +2759,7 @@ func (m CreateRoleRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateRoleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"role": reflect.TypeOf(Role{}),
+		"role": reflect.TypeFor[Role](),
 	}
 }
 
@@ -2814,10 +2818,14 @@ type CreateSnapshotRequest struct {
 	// The project in which to create the snapshot. Format:
 	// projects/{project_id}
 	Parent types.String `tfsdk:"-"`
-	// The snapshot to create.
+	// The snapshot to create. Only `spec` is read from this message; the system
+	// sets the other fields.
 	Snapshot types.Object `tfsdk:"snapshot"`
 	// Client-chosen ID for the snapshot. It becomes the final segment of the
-	// snapshot resource name and cannot be changed after creation.
+	// snapshot resource name and cannot be changed after creation. The ID must
+	// be 3 to 63 characters long, start with a lowercase letter, end with a
+	// lowercase letter or digit, and contain only lowercase letters, digits,
+	// and hyphens.
 	SnapshotId types.String `tfsdk:"-"`
 }
 
@@ -2861,7 +2869,7 @@ func (m CreateSnapshotRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateSnapshotRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshot": reflect.TypeOf(Snapshot{}),
+		"snapshot": reflect.TypeFor[Snapshot](),
 	}
 }
 
@@ -2915,6 +2923,8 @@ func (m *CreateSnapshotRequest) SetSnapshot(ctx context.Context, v Snapshot) {
 }
 
 type CreateSyncedTableRequest struct {
+	// The synced table to create. Its configuration is read from spec, and its
+	// name comes from synced_table_id.
 	SyncedTable types.Object `tfsdk:"synced_table"`
 	// The ID to use for the Synced Table. This becomes the final component of
 	// the SyncedTable's resource name. ID is required and is the synced table
@@ -2970,7 +2980,7 @@ func (m CreateSyncedTableRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateSyncedTableRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedTable{}),
+		"synced_table": reflect.TypeFor[SyncedTable](),
 	}
 }
 
@@ -3159,8 +3169,8 @@ func (m DataApi) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m DataApi) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(DataApiDataApiSpec{}),
-		"status": reflect.TypeOf(DataApiDataApiStatus{}),
+		"spec":   reflect.TypeFor[DataApiDataApiSpec](),
+		"status": reflect.TypeFor[DataApiDataApiStatus](),
 	}
 }
 
@@ -3338,9 +3348,9 @@ func (m DataApiDataApiSpec) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m DataApiDataApiSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"db_extra_search_path":        reflect.TypeOf(types.String{}),
-		"db_schemas":                  reflect.TypeOf(types.String{}),
-		"server_cors_allowed_origins": reflect.TypeOf(types.String{}),
+		"db_extra_search_path":        reflect.TypeFor[types.String](),
+		"db_schemas":                  reflect.TypeFor[types.String](),
+		"server_cors_allowed_origins": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3570,10 +3580,10 @@ func (m DataApiDataApiStatus) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DataApiDataApiStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"available_schemas":           reflect.TypeOf(types.String{}),
-		"db_extra_search_path":        reflect.TypeOf(types.String{}),
-		"db_schemas":                  reflect.TypeOf(types.String{}),
-		"server_cors_allowed_origins": reflect.TypeOf(types.String{}),
+		"available_schemas":           reflect.TypeFor[types.String](),
+		"db_extra_search_path":        reflect.TypeFor[types.String](),
+		"db_schemas":                  reflect.TypeFor[types.String](),
+		"server_cors_allowed_origins": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3855,8 +3865,8 @@ func (m Database) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Database) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(DatabaseDatabaseSpec{}),
-		"status": reflect.TypeOf(DatabaseDatabaseStatus{}),
+		"spec":   reflect.TypeFor[DatabaseDatabaseSpec](),
+		"status": reflect.TypeFor[DatabaseDatabaseStatus](),
 	}
 }
 
@@ -4008,8 +4018,8 @@ type DatabaseDatabaseSpec struct {
 	// The name of the role that owns the database. Format:
 	// projects/{project_id}/branches/{branch_id}/roles/{role_id}
 	//
-	// To change the owner, pass valid existing Role name when updating the
-	// Database
+	// The role must be in the same branch as the database. To change the owner,
+	// pass valid existing Role name when updating the Database
 	//
 	// Required when creating the Database.
 	Role types.String `tfsdk:"role"`
@@ -4320,7 +4330,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -4799,7 +4809,8 @@ type DeleteRoleRequest struct {
 	// projects/{project_id}/branches/{branch_id}/roles/{role_id}
 	Name types.String `tfsdk:"-"`
 	// Reassign objects. If this is set, all objects owned by the role are
-	// reassigned to the role specified in this parameter.
+	// reassigned to the role specified in this parameter. The role must already
+	// exist. Format: projects/{project_id}/branches/{branch_id}/roles/{role_id}
 	//
 	// NOTE: setting this requires spinning up a compute to succeed, since it
 	// involves running SQL queries.
@@ -5103,8 +5114,8 @@ func (m Endpoint) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Endpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(EndpointSpec{}),
-		"status": reflect.TypeOf(EndpointStatus{}),
+		"spec":   reflect.TypeFor[EndpointSpec](),
+		"status": reflect.TypeFor[EndpointStatus](),
 	}
 }
 
@@ -5444,9 +5455,21 @@ type EndpointSettings struct {
 }
 
 func (to *EndpointSettings) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointSettings) {
+	if !from.PgSettings.IsNull() && !from.PgSettings.IsUnknown() && to.PgSettings.IsNull() && len(from.PgSettings.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PgSettings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PgSettings = from.PgSettings
+	}
 }
 
 func (to *EndpointSettings) SyncFieldsDuringRead(ctx context.Context, from EndpointSettings) {
+	if !from.PgSettings.IsNull() && !from.PgSettings.IsUnknown() && to.PgSettings.IsNull() && len(from.PgSettings.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PgSettings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PgSettings = from.PgSettings
+	}
 }
 
 func (m EndpointSettings) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -5464,7 +5487,7 @@ func (m EndpointSettings) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m EndpointSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pg_settings": reflect.TypeOf(types.String{}),
+		"pg_settings": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5619,8 +5642,8 @@ func (m EndpointSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EndpointSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group":    reflect.TypeOf(EndpointGroupSpec{}),
-		"settings": reflect.TypeOf(EndpointSettings{}),
+		"group":    reflect.TypeFor[EndpointGroupSpec](),
+		"settings": reflect.TypeFor[EndpointSettings](),
 	}
 }
 
@@ -5825,9 +5848,9 @@ func (m EndpointStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m EndpointStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group":    reflect.TypeOf(EndpointGroupStatus{}),
-		"hosts":    reflect.TypeOf(EndpointHosts{}),
-		"settings": reflect.TypeOf(EndpointSettings{}),
+		"group":    reflect.TypeFor[EndpointGroupStatus](),
+		"hosts":    reflect.TypeFor[EndpointHosts](),
+		"settings": reflect.TypeFor[EndpointSettings](),
 	}
 }
 
@@ -5950,11 +5973,14 @@ func (m *EndpointStatus) SetSettings(ctx context.Context, v EndpointSettings) {
 
 type GenerateDatabaseCredentialRequest struct {
 	// The returned token will be scoped to UC tables with the specified
-	// permissions.
+	// permissions. A token that carries claims cannot connect through the
+	// built-in connection pooler, so it needs a direct connection to the
+	// endpoint.
 	Claims types.List `tfsdk:"claims"`
 	// The endpoint resource name for which this credential will be generated.
 	// Format:
-	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id}
+	// projects/{project_id}/branches/{branch_id}/endpoints/{endpoint_id} The
+	// endpoint must exist in the caller's workspace.
 	Endpoint types.String `tfsdk:"endpoint"`
 	// Timestamp in UTC of when this credential should expire. Must be at least
 	// 300 seconds (5 minutes) and at most 1 hour from the current time.
@@ -6032,7 +6058,7 @@ func (m GenerateDatabaseCredentialRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GenerateDatabaseCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"claims": reflect.TypeOf(RequestedClaims{}),
+		"claims": reflect.TypeFor[RequestedClaims](),
 	}
 }
 
@@ -6940,7 +6966,7 @@ func (m InitialEndpointSpec) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m InitialEndpointSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(EndpointGroupSpec{}),
+		"group": reflect.TypeFor[EndpointGroupSpec](),
 	}
 }
 
@@ -7125,7 +7151,7 @@ func (m ListAssessmentsResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListAssessmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assessments": reflect.TypeOf(Assessment{}),
+		"assessments": reflect.TypeFor[Assessment](),
 	}
 }
 
@@ -7312,7 +7338,7 @@ func (m ListBranchesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListBranchesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branches": reflect.TypeOf(Branch{}),
+		"branches": reflect.TypeFor[Branch](),
 	}
 }
 
@@ -7494,7 +7520,7 @@ func (m ListCdfConfigsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListCdfConfigsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_configs": reflect.TypeOf(CdfConfig{}),
+		"cdf_configs": reflect.TypeFor[CdfConfig](),
 	}
 }
 
@@ -7676,7 +7702,7 @@ func (m ListCdfStatusesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListCdfStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cdf_statuses": reflect.TypeOf(CdfStatus{}),
+		"cdf_statuses": reflect.TypeFor[CdfStatus](),
 	}
 }
 
@@ -7856,7 +7882,7 @@ func (m ListDatabasesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListDatabasesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"databases": reflect.TypeOf(Database{}),
+		"databases": reflect.TypeFor[Database](),
 	}
 }
 
@@ -8037,7 +8063,7 @@ func (m ListEndpointsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListEndpointsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(Endpoint{}),
+		"endpoints": reflect.TypeFor[Endpoint](),
 	}
 }
 
@@ -8219,7 +8245,7 @@ func (m ListMigrationsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListMigrationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migrations": reflect.TypeOf(Migration{}),
+		"migrations": reflect.TypeFor[Migration](),
 	}
 }
 
@@ -8274,8 +8300,12 @@ func (m *ListMigrationsResponse) SetMigrations(ctx context.Context, v []Migratio
 }
 
 type ListProjectsRequest struct {
-	// Upper bound for the number of projects returned. Cannot be negative.
-	// Values above the maximum page size are reduced to that maximum.
+	// The requested number of projects in one page. Cannot be negative. If not
+	// set or 0, the default is 10. A value above 100 is lowered to 100 without
+	// an error. A page can contain fewer projects, or none, while
+	// `next_page_token` is set; keep reading pages until `next_page_token` is
+	// empty. A page can contain more projects than this number when several
+	// projects were created at the same time.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -8402,7 +8432,7 @@ func (m ListProjectsResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListProjectsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"projects": reflect.TypeOf(Project{}),
+		"projects": reflect.TypeFor[Project](),
 	}
 }
 
@@ -8582,7 +8612,7 @@ func (m ListRolesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListRolesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"roles": reflect.TypeOf(Role{}),
+		"roles": reflect.TypeFor[Role](),
 	}
 }
 
@@ -8760,7 +8790,7 @@ func (m ListSnapshotsResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListSnapshotsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshots": reflect.TypeOf(Snapshot{}),
+		"snapshots": reflect.TypeFor[Snapshot](),
 	}
 }
 
@@ -8973,8 +9003,8 @@ func (m Migration) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Migration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_mappings": reflect.TypeOf(DatabaseMapping{}),
-		"error":             reflect.TypeOf(MigrationError{}),
+		"database_mappings": reflect.TypeFor[DatabaseMapping](),
+		"error":             reflect.TypeFor[MigrationError](),
 	}
 }
 
@@ -9356,7 +9386,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -9579,10 +9609,10 @@ func (m Project) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Project) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_branch_spec":   reflect.TypeOf(InitialBranchSpec{}),
-		"initial_endpoint_spec": reflect.TypeOf(InitialEndpointSpec{}),
-		"spec":                  reflect.TypeOf(ProjectSpec{}),
-		"status":                reflect.TypeOf(ProjectStatus{}),
+		"initial_branch_spec":   reflect.TypeFor[InitialBranchSpec](),
+		"initial_endpoint_spec": reflect.TypeFor[InitialEndpointSpec](),
+		"spec":                  reflect.TypeFor[ProjectSpec](),
+		"status":                reflect.TypeFor[ProjectStatus](),
 	}
 }
 
@@ -9798,9 +9828,21 @@ type ProjectDefaultEndpointSettings struct {
 }
 
 func (to *ProjectDefaultEndpointSettings) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ProjectDefaultEndpointSettings) {
+	if !from.PgSettings.IsNull() && !from.PgSettings.IsUnknown() && to.PgSettings.IsNull() && len(from.PgSettings.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PgSettings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PgSettings = from.PgSettings
+	}
 }
 
 func (to *ProjectDefaultEndpointSettings) SyncFieldsDuringRead(ctx context.Context, from ProjectDefaultEndpointSettings) {
+	if !from.PgSettings.IsNull() && !from.PgSettings.IsUnknown() && to.PgSettings.IsNull() && len(from.PgSettings.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PgSettings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PgSettings = from.PgSettings
+	}
 }
 
 func (m ProjectDefaultEndpointSettings) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -9822,7 +9864,7 @@ func (m ProjectDefaultEndpointSettings) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ProjectDefaultEndpointSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pg_settings": reflect.TypeOf(types.String{}),
+		"pg_settings": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10038,9 +10080,9 @@ func (m ProjectSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 	attrs["enable_pg_native_login"] = attrs["enable_pg_native_login"].SetOptional()
 	attrs["history_retention_duration"] = attrs["history_retention_duration"].SetOptional()
 	attrs["pg_version"] = attrs["pg_version"].SetOptional()
-	attrs["pg_version"] = attrs["pg_version"].(tfschema.Int64AttributeBuilder).AddPlanModifier(int64planmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["pg_version"] = attrs["pg_version"].SetComputed()
 	attrs["pg_version"] = attrs["pg_version"].(tfschema.Int64AttributeBuilder).AddPlanModifier(int64planmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["pg_version"] = attrs["pg_version"].(tfschema.Int64AttributeBuilder).AddPlanModifier(int64planmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -10054,8 +10096,8 @@ func (m ProjectSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ProjectSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":               reflect.TypeOf(ProjectCustomTag{}),
-		"default_endpoint_settings": reflect.TypeOf(ProjectDefaultEndpointSettings{}),
+		"custom_tags":               reflect.TypeFor[ProjectCustomTag](),
+		"default_endpoint_settings": reflect.TypeFor[ProjectDefaultEndpointSettings](),
 	}
 }
 
@@ -10153,6 +10195,8 @@ type ProjectStatus struct {
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// The most recent time when any endpoint of this project was active.
 	ComputeLastActiveTime timetypes.RFC3339 `tfsdk:"compute_last_active_time"`
+	// The compute policy that is applied to the project.
+	ComputePolicyId types.String `tfsdk:"compute_policy_id"`
 	// The effective custom tags associated with the project.
 	CustomTags types.List `tfsdk:"custom_tags"`
 	// The full resource path of the default branch of the project.
@@ -10242,6 +10286,7 @@ func (m ProjectStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["branch_logical_size_limit_bytes"] = attrs["branch_logical_size_limit_bytes"].SetComputed()
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].SetComputed()
 	attrs["compute_last_active_time"] = attrs["compute_last_active_time"].SetComputed()
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetComputed()
 	attrs["custom_tags"] = attrs["custom_tags"].SetComputed()
 	attrs["default_branch"] = attrs["default_branch"].SetComputed()
 	attrs["default_endpoint_settings"] = attrs["default_endpoint_settings"].SetComputed()
@@ -10265,8 +10310,8 @@ func (m ProjectStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ProjectStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":               reflect.TypeOf(ProjectCustomTag{}),
-		"default_endpoint_settings": reflect.TypeOf(ProjectDefaultEndpointSettings{}),
+		"custom_tags":               reflect.TypeFor[ProjectCustomTag](),
+		"default_endpoint_settings": reflect.TypeFor[ProjectDefaultEndpointSettings](),
 	}
 }
 
@@ -10280,6 +10325,7 @@ func (m ProjectStatus) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 			"branch_logical_size_limit_bytes": m.BranchLogicalSizeLimitBytes,
 			"budget_policy_id":                m.BudgetPolicyId,
 			"compute_last_active_time":        m.ComputeLastActiveTime,
+			"compute_policy_id":               m.ComputePolicyId,
 			"custom_tags":                     m.CustomTags,
 			"default_branch":                  m.DefaultBranch,
 			"default_endpoint_settings":       m.DefaultEndpointSettings,
@@ -10300,6 +10346,7 @@ func (m ProjectStatus) Type(ctx context.Context) attr.Type {
 			"branch_logical_size_limit_bytes": types.Int64Type,
 			"budget_policy_id":                types.StringType,
 			"compute_last_active_time":        timetypes.RFC3339{}.Type(ctx),
+			"compute_policy_id":               types.StringType,
 			"custom_tags": basetypes.ListType{
 				ElemType: ProjectCustomTag{}.Type(ctx),
 			},
@@ -10368,8 +10415,11 @@ func (m *ProjectStatus) SetDefaultEndpointSettings(ctx context.Context, v Projec
 }
 
 type RequestedClaims struct {
+	// The level of access that the credential grants on the listed resources.
+	// READ_ONLY covers SELECT on each table, along with USE SCHEMA on its
+	// schema and USE CATALOG on its catalog.
 	PermissionSet types.String `tfsdk:"permission_set"`
-
+	// The Unity Catalog tables that the permission set applies to.
 	Resources types.List `tfsdk:"resources"`
 }
 
@@ -10432,7 +10482,7 @@ func (m RequestedClaims) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m RequestedClaims) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(RequestedResource{}),
+		"resources": reflect.TypeFor[RequestedResource](),
 	}
 }
 
@@ -10487,7 +10537,8 @@ func (m *RequestedClaims) SetResources(ctx context.Context, v []RequestedResourc
 }
 
 type RequestedResource struct {
-	// The full Unity Catalog table name.
+	// The full three-level Unity Catalog name of the table, in the form
+	// catalog.schema.table.
 	TableName types.String `tfsdk:"table_name"`
 }
 
@@ -10636,6 +10687,7 @@ func (m RevealRolePasswordResponse) Type(ctx context.Context) attr.Type {
 
 // Role represents a Postgres role within a Branch.
 type Role struct {
+	// A timestamp indicating when the role was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// Output only. The full resource path of the role. Format:
 	// projects/{project_id}/branches/{branch_id}/roles/{role_id}
@@ -10655,7 +10707,7 @@ type Role struct {
 	// Current status of the role, including its identity type, authentication
 	// method, and role attributes.
 	Status types.Object `tfsdk:"status"`
-
+	// A timestamp indicating when the role was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 }
 
@@ -10720,8 +10772,8 @@ func (m Role) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 // SDK values.
 func (m Role) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(RoleRoleSpec{}),
-		"status": reflect.TypeOf(RoleRoleStatus{}),
+		"spec":   reflect.TypeFor[RoleRoleSpec](),
+		"status": reflect.TypeFor[RoleRoleStatus](),
 	}
 }
 
@@ -10813,10 +10865,13 @@ func (m *Role) SetStatus(ctx context.Context, v RoleRoleStatus) {
 // Postgres keyword naming e.g. CREATEDB, BYPASSRLS, etc. which is why they
 // don't include typical underscores between words.
 type RoleAttributes struct {
+	// Whether the role bypasses every row-level security policy (the Postgres
+	// BYPASSRLS attribute).
 	Bypassrls types.Bool `tfsdk:"bypassrls"`
-
+	// Whether the role can create databases (the Postgres CREATEDB attribute).
 	Createdb types.Bool `tfsdk:"createdb"`
-
+	// Whether the role can create, alter and drop other roles (the Postgres
+	// CREATEROLE attribute).
 	Createrole types.Bool `tfsdk:"createrole"`
 }
 
@@ -10911,8 +10966,7 @@ func (m RoleOperationMetadata) Type(ctx context.Context) attr.Type {
 }
 
 type RoleRoleSpec struct {
-	// The desired API-exposed Postgres role attribute to associate with the
-	// role. Optional.
+	// The Postgres role attributes to grant to the role.
 	Attributes types.Object `tfsdk:"attributes"`
 	// Controls how the Postgres role authenticates when a client opens a
 	// database connection. Supported values:
@@ -10937,8 +10991,10 @@ type RoleRoleSpec struct {
 	//
 	// This value cannot be changed after creation.
 	AuthMethod types.String `tfsdk:"auth_method"`
-	// The type of role. When specifying a managed-identity, the chosen
-	// postgres_role must be a valid:
+	// The type of Databricks identity that backs the role. Leave unset to
+	// create a native Postgres role that is not associated with a Databricks
+	// identity. When specifying a managed-identity, the chosen postgres_role
+	// must be a valid:
 	//
 	// * application ID for SERVICE_PRINCIPAL * user email for USER * group name
 	// for GROUP
@@ -10961,7 +11017,7 @@ type RoleRoleSpec struct {
 	// identity, then postgres_role must be one of the following:
 	//
 	// 1. user email for IdentityType.USER 2. app ID for
-	// IdentityType.SERVICE_PRINCIPAL 2. group name for IdentityType.GROUP
+	// IdentityType.SERVICE_PRINCIPAL 3. group name for IdentityType.GROUP
 	//
 	// This value cannot be changed after creation.
 	PostgresRole types.String `tfsdk:"postgres_role"`
@@ -11051,8 +11107,8 @@ func (m RoleRoleSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m RoleRoleSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":       reflect.TypeOf(RoleAttributes{}),
-		"membership_roles": reflect.TypeOf(types.String{}),
+		"attributes":       reflect.TypeFor[RoleAttributes](),
+		"membership_roles": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11138,13 +11194,13 @@ func (m *RoleRoleSpec) SetMembershipRoles(ctx context.Context, v []types.String)
 }
 
 type RoleRoleStatus struct {
-	// The PG role attributes associated with the role.
+	// The Postgres role attributes currently granted to the role.
 	Attributes types.Object `tfsdk:"attributes"`
-
+	// How the role authenticates when it connects to Postgres.
 	AuthMethod types.String `tfsdk:"auth_method"`
-	// The type of the role.
+	// The type of Databricks identity that backs the role, if any.
 	IdentityType types.String `tfsdk:"identity_type"`
-	// An enum value for a standard role that this role is a member of.
+	// The standard roles that the role is currently a member of.
 	MembershipRoles types.List `tfsdk:"membership_roles"`
 	// The name of the Postgres role.
 	PostgresRole types.String `tfsdk:"postgres_role"`
@@ -11207,8 +11263,8 @@ func (m RoleRoleStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m RoleRoleStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":       reflect.TypeOf(RoleAttributes{}),
-		"membership_roles": reflect.TypeOf(types.String{}),
+		"attributes":       reflect.TypeFor[RoleAttributes](),
+		"membership_roles": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11384,9 +11440,9 @@ func (m ScheduleCadence) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m ScheduleCadence) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"daily_schedule":   reflect.TypeOf(DailySchedule{}),
-		"monthly_schedule": reflect.TypeOf(MonthlySchedule{}),
-		"weekly_schedule":  reflect.TypeOf(WeeklySchedule{}),
+		"daily_schedule":   reflect.TypeFor[DailySchedule](),
+		"monthly_schedule": reflect.TypeFor[MonthlySchedule](),
+		"weekly_schedule":  reflect.TypeFor[WeeklySchedule](),
 	}
 }
 
@@ -11492,7 +11548,10 @@ func (m *ScheduleCadence) SetWeeklySchedule(ctx context.Context, v WeeklySchedul
 }
 
 // An immutable, point-in-time copy of a branch's data within a project. It
-// remains available after the source branch is deleted.
+// remains available after the source branch is deleted. To restore a snapshot,
+// create a new branch with `spec.source_snapshot` set to the snapshot's
+// resource name. For an overview, see
+// https://docs.databricks.com/aws/en/oltp/projects/snapshots.
 type Snapshot struct {
 	// When the snapshot was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -11501,7 +11560,8 @@ type Snapshot struct {
 	Name types.String `tfsdk:"name"`
 	// The user-chosen ID; the final segment of `name`.
 	SnapshotId types.String `tfsdk:"snapshot_id"`
-	// Client-provided configuration of the snapshot.
+	// Client-provided configuration of the snapshot. When you create a
+	// snapshot, set exactly one of `expire_time`, `ttl`, or `no_expiry`.
 	Spec types.Object `tfsdk:"spec"`
 	// Server-observed state of the snapshot.
 	Status types.Object `tfsdk:"status"`
@@ -11569,8 +11629,8 @@ func (m Snapshot) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Snapshot) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(SnapshotSpec{}),
-		"status": reflect.TypeOf(SnapshotStatus{}),
+		"spec":   reflect.TypeFor[SnapshotSpec](),
+		"status": reflect.TypeFor[SnapshotStatus](),
 	}
 }
 
@@ -11745,7 +11805,7 @@ func (m SnapshotSchedule) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SnapshotSchedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(ScheduleCadence{}),
+		"schedule": reflect.TypeFor[ScheduleCadence](),
 	}
 }
 
@@ -11843,23 +11903,28 @@ func (m SnapshotScheduleOperationMetadata) Type(ctx context.Context) attr.Type {
 
 // Client-provided configuration of the snapshot.
 type SnapshotSpec struct {
-	// Absolute time at which the snapshot is deleted. Mutually exclusive with
-	// `ttl` and `no_expiry`.
+	// Absolute time at which the snapshot is deleted. It must not be in the
+	// past. Mutually exclusive with `ttl` and `no_expiry`.
 	ExpireTime timetypes.RFC3339 `tfsdk:"expire_time"`
-	// If true, the snapshot never expires. Mutually exclusive with `ttl` and
+	// If true, the snapshot never expires. The value `false` is rejected; set
+	// `expire_time` or `ttl` instead. Mutually exclusive with `ttl` and
 	// `expire_time`.
 	NoExpiry types.Bool `tfsdk:"no_expiry"`
-	// The source branch to snapshot. Format:
-	// projects/{project_id}/branches/{branch_id}
+	// The source branch to snapshot. The branch must belong to the same project
+	// as the snapshot. Format: projects/{project_id}/branches/{branch_id}
 	SourceBranch types.String `tfsdk:"source_branch"`
-	// LSN to snapshot from, e.g. `16/B374D848`. Mutually exclusive with
-	// `source_branch_time`.
+	// Postgres log sequence number (LSN) to snapshot from. It must fall within
+	// the project's history retention window. If neither this field nor
+	// `source_branch_time` is set, the snapshot captures the current head of
+	// the source branch. Mutually exclusive with `source_branch_time`.
 	SourceBranchLsn types.String `tfsdk:"source_branch_lsn"`
-	// Timestamp to snapshot from. Mutually exclusive with `source_branch_lsn`.
+	// Timestamp to snapshot from. It must fall within the project's history
+	// retention window. Mutually exclusive with `source_branch_lsn`.
 	SourceBranchTime timetypes.RFC3339 `tfsdk:"source_branch_time"`
-	// Time-to-live. The snapshot expires this long after it is created.
-	// Mutually exclusive with `expire_time` and `no_expiry`. Reads report the
-	// resolved absolute `expire_time` instead.
+	// Time-to-live, as a positive duration in seconds with an `s` suffix. The
+	// snapshot expires this long after it is created. Mutually exclusive with
+	// `expire_time` and `no_expiry`. Reads report the resolved absolute
+	// `expire_time` instead.
 	Ttl timetypes.GoDuration `tfsdk:"ttl"`
 }
 
@@ -11889,9 +11954,9 @@ func (m SnapshotSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["source_branch_time"] = attrs["source_branch_time"].SetOptional()
 	attrs["source_branch_time"] = attrs["source_branch_time"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["ttl"] = attrs["ttl"].SetOptional()
-	attrs["ttl"] = attrs["ttl"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["ttl"] = attrs["ttl"].SetComputed()
 	attrs["ttl"] = attrs["ttl"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["ttl"] = attrs["ttl"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -12102,7 +12167,7 @@ func (m StartMigrationResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m StartMigrationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration{}),
+		"migration": reflect.TypeFor[Migration](),
 	}
 }
 
@@ -12151,14 +12216,19 @@ func (m *StartMigrationResponse) SetMigration(ctx context.Context, v Migration) 
 	m.Migration = vs
 }
 
+// A synced table is a read-only Postgres table that Databricks keeps up to date
+// from a Unity Catalog source table through a managed pipeline. It is also
+// registered in Unity Catalog under its three-part name. See
+// https://docs.databricks.com/aws/en/oltp/projects/sync-tables.
 type SyncedTable struct {
+	// The time when the synced table was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Output only. The Full resource name of the synced table in Postgres where
-	// (catalog, schema, table) are the UC entity names.
+	// The full resource name of the synced table, where (catalog, schema,
+	// table) are the Unity Catalog names of the synced table.
 	//
-	// Format "synced_tables/{catalog}.{schema}.{table}"
+	// Format: "synced_tables/{catalog}.{schema}.{table}".
 	//
-	// For the corresponding source table in the Unity catalog look for the
+	// For the corresponding source table in Unity Catalog, look for the
 	// "source_table_full_name" attribute.
 	Name types.String `tfsdk:"name"`
 	// Configuration details of the synced table, such as the source table,
@@ -12166,7 +12236,9 @@ type SyncedTable struct {
 	Spec types.Object `tfsdk:"spec"`
 	// Synced Table data synchronization status.
 	Status types.Object `tfsdk:"status"`
-	// The part of the name, chosen by the user when the resource was created.
+	// The three-part Unity Catalog name of the synced table, in the format
+	// "{catalog}.{schema}.{table}". It is the synced_table_id that was used to
+	// create the synced table and the last component of name.
 	SyncedTableId types.String `tfsdk:"synced_table_id"`
 	// The Unity Catalog table ID for this synced table.
 	Uid types.String `tfsdk:"uid"`
@@ -12242,8 +12314,8 @@ func (m SyncedTable) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m SyncedTable) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec":   reflect.TypeOf(SyncedTableSyncedTableSpec{}),
-		"status": reflect.TypeOf(SyncedTableSyncedTableStatus{}),
+		"spec":   reflect.TypeFor[SyncedTableSyncedTableSpec](),
+		"status": reflect.TypeFor[SyncedTableSyncedTableStatus](),
 	}
 }
 
@@ -12441,6 +12513,7 @@ func (m SyncedTablePipelineProgress) Type(ctx context.Context) attr.Type {
 }
 
 type SyncedTablePosition struct {
+	// The source Delta table version that the last successful sync read.
 	DeltaTableSyncInfo types.Object `tfsdk:"delta_table_sync_info"`
 	// The end timestamp of the most recent successful synchronization. This is
 	// the time when the data is available in the synced table.
@@ -12492,7 +12565,7 @@ func (m SyncedTablePosition) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SyncedTablePosition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_sync_info": reflect.TypeOf(DeltaTableSyncInfo{}),
+		"delta_table_sync_info": reflect.TypeFor[DeltaTableSyncInfo](),
 	}
 }
 
@@ -12550,9 +12623,13 @@ type SyncedTableSyncedTableSpec struct {
 	// significantly improves performance for large tables. Requires
 	// workspace-level enablement through Lakebase Accelerated Sync preview.
 	AcceleratedSync types.Bool `tfsdk:"accelerated_sync"`
-	// The full resource name the branch associated with the table.
+	// The full resource name of the branch that contains the synced table.
 	//
 	// Format: "projects/{project_id}/branches/{branch_id}".
+	//
+	// A value must be specified when creating a synced table inside a standard
+	// catalog. Inside a Lakebase catalog it can be omitted, and if specified it
+	// must match the branch of that catalog.
 	Branch types.String `tfsdk:"branch"`
 	// If true, the synced table's logical database and schema resources in PG
 	// will be created if they do not already exist. The request will fail if
@@ -12560,33 +12637,32 @@ type SyncedTableSyncedTableSpec struct {
 	//
 	// Defaults to true if omitted.
 	CreateDatabaseObjectsIfMissing types.Bool `tfsdk:"create_database_objects_if_missing"`
-	// ID of an existing pipeline to bin-pack this synced table into. At most
-	// one of existing_pipeline_id and new_pipeline_spec should be defined.
+	// ID of an existing pipeline to bin-pack this synced table into. The
+	// pipeline must be a synced table pipeline that runs continuously if and
+	// only if scheduling_policy is CONTINUOUS. At most one of
+	// existing_pipeline_id and new_pipeline_spec should be defined.
 	//
-	// The pipeline used for the synced table is returned via the top level
-	// pipeline_id attribute.
+	// The pipeline used for the synced table is returned in status.pipeline_id.
 	ExistingPipelineId types.String `tfsdk:"existing_pipeline_id"`
 	// Extra PostgreSQL-only columns to add to the synced table.
 	ExtraColumns types.List `tfsdk:"extra_columns"`
 	// Specification for creating a new pipeline. At most one of
 	// existing_pipeline_id and new_pipeline_spec should be defined.
 	//
-	// The pipeline used for the synced table is returned via the top level
-	// pipeline_id attribute.
+	// The pipeline used for the synced table is returned in status.pipeline_id.
 	NewPipelineSpec types.Object `tfsdk:"new_pipeline_spec"`
-	// The Postgres database name where the synced table will be created in.
-	//
-	// If this synced table is created inside a Lakebase Catalog, this attribute
-	// can be omitted on creation and is inferred from the postgres_database
-	// associated with the Lakebase Catalog. If specified when inside a Lakebase
-	// Catalog, the value must match.
-	//
-	// A value must be specified when creating a synced table inside a Standard
-	// Catalog.
+	// The name of the Postgres database where the synced table is created. A
+	// value must be specified on creation. If the synced table is created
+	// inside a Lakebase catalog, the value must match the Postgres database of
+	// that catalog.
 	PostgresDatabase types.String `tfsdk:"postgres_database"`
 	// Primary Key columns to be used for data insert/update in the destination.
+	// At least one column must be specified.
 	PrimaryKeyColumns types.List `tfsdk:"primary_key_columns"`
-	// Scheduling policy of the underlying pipeline.
+	// Scheduling policy of the underlying pipeline. A value must be specified
+	// on creation. See
+	// https://docs.databricks.com/aws/en/oltp/projects/sync-tables for how to
+	// choose a sync mode.
 	SchedulingPolicy types.String `tfsdk:"scheduling_policy"`
 	// Three-part (catalog, schema, table) name of the source Delta table.
 	//
@@ -12740,10 +12816,10 @@ func (m SyncedTableSyncedTableSpec) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SyncedTableSyncedTableSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"extra_columns":       reflect.TypeOf(SyncedTableSyncedTableSpecExtraColumn{}),
-		"new_pipeline_spec":   reflect.TypeOf(NewPipelineSpec{}),
-		"primary_key_columns": reflect.TypeOf(types.String{}),
-		"type_overrides":      reflect.TypeOf(SyncedTableSyncedTableSpecTypeOverride{}),
+		"extra_columns":       reflect.TypeFor[SyncedTableSyncedTableSpecExtraColumn](),
+		"new_pipeline_spec":   reflect.TypeFor[NewPipelineSpec](),
+		"primary_key_columns": reflect.TypeFor[types.String](),
+		"type_overrides":      reflect.TypeFor[SyncedTableSyncedTableSpecTypeOverride](),
 	}
 }
 
@@ -13040,7 +13116,8 @@ type SyncedTableSyncedTableStatus struct {
 	LastSyncTime timetypes.RFC3339 `tfsdk:"last_sync_time"`
 	// A text description of the current state of the synced table.
 	Message types.String `tfsdk:"message"`
-
+	// Progress of the sync that is currently running, either the initial data
+	// load or an update of a triggered or snapshot synced table.
 	OngoingSyncProgress types.Object `tfsdk:"ongoing_sync_progress"`
 	// ID of the associated pipeline.
 	PipelineId types.String `tfsdk:"pipeline_id"`
@@ -13118,8 +13195,8 @@ func (m SyncedTableSyncedTableStatus) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SyncedTableSyncedTableStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_sync":             reflect.TypeOf(SyncedTablePosition{}),
-		"ongoing_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress{}),
+		"last_sync":             reflect.TypeFor[SyncedTablePosition](),
+		"ongoing_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress](),
 	}
 }
 
@@ -13354,7 +13431,7 @@ func (m UndeleteMigrationResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UndeleteMigrationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration{}),
+		"migration": reflect.TypeFor[Migration](),
 	}
 }
 
@@ -13506,7 +13583,7 @@ func (m UpdateBranchRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m UpdateBranchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"branch": reflect.TypeOf(Branch{}),
+		"branch": reflect.TypeFor[Branch](),
 	}
 }
 
@@ -13610,7 +13687,7 @@ func (m UpdateDataApiRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateDataApiRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_api": reflect.TypeOf(DataApi{}),
+		"data_api": reflect.TypeFor[DataApi](),
 	}
 }
 
@@ -13673,7 +13750,8 @@ type UpdateDatabaseRequest struct {
 	// The resource name of the database. Format:
 	// projects/{project_id}/branches/{branch_id}/databases/{database_id}
 	Name types.String `tfsdk:"-"`
-	// The list of fields to update.
+	// The list of fields to update. The updatable fields are `spec.role` and
+	// `spec.postgres_database`.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -13717,7 +13795,7 @@ func (m UpdateDatabaseRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateDatabaseRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database": reflect.TypeOf(Database{}),
+		"database": reflect.TypeFor[Database](),
 	}
 }
 
@@ -13828,7 +13906,7 @@ func (m UpdateEndpointRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateEndpointRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint{}),
+		"endpoint": reflect.TypeFor[Endpoint](),
 	}
 }
 
@@ -13930,7 +14008,7 @@ func (m UpdateMigrationRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateMigrationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"migration": reflect.TypeOf(Migration{}),
+		"migration": reflect.TypeFor[Migration](),
 	}
 }
 
@@ -14038,7 +14116,7 @@ func (m UpdateProjectRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateProjectRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"project": reflect.TypeOf(Project{}),
+		"project": reflect.TypeFor[Project](),
 	}
 }
 
@@ -14156,7 +14234,7 @@ func (m UpdateRoleRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateRoleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"role": reflect.TypeOf(Role{}),
+		"role": reflect.TypeFor[Role](),
 	}
 }
 
@@ -14261,7 +14339,7 @@ func (m UpdateSnapshotScheduleRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateSnapshotScheduleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"snapshot_schedule": reflect.TypeOf(SnapshotSchedule{}),
+		"snapshot_schedule": reflect.TypeFor[SnapshotSchedule](),
 	}
 }
 

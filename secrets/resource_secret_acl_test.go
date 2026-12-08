@@ -379,7 +379,7 @@ func TestRobustPutACL(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := robustPutACL(tc.sc, context.Background(), tc.req, tc.timeout)
+			err := robustPutACL(context.Background(), tc.sc, tc.req, tc.timeout)
 
 			if err == nil && tc.wantErrPrefix != "" {
 				t.Errorf("expected error, got nil")

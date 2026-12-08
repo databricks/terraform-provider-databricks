@@ -66,7 +66,7 @@ func (m AwsCredentials_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AwsCredentials_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sts_role": reflect.TypeOf(StsRole_SdkV2{}),
+		"sts_role": reflect.TypeFor[StsRole_SdkV2](),
 	}
 }
 
@@ -245,7 +245,7 @@ func (m AzureKeyInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m AzureKeyInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_access_configuration": reflect.TypeOf(KeyAccessConfiguration_SdkV2{}),
+		"key_access_configuration": reflect.TypeFor[KeyAccessConfiguration_SdkV2](),
 	}
 }
 
@@ -403,7 +403,7 @@ func (m CloudResourceContainer_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CloudResourceContainer_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp": reflect.TypeOf(CustomerFacingGcpCloudResourceContainer_SdkV2{}),
+		"gcp": reflect.TypeFor[CustomerFacingGcpCloudResourceContainer_SdkV2](),
 	}
 }
 
@@ -582,7 +582,7 @@ func (m CreateAzureKeyInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateAzureKeyInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_access_configuration": reflect.TypeOf(KeyAccessConfiguration_SdkV2{}),
+		"key_access_configuration": reflect.TypeFor[KeyAccessConfiguration_SdkV2](),
 	}
 }
 
@@ -687,7 +687,7 @@ func (m CreateCredentialAwsCredentials_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m CreateCredentialAwsCredentials_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sts_role": reflect.TypeOf(CreateCredentialStsRole_SdkV2{}),
+		"sts_role": reflect.TypeFor[CreateCredentialStsRole_SdkV2](),
 	}
 }
 
@@ -786,7 +786,7 @@ func (m CreateCredentialRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateCredentialRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_credentials": reflect.TypeOf(CreateCredentialAwsCredentials_SdkV2{}),
+		"aws_credentials": reflect.TypeFor[CreateCredentialAwsCredentials_SdkV2](),
 	}
 }
 
@@ -977,10 +977,10 @@ func (m CreateCustomerManagedKeyRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateCustomerManagedKeyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_key_info":   reflect.TypeOf(CreateAwsKeyInfo_SdkV2{}),
-		"azure_key_info": reflect.TypeOf(CreateAzureKeyInfo_SdkV2{}),
-		"gcp_key_info":   reflect.TypeOf(CreateGcpKeyInfo_SdkV2{}),
-		"use_cases":      reflect.TypeOf(types.String{}),
+		"aws_key_info":   reflect.TypeFor[CreateAwsKeyInfo_SdkV2](),
+		"azure_key_info": reflect.TypeFor[CreateAzureKeyInfo_SdkV2](),
+		"gcp_key_info":   reflect.TypeFor[CreateGcpKeyInfo_SdkV2](),
+		"use_cases":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1176,7 +1176,7 @@ func (m CreateGcpKeyInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateGcpKeyInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_service_account": reflect.TypeOf(GcpServiceAccount_SdkV2{}),
+		"gcp_service_account": reflect.TypeFor[GcpServiceAccount_SdkV2](),
 	}
 }
 
@@ -1336,10 +1336,10 @@ func (m CreateNetworkRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateNetworkRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_network_info":   reflect.TypeOf(GcpNetworkInfo_SdkV2{}),
-		"security_group_ids": reflect.TypeOf(types.String{}),
-		"subnet_ids":         reflect.TypeOf(types.String{}),
-		"vpc_endpoints":      reflect.TypeOf(NetworkVpcEndpoints_SdkV2{}),
+		"gcp_network_info":   reflect.TypeFor[GcpNetworkInfo_SdkV2](),
+		"security_group_ids": reflect.TypeFor[types.String](),
+		"subnet_ids":         reflect.TypeFor[types.String](),
+		"vpc_endpoints":      reflect.TypeFor[NetworkVpcEndpoints_SdkV2](),
 	}
 }
 
@@ -1554,7 +1554,7 @@ func (m CreatePrivateAccessSettingsRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m CreatePrivateAccessSettingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_vpc_endpoint_ids": reflect.TypeOf(types.String{}),
+		"allowed_vpc_endpoint_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1670,7 +1670,7 @@ func (m CreateStorageConfigurationRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m CreateStorageConfigurationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"root_bucket_info": reflect.TypeOf(RootBucketInfo_SdkV2{}),
+		"root_bucket_info": reflect.TypeFor[RootBucketInfo_SdkV2](),
 	}
 }
 
@@ -1780,7 +1780,7 @@ func (m CreateVpcEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateVpcEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_vpc_endpoint_info": reflect.TypeOf(GcpVpcEndpointInfo_SdkV2{}),
+		"gcp_vpc_endpoint_info": reflect.TypeFor[GcpVpcEndpointInfo_SdkV2](),
 	}
 }
 
@@ -1935,6 +1935,12 @@ func (to *CreateWorkspaceRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx conte
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.GcpManagedNetworkConfig.IsNull() && !from.GcpManagedNetworkConfig.IsUnknown() {
 		if toGcpManagedNetworkConfig, ok := to.GetGcpManagedNetworkConfig(ctx); ok {
 			if fromGcpManagedNetworkConfig, ok := from.GetGcpManagedNetworkConfig(ctx); ok {
@@ -1963,6 +1969,12 @@ func (to *CreateWorkspaceRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context
 				to.SetCloudResourceContainer(ctx, toCloudResourceContainer)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.GcpManagedNetworkConfig.IsNull() && !from.GcpManagedNetworkConfig.IsUnknown() {
 		if toGcpManagedNetworkConfig, ok := to.GetGcpManagedNetworkConfig(ctx); ok {
@@ -2018,10 +2030,10 @@ func (m CreateWorkspaceRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateWorkspaceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cloud_resource_container":   reflect.TypeOf(CloudResourceContainer_SdkV2{}),
-		"custom_tags":                reflect.TypeOf(types.String{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig_SdkV2{}),
-		"gke_config":                 reflect.TypeOf(GkeConfig_SdkV2{}),
+		"cloud_resource_container":   reflect.TypeFor[CloudResourceContainer_SdkV2](),
+		"custom_tags":                reflect.TypeFor[types.String](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig_SdkV2](),
+		"gke_config":                 reflect.TypeFor[GkeConfig_SdkV2](),
 	}
 }
 
@@ -2247,7 +2259,7 @@ func (m Credential_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Credential_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_credentials": reflect.TypeOf(AwsCredentials_SdkV2{}),
+		"aws_credentials": reflect.TypeFor[AwsCredentials_SdkV2](),
 	}
 }
 
@@ -2464,10 +2476,10 @@ func (m CustomerManagedKey_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CustomerManagedKey_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_key_info":   reflect.TypeOf(AwsKeyInfo_SdkV2{}),
-		"azure_key_info": reflect.TypeOf(AzureKeyInfo_SdkV2{}),
-		"gcp_key_info":   reflect.TypeOf(GcpKeyInfo_SdkV2{}),
-		"use_cases":      reflect.TypeOf(types.String{}),
+		"aws_key_info":   reflect.TypeFor[AwsKeyInfo_SdkV2](),
+		"azure_key_info": reflect.TypeFor[AzureKeyInfo_SdkV2](),
+		"gcp_key_info":   reflect.TypeFor[GcpKeyInfo_SdkV2](),
+		"use_cases":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3066,7 +3078,7 @@ func (m GcpKeyInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GcpKeyInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_service_account": reflect.TypeOf(GcpServiceAccount_SdkV2{}),
+		"gcp_service_account": reflect.TypeFor[GcpServiceAccount_SdkV2](),
 	}
 }
 
@@ -4311,12 +4323,12 @@ func (m Network_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Network_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_messages":     reflect.TypeOf(NetworkHealth_SdkV2{}),
-		"gcp_network_info":   reflect.TypeOf(GcpNetworkInfo_SdkV2{}),
-		"security_group_ids": reflect.TypeOf(types.String{}),
-		"subnet_ids":         reflect.TypeOf(types.String{}),
-		"vpc_endpoints":      reflect.TypeOf(NetworkVpcEndpoints_SdkV2{}),
-		"warning_messages":   reflect.TypeOf(NetworkWarning_SdkV2{}),
+		"error_messages":     reflect.TypeFor[NetworkHealth_SdkV2](),
+		"gcp_network_info":   reflect.TypeFor[GcpNetworkInfo_SdkV2](),
+		"security_group_ids": reflect.TypeFor[types.String](),
+		"subnet_ids":         reflect.TypeFor[types.String](),
+		"vpc_endpoints":      reflect.TypeFor[NetworkVpcEndpoints_SdkV2](),
+		"warning_messages":   reflect.TypeFor[NetworkWarning_SdkV2](),
 	}
 }
 
@@ -4640,8 +4652,8 @@ func (m NetworkVpcEndpoints_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m NetworkVpcEndpoints_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataplane_relay": reflect.TypeOf(types.String{}),
-		"rest_api":        reflect.TypeOf(types.String{}),
+		"dataplane_relay": reflect.TypeFor[types.String](),
+		"rest_api":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4851,7 +4863,7 @@ func (m PrivateAccessSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m PrivateAccessSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_vpc_endpoint_ids": reflect.TypeOf(types.String{}),
+		"allowed_vpc_endpoint_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4963,7 +4975,7 @@ func (m ReplacePrivateAccessSettingsRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m ReplacePrivateAccessSettingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"customer_facing_private_access_settings": reflect.TypeOf(PrivateAccessSettings_SdkV2{}),
+		"customer_facing_private_access_settings": reflect.TypeFor[PrivateAccessSettings_SdkV2](),
 	}
 }
 
@@ -5129,7 +5141,7 @@ func (m StorageConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m StorageConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"root_bucket_info": reflect.TypeOf(RootBucketInfo_SdkV2{}),
+		"root_bucket_info": reflect.TypeFor[RootBucketInfo_SdkV2](),
 	}
 }
 
@@ -5299,7 +5311,7 @@ func (m UpdateWorkspaceRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateWorkspaceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"customer_facing_workspace": reflect.TypeOf(Workspace_SdkV2{}),
+		"customer_facing_workspace": reflect.TypeFor[Workspace_SdkV2](),
 	}
 }
 
@@ -5444,7 +5456,7 @@ func (m VpcEndpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m VpcEndpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_vpc_endpoint_info": reflect.TypeOf(GcpVpcEndpointInfo_SdkV2{}),
+		"gcp_vpc_endpoint_info": reflect.TypeFor[GcpVpcEndpointInfo_SdkV2](),
 	}
 }
 
@@ -5608,6 +5620,12 @@ func (to *Workspace_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.GcpManagedNetworkConfig.IsNull() && !from.GcpManagedNetworkConfig.IsUnknown() {
 		if toGcpManagedNetworkConfig, ok := to.GetGcpManagedNetworkConfig(ctx); ok {
 			if fromGcpManagedNetworkConfig, ok := from.GetGcpManagedNetworkConfig(ctx); ok {
@@ -5653,6 +5671,12 @@ func (to *Workspace_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Worksp
 				to.SetCloudResourceContainer(ctx, toCloudResourceContainer)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.GcpManagedNetworkConfig.IsNull() && !from.GcpManagedNetworkConfig.IsUnknown() {
 		if toGcpManagedNetworkConfig, ok := to.GetGcpManagedNetworkConfig(ctx); ok {
@@ -5726,12 +5750,12 @@ func (m Workspace_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Workspace_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"azure_workspace_info":       reflect.TypeOf(AzureWorkspaceInfo_SdkV2{}),
-		"cloud_resource_container":   reflect.TypeOf(CloudResourceContainer_SdkV2{}),
-		"custom_tags":                reflect.TypeOf(types.String{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig_SdkV2{}),
-		"gke_config":                 reflect.TypeOf(GkeConfig_SdkV2{}),
-		"network":                    reflect.TypeOf(WorkspaceNetwork_SdkV2{}),
+		"azure_workspace_info":       reflect.TypeFor[AzureWorkspaceInfo_SdkV2](),
+		"cloud_resource_container":   reflect.TypeFor[CloudResourceContainer_SdkV2](),
+		"custom_tags":                reflect.TypeFor[types.String](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig_SdkV2](),
+		"gke_config":                 reflect.TypeFor[GkeConfig_SdkV2](),
+		"network":                    reflect.TypeFor[WorkspaceNetwork_SdkV2](),
 	}
 }
 
@@ -6053,8 +6077,8 @@ func (m WorkspaceNetwork_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m WorkspaceNetwork_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_common_network_config":  reflect.TypeOf(GcpCommonNetworkConfig_SdkV2{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig_SdkV2{}),
+		"gcp_common_network_config":  reflect.TypeFor[GcpCommonNetworkConfig_SdkV2](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig_SdkV2](),
 	}
 }
 

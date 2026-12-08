@@ -22,23 +22,23 @@ type resourceTestStub struct {
 	others   *[]string
 }
 
-func (stub *resourceTestStub) stoobyDo(t *testing.T, suffix, tpl string) bool {
-	testName := "TestResource" + stub.Name + suffix
-	for _, test := range *stub.others {
+func (s *resourceTestStub) stoobyDo(t *testing.T, suffix, tpl string) bool {
+	testName := "TestResource" + s.Name + suffix
+	for _, test := range *s.others {
 		if test == testName {
 			return true
 		}
 	}
 	tp := template.Must(template.New(suffix).Parse(tpl))
-	err := tp.Execute(os.Stdout, stub)
+	err := tp.Execute(os.Stdout, s)
 	assert.NoError(t, err)
 	t.Logf("Please add missing test %s, ", testName)
 	t.Fail()
 	return false
 }
 
-func (stub *resourceTestStub) Reads(t *testing.T) {
-	stub.stoobyDo(t, "Read", `
+func (s *resourceTestStub) Reads(t *testing.T) {
+	s.stoobyDo(t, "Read", `
 	func TestResource{{.Name}}Read(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -53,7 +53,7 @@ func (stub *resourceTestStub) Reads(t *testing.T) {
 		{{range $index, $element := .Resource.Schema}}assert.Equal(t, "...{{$index}}", d.Get("{{$index}}"))
 		{{end}}
 	}`)
-	stub.stoobyDo(t, "Read_NotFound", `
+	s.stoobyDo(t, "Read_NotFound", `
 	func TestResource{{.Name}}Read_NotFound(t *testing.T) {
 		qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -73,7 +73,7 @@ func (stub *resourceTestStub) Reads(t *testing.T) {
 			ID: "abc",
 		}.ApplyNoError(t)
 	}`)
-	stub.stoobyDo(t, "Read_Error", `
+	s.stoobyDo(t, "Read_Error", `
 	func TestResource{{.Name}}Read_Error(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -96,8 +96,8 @@ func (stub *resourceTestStub) Reads(t *testing.T) {
 	}`)
 }
 
-func (stub *resourceTestStub) Creates(t *testing.T) {
-	stub.stoobyDo(t, "Create", `
+func (s *resourceTestStub) Creates(t *testing.T) {
+	s.stoobyDo(t, "Create", `
 	func TestResource{{.Name}}Create(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -114,7 +114,7 @@ func (stub *resourceTestStub) Creates(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "...", d.Id())
 	}`)
-	stub.stoobyDo(t, "Create_Error", `
+	s.stoobyDo(t, "Create_Error", `
 	func TestResource{{.Name}}Create_Error(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -140,8 +140,8 @@ func (stub *resourceTestStub) Creates(t *testing.T) {
 	}`)
 }
 
-func (stub *resourceTestStub) Updates(t *testing.T) {
-	stub.stoobyDo(t, "Update", `
+func (s *resourceTestStub) Updates(t *testing.T) {
+	s.stoobyDo(t, "Update", `
 	func TestResource{{.Name}}Update(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -159,7 +159,7 @@ func (stub *resourceTestStub) Updates(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "abc", d.Id(), "Id should be the same as in reading")
 	}`)
-	stub.stoobyDo(t, "Update_Error", `
+	s.stoobyDo(t, "Update_Error", `
 	func TestResource{{.Name}}Update_Error(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -186,8 +186,8 @@ func (stub *resourceTestStub) Updates(t *testing.T) {
 	}`)
 }
 
-func (stub *resourceTestStub) Deletes(t *testing.T) {
-	stub.stoobyDo(t, "Delete", `
+func (s *resourceTestStub) Deletes(t *testing.T) {
+	s.stoobyDo(t, "Delete", `
 	func TestResource{{.Name}}Delete(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{
@@ -206,7 +206,7 @@ func (stub *resourceTestStub) Deletes(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "abc", d.Id())
 	}`)
-	stub.stoobyDo(t, "Delete_Error", `
+	s.stoobyDo(t, "Delete_Error", `
 	func TestResource{{.Name}}Delete_Error(t *testing.T) {
 		d, err := qa.ResourceFixture{
 			Fixtures: []qa.HTTPFixture{

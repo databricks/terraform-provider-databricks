@@ -62,7 +62,7 @@ type ExternalUserData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m ExternalUserData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_name": reflect.TypeOf(iamv2_tf.FullName{}),
+		"full_name": reflect.TypeFor[iamv2_tf.FullName](),
 	}
 }
 

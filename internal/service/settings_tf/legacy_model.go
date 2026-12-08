@@ -17,8 +17,6 @@ import (
 	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
-	// .tmpl
-
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -84,7 +82,7 @@ func (m AccountIpAccessEnable_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AccountIpAccessEnable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"acct_ip_acl_enable": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"acct_ip_acl_enable": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -234,9 +232,9 @@ func (m AccountNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AccountNetworkPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeOf(NetworkPolicyEgress_SdkV2{}),
-		"ingress":         reflect.TypeOf(CustomerFacingIngressNetworkPolicy_SdkV2{}),
-		"ingress_dry_run": reflect.TypeOf(CustomerFacingIngressNetworkPolicy_SdkV2{}),
+		"egress":          reflect.TypeFor[NetworkPolicyEgress_SdkV2](),
+		"ingress":         reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
+		"ingress_dry_run": reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -353,6 +351,10 @@ func (m *AccountNetworkPolicy_SdkV2) SetIngressDryRun(ctx context.Context, v Cus
 }
 
 type AibiDashboardEmbeddingAccessPolicy_SdkV2 struct {
+	// Where AI/BI dashboards can be embedded: in any domain
+	// (ALLOW_ALL_DOMAINS), only in the approved domains configured for the
+	// workspace (ALLOW_APPROVED_DOMAINS), or nowhere (DENY_ALL_DOMAINS).
+	// Defaults to ALLOW_APPROVED_DOMAINS.
 	AccessPolicyType types.String `tfsdk:"access_policy_type"`
 }
 
@@ -458,7 +460,7 @@ func (m AibiDashboardEmbeddingAccessPolicySetting_SdkV2) ApplySchemaCustomizatio
 // SDK values.
 func (m AibiDashboardEmbeddingAccessPolicySetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aibi_dashboard_embedding_access_policy": reflect.TypeOf(AibiDashboardEmbeddingAccessPolicy_SdkV2{}),
+		"aibi_dashboard_embedding_access_policy": reflect.TypeFor[AibiDashboardEmbeddingAccessPolicy_SdkV2](),
 	}
 }
 
@@ -515,6 +517,9 @@ func (m *AibiDashboardEmbeddingAccessPolicySetting_SdkV2) SetAibiDashboardEmbedd
 }
 
 type AibiDashboardEmbeddingApprovedDomains_SdkV2 struct {
+	// Domains allowed to host embedded AI/BI dashboards. A leading wildcard
+	// allows every subdomain of a domain. The list applies, and can only be
+	// changed, while the embedding access policy is ALLOW_APPROVED_DOMAINS.
 	ApprovedDomains types.List `tfsdk:"approved_domains"`
 }
 
@@ -551,7 +556,7 @@ func (m AibiDashboardEmbeddingApprovedDomains_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m AibiDashboardEmbeddingApprovedDomains_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"approved_domains": reflect.TypeOf(types.String{}),
+		"approved_domains": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -662,7 +667,7 @@ func (m AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) ApplySchemaCustomiza
 // SDK values.
 func (m AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aibi_dashboard_embedding_approved_domains": reflect.TypeOf(AibiDashboardEmbeddingApprovedDomains_SdkV2{}),
+		"aibi_dashboard_embedding_approved_domains": reflect.TypeFor[AibiDashboardEmbeddingApprovedDomains_SdkV2](),
 	}
 }
 
@@ -716,6 +721,277 @@ func (m *AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) SetAibiDashboardEmb
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aibi_dashboard_embedding_approved_domains"]
 	m.AibiDashboardEmbeddingApprovedDomains = types.ListValueMust(t, vs)
+}
+
+// Configures an Asana destination. Each notification either creates a task in a
+// project or runs an Asana rule. Databricks authenticates with an Asana
+// personal access token, so the token's user needs access to the project, rule
+// and task.
+type AsanaConfig_SdkV2 struct {
+	// [Input-Only] Asana personal access token used to authenticate
+	// notifications. Use a token from a dedicated Asana user that can access
+	// only the target project, rule and task.
+	PersonalAccessToken types.String `tfsdk:"personal_access_token"`
+	// [Output-Only] Whether personal access token is set.
+	PersonalAccessTokenSet types.Bool `tfsdk:"personal_access_token_set"`
+	// Runs an existing Asana rule for each notification.
+	RuleTrigger types.List `tfsdk:"rule_trigger"`
+	// Creates a task in an Asana project for each notification.
+	TaskCreation types.List `tfsdk:"task_creation"`
+}
+
+func (to *AsanaConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AsanaConfig_SdkV2) {
+	if !from.RuleTrigger.IsNull() && !from.RuleTrigger.IsUnknown() {
+		if toRuleTrigger, ok := to.GetRuleTrigger(ctx); ok {
+			if fromRuleTrigger, ok := from.GetRuleTrigger(ctx); ok {
+				// Recursively sync the fields of RuleTrigger
+				toRuleTrigger.SyncFieldsDuringCreateOrUpdate(ctx, fromRuleTrigger)
+				to.SetRuleTrigger(ctx, toRuleTrigger)
+			}
+		}
+	}
+	if !from.TaskCreation.IsNull() && !from.TaskCreation.IsUnknown() {
+		if toTaskCreation, ok := to.GetTaskCreation(ctx); ok {
+			if fromTaskCreation, ok := from.GetTaskCreation(ctx); ok {
+				// Recursively sync the fields of TaskCreation
+				toTaskCreation.SyncFieldsDuringCreateOrUpdate(ctx, fromTaskCreation)
+				to.SetTaskCreation(ctx, toTaskCreation)
+			}
+		}
+	}
+}
+
+func (to *AsanaConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AsanaConfig_SdkV2) {
+	if !from.RuleTrigger.IsNull() && !from.RuleTrigger.IsUnknown() {
+		if toRuleTrigger, ok := to.GetRuleTrigger(ctx); ok {
+			if fromRuleTrigger, ok := from.GetRuleTrigger(ctx); ok {
+				toRuleTrigger.SyncFieldsDuringRead(ctx, fromRuleTrigger)
+				to.SetRuleTrigger(ctx, toRuleTrigger)
+			}
+		}
+	}
+	if !from.TaskCreation.IsNull() && !from.TaskCreation.IsUnknown() {
+		if toTaskCreation, ok := to.GetTaskCreation(ctx); ok {
+			if fromTaskCreation, ok := from.GetTaskCreation(ctx); ok {
+				toTaskCreation.SyncFieldsDuringRead(ctx, fromTaskCreation)
+				to.SetTaskCreation(ctx, toTaskCreation)
+			}
+		}
+	}
+}
+
+func (m AsanaConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["personal_access_token"] = attrs["personal_access_token"].SetOptional()
+	attrs["personal_access_token_set"] = attrs["personal_access_token_set"].SetOptional()
+	attrs["rule_trigger"] = attrs["rule_trigger"].SetOptional()
+	attrs["rule_trigger"] = attrs["rule_trigger"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["task_creation"] = attrs["task_creation"].SetOptional()
+	attrs["task_creation"] = attrs["task_creation"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AsanaConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AsanaConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"rule_trigger":  reflect.TypeFor[AsanaRuleTriggerTarget_SdkV2](),
+		"task_creation": reflect.TypeFor[AsanaTaskCreationTarget_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AsanaConfig_SdkV2
+// only implements ToObjectValue() and Type().
+func (m AsanaConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"personal_access_token":     m.PersonalAccessToken,
+			"personal_access_token_set": m.PersonalAccessTokenSet,
+			"rule_trigger":              m.RuleTrigger,
+			"task_creation":             m.TaskCreation,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AsanaConfig_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"personal_access_token":     types.StringType,
+			"personal_access_token_set": types.BoolType,
+			"rule_trigger": basetypes.ListType{
+				ElemType: AsanaRuleTriggerTarget_SdkV2{}.Type(ctx),
+			},
+			"task_creation": basetypes.ListType{
+				ElemType: AsanaTaskCreationTarget_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetRuleTrigger returns the value of the RuleTrigger field in AsanaConfig_SdkV2 as
+// a AsanaRuleTriggerTarget_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AsanaConfig_SdkV2) GetRuleTrigger(ctx context.Context) (AsanaRuleTriggerTarget_SdkV2, bool) {
+	var e AsanaRuleTriggerTarget_SdkV2
+	if m.RuleTrigger.IsNull() || m.RuleTrigger.IsUnknown() {
+		return e, false
+	}
+	var v []AsanaRuleTriggerTarget_SdkV2
+	d := m.RuleTrigger.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetRuleTrigger sets the value of the RuleTrigger field in AsanaConfig_SdkV2.
+func (m *AsanaConfig_SdkV2) SetRuleTrigger(ctx context.Context, v AsanaRuleTriggerTarget_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule_trigger"]
+	m.RuleTrigger = types.ListValueMust(t, vs)
+}
+
+// GetTaskCreation returns the value of the TaskCreation field in AsanaConfig_SdkV2 as
+// a AsanaTaskCreationTarget_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AsanaConfig_SdkV2) GetTaskCreation(ctx context.Context) (AsanaTaskCreationTarget_SdkV2, bool) {
+	var e AsanaTaskCreationTarget_SdkV2
+	if m.TaskCreation.IsNull() || m.TaskCreation.IsUnknown() {
+		return e, false
+	}
+	var v []AsanaTaskCreationTarget_SdkV2
+	d := m.TaskCreation.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTaskCreation sets the value of the TaskCreation field in AsanaConfig_SdkV2.
+func (m *AsanaConfig_SdkV2) SetTaskCreation(ctx context.Context, v AsanaTaskCreationTarget_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_creation"]
+	m.TaskCreation = types.ListValueMust(t, vs)
+}
+
+// Asana rule that an Asana destination runs for each notification. The rule
+// must have an incoming web request trigger. Retries can run the rule again, so
+// its actions should handle repeated notifications.
+type AsanaRuleTriggerTarget_SdkV2 struct {
+	// Numeric ID of an existing task that the rule runs against. Asana requires
+	// one even when the rule's actions don't use it.
+	AnchorTaskGid types.String `tfsdk:"anchor_task_gid"`
+	// Numeric ID of the rule's incoming web request trigger.
+	RuleTriggerGid types.String `tfsdk:"rule_trigger_gid"`
+}
+
+func (to *AsanaRuleTriggerTarget_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AsanaRuleTriggerTarget_SdkV2) {
+}
+
+func (to *AsanaRuleTriggerTarget_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AsanaRuleTriggerTarget_SdkV2) {
+}
+
+func (m AsanaRuleTriggerTarget_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["anchor_task_gid"] = attrs["anchor_task_gid"].SetOptional()
+	attrs["rule_trigger_gid"] = attrs["rule_trigger_gid"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AsanaRuleTriggerTarget.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AsanaRuleTriggerTarget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AsanaRuleTriggerTarget_SdkV2
+// only implements ToObjectValue() and Type().
+func (m AsanaRuleTriggerTarget_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"anchor_task_gid":  m.AnchorTaskGid,
+			"rule_trigger_gid": m.RuleTriggerGid,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AsanaRuleTriggerTarget_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"anchor_task_gid":  types.StringType,
+			"rule_trigger_gid": types.StringType,
+		},
+	}
+}
+
+// Asana project that an Asana destination adds a task to for each notification.
+// The task's title and notes are derived from the notification.
+type AsanaTaskCreationTarget_SdkV2 struct {
+	// Numeric ID of the Asana project.
+	ProjectGid types.String `tfsdk:"project_gid"`
+}
+
+func (to *AsanaTaskCreationTarget_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AsanaTaskCreationTarget_SdkV2) {
+}
+
+func (to *AsanaTaskCreationTarget_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AsanaTaskCreationTarget_SdkV2) {
+}
+
+func (m AsanaTaskCreationTarget_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["project_gid"] = attrs["project_gid"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AsanaTaskCreationTarget.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AsanaTaskCreationTarget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AsanaTaskCreationTarget_SdkV2
+// only implements ToObjectValue() and Type().
+func (m AsanaTaskCreationTarget_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"project_gid": m.ProjectGid,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AsanaTaskCreationTarget_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"project_gid": types.StringType,
+		},
+	}
 }
 
 type AutomaticClusterUpdateSetting_SdkV2 struct {
@@ -777,7 +1053,7 @@ func (m AutomaticClusterUpdateSetting_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m AutomaticClusterUpdateSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"automatic_cluster_update_workspace": reflect.TypeOf(ClusterAutoRestartMessage_SdkV2{}),
+		"automatic_cluster_update_workspace": reflect.TypeFor[ClusterAutoRestartMessage_SdkV2](),
 	}
 }
 
@@ -881,14 +1157,25 @@ func (m BooleanMessage_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ClusterAutoRestartMessage_SdkV2 struct {
+	// Whether the workspace can change the enabled state. Databricks computes
+	// this value: it is false when the compliance security profile forces the
+	// feature on or when the workspace lacks the Enhanced Security and
+	// Compliance entitlement. A value sent in an update request has no effect.
 	CanToggle types.Bool `tfsdk:"can_toggle"`
-
+	// Whether automatic cluster update is enabled for the workspace. The
+	// effective value is always true while the compliance security profile is
+	// enabled on the workspace.
 	Enabled types.Bool `tfsdk:"enabled"`
-
+	// Why the feature is forced on or unavailable. Databricks sets these
+	// details for information only; they do not determine whether the feature
+	// is enabled.
 	EnablementDetails types.List `tfsdk:"enablement_details"`
-
+	// When the maintenance window runs. When unset, it defaults to the first
+	// Sunday of every month at 01:00 UTC.
 	MaintenanceWindow types.List `tfsdk:"maintenance_window"`
-
+	// Whether compute resources restart during every maintenance window even
+	// when no update is available. When false, they restart only when an update
+	// is available.
 	RestartEvenIfNoUpdatesAvailable types.Bool `tfsdk:"restart_even_if_no_updates_available"`
 }
 
@@ -953,8 +1240,8 @@ func (m ClusterAutoRestartMessage_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ClusterAutoRestartMessage_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"enablement_details": reflect.TypeOf(ClusterAutoRestartMessageEnablementDetails_SdkV2{}),
-		"maintenance_window": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindow_SdkV2{}),
+		"enablement_details": reflect.TypeFor[ClusterAutoRestartMessageEnablementDetails_SdkV2](),
+		"maintenance_window": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindow_SdkV2](),
 	}
 }
 
@@ -1051,8 +1338,8 @@ func (m *ClusterAutoRestartMessage_SdkV2) SetMaintenanceWindow(ctx context.Conte
 type ClusterAutoRestartMessageEnablementDetails_SdkV2 struct {
 	// The feature is force enabled if compliance mode is active
 	ForcedForComplianceMode types.Bool `tfsdk:"forced_for_compliance_mode"`
-	// The feature is unavailable if the corresponding entitlement disabled (see
-	// getShieldEntitlementEnable)
+	// The feature is unavailable because the workspace does not have the
+	// Enhanced Security and Compliance entitlement.
 	UnavailableForDisabledEntitlement types.Bool `tfsdk:"unavailable_for_disabled_entitlement"`
 	// The feature is unavailable if the customer doesn't have enterprise tier
 	UnavailableForNonEnterpriseTier types.Bool `tfsdk:"unavailable_for_non_enterprise_tier"`
@@ -1108,6 +1395,8 @@ func (m ClusterAutoRestartMessageEnablementDetails_SdkV2) Type(ctx context.Conte
 }
 
 type ClusterAutoRestartMessageMaintenanceWindow_SdkV2 struct {
+	// Schedule anchored to a day of the week, either every week or on given
+	// weeks of the month.
 	WeekDayBasedSchedule types.List `tfsdk:"week_day_based_schedule"`
 }
 
@@ -1150,7 +1439,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindow_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindow_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"week_day_based_schedule": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2{}),
+		"week_day_based_schedule": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2](),
 	}
 }
 
@@ -1203,10 +1492,12 @@ func (m *ClusterAutoRestartMessageMaintenanceWindow_SdkV2) SetWeekDayBasedSchedu
 }
 
 type ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2 struct {
+	// Day of the week on which the maintenance window starts.
 	DayOfWeek types.String `tfsdk:"day_of_week"`
-
+	// How often the maintenance window occurs: every week, or only on the
+	// listed occurrences of the day of the week within each month.
 	Frequency types.String `tfsdk:"frequency"`
-
+	// Time of day, in UTC, at which the maintenance window starts.
 	WindowStartTime types.List `tfsdk:"window_start_time"`
 }
 
@@ -1251,7 +1542,7 @@ func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) Ap
 // SDK values.
 func (m ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"window_start_time": reflect.TypeOf(ClusterAutoRestartMessageMaintenanceWindowWindowStartTime_SdkV2{}),
+		"window_start_time": reflect.TypeFor[ClusterAutoRestartMessageMaintenanceWindowWindowStartTime_SdkV2](),
 	}
 }
 
@@ -1308,8 +1599,9 @@ func (m *ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) S
 }
 
 type ClusterAutoRestartMessageMaintenanceWindowWindowStartTime_SdkV2 struct {
+	// Hour of the day on a 24-hour clock.
 	Hours types.Int64 `tfsdk:"hours"`
-
+	// Minute of the hour.
 	Minutes types.Int64 `tfsdk:"minutes"`
 }
 
@@ -1403,7 +1695,7 @@ func (m ComplianceSecurityProfile_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ComplianceSecurityProfile_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compliance_standards": reflect.TypeOf(types.String{}),
+		"compliance_standards": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1516,7 +1808,7 @@ func (m ComplianceSecurityProfileSetting_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ComplianceSecurityProfileSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compliance_security_profile_workspace": reflect.TypeOf(ComplianceSecurityProfile_SdkV2{}),
+		"compliance_security_profile_workspace": reflect.TypeFor[ComplianceSecurityProfile_SdkV2](),
 	}
 }
 
@@ -1575,6 +1867,8 @@ func (m *ComplianceSecurityProfileSetting_SdkV2) SetComplianceSecurityProfileWor
 // Holds the destination-specific configuration. Exactly one of the nested
 // configs is set.
 type Config_SdkV2 struct {
+	// Configures an Asana destination.
+	Asana types.List `tfsdk:"asana"`
 	// Configures a Slack channel reached through the Databricks Genie app for
 	// Slack.
 	DatabricksAppSlack types.List `tfsdk:"databricks_app_slack"`
@@ -1589,11 +1883,22 @@ type Config_SdkV2 struct {
 	MicrosoftTeams types.List `tfsdk:"microsoft_teams"`
 	// Configures a PagerDuty destination.
 	Pagerduty types.List `tfsdk:"pagerduty"`
+	// Configures a ServiceNow destination.
+	ServiceNow types.List `tfsdk:"service_now"`
 	// Configures a Slack incoming webhook destination.
 	Slack types.List `tfsdk:"slack"`
 }
 
 func (to *Config_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Config_SdkV2) {
+	if !from.Asana.IsNull() && !from.Asana.IsUnknown() {
+		if toAsana, ok := to.GetAsana(ctx); ok {
+			if fromAsana, ok := from.GetAsana(ctx); ok {
+				// Recursively sync the fields of Asana
+				toAsana.SyncFieldsDuringCreateOrUpdate(ctx, fromAsana)
+				to.SetAsana(ctx, toAsana)
+			}
+		}
+	}
 	if !from.DatabricksAppSlack.IsNull() && !from.DatabricksAppSlack.IsUnknown() {
 		if toDatabricksAppSlack, ok := to.GetDatabricksAppSlack(ctx); ok {
 			if fromDatabricksAppSlack, ok := from.GetDatabricksAppSlack(ctx); ok {
@@ -1648,6 +1953,15 @@ func (to *Config_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 			}
 		}
 	}
+	if !from.ServiceNow.IsNull() && !from.ServiceNow.IsUnknown() {
+		if toServiceNow, ok := to.GetServiceNow(ctx); ok {
+			if fromServiceNow, ok := from.GetServiceNow(ctx); ok {
+				// Recursively sync the fields of ServiceNow
+				toServiceNow.SyncFieldsDuringCreateOrUpdate(ctx, fromServiceNow)
+				to.SetServiceNow(ctx, toServiceNow)
+			}
+		}
+	}
 	if !from.Slack.IsNull() && !from.Slack.IsUnknown() {
 		if toSlack, ok := to.GetSlack(ctx); ok {
 			if fromSlack, ok := from.GetSlack(ctx); ok {
@@ -1660,6 +1974,14 @@ func (to *Config_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 }
 
 func (to *Config_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Config_SdkV2) {
+	if !from.Asana.IsNull() && !from.Asana.IsUnknown() {
+		if toAsana, ok := to.GetAsana(ctx); ok {
+			if fromAsana, ok := from.GetAsana(ctx); ok {
+				toAsana.SyncFieldsDuringRead(ctx, fromAsana)
+				to.SetAsana(ctx, toAsana)
+			}
+		}
+	}
 	if !from.DatabricksAppSlack.IsNull() && !from.DatabricksAppSlack.IsUnknown() {
 		if toDatabricksAppSlack, ok := to.GetDatabricksAppSlack(ctx); ok {
 			if fromDatabricksAppSlack, ok := from.GetDatabricksAppSlack(ctx); ok {
@@ -1708,6 +2030,14 @@ func (to *Config_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Config_Sd
 			}
 		}
 	}
+	if !from.ServiceNow.IsNull() && !from.ServiceNow.IsUnknown() {
+		if toServiceNow, ok := to.GetServiceNow(ctx); ok {
+			if fromServiceNow, ok := from.GetServiceNow(ctx); ok {
+				toServiceNow.SyncFieldsDuringRead(ctx, fromServiceNow)
+				to.SetServiceNow(ctx, toServiceNow)
+			}
+		}
+	}
 	if !from.Slack.IsNull() && !from.Slack.IsUnknown() {
 		if toSlack, ok := to.GetSlack(ctx); ok {
 			if fromSlack, ok := from.GetSlack(ctx); ok {
@@ -1719,6 +2049,8 @@ func (to *Config_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Config_Sd
 }
 
 func (m Config_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["asana"] = attrs["asana"].SetOptional()
+	attrs["asana"] = attrs["asana"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["databricks_app_slack"] = attrs["databricks_app_slack"].SetOptional()
 	attrs["databricks_app_slack"] = attrs["databricks_app_slack"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["databricks_app_teams"] = attrs["databricks_app_teams"].SetOptional()
@@ -1731,6 +2063,8 @@ func (m Config_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["microsoft_teams"] = attrs["microsoft_teams"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["pagerduty"] = attrs["pagerduty"].SetOptional()
 	attrs["pagerduty"] = attrs["pagerduty"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["service_now"] = attrs["service_now"].SetOptional()
+	attrs["service_now"] = attrs["service_now"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["slack"] = attrs["slack"].SetOptional()
 	attrs["slack"] = attrs["slack"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
@@ -1746,13 +2080,15 @@ func (m Config_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Config_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"databricks_app_slack": reflect.TypeOf(DatabricksAppSlackConfig_SdkV2{}),
-		"databricks_app_teams": reflect.TypeOf(DatabricksAppTeamsConfig_SdkV2{}),
-		"email":                reflect.TypeOf(EmailConfig_SdkV2{}),
-		"generic_webhook":      reflect.TypeOf(GenericWebhookConfig_SdkV2{}),
-		"microsoft_teams":      reflect.TypeOf(MicrosoftTeamsConfig_SdkV2{}),
-		"pagerduty":            reflect.TypeOf(PagerdutyConfig_SdkV2{}),
-		"slack":                reflect.TypeOf(SlackConfig_SdkV2{}),
+		"asana":                reflect.TypeFor[AsanaConfig_SdkV2](),
+		"databricks_app_slack": reflect.TypeFor[DatabricksAppSlackConfig_SdkV2](),
+		"databricks_app_teams": reflect.TypeFor[DatabricksAppTeamsConfig_SdkV2](),
+		"email":                reflect.TypeFor[EmailConfig_SdkV2](),
+		"generic_webhook":      reflect.TypeFor[GenericWebhookConfig_SdkV2](),
+		"microsoft_teams":      reflect.TypeFor[MicrosoftTeamsConfig_SdkV2](),
+		"pagerduty":            reflect.TypeFor[PagerdutyConfig_SdkV2](),
+		"service_now":          reflect.TypeFor[ServiceNowConfig_SdkV2](),
+		"slack":                reflect.TypeFor[SlackConfig_SdkV2](),
 	}
 }
 
@@ -1763,12 +2099,14 @@ func (m Config_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"asana":                m.Asana,
 			"databricks_app_slack": m.DatabricksAppSlack,
 			"databricks_app_teams": m.DatabricksAppTeams,
 			"email":                m.Email,
 			"generic_webhook":      m.GenericWebhook,
 			"microsoft_teams":      m.MicrosoftTeams,
 			"pagerduty":            m.Pagerduty,
+			"service_now":          m.ServiceNow,
 			"slack":                m.Slack,
 		})
 }
@@ -1777,6 +2115,9 @@ func (m Config_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m Config_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"asana": basetypes.ListType{
+				ElemType: AsanaConfig_SdkV2{}.Type(ctx),
+			},
 			"databricks_app_slack": basetypes.ListType{
 				ElemType: DatabricksAppSlackConfig_SdkV2{}.Type(ctx),
 			},
@@ -1795,11 +2136,40 @@ func (m Config_SdkV2) Type(ctx context.Context) attr.Type {
 			"pagerduty": basetypes.ListType{
 				ElemType: PagerdutyConfig_SdkV2{}.Type(ctx),
 			},
+			"service_now": basetypes.ListType{
+				ElemType: ServiceNowConfig_SdkV2{}.Type(ctx),
+			},
 			"slack": basetypes.ListType{
 				ElemType: SlackConfig_SdkV2{}.Type(ctx),
 			},
 		},
 	}
+}
+
+// GetAsana returns the value of the Asana field in Config_SdkV2 as
+// a AsanaConfig_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Config_SdkV2) GetAsana(ctx context.Context) (AsanaConfig_SdkV2, bool) {
+	var e AsanaConfig_SdkV2
+	if m.Asana.IsNull() || m.Asana.IsUnknown() {
+		return e, false
+	}
+	var v []AsanaConfig_SdkV2
+	d := m.Asana.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetAsana sets the value of the Asana field in Config_SdkV2.
+func (m *Config_SdkV2) SetAsana(ctx context.Context, v AsanaConfig_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asana"]
+	m.Asana = types.ListValueMust(t, vs)
 }
 
 // GetDatabricksAppSlack returns the value of the DatabricksAppSlack field in Config_SdkV2 as
@@ -1958,6 +2328,32 @@ func (m *Config_SdkV2) SetPagerduty(ctx context.Context, v PagerdutyConfig_SdkV2
 	m.Pagerduty = types.ListValueMust(t, vs)
 }
 
+// GetServiceNow returns the value of the ServiceNow field in Config_SdkV2 as
+// a ServiceNowConfig_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Config_SdkV2) GetServiceNow(ctx context.Context) (ServiceNowConfig_SdkV2, bool) {
+	var e ServiceNowConfig_SdkV2
+	if m.ServiceNow.IsNull() || m.ServiceNow.IsUnknown() {
+		return e, false
+	}
+	var v []ServiceNowConfig_SdkV2
+	d := m.ServiceNow.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetServiceNow sets the value of the ServiceNow field in Config_SdkV2.
+func (m *Config_SdkV2) SetServiceNow(ctx context.Context, v ServiceNowConfig_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_now"]
+	m.ServiceNow = types.ListValueMust(t, vs)
+}
+
 // GetSlack returns the value of the Slack field in Config_SdkV2 as
 // a SlackConfig_SdkV2 value.
 // If the field is unknown or null, the boolean return value is false.
@@ -2029,7 +2425,7 @@ func (m CreateIpAccessList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateIpAccessList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_addresses": reflect.TypeOf(types.String{}),
+		"ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2129,7 +2525,7 @@ func (m CreateIpAccessListResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateIpAccessListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list": reflect.TypeOf(IpAccessListInfo_SdkV2{}),
+		"ip_access_list": reflect.TypeFor[IpAccessListInfo_SdkV2](),
 	}
 }
 
@@ -2225,7 +2621,7 @@ func (m CreateNetworkConnectivityConfigRequest_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m CreateNetworkConnectivityConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"network_connectivity_config": reflect.TypeOf(CreateNetworkConnectivityConfiguration_SdkV2{}),
+		"network_connectivity_config": reflect.TypeFor[CreateNetworkConnectivityConfiguration_SdkV2](),
 	}
 }
 
@@ -2381,7 +2777,7 @@ func (m CreateNetworkPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateNetworkPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"network_policy": reflect.TypeOf(AccountNetworkPolicy_SdkV2{}),
+		"network_policy": reflect.TypeFor[AccountNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -2481,7 +2877,7 @@ func (m CreateNotificationDestinationRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateNotificationDestinationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(Config_SdkV2{}),
+		"config": reflect.TypeFor[Config_SdkV2](),
 	}
 }
 
@@ -2539,13 +2935,14 @@ func (m *CreateNotificationDestinationRequest_SdkV2) SetConfig(ctx context.Conte
 type CreateOboTokenRequest_SdkV2 struct {
 	// Application ID of the service principal.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// Whether to enable autoscoping for this token.
+	// Whether to enable autoscoping for this token. `disable_autoscoping`
+	// supersedes this field and is the one read when both are set.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Comment that describes the purpose of the token.
 	Comment types.String `tfsdk:"comment"`
 	// The number of seconds before the token expires.
 	LifetimeSeconds types.Int64 `tfsdk:"lifetime_seconds"`
-
+	// Optional scopes of the token.
 	Scopes types.List `tfsdk:"scopes"`
 }
 
@@ -2586,7 +2983,7 @@ func (m CreateOboTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateOboTokenRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2648,6 +3045,7 @@ func (m *CreateOboTokenRequest_SdkV2) SetScopes(ctx context.Context, v []types.S
 
 // An on-behalf token was successfully created for the service principal.
 type CreateOboTokenResponse_SdkV2 struct {
+	// Metadata of the created token. Does not include the token value.
 	TokenInfo types.List `tfsdk:"token_info"`
 	// Value of the token.
 	TokenValue types.String `tfsdk:"token_value"`
@@ -2693,7 +3091,7 @@ func (m CreateOboTokenResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateOboTokenResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_info": reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token_info": reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -2849,9 +3247,9 @@ func (m CreatePrivateEndpointRule_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreatePrivateEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain_names":   reflect.TypeOf(types.String{}),
-		"gcp_endpoint":   reflect.TypeOf(GcpEndpoint_SdkV2{}),
-		"resource_names": reflect.TypeOf(types.String{}),
+		"domain_names":   reflect.TypeFor[types.String](),
+		"gcp_endpoint":   reflect.TypeFor[GcpEndpoint_SdkV2](),
+		"resource_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3019,7 +3417,7 @@ func (m CreatePrivateEndpointRuleRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreatePrivateEndpointRuleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_endpoint_rule": reflect.TypeOf(CreatePrivateEndpointRule_SdkV2{}),
+		"private_endpoint_rule": reflect.TypeFor[CreatePrivateEndpointRule_SdkV2](),
 	}
 }
 
@@ -3076,6 +3474,8 @@ func (m *CreatePrivateEndpointRuleRequest_SdkV2) SetPrivateEndpointRule(ctx cont
 type CreateTokenRequest_SdkV2 struct {
 	// Whether to enable autoscoping for this token. When true, the token will
 	// automatically collect inferred API path scopes as it is used.
+	// `disable_autoscoping` supersedes this field and is the one read when both
+	// are set.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Optional description to attach to the token.
 	Comment types.String `tfsdk:"comment"`
@@ -3123,7 +3523,7 @@ func (m CreateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateTokenRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3228,7 +3628,7 @@ func (m CreateTokenResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateTokenResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_info": reflect.TypeOf(PublicTokenInfo_SdkV2{}),
+		"token_info": reflect.TypeFor[PublicTokenInfo_SdkV2](),
 	}
 }
 
@@ -3325,7 +3725,7 @@ func (m CspEnablementAccount_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CspEnablementAccount_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compliance_standards": reflect.TypeOf(types.String{}),
+		"compliance_standards": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3438,7 +3838,7 @@ func (m CspEnablementAccountSetting_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CspEnablementAccountSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"csp_enablement_account": reflect.TypeOf(CspEnablementAccount_SdkV2{}),
+		"csp_enablement_account": reflect.TypeFor[CspEnablementAccount_SdkV2](),
 	}
 }
 
@@ -3584,9 +3984,9 @@ func (m CustomerFacingIngressNetworkPolicy_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cross_workspace_access": reflect.TypeOf(CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess_SdkV2{}),
-		"private_access":         reflect.TypeOf(CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2{}),
-		"public_access":          reflect.TypeOf(CustomerFacingIngressNetworkPolicyPublicAccess_SdkV2{}),
+		"cross_workspace_access": reflect.TypeFor[CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess_SdkV2](),
+		"private_access":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2](),
+		"public_access":          reflect.TypeFor[CustomerFacingIngressNetworkPolicyPublicAccess_SdkV2](),
 	}
 }
 
@@ -3742,7 +4142,7 @@ func (m CustomerFacingIngressNetworkPolicyAccountApiDestination_SdkV2) ApplySche
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyAccountApiDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4007,7 +4407,7 @@ func (m CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) ApplySchemaCusto
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"identities": reflect.TypeOf(CustomerFacingIngressNetworkPolicyAuthenticationIdentity_SdkV2{}),
+		"identities": reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthenticationIdentity_SdkV2](),
 	}
 }
 
@@ -4223,8 +4623,8 @@ func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess_SdkV2) ApplySchem
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allow_rules": reflect.TypeOf(CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2{}),
-		"deny_rules":  reflect.TypeOf(CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2{}),
+		"allow_rules": reflect.TypeFor[CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2](),
+		"deny_rules":  reflect.TypeFor[CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2](),
 	}
 }
 
@@ -4403,9 +4803,9 @@ func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) Apply
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"authentication": reflect.TypeOf(CustomerFacingIngressNetworkPolicyAuthentication_SdkV2{}),
-		"destination":    reflect.TypeOf(CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2{}),
-		"origin":         reflect.TypeOf(CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2{}),
+		"authentication": reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication_SdkV2](),
+		"destination":    reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2](),
+		"origin":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2](),
 	}
 }
 
@@ -4566,7 +4966,7 @@ func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2) App
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"selected_workspaces": reflect.TypeOf(CustomerFacingIngressNetworkPolicyWorkspaceIdList_SdkV2{}),
+		"selected_workspaces": reflect.TypeFor[CustomerFacingIngressNetworkPolicyWorkspaceIdList_SdkV2](),
 	}
 }
 
@@ -4660,7 +5060,7 @@ func (m CustomerFacingIngressNetworkPolicyEndpoints_SdkV2) ApplySchemaCustomizat
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyEndpoints_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint_ids": reflect.TypeOf(types.String{}),
+		"endpoint_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4750,7 +5150,7 @@ func (m CustomerFacingIngressNetworkPolicyIpRanges_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyIpRanges_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_ranges": reflect.TypeOf(types.String{}),
+		"ip_ranges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4962,8 +5362,8 @@ func (m CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2) ApplySchemaCustom
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allow_rules": reflect.TypeOf(CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2{}),
-		"deny_rules":  reflect.TypeOf(CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2{}),
+		"allow_rules": reflect.TypeFor[CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2](),
+		"deny_rules":  reflect.TypeFor[CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2](),
 	}
 }
 
@@ -5051,10 +5451,7 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2) SetDenyRules(ctx
 // — including request origin, destination, and authentication.
 type CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2 struct {
 	// The authenticated identity the request must match. When unset, the rule
-	// matches all users and service principals. On the account-level network
-	// policy, scoping to specific identities is not currently supported, so
-	// this field must be unset (the rule matches all users and service
-	// principals).
+	// matches all users and service principals.
 	Authentication types.List `tfsdk:"authentication"`
 	// The destination the request must match — the resource being accessed,
 	// for example the workspace UI, workspace APIs, or account-level APIs. See
@@ -5147,9 +5544,9 @@ func (m CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) ApplySchemaC
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"authentication": reflect.TypeOf(CustomerFacingIngressNetworkPolicyAuthentication_SdkV2{}),
-		"destination":    reflect.TypeOf(CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2{}),
-		"origin":         reflect.TypeOf(CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2{}),
+		"authentication": reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication_SdkV2](),
+		"destination":    reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2](),
+		"origin":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2](),
 	}
 }
 
@@ -5325,7 +5722,7 @@ func (m CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2) ApplySchem
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(CustomerFacingIngressNetworkPolicyEndpoints_SdkV2{}),
+		"endpoints": reflect.TypeFor[CustomerFacingIngressNetworkPolicyEndpoints_SdkV2](),
 	}
 }
 
@@ -5488,8 +5885,8 @@ func (m CustomerFacingIngressNetworkPolicyPublicAccess_SdkV2) ApplySchemaCustomi
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPublicAccess_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allow_rules": reflect.TypeOf(CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2{}),
-		"deny_rules":  reflect.TypeOf(CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2{}),
+		"allow_rules": reflect.TypeFor[CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2](),
+		"deny_rules":  reflect.TypeFor[CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2](),
 	}
 }
 
@@ -5663,9 +6060,9 @@ func (m CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) ApplySchemaCu
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"authentication": reflect.TypeOf(CustomerFacingIngressNetworkPolicyAuthentication_SdkV2{}),
-		"destination":    reflect.TypeOf(CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2{}),
-		"origin":         reflect.TypeOf(CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2{}),
+		"authentication": reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication_SdkV2](),
+		"destination":    reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2](),
+		"origin":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2](),
 	}
 }
 
@@ -5847,8 +6244,8 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) ApplySchema
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_ip_ranges": reflect.TypeOf(CustomerFacingIngressNetworkPolicyIpRanges_SdkV2{}),
-		"included_ip_ranges": reflect.TypeOf(CustomerFacingIngressNetworkPolicyIpRanges_SdkV2{}),
+		"excluded_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
+		"included_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
 	}
 }
 
@@ -6109,13 +6506,13 @@ func (m CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) ApplySchemaC
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"account_api":            reflect.TypeOf(CustomerFacingIngressNetworkPolicyAccountApiDestination_SdkV2{}),
-		"account_databricks_one": reflect.TypeOf(CustomerFacingIngressNetworkPolicyAccountDatabricksOneDestination_SdkV2{}),
-		"account_ui":             reflect.TypeOf(CustomerFacingIngressNetworkPolicyAccountUiDestination_SdkV2{}),
-		"apps_runtime":           reflect.TypeOf(CustomerFacingIngressNetworkPolicyAppsRuntimeDestination_SdkV2{}),
-		"lakebase_runtime":       reflect.TypeOf(CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination_SdkV2{}),
-		"workspace_api":          reflect.TypeOf(CustomerFacingIngressNetworkPolicyWorkspaceApiDestination_SdkV2{}),
-		"workspace_ui":           reflect.TypeOf(CustomerFacingIngressNetworkPolicyWorkspaceUiDestination_SdkV2{}),
+		"account_api":            reflect.TypeFor[CustomerFacingIngressNetworkPolicyAccountApiDestination_SdkV2](),
+		"account_databricks_one": reflect.TypeFor[CustomerFacingIngressNetworkPolicyAccountDatabricksOneDestination_SdkV2](),
+		"account_ui":             reflect.TypeFor[CustomerFacingIngressNetworkPolicyAccountUiDestination_SdkV2](),
+		"apps_runtime":           reflect.TypeFor[CustomerFacingIngressNetworkPolicyAppsRuntimeDestination_SdkV2](),
+		"lakebase_runtime":       reflect.TypeFor[CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination_SdkV2](),
+		"workspace_api":          reflect.TypeFor[CustomerFacingIngressNetworkPolicyWorkspaceApiDestination_SdkV2](),
+		"workspace_ui":           reflect.TypeFor[CustomerFacingIngressNetworkPolicyWorkspaceUiDestination_SdkV2](),
 	}
 }
 
@@ -6410,8 +6807,8 @@ func (m CustomerFacingIngressNetworkPolicyWorkspaceApiDestination_SdkV2) ApplySc
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyWorkspaceApiDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_scopes": reflect.TypeOf(types.String{}),
-		"scopes":          reflect.TypeOf(types.String{}),
+		"excluded_scopes": reflect.TypeFor[types.String](),
+		"scopes":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6532,7 +6929,7 @@ func (m CustomerFacingIngressNetworkPolicyWorkspaceIdList_SdkV2) ApplySchemaCust
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyWorkspaceIdList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_ids": reflect.TypeOf(types.Int64{}),
+		"workspace_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -6751,8 +7148,8 @@ func (m CustomerFacingNetworkConnectivityConfigAwsPrivateEndpointRule_SdkV2) App
 // SDK values.
 func (m CustomerFacingNetworkConnectivityConfigAwsPrivateEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain_names":   reflect.TypeOf(types.String{}),
-		"resource_names": reflect.TypeOf(types.String{}),
+		"domain_names":   reflect.TypeFor[types.String](),
+		"resource_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6917,7 +7314,7 @@ func (m DashboardEmailSubscriptions_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m DashboardEmailSubscriptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -7185,7 +7582,7 @@ func (m DefaultNamespaceSetting_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m DefaultNamespaceSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"namespace": reflect.TypeOf(StringMessage_SdkV2{}),
+		"namespace": reflect.TypeFor[StringMessage_SdkV2](),
 	}
 }
 
@@ -7301,7 +7698,7 @@ func (m DefaultWarehouseId_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DefaultWarehouseId_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"string_val": reflect.TypeOf(StringMessage_SdkV2{}),
+		"string_val": reflect.TypeFor[StringMessage_SdkV2](),
 	}
 }
 
@@ -9181,7 +9578,7 @@ func (m DisableLegacyAccess_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m DisableLegacyAccess_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"disable_legacy_access": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"disable_legacy_access": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -9296,7 +9693,7 @@ func (m DisableLegacyDbfs_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m DisableLegacyDbfs_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"disable_legacy_dbfs": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"disable_legacy_dbfs": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -9411,7 +9808,7 @@ func (m DisableLegacyFeatures_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DisableLegacyFeatures_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"disable_legacy_features": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"disable_legacy_features": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -9515,7 +9912,7 @@ func (m EgressNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m EgressNetworkPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"internet_access": reflect.TypeOf(EgressNetworkPolicyInternetAccessPolicy_SdkV2{}),
+		"internet_access": reflect.TypeFor[EgressNetworkPolicyInternetAccessPolicy_SdkV2](),
 	}
 }
 
@@ -9694,9 +10091,9 @@ func (m EgressNetworkPolicyInternetAccessPolicy_SdkV2) ApplySchemaCustomizations
 // SDK values.
 func (m EgressNetworkPolicyInternetAccessPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_internet_destinations": reflect.TypeOf(EgressNetworkPolicyInternetAccessPolicyInternetDestination_SdkV2{}),
-		"allowed_storage_destinations":  reflect.TypeOf(EgressNetworkPolicyInternetAccessPolicyStorageDestination_SdkV2{}),
-		"log_only_mode":                 reflect.TypeOf(EgressNetworkPolicyInternetAccessPolicyLogOnlyMode_SdkV2{}),
+		"allowed_internet_destinations": reflect.TypeFor[EgressNetworkPolicyInternetAccessPolicyInternetDestination_SdkV2](),
+		"allowed_storage_destinations":  reflect.TypeFor[EgressNetworkPolicyInternetAccessPolicyStorageDestination_SdkV2](),
+		"log_only_mode":                 reflect.TypeFor[EgressNetworkPolicyInternetAccessPolicyLogOnlyMode_SdkV2](),
 	}
 }
 
@@ -9910,7 +10307,7 @@ func (m EgressNetworkPolicyInternetAccessPolicyLogOnlyMode_SdkV2) ApplySchemaCus
 // SDK values.
 func (m EgressNetworkPolicyInternetAccessPolicyLogOnlyMode_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workloads": reflect.TypeOf(types.String{}),
+		"workloads": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10023,7 +10420,7 @@ func (m EgressNetworkPolicyInternetAccessPolicyStorageDestination_SdkV2) ApplySc
 // SDK values.
 func (m EgressNetworkPolicyInternetAccessPolicyStorageDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_paths": reflect.TypeOf(types.String{}),
+		"allowed_paths": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10304,11 +10701,11 @@ func (m EgressNetworkPolicyNetworkAccessPolicy_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m EgressNetworkPolicyNetworkAccessPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_databricks_destinations": reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicyDatabricksDestination_SdkV2{}),
-		"allowed_internet_destinations":   reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicyInternetDestination_SdkV2{}),
-		"allowed_storage_destinations":    reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicyStorageDestination_SdkV2{}),
-		"blocked_internet_destinations":   reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicyInternetDestination_SdkV2{}),
-		"policy_enforcement":              reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicyPolicyEnforcement_SdkV2{}),
+		"allowed_databricks_destinations": reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicyDatabricksDestination_SdkV2](),
+		"allowed_internet_destinations":   reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicyInternetDestination_SdkV2](),
+		"allowed_storage_destinations":    reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicyStorageDestination_SdkV2](),
+		"blocked_internet_destinations":   reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicyInternetDestination_SdkV2](),
+		"policy_enforcement":              reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicyPolicyEnforcement_SdkV2](),
 	}
 }
 
@@ -10520,7 +10917,7 @@ func (m EgressNetworkPolicyNetworkAccessPolicyDatabricksDestination_SdkV2) Apply
 // SDK values.
 func (m EgressNetworkPolicyNetworkAccessPolicyDatabricksDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_ids": reflect.TypeOf(types.Int64{}),
+		"workspace_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -10674,7 +11071,7 @@ func (m EgressNetworkPolicyNetworkAccessPolicyPolicyEnforcement_SdkV2) ApplySche
 // SDK values.
 func (m EgressNetworkPolicyNetworkAccessPolicyPolicyEnforcement_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dry_run_mode_product_filter": reflect.TypeOf(types.String{}),
+		"dry_run_mode_product_filter": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10836,7 +11233,7 @@ func (m EmailConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m EmailConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"addresses": reflect.TypeOf(types.String{}),
+		"addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10979,7 +11376,7 @@ func (m EnableExportNotebook_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m EnableExportNotebook_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -11083,7 +11480,7 @@ func (m EnableNotebookTableClipboard_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m EnableNotebookTableClipboard_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -11187,7 +11584,7 @@ func (m EnableResultsDownloading_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m EnableResultsDownloading_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -11350,7 +11747,7 @@ func (m EnhancedSecurityMonitoringSetting_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m EnhancedSecurityMonitoringSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"enhanced_security_monitoring_workspace": reflect.TypeOf(EnhancedSecurityMonitoring_SdkV2{}),
+		"enhanced_security_monitoring_workspace": reflect.TypeFor[EnhancedSecurityMonitoring_SdkV2](),
 	}
 }
 
@@ -11513,7 +11910,7 @@ func (m EsmEnablementAccountSetting_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m EsmEnablementAccountSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"esm_enablement_account": reflect.TypeOf(EsmEnablementAccount_SdkV2{}),
+		"esm_enablement_account": reflect.TypeFor[EsmEnablementAccount_SdkV2](),
 	}
 }
 
@@ -11621,7 +12018,7 @@ func (m ExchangeToken_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ExchangeToken_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scopes": reflect.TypeOf(types.String{}),
+		"scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11732,9 +12129,9 @@ func (m ExchangeTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ExchangeTokenRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"partition_id": reflect.TypeOf(PartitionId_SdkV2{}),
-		"scopes":       reflect.TypeOf(types.String{}),
-		"token_type":   reflect.TypeOf(types.String{}),
+		"partition_id": reflect.TypeFor[PartitionId_SdkV2](),
+		"scopes":       reflect.TypeFor[types.String](),
+		"token_type":   reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11909,7 +12306,7 @@ func (m ExchangeTokenResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ExchangeTokenResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(ExchangeToken_SdkV2{}),
+		"values": reflect.TypeFor[ExchangeToken_SdkV2](),
 	}
 }
 
@@ -12005,7 +12402,7 @@ func (m FetchIpAccessListResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m FetchIpAccessListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list": reflect.TypeOf(IpAccessListInfo_SdkV2{}),
+		"ip_access_list": reflect.TypeFor[IpAccessListInfo_SdkV2](),
 	}
 }
 
@@ -12113,7 +12510,7 @@ func (m GcpEndpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GcpEndpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"google_api_endpoints": reflect.TypeOf(GoogleApiEndpoints_SdkV2{}),
+		"google_api_endpoints": reflect.TypeFor[GoogleApiEndpoints_SdkV2](),
 	}
 }
 
@@ -13272,7 +13669,7 @@ func (m GetIpAccessListResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m GetIpAccessListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list": reflect.TypeOf(IpAccessListInfo_SdkV2{}),
+		"ip_access_list": reflect.TypeFor[IpAccessListInfo_SdkV2](),
 	}
 }
 
@@ -13387,7 +13784,7 @@ func (m GetIpAccessListsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetIpAccessListsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_lists": reflect.TypeOf(IpAccessListInfo_SdkV2{}),
+		"ip_access_lists": reflect.TypeFor[IpAccessListInfo_SdkV2](),
 	}
 }
 
@@ -14165,7 +14562,7 @@ func (m GetTokenPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m GetTokenPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(TokenPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[TokenPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -14302,7 +14699,7 @@ func (m GetTokenResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GetTokenResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_info": reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token_info": reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -14444,7 +14841,7 @@ func (m GoogleApiEndpoints_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GoogleApiEndpoints_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(types.String{}),
+		"endpoints": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14562,7 +14959,7 @@ func (m IpAccessListInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m IpAccessListInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_addresses": reflect.TypeOf(types.String{}),
+		"ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14695,7 +15092,7 @@ func (m ListIpAccessListResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListIpAccessListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_lists": reflect.TypeOf(IpAccessListInfo_SdkV2{}),
+		"ip_access_lists": reflect.TypeFor[IpAccessListInfo_SdkV2](),
 	}
 }
 
@@ -14905,7 +15302,7 @@ func (m ListNetworkConnectivityConfigurationsResponse_SdkV2) ApplySchemaCustomiz
 // SDK values.
 func (m ListNetworkConnectivityConfigurationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(NetworkConnectivityConfiguration_SdkV2{}),
+		"items": reflect.TypeFor[NetworkConnectivityConfiguration_SdkV2](),
 	}
 }
 
@@ -15075,7 +15472,7 @@ func (m ListNetworkPoliciesResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListNetworkPoliciesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(AccountNetworkPolicy_SdkV2{}),
+		"items": reflect.TypeFor[AccountNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -15251,7 +15648,7 @@ func (m ListNotificationDestinationsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListNotificationDestinationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ListNotificationDestinationsResult_SdkV2{}),
+		"results": reflect.TypeFor[ListNotificationDestinationsResult_SdkV2](),
 	}
 }
 
@@ -15494,7 +15891,7 @@ func (m ListPrivateEndpointRulesResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListPrivateEndpointRulesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(NccPrivateEndpointRule_SdkV2{}),
+		"items": reflect.TypeFor[NccPrivateEndpointRule_SdkV2](),
 	}
 }
 
@@ -15611,7 +16008,7 @@ func (m ListPublicTokensResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListPublicTokensResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_infos": reflect.TypeOf(PublicTokenInfo_SdkV2{}),
+		"token_infos": reflect.TypeFor[PublicTokenInfo_SdkV2](),
 	}
 }
 
@@ -15821,7 +16218,7 @@ func (m ListTokensResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListTokensResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_infos": reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token_infos": reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -15932,7 +16329,7 @@ func (m LlmProxyPartnerPoweredAccount_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m LlmProxyPartnerPoweredAccount_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -16047,7 +16444,7 @@ func (m LlmProxyPartnerPoweredEnforce_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m LlmProxyPartnerPoweredEnforce_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -16162,7 +16559,7 @@ func (m LlmProxyPartnerPoweredWorkspace_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m LlmProxyPartnerPoweredWorkspace_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -16363,7 +16760,7 @@ func (m NccAwsStableIpRule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m NccAwsStableIpRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cidr_blocks": reflect.TypeOf(types.String{}),
+		"cidr_blocks": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16507,7 +16904,7 @@ func (m NccAzurePrivateEndpointRule_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m NccAzurePrivateEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain_names": reflect.TypeOf(types.String{}),
+		"domain_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16641,8 +17038,8 @@ func (m NccAzureServiceEndpointRule_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m NccAzureServiceEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subnets":         reflect.TypeOf(types.String{}),
-		"target_services": reflect.TypeOf(types.String{}),
+		"subnets":         reflect.TypeFor[types.String](),
+		"target_services": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -16727,9 +17124,8 @@ func (m *NccAzureServiceEndpointRule_SdkV2) SetTargetServices(ctx context.Contex
 }
 
 type NccEgressConfig_SdkV2 struct {
-	// The network connectivity rules that are applied by default without
-	// resource specific configurations. You can find the stable network
-	// information of your serverless compute resources here.
+	// Deprecated. This field is retained for compatibility with existing
+	// clients. Avoid using it in new integrations.
 	DefaultRules types.List `tfsdk:"default_rules"`
 	// The network connectivity rules that configured for each destinations.
 	// These rules override default rules.
@@ -16794,8 +17190,8 @@ func (m NccEgressConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m NccEgressConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_rules": reflect.TypeOf(NccEgressDefaultRules_SdkV2{}),
-		"target_rules":  reflect.TypeOf(NccEgressTargetRules_SdkV2{}),
+		"default_rules": reflect.TypeFor[NccEgressDefaultRules_SdkV2](),
+		"target_rules":  reflect.TypeFor[NccEgressTargetRules_SdkV2](),
 	}
 }
 
@@ -16942,8 +17338,8 @@ func (m NccEgressDefaultRules_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m NccEgressDefaultRules_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_stable_ip_rule":          reflect.TypeOf(NccAwsStableIpRule_SdkV2{}),
-		"azure_service_endpoint_rule": reflect.TypeOf(NccAzureServiceEndpointRule_SdkV2{}),
+		"aws_stable_ip_rule":          reflect.TypeFor[NccAwsStableIpRule_SdkV2](),
+		"azure_service_endpoint_rule": reflect.TypeFor[NccAzureServiceEndpointRule_SdkV2](),
 	}
 }
 
@@ -17028,10 +17424,11 @@ func (m *NccEgressDefaultRules_SdkV2) SetAzureServiceEndpointRule(ctx context.Co
 // Target rule controls the egress rules that are dedicated to specific
 // resources.
 type NccEgressTargetRules_SdkV2 struct {
-	// AWS private endpoint rule controls the AWS private endpoint based egress
-	// rules.
+	// Deprecated. This field is not supported anymore and kept purely for
+	// interface stability.
 	AwsPrivateEndpointRules types.List `tfsdk:"aws_private_endpoint_rules"`
-
+	// Deprecated. This field is not supported anymore and kept purely for
+	// interface stability.
 	AzurePrivateEndpointRules types.List `tfsdk:"azure_private_endpoint_rules"`
 }
 
@@ -17131,8 +17528,8 @@ func (m NccEgressTargetRules_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m NccEgressTargetRules_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_private_endpoint_rules":   reflect.TypeOf(CustomerFacingNetworkConnectivityConfigAwsPrivateEndpointRule_SdkV2{}),
-		"azure_private_endpoint_rules": reflect.TypeOf(NccAzurePrivateEndpointRule_SdkV2{}),
+		"aws_private_endpoint_rules":   reflect.TypeFor[CustomerFacingNetworkConnectivityConfigAwsPrivateEndpointRule_SdkV2](),
+		"azure_private_endpoint_rules": reflect.TypeFor[NccAzurePrivateEndpointRule_SdkV2](),
 	}
 }
 
@@ -17367,9 +17764,9 @@ func (m NccPrivateEndpointRule_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m NccPrivateEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain_names":   reflect.TypeOf(types.String{}),
-		"gcp_endpoint":   reflect.TypeOf(GcpEndpoint_SdkV2{}),
-		"resource_names": reflect.TypeOf(types.String{}),
+		"domain_names":   reflect.TypeFor[types.String](),
+		"gcp_endpoint":   reflect.TypeFor[GcpEndpoint_SdkV2](),
+		"resource_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17586,7 +17983,7 @@ func (m NetworkConnectivityConfiguration_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m NetworkConnectivityConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress_config": reflect.TypeOf(NccEgressConfig_SdkV2{}),
+		"egress_config": reflect.TypeFor[NccEgressConfig_SdkV2](),
 	}
 }
 
@@ -17697,7 +18094,7 @@ func (m NetworkPolicyEgress_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m NetworkPolicyEgress_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"network_access": reflect.TypeOf(EgressNetworkPolicyNetworkAccessPolicy_SdkV2{}),
+		"network_access": reflect.TypeFor[EgressNetworkPolicyNetworkAccessPolicy_SdkV2](),
 	}
 }
 
@@ -17814,7 +18211,7 @@ func (m NotificationDestination_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m NotificationDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(Config_SdkV2{}),
+		"config": reflect.TypeFor[Config_SdkV2](),
 	}
 }
 
@@ -18084,7 +18481,7 @@ func (m PersonalComputeSetting_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PersonalComputeSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"personal_compute": reflect.TypeOf(PersonalComputeMessage_SdkV2{}),
+		"personal_compute": reflect.TypeFor[PersonalComputeMessage_SdkV2](),
 	}
 }
 
@@ -18225,9 +18622,9 @@ func (m PublicTokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PublicTokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeOf(types.String{}),
-		"inferred_scopes": reflect.TypeOf(types.String{}),
-		"scopes":          reflect.TypeOf(types.String{}),
+		"backfill_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes": reflect.TypeFor[types.String](),
+		"scopes":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18401,7 +18798,7 @@ func (m ReplaceIpAccessList_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ReplaceIpAccessList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_addresses": reflect.TypeOf(types.String{}),
+		"ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18465,7 +18862,15 @@ type RestrictWorkspaceAdminsMessage_SdkV2 struct {
 	// When true, workspace admins cannot create governance tags. ALLOW_ALL
 	// status does not override this; they are independent.
 	DisableGovTagCreation types.Bool `tfsdk:"disable_gov_tag_creation"`
-
+	// Controls what workspace admins can do with service principal tokens and
+	// job identities. With ALLOW_ALL, workspace admins can create personal
+	// access tokens on behalf of any service principal in the workspace, change
+	// a job owner to any workspace user, and set a job's run_as identity to any
+	// workspace user or to a service principal they have the Service Principal
+	// User role on. With RESTRICT_TOKENS_AND_JOB_RUN_AS, they can only create
+	// tokens for service principals they have the Service Principal User role
+	// on, change a job owner to themselves, and set run_as to themselves or to
+	// a service principal they have that role on.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -18575,7 +18980,7 @@ func (m RestrictWorkspaceAdminsSetting_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m RestrictWorkspaceAdminsSetting_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"restrict_workspace_admins": reflect.TypeOf(RestrictWorkspaceAdminsMessage_SdkV2{}),
+		"restrict_workspace_admins": reflect.TypeFor[RestrictWorkspaceAdminsMessage_SdkV2](),
 	}
 }
 
@@ -18720,6 +19125,100 @@ func (m RevokeTokenResponse_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Configures a ServiceNow destination. Notifications are posted as records to
+// the table at url through the ServiceNow Table API. Databricks authenticates
+// with an access token that it obtains from oauth_token_url using the OAuth 2.0
+// client credentials grant.
+type ServiceNowConfig_SdkV2 struct {
+	// [Input-Only] OAuth 2.0 client ID of the ServiceNow OAuth application.
+	OauthClientId types.String `tfsdk:"oauth_client_id"`
+	// [Output-Only] Whether OAuth client ID is set.
+	OauthClientIdSet types.Bool `tfsdk:"oauth_client_id_set"`
+	// [Input-Only] OAuth 2.0 client secret of the ServiceNow OAuth application.
+	OauthClientSecret types.String `tfsdk:"oauth_client_secret"`
+	// [Output-Only] Whether OAuth client secret is set.
+	OauthClientSecretSet types.Bool `tfsdk:"oauth_client_secret_set"`
+	// [Input-Only] HTTPS token endpoint of the ServiceNow OAuth application.
+	// Must not contain credentials.
+	OauthTokenUrl types.String `tfsdk:"oauth_token_url"`
+	// [Output-Only] Whether OAuth token URL is set.
+	OauthTokenUrlSet types.Bool `tfsdk:"oauth_token_url_set"`
+	// Scope of the table at url. Unset means application-scoped.
+	TableScope types.String `tfsdk:"table_scope"`
+	// [Input-Only] HTTPS Table API URL of the table that receives the records.
+	// Must not contain credentials.
+	Url types.String `tfsdk:"url"`
+	// [Output-Only] Whether URL is set.
+	UrlSet types.Bool `tfsdk:"url_set"`
+}
+
+func (to *ServiceNowConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceNowConfig_SdkV2) {
+}
+
+func (to *ServiceNowConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, from ServiceNowConfig_SdkV2) {
+}
+
+func (m ServiceNowConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["oauth_client_id"] = attrs["oauth_client_id"].SetOptional()
+	attrs["oauth_client_id_set"] = attrs["oauth_client_id_set"].SetOptional()
+	attrs["oauth_client_secret"] = attrs["oauth_client_secret"].SetOptional()
+	attrs["oauth_client_secret_set"] = attrs["oauth_client_secret_set"].SetOptional()
+	attrs["oauth_token_url"] = attrs["oauth_token_url"].SetOptional()
+	attrs["oauth_token_url_set"] = attrs["oauth_token_url_set"].SetOptional()
+	attrs["table_scope"] = attrs["table_scope"].SetOptional()
+	attrs["url"] = attrs["url"].SetOptional()
+	attrs["url_set"] = attrs["url_set"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceNowConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceNowConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceNowConfig_SdkV2
+// only implements ToObjectValue() and Type().
+func (m ServiceNowConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"oauth_client_id":         m.OauthClientId,
+			"oauth_client_id_set":     m.OauthClientIdSet,
+			"oauth_client_secret":     m.OauthClientSecret,
+			"oauth_client_secret_set": m.OauthClientSecretSet,
+			"oauth_token_url":         m.OauthTokenUrl,
+			"oauth_token_url_set":     m.OauthTokenUrlSet,
+			"table_scope":             m.TableScope,
+			"url":                     m.Url,
+			"url_set":                 m.UrlSet,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceNowConfig_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"oauth_client_id":         types.StringType,
+			"oauth_client_id_set":     types.BoolType,
+			"oauth_client_secret":     types.StringType,
+			"oauth_client_secret_set": types.BoolType,
+			"oauth_token_url":         types.StringType,
+			"oauth_token_url_set":     types.BoolType,
+			"table_scope":             types.StringType,
+			"url":                     types.StringType,
+			"url_set":                 types.BoolType,
+		},
+	}
+}
+
 // Configures a Slack destination. Notifications are posted to the incoming
 // webhook url, which is required. A bot oauth_token and channel_id can
 // optionally be set together to post to the channel through the Slack API.
@@ -18860,7 +19359,7 @@ func (m SqlResultsDownload_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m SqlResultsDownload_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"boolean_val": reflect.TypeOf(BooleanMessage_SdkV2{}),
+		"boolean_val": reflect.TypeFor[BooleanMessage_SdkV2](),
 	}
 }
 
@@ -19102,7 +19601,7 @@ func (m TokenAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m TokenAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(TokenPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[TokenPermission_SdkV2](),
 	}
 }
 
@@ -19263,9 +19762,9 @@ func (m TokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeOf(types.String{}),
-		"inferred_scopes": reflect.TypeOf(types.String{}),
-		"scopes":          reflect.TypeOf(types.String{}),
+		"backfill_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes": reflect.TypeFor[types.String](),
+		"scopes":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19440,7 +19939,7 @@ func (m TokenPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m TokenPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19564,7 +20063,7 @@ func (m TokenPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m TokenPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(TokenAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[TokenAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -19734,7 +20233,7 @@ func (m TokenPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m TokenPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(TokenAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[TokenAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -19849,7 +20348,7 @@ func (m UpdateAccountIpAccessEnableRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m UpdateAccountIpAccessEnableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(AccountIpAccessEnable_SdkV2{}),
+		"setting": reflect.TypeFor[AccountIpAccessEnable_SdkV2](),
 	}
 }
 
@@ -19967,7 +20466,7 @@ func (m UpdateAibiDashboardEmbeddingAccessPolicySettingRequest_SdkV2) ApplySchem
 // SDK values.
 func (m UpdateAibiDashboardEmbeddingAccessPolicySettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(AibiDashboardEmbeddingAccessPolicySetting_SdkV2{}),
+		"setting": reflect.TypeFor[AibiDashboardEmbeddingAccessPolicySetting_SdkV2](),
 	}
 }
 
@@ -20085,7 +20584,7 @@ func (m UpdateAibiDashboardEmbeddingApprovedDomainsSettingRequest_SdkV2) ApplySc
 // SDK values.
 func (m UpdateAibiDashboardEmbeddingApprovedDomainsSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2{}),
+		"setting": reflect.TypeFor[AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2](),
 	}
 }
 
@@ -20203,7 +20702,7 @@ func (m UpdateAutomaticClusterUpdateSettingRequest_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m UpdateAutomaticClusterUpdateSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(AutomaticClusterUpdateSetting_SdkV2{}),
+		"setting": reflect.TypeFor[AutomaticClusterUpdateSetting_SdkV2](),
 	}
 }
 
@@ -20321,7 +20820,7 @@ func (m UpdateComplianceSecurityProfileSettingRequest_SdkV2) ApplySchemaCustomiz
 // SDK values.
 func (m UpdateComplianceSecurityProfileSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(ComplianceSecurityProfileSetting_SdkV2{}),
+		"setting": reflect.TypeFor[ComplianceSecurityProfileSetting_SdkV2](),
 	}
 }
 
@@ -20440,7 +20939,7 @@ func (m UpdateCspEnablementAccountSettingRequest_SdkV2) ApplySchemaCustomization
 // SDK values.
 func (m UpdateCspEnablementAccountSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(CspEnablementAccountSetting_SdkV2{}),
+		"setting": reflect.TypeFor[CspEnablementAccountSetting_SdkV2](),
 	}
 }
 
@@ -20558,7 +21057,7 @@ func (m UpdateDashboardEmailSubscriptionsRequest_SdkV2) ApplySchemaCustomization
 // SDK values.
 func (m UpdateDashboardEmailSubscriptionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DashboardEmailSubscriptions_SdkV2{}),
+		"setting": reflect.TypeFor[DashboardEmailSubscriptions_SdkV2](),
 	}
 }
 
@@ -20676,7 +21175,7 @@ func (m UpdateDefaultNamespaceSettingRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdateDefaultNamespaceSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DefaultNamespaceSetting_SdkV2{}),
+		"setting": reflect.TypeFor[DefaultNamespaceSetting_SdkV2](),
 	}
 }
 
@@ -20794,7 +21293,7 @@ func (m UpdateDefaultWarehouseIdRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateDefaultWarehouseIdRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DefaultWarehouseId_SdkV2{}),
+		"setting": reflect.TypeFor[DefaultWarehouseId_SdkV2](),
 	}
 }
 
@@ -20912,7 +21411,7 @@ func (m UpdateDisableLegacyAccessRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateDisableLegacyAccessRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DisableLegacyAccess_SdkV2{}),
+		"setting": reflect.TypeFor[DisableLegacyAccess_SdkV2](),
 	}
 }
 
@@ -21030,7 +21529,7 @@ func (m UpdateDisableLegacyDbfsRequest_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateDisableLegacyDbfsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DisableLegacyDbfs_SdkV2{}),
+		"setting": reflect.TypeFor[DisableLegacyDbfs_SdkV2](),
 	}
 }
 
@@ -21149,7 +21648,7 @@ func (m UpdateDisableLegacyFeaturesRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m UpdateDisableLegacyFeaturesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(DisableLegacyFeatures_SdkV2{}),
+		"setting": reflect.TypeFor[DisableLegacyFeatures_SdkV2](),
 	}
 }
 
@@ -21267,7 +21766,7 @@ func (m UpdateEnableExportNotebookRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m UpdateEnableExportNotebookRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(EnableExportNotebook_SdkV2{}),
+		"setting": reflect.TypeFor[EnableExportNotebook_SdkV2](),
 	}
 }
 
@@ -21385,7 +21884,7 @@ func (m UpdateEnableNotebookTableClipboardRequest_SdkV2) ApplySchemaCustomizatio
 // SDK values.
 func (m UpdateEnableNotebookTableClipboardRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(EnableNotebookTableClipboard_SdkV2{}),
+		"setting": reflect.TypeFor[EnableNotebookTableClipboard_SdkV2](),
 	}
 }
 
@@ -21503,7 +22002,7 @@ func (m UpdateEnableResultsDownloadingRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateEnableResultsDownloadingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(EnableResultsDownloading_SdkV2{}),
+		"setting": reflect.TypeFor[EnableResultsDownloading_SdkV2](),
 	}
 }
 
@@ -21621,7 +22120,7 @@ func (m UpdateEnhancedSecurityMonitoringSettingRequest_SdkV2) ApplySchemaCustomi
 // SDK values.
 func (m UpdateEnhancedSecurityMonitoringSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(EnhancedSecurityMonitoringSetting_SdkV2{}),
+		"setting": reflect.TypeFor[EnhancedSecurityMonitoringSetting_SdkV2](),
 	}
 }
 
@@ -21740,7 +22239,7 @@ func (m UpdateEsmEnablementAccountSettingRequest_SdkV2) ApplySchemaCustomization
 // SDK values.
 func (m UpdateEsmEnablementAccountSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(EsmEnablementAccountSetting_SdkV2{}),
+		"setting": reflect.TypeFor[EsmEnablementAccountSetting_SdkV2](),
 	}
 }
 
@@ -21848,7 +22347,7 @@ func (m UpdateIpAccessList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateIpAccessList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_addresses": reflect.TypeOf(types.String{}),
+		"ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21971,7 +22470,7 @@ func (m UpdateLlmProxyPartnerPoweredAccountRequest_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m UpdateLlmProxyPartnerPoweredAccountRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(LlmProxyPartnerPoweredAccount_SdkV2{}),
+		"setting": reflect.TypeFor[LlmProxyPartnerPoweredAccount_SdkV2](),
 	}
 }
 
@@ -22090,7 +22589,7 @@ func (m UpdateLlmProxyPartnerPoweredEnforceRequest_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m UpdateLlmProxyPartnerPoweredEnforceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(LlmProxyPartnerPoweredEnforce_SdkV2{}),
+		"setting": reflect.TypeFor[LlmProxyPartnerPoweredEnforce_SdkV2](),
 	}
 }
 
@@ -22208,7 +22707,7 @@ func (m UpdateLlmProxyPartnerPoweredWorkspaceRequest_SdkV2) ApplySchemaCustomiza
 // SDK values.
 func (m UpdateLlmProxyPartnerPoweredWorkspaceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(LlmProxyPartnerPoweredWorkspace_SdkV2{}),
+		"setting": reflect.TypeFor[LlmProxyPartnerPoweredWorkspace_SdkV2](),
 	}
 }
 
@@ -22324,7 +22823,7 @@ func (m UpdateNccPrivateEndpointRuleRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m UpdateNccPrivateEndpointRuleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"private_endpoint_rule": reflect.TypeOf(UpdatePrivateEndpointRule_SdkV2{}),
+		"private_endpoint_rule": reflect.TypeFor[UpdatePrivateEndpointRule_SdkV2](),
 	}
 }
 
@@ -22433,7 +22932,7 @@ func (m UpdateNetworkConnectivityConfigRequest_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m UpdateNetworkConnectivityConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"network_connectivity_config": reflect.TypeOf(NetworkConnectivityConfiguration_SdkV2{}),
+		"network_connectivity_config": reflect.TypeFor[NetworkConnectivityConfiguration_SdkV2](),
 	}
 }
 
@@ -22537,7 +23036,7 @@ func (m UpdateNetworkPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateNetworkPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"network_policy": reflect.TypeOf(AccountNetworkPolicy_SdkV2{}),
+		"network_policy": reflect.TypeFor[AccountNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -22642,7 +23141,7 @@ func (m UpdateNotificationDestinationRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdateNotificationDestinationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config": reflect.TypeOf(Config_SdkV2{}),
+		"config": reflect.TypeFor[Config_SdkV2](),
 	}
 }
 
@@ -22761,7 +23260,7 @@ func (m UpdatePersonalComputeSettingRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m UpdatePersonalComputeSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(PersonalComputeSetting_SdkV2{}),
+		"setting": reflect.TypeFor[PersonalComputeSetting_SdkV2](),
 	}
 }
 
@@ -22910,9 +23409,9 @@ func (m UpdatePrivateEndpointRule_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdatePrivateEndpointRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"domain_names":   reflect.TypeOf(types.String{}),
-		"gcp_endpoint":   reflect.TypeOf(GcpEndpoint_SdkV2{}),
-		"resource_names": reflect.TypeOf(types.String{}),
+		"domain_names":   reflect.TypeFor[types.String](),
+		"gcp_endpoint":   reflect.TypeFor[GcpEndpoint_SdkV2](),
+		"resource_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -23090,7 +23589,7 @@ func (m UpdateRestrictWorkspaceAdminsSettingRequest_SdkV2) ApplySchemaCustomizat
 // SDK values.
 func (m UpdateRestrictWorkspaceAdminsSettingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(RestrictWorkspaceAdminsSetting_SdkV2{}),
+		"setting": reflect.TypeFor[RestrictWorkspaceAdminsSetting_SdkV2](),
 	}
 }
 
@@ -23208,7 +23707,7 @@ func (m UpdateSqlResultsDownloadRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateSqlResultsDownloadRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"setting": reflect.TypeOf(SqlResultsDownload_SdkV2{}),
+		"setting": reflect.TypeFor[SqlResultsDownload_SdkV2](),
 	}
 }
 
@@ -23328,7 +23827,7 @@ func (m UpdateTokenManagementRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateTokenManagementRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token": reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token": reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -23448,7 +23947,7 @@ func (m UpdateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateTokenRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token": reflect.TypeOf(PublicTokenInfo_SdkV2{}),
+		"token": reflect.TypeFor[PublicTokenInfo_SdkV2](),
 	}
 }
 
@@ -23593,7 +24092,7 @@ func (m UpdateWorkspaceNetworkOptionRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m UpdateWorkspaceNetworkOptionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_network_option": reflect.TypeOf(WorkspaceNetworkOption_SdkV2{}),
+		"workspace_network_option": reflect.TypeFor[WorkspaceNetworkOption_SdkV2](),
 	}
 }
 

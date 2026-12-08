@@ -9,7 +9,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/compute"
 )
 
-// StartAndGetInfo starts cluster and returns info
+// StartClusterAndGetInfo starts cluster and returns info
 func StartClusterAndGetInfo(ctx context.Context, w *databricks.WorkspaceClient, clusterID string) (*compute.ClusterDetails, error) {
 	cluster, err := w.Clusters.GetByClusterId(ctx, clusterID)
 	if err != nil {

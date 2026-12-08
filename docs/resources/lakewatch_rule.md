@@ -121,7 +121,8 @@ The following arguments are supported:
   for days, hours, minutes, and seconds (e.g. `5d`, `5d3h`, `3d2h5m12s`,
   `12m16s`)
 * `cron_expression` (string, optional) - Defines the schedule using a Quartz cron expression
-* `enabled` (boolean, optional) - Sets whether the job is scheduled to run. Defaults to true
+* `enabled` (boolean, optional, deprecated) - Deprecated: use the rule's top-level `enabled`. Whether the rule is active; defaults to true.
+  While both are accepted, the two always hold the same value
 
 ### RuleTimeRange
 * `extend_lookback` (string, optional) - Extends the start of the execution time range by a compact duration with integer

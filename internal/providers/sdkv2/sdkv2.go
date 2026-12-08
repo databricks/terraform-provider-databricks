@@ -26,7 +26,6 @@ import (
 	providercommon "github.com/databricks/terraform-provider-databricks/internal/providers/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw"
 	"github.com/databricks/terraform-provider-databricks/logger"
-	"github.com/databricks/terraform-provider-databricks/settings"
 )
 
 func init() {
@@ -66,7 +65,7 @@ func WithSdkV2ResourceFallbacks(resources []string) SdkV2ProviderOption {
 	}
 }
 
-// WithSdkV2ResourceFallbacks configures the SDKv2 provider to support the provided data sources that
+// WithSdkV2DataSourceFallbacks configures the SDKv2 provider to support the provided data sources that
 // are already migrated to the plugin framework. This should only be used for testing.
 func WithSdkV2DataSourceFallbacks(dataSources []string) SdkV2ProviderOption {
 	return func(o *sdkV2ProviderOptions) {
@@ -131,8 +130,8 @@ func DatabricksProvider(opts ...SdkV2ProviderOption) *schema.Provider {
 		ResourcesMap:   resourceMap,
 		Schema:         providerSchema(),
 	}
-	for name, resource := range settings.AllSettingsResources() {
-		p.ResourcesMap[fmt.Sprintf("databricks_%s_setting", name)] = resource.ToResource()
+	for name, resource := range SettingResources() {
+		p.ResourcesMap[name] = resource
 	}
 	p.ConfigureContextFunc = func(ctx context.Context, d *schema.ResourceData) (any, diag.Diagnostics) {
 		if p.TerraformVersion != "" {

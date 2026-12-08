@@ -6,15 +6,15 @@ subcategory: "AI/BI"
 
 A Genie Agent is a no-code, AI/BI-powered analytics experience that lets business users ask questions of their data in natural language. Analysts configure a Genie Agent with a SQL warehouse and a `definition` attribute (the resources, instructions, and sample questions that ground the agent); business users then query it conversationally.
 
-This resource manages the full lifecycle of a Genie Agent — create, update, and delete. The service returns `definition` exactly as it was applied, so the value never drifts; a definition the service would store differently is rejected with `INVALID_PARAMETER_VALUE`. In particular: write multi-line text (such as SQL or an instruction) as a single string, omit empty strings rather than setting them, list tables in `identifier` order, column configs in `column` order, volumes in `path` order, SQL functions in `id` then `identifier` order, MCP connections in `mcp_connection` order, benchmark questions in descending `id` order, and every other list whose entries have an `id` (such as sample questions and join specs) in `id` order, and give every entry that has an `id` a unique 32-character lowercase hexadecimal value. Each column config must name a column that exists in its table, and a column config may set `display_name` only where column display names are enabled for the workspace; otherwise the apply is rejected with `INVALID_PARAMETER_VALUE`.
+This resource manages the full lifecycle of a Genie Agent — create, update, and delete. The service returns `definition` exactly as it was applied, so the value never drifts; a definition the service would store differently is rejected with `INVALID_PARAMETER_VALUE`. In particular: write multi-line text (such as SQL or an instruction) as a single string, omit empty strings rather than setting them, list tables in `identifier` order, column configs in `column` order, volumes in `path` order, SQL functions in `id` then `identifier` order, MCP connections in `mcp_connection` order, benchmark questions in descending `id` order, and every other list whose entries have an `id` (such as sample questions and join specs) in `id` order, and give every entry that has an `id` a 32-character lowercase hexadecimal value that is unique within the Genie Agent. Each column config must name a column that exists in its table, and a column config may set `display_name` only where column display names are enabled for the workspace; otherwise the apply is rejected with `INVALID_PARAMETER_VALUE`.
 
 ### Requirements
 
-Genie uses data registered in Unity Catalog and requires at least CAN USE permission on a Pro or Serverless SQL warehouse. Databricks Assistant must be enabled for the workspace.
+Genie uses data registered in Unity Catalog and requires at least CAN USE permission on a Pro or Serverless SQL warehouse. Databricks Assistant must be enabled for the workspace. Creating a Genie Agent requires at least one table, volume, or MCP connection in `definition.resources`.
 
 ### Upgrading from an earlier provider version
 
-Earlier versions of this resource took the definition as a JSON string in `serialized_genie_agent`. This version replaces it with the `definition` attribute. To get the definition of an existing Genie Agent, read it with the Genie Agent data source, or import the resource with `terraform import` and generate its configuration with `terraform plan -generate-config-out`. The format of `serialized_space` exported from the Genie UI or the Genie Spaces API is not accepted by `definition`; read the space through this resource or its data source instead, since every Genie space is also a Genie Agent.
+Earlier versions of this resource took the definition as a JSON string in `serialized_genie_agent`. This version replaces it with the `definition` attribute. To get the definition of an existing Genie Agent, read it with the Genie Agent data source, or import the resource with `terraform import` and generate its configuration with `terraform plan -generate-config-out`. The `serialized_space` JSON exported from the Genie UI or the Genie Spaces API uses a different format and can't be passed to `definition` as is. Every Genie space is also a Genie Agent, so read it with the Genie Agent data source or import it with `terraform import` instead.
 
 
 ## Example Usage
@@ -77,30 +77,32 @@ resource "databricks_genie_agent" "this" {
 
 ## Arguments
 The following arguments are supported:
-* `definition` (GenieAgentDefinition, required) - The definition of the Genie Agent: its sample questions, data sources, instructions, and
+* `definition` (GenieAgentDefinition, required) - The definition of the Genie Agent: its sample questions, resources, instructions, and
   benchmarks. Create requires at least one table, volume, MCP connection, or sub-agent in
-  `data_sources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
-  return a submitted definition unchanged; one the service would store differently, or with a
-  column config the workspace can't keep (unknown column, or a display name while those are
-  disabled), is rejected with INVALID_PARAMETER_VALUE
-* `display_name` (string, required) - Display name of the Genie Agent. Must be unique within its folder (effective_parent_path): a
+  `resources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
+  return a submitted definition unchanged. A definition that the service would not store
+  exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for example a column config
+  for a column that doesn't exist, or a column display name when display names are disabled for
+  the workspace
+* `display_name` (string, required) - Display name of the Genie Agent. Must be unique within its folder (`effective_parent_path`): a
   create, rename, or move that would collide with an existing Genie Agent's name in the target
   folder is rejected with ALREADY_EXISTS.
   
   The maximum length is 63 characters. Requests with a longer value are rejected with
   INVALID_PARAMETER_VALUE
-* `warehouse_id` (string, required) - Warehouse associated with the Genie Agent
+* `warehouse_id` (string, required) - The ID of the SQL warehouse the Genie Agent uses to run queries
 * `description` (string, optional) - Description of the Genie Agent.
   
   The maximum length is 4,096 characters. Requests with a longer value are rejected with
   INVALID_PARAMETER_VALUE
 * `genie_agent_id` (string, optional) - The ID for the new Genie Agent: 32 lowercase hexadecimal characters (a UUID without dashes), not
   all zeros. Assigned by the server if omitted. Fails with ALREADY_EXISTS if the ID is in use in
-  the workspace, including by a Genie Agent in the trash, or PERMISSION_DENIED if the caller
-  cannot view the Genie Agent using it
+  the workspace, including by a Genie Agent in the trash, or PERMISSION_DENIED if the ID belongs
+  to a Genie Agent the caller can't view
 * `parent_path` (string, optional) - The workspace folder to create the Genie Agent in. If omitted, the caller's home folder is
   used. Returned exactly as submitted; see `effective_parent_path` for the current folder. On
-  update, setting it moves the Genie Agent and clearing it does not. At most 4,096 characters
+  update, setting it moves the Genie Agent and clearing it does not. The maximum length is 4,096
+  characters
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig

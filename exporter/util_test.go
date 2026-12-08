@@ -8,8 +8,8 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/compute"
 	"github.com/databricks/databricks-sdk-go/service/iam"
-	tfcatalog "github.com/databricks/terraform-provider-databricks/catalog"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/volume"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/databricks/terraform-provider-databricks/workspace"
@@ -413,7 +413,7 @@ func TestParallelListing(t *testing.T) {
 func TestIgnoreObjectWithEmptyName(t *testing.T) {
 	ic := importContextForTest()
 	// Test importing
-	d := tfcatalog.ResourceVolume().ToResource().TestResourceData()
+	d := volume.ResourceVolume().ToResource().TestResourceData()
 	d.SetId("vtest")
 	r := &resource{
 		ID:   "vtest",

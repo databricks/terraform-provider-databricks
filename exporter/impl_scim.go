@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/databricks/terraform-provider-databricks/access"
-	"github.com/databricks/terraform-provider-databricks/mws"
+	"github.com/databricks/terraform-provider-databricks/products/mws_permission_assignment"
+	"github.com/databricks/terraform-provider-databricks/products/permission_assignment"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"golang.org/x/exp/maps"
@@ -178,10 +178,12 @@ func importGroup(ic *importContext, r *resource) error {
 }
 
 func listUsers(ic *importContext) error {
-	ic.getUsersMapping()
-	ic.allUsersMutex.RLocker().Lock()
+	if err := ic.getUsersMapping(); err != nil {
+		return err
+	}
+	ic.allUsersMutex.RLock()
 	userMapping := maps.Clone(ic.allUsersMapping)
-	ic.allUsersMutex.RLocker().Unlock()
+	ic.allUsersMutex.RUnlock()
 	for userName, userScimId := range userMapping {
 		log.Printf("[TRACE] Emitting user %s, SCIM id=%s", userName, userScimId)
 		ic.Emit(&resource{
@@ -226,10 +228,12 @@ func importUser(ic *importContext, r *resource) error {
 }
 
 func listServicePrincipals(ic *importContext) error {
-	ic.getSpsMapping()
+	if err := ic.getSpsMapping(); err != nil {
+		return err
+	}
 	ic.spsMutex.RLock()
 	spsMapping := maps.Clone(ic.allSpsMapping)
-	ic.spsMutex.RLocker().Unlock()
+	ic.spsMutex.RUnlock()
 	for applicationId, appScimId := range spsMapping {
 		log.Printf("[TRACE] Emitting service principal %s, SCIM id=%s", applicationId, appScimId)
 		ic.Emit(&resource{
@@ -304,7 +308,7 @@ func isWorkspaceLevelGroup(ic *importContext, groupName string) bool {
 
 func listWorkspacePermissionAssignments(ic *importContext) error {
 	log.Printf("[DEBUG] Listing workspace-level permission assignments")
-	api := access.NewPermissionAssignmentAPI(ic.Context, ic.Client)
+	api := permission_assignment.NewPermissionAssignmentAPI(ic.Context, ic.Client)
 	paList, err := api.List()
 	if err != nil {
 		log.Printf("[ERROR] listing workspace permission assignments: %s", err.Error())
@@ -317,7 +321,7 @@ func listWorkspacePermissionAssignments(ic *importContext) error {
 		}
 		nm := fmt.Sprintf("pa_%s_%s", pa.Principal.DisplayName, perm)
 		// We generate Data directly to avoid calling APIs
-		data := access.ResourcePermissionAssignment().ToResource().TestResourceData()
+		data := permission_assignment.ResourcePermissionAssignment().ToResource().TestResourceData()
 		data = ic.generateNewData(data, "databricks_permission_assignment", strconv.FormatInt(pa.Principal.PrincipalID, 10), pa)
 		// Set the appropriate name field instead of principal_id
 		if pa.Principal.ServicePrincipalName != "" {
@@ -385,7 +389,7 @@ func emitIdfedAndUsersSpsGroups(ic *importContext, workspaceId int64) error {
 		nm := fmt.Sprintf("mws_pa_%d_%s_%s_%d", workspaceId, pa.Principal.DisplayName,
 			perm, pa.Principal.PrincipalId)
 		// We  generate Data directly to avoid calling APIs
-		data := mws.ResourceMwsPermissionAssignment().ToResource().TestResourceData()
+		data := mws_permission_assignment.ResourceMwsPermissionAssignment().ToResource().TestResourceData()
 		paId := fmt.Sprintf("%d|%d", workspaceId, pa.Principal.PrincipalId)
 		data = ic.generateNewData(data, "databricks_mws_permission_assignment", paId, pa)
 		data.Set("workspace_id", workspaceId)

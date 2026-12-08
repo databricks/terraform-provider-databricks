@@ -12,7 +12,7 @@ The following example looks up an existing Genie Agent by its resource name.
 
 ```hcl
 data "databricks_genie_agent" "this" {
-  name = "agents/1234567890abcdef"
+  name = "agents/01f0a1b2c3d4e5f60718293a4b5c6d7e"
 }
 ```
 
@@ -28,17 +28,18 @@ The following arguments are supported:
 ## Attributes
 The following attributes are exported:
 * `create_time` (string) - Time when the Genie Agent was created
-* `definition` (GenieAgentDefinition) - The definition of the Genie Agent: its sample questions, data sources, instructions, and
+* `definition` (GenieAgentDefinition) - The definition of the Genie Agent: its sample questions, resources, instructions, and
   benchmarks. Create requires at least one table, volume, MCP connection, or sub-agent in
-  `data_sources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
-  return a submitted definition unchanged; one the service would store differently, or with a
-  column config the workspace can't keep (unknown column, or a display name while those are
-  disabled), is rejected with INVALID_PARAMETER_VALUE
+  `resources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
+  return a submitted definition unchanged. A definition that the service would not store
+  exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for example a column config
+  for a column that doesn't exist, or a column display name when display names are disabled for
+  the workspace
 * `description` (string) - Description of the Genie Agent.
   
   The maximum length is 4,096 characters. Requests with a longer value are rejected with
   INVALID_PARAMETER_VALUE
-* `display_name` (string) - Display name of the Genie Agent. Must be unique within its folder (effective_parent_path): a
+* `display_name` (string) - Display name of the Genie Agent. Must be unique within its folder (`effective_parent_path`): a
   create, rename, or move that would collide with an existing Genie Agent's name in the target
   folder is rejected with ALREADY_EXISTS.
   
@@ -50,9 +51,10 @@ The following attributes are exported:
 * `name` (string) - The resource name of the Genie Agent, in the form `agents/{genie_agent_id}`. Ignored on create
 * `parent_path` (string) - The workspace folder to create the Genie Agent in. If omitted, the caller's home folder is
   used. Returned exactly as submitted; see `effective_parent_path` for the current folder. On
-  update, setting it moves the Genie Agent and clearing it does not. At most 4,096 characters
+  update, setting it moves the Genie Agent and clearing it does not. The maximum length is 4,096
+  characters
 * `update_time` (string) - Time when the Genie Agent was last modified
-* `warehouse_id` (string) - Warehouse associated with the Genie Agent
+* `warehouse_id` (string) - The ID of the SQL warehouse the Genie Agent uses to run queries
 
 ### GenieAgentBenchmarkAnswer
 * `content` (string) - The answer

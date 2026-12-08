@@ -244,6 +244,28 @@ func (a *accountIamV2Impl) GetIdentityVisibilityFilter(ctx context.Context, requ
 	return &identityVisibilityFilter, err
 }
 
+func (a *accountIamV2Impl) GetMe(ctx context.Context, request GetMeRequest) (*Me, error) {
+	var me Me
+	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &me)
+	return &me, err
+}
+
+func (a *accountIamV2Impl) GetMeTransitiveParentGroup(ctx context.Context, request GetMeTransitiveParentGroupRequest) (*MeTransitiveParentGroup, error) {
+	var meTransitiveParentGroup MeTransitiveParentGroup
+	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &meTransitiveParentGroup)
+	return &meTransitiveParentGroup, err
+}
+
 func (a *accountIamV2Impl) GetServicePrincipal(ctx context.Context, request GetServicePrincipalRequest) (*ServicePrincipal, error) {
 	var servicePrincipal ServicePrincipal
 	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
@@ -443,6 +465,48 @@ func (a *accountIamV2Impl) internalListIdentityVisibilityFilters(ctx context.Con
 
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listIdentityVisibilityFiltersResponse)
 	return &listIdentityVisibilityFiltersResponse, err
+}
+
+// Lists direct and inherited parent groups for the principal.
+func (a *accountIamV2Impl) ListMeTransitiveParentGroups(ctx context.Context, request ListMeTransitiveParentGroupsRequest) listing.Iterator[MeTransitiveParentGroup] {
+
+	getNextPage := func(ctx context.Context, req ListMeTransitiveParentGroupsRequest) (*ListMeTransitiveParentGroupsResponse, error) {
+		ctx = useragent.InContext(ctx, "sdk-feature", "pagination")
+		return a.internalListMeTransitiveParentGroups(ctx, req)
+	}
+	getItems := func(resp *ListMeTransitiveParentGroupsResponse) []MeTransitiveParentGroup {
+		return resp.MeTransitiveParentGroups
+	}
+	getNextReq := func(resp *ListMeTransitiveParentGroupsResponse) *ListMeTransitiveParentGroupsRequest {
+		if resp.NextPageToken == "" {
+			return nil
+		}
+		request.PageToken = resp.NextPageToken
+		return &request
+	}
+	iterator := listing.NewIterator(
+		&request,
+		getNextPage,
+		getItems,
+		getNextReq)
+	return iterator
+}
+
+// Lists direct and inherited parent groups for the principal.
+func (a *accountIamV2Impl) ListMeTransitiveParentGroupsAll(ctx context.Context, request ListMeTransitiveParentGroupsRequest) ([]MeTransitiveParentGroup, error) {
+	iterator := a.ListMeTransitiveParentGroups(ctx, request)
+	return listing.ToSlice[MeTransitiveParentGroup](ctx, iterator)
+}
+
+func (a *accountIamV2Impl) internalListMeTransitiveParentGroups(ctx context.Context, request ListMeTransitiveParentGroupsRequest) (*ListMeTransitiveParentGroupsResponse, error) {
+	var listMeTransitiveParentGroupsResponse ListMeTransitiveParentGroupsResponse
+	path := fmt.Sprintf("/api/2.0/identity/%v/transitive-parent-groups", request.Parent)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listMeTransitiveParentGroupsResponse)
+	return &listMeTransitiveParentGroupsResponse, err
 }
 
 // Lists the service principals in your account, sorted by Databricks ID.

@@ -15,12 +15,13 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/environments"
 	"github.com/databricks/databricks-sdk-go/service/files"
 	sdk_pipelines "github.com/databricks/databricks-sdk-go/service/pipelines"
-	tf_dlt "github.com/databricks/terraform-provider-databricks/pipelines"
+	tf_dlt "github.com/databricks/terraform-provider-databricks/products/pipeline"
 
 	"github.com/databricks/terraform-provider-databricks/clusters"
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/databricks/terraform-provider-databricks/policies"
-	"github.com/databricks/terraform-provider-databricks/pools"
+	"github.com/databricks/terraform-provider-databricks/products/cluster"
+	"github.com/databricks/terraform-provider-databricks/products/cluster_policy"
+	"github.com/databricks/terraform-provider-databricks/products/instance_pool"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -32,7 +33,7 @@ import (
 )
 
 func TestInstancePool(t *testing.T) {
-	d := pools.ResourceInstancePool().ToResource().TestResourceData()
+	d := instance_pool.ResourceInstancePool().ToResource().TestResourceData()
 	d.Set("instance_pool_name", "blah-bah")
 	ic := importContextForTest()
 	ic.enableServices("access,pools")
@@ -40,7 +41,7 @@ func TestInstancePool(t *testing.T) {
 	name := resourcesMap["databricks_instance_pool"].Name(ic, d)
 	assert.Equal(t, "blah-bah", name)
 
-	d = pools.ResourceInstancePool().ToResource().TestResourceData()
+	d = instance_pool.ResourceInstancePool().ToResource().TestResourceData()
 	d.SetId("abc-bcd-def")
 	name = resourcesMap["databricks_instance_pool"].Name(ic, d)
 	assert.Equal(t, "def", name)
@@ -56,7 +57,7 @@ func TestInstancePool(t *testing.T) {
 }
 
 func TestClusterPolicy(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "bcd")
 	definition := map[string]map[string]string{
 		"aws_attributes.instance_profile_arn": {
@@ -88,7 +89,7 @@ func TestClusterPolicy(t *testing.T) {
 }
 
 func TestClusterPolicyEmitsSecretScopes(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "sec")
 	definition := map[string]map[string]string{
 		// non-fixed type with the secret in defaultValue (typical for policy families)
@@ -114,7 +115,7 @@ func TestClusterPolicyEmitsSecretScopes(t *testing.T) {
 }
 
 func TestPredefinedClusterPolicy(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("policy_family_id", "job-cluster")
 	d.Set("name", "Job Compute")
 	policy, _ := json.Marshal(map[string]map[string]string{})
@@ -132,7 +133,7 @@ func TestPredefinedClusterPolicy(t *testing.T) {
 
 func TestInstancePoolNameFromID(t *testing.T) {
 	ic := importContextForTest()
-	d := pools.ResourceInstancePool().ToResource().TestResourceData()
+	d := instance_pool.ResourceInstancePool().ToResource().TestResourceData()
 	d.SetId("a-b-c")
 	d.Set("instance_pool_name", "")
 	assert.Equal(t, "c", resourcesMap["databricks_instance_pool"].Name(ic, d))
@@ -140,7 +141,7 @@ func TestInstancePoolNameFromID(t *testing.T) {
 
 func TestClusterNameFromID(t *testing.T) {
 	ic := importContextForTest()
-	d := clusters.ResourceCluster().ToResource().TestResourceData()
+	d := cluster.ResourceCluster().ToResource().TestResourceData()
 	d.SetId("a-b-c")
 	assert.Equal(t, "c", resourcesMap["databricks_cluster"].Name(ic, d))
 }
@@ -165,7 +166,7 @@ func TestImportClusterLibraries(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := clusters.ResourceCluster().ToResource().TestResourceData()
+		d := cluster.ResourceCluster().ToResource().TestResourceData()
 		d.SetId("abc")
 		err := resourcesMap["databricks_cluster"].Import(ic, &resource{
 			ID:   "abc",
@@ -190,7 +191,7 @@ func TestImportClusterLibrariesFails(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := clusters.ResourceCluster().ToResource().TestResourceData()
+		d := cluster.ResourceCluster().ToResource().TestResourceData()
 		d.SetId("abc")
 		err := resourcesMap["databricks_cluster"].Import(ic, &resource{
 			ID:   "abc",
@@ -270,7 +271,7 @@ func TestInstnacePoolsListWithMatch(t *testing.T) {
 }
 
 func TestClusterPolicyNoValues(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "abc")
 	d.Set("definition", `{"foo": {}}`)
 	ic := importContextForTest()
@@ -356,7 +357,7 @@ func TestDLTIgnore(t *testing.T) {
 }
 
 func TestClusterPolicyWrongDef(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "abc")
 	d.Set("definition", "..")
 	ic := importContextForTest()
@@ -368,7 +369,7 @@ func TestClusterPolicyWrongDef(t *testing.T) {
 }
 
 func TestClusterPolicyCloudConversionFixed(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {
@@ -415,7 +416,7 @@ func TestClusterPolicyCloudConversionFixed(t *testing.T) {
 }
 
 func TestClusterPolicyCloudConversionAllowlist(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {
@@ -462,7 +463,7 @@ func TestClusterPolicyCloudConversionAllowlist(t *testing.T) {
 }
 
 func TestClusterPolicyNodeTypeConversionFixed(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"node_type_id": {
@@ -510,7 +511,7 @@ func TestClusterPolicyNodeTypeConversionFixed(t *testing.T) {
 }
 
 func TestClusterPolicyNodeTypeConversionAllowlist(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"node_type_id": {
@@ -558,7 +559,7 @@ func TestClusterPolicyNodeTypeConversionAllowlist(t *testing.T) {
 }
 
 func TestClusterPolicyRegexRemoved(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {
@@ -596,7 +597,7 @@ func TestClusterPolicyRegexRemoved(t *testing.T) {
 }
 
 func TestClusterPolicyPortableAttributes(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.first_on_demand": {
@@ -630,7 +631,7 @@ func TestClusterPolicyPortableAttributes(t *testing.T) {
 }
 
 func TestClusterPolicyRemovesUnportableAttributes(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.instance_profile_arn": {
@@ -661,7 +662,7 @@ func TestClusterPolicyRemovesUnportableAttributes(t *testing.T) {
 }
 
 func TestClusterPolicyVolumeCountConversion(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.ebs_volume_count": {
@@ -694,7 +695,7 @@ func TestClusterPolicyVolumeCountConversion(t *testing.T) {
 }
 
 func TestClusterPolicyFamilyOverridesConversion(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "Job Compute")
 	d.Set("policy_family_id", "job-cluster")
 
@@ -741,7 +742,7 @@ func TestClusterPolicyFamilyOverridesConversion(t *testing.T) {
 }
 
 func TestClusterPolicyUnlimitedTypeConversion(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"node_type_id": {
@@ -792,7 +793,7 @@ func TestClusterPolicyUnlimitedTypeConversion(t *testing.T) {
 }
 
 func TestClusterPolicyUnlimitedTypeCloudAttributeConversion(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {
@@ -838,7 +839,7 @@ func TestClusterPolicyUnlimitedTypeCloudAttributeConversion(t *testing.T) {
 }
 
 func TestClusterPolicyNoConversionWhenTargetCloudEmpty(t *testing.T) {
-	d := policies.ResourceClusterPolicy().ToResource().TestResourceData()
+	d := cluster_policy.ResourceClusterPolicy().ToResource().TestResourceData()
 	d.Set("name", "test-policy")
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {

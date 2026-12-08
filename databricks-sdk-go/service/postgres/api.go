@@ -94,11 +94,14 @@ type PostgresInterface interface {
 	GetCatalog(ctx context.Context, request GetCatalogRequest) (*Catalog, error)
 
 	// Get a single Lakebase CDF configuration, including the source Postgres schema
-	// and target Unity Catalog schema.
+	// and target Unity Catalog schema. Returns NOT_FOUND if the configuration does
+	// not exist.
 	GetCdfConfig(ctx context.Context, request GetCdfConfigRequest) (*CdfConfig, error)
 
 	// Get the CDF status of a single table within a Lakebase CDF configuration,
 	// including its current state and the last committed position in the feed.
+	// Returns RESOURCE_DOES_NOT_EXIST if the table is not currently replicated
+	// under the configuration.
 	GetCdfStatus(ctx context.Context, request GetCdfStatusRequest) (*CdfStatus, error)
 
 	// Get Data API configuration for a database.
@@ -133,7 +136,9 @@ type PostgresInterface interface {
 	GetSnapshot(ctx context.Context, request GetSnapshotRequest) (*Snapshot, error)
 
 	// Retrieves the snapshot schedule for a branch. A branch with no configured
-	// schedule returns an empty schedule (not NOT_FOUND).
+	// schedule returns an empty schedule (not NOT_FOUND). Snapshots that the
+	// schedule takes are returned by List Snapshots along with the project's other
+	// snapshots.
 	GetSnapshotSchedule(ctx context.Context, request GetSnapshotScheduleRequest) (*SnapshotSchedule, error)
 
 	// Get a Synced Table.

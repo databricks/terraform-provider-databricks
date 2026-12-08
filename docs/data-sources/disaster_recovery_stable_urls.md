@@ -47,7 +47,9 @@ This data source exports a single attribute, `stable_urls`. It is a list of reso
   requests to associate the stable URL with a workspace. Not returned in
   responses
 * `name` (string) - Fully qualified resource name.
-  Format: accounts/{account_id}/stable-urls/{stable_url_id}
+  Format: accounts/{account_id}/stable-urls/{stable_url_id}.
+  The server builds the name from `stable_url_id` on create and ignores any
+  value set in the create request
 * `stable_workspace_id` (string) - The stable workspace ID for this stable URL. Generated on creation and
   immutable thereafter; identifies the URL across failovers and is the same
   value embedded in the `url` (as the `w=` query parameter for SPOG URLs,

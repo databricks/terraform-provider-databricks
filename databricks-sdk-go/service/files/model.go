@@ -113,7 +113,8 @@ type DirectoryEntry struct {
 	FileSize int64 `json:"file_size,omitempty"`
 	// True if the path is a directory.
 	IsDirectory bool `json:"is_directory,omitempty"`
-	// Last modification time of given file in milliseconds since unix epoch.
+	// Last modification time of the file in milliseconds since the Unix epoch.
+	// This field is omitted for directories.
 	LastModified int64 `json:"last_modified,omitempty"`
 	// The name of the file or directory. This is the last component of the
 	// path.

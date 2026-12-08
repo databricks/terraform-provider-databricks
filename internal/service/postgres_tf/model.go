@@ -1589,7 +1589,10 @@ type CdfConfig struct {
 	// The service principal (application id) whose identity authorizes this
 	// change data feed's ongoing writes to Unity Catalog. When unset, writes
 	// are authorized as the creating identity. Changing it requires a new
-	// CdfConfig, which writes to new Delta tables.
+	// CdfConfig, which writes to new Delta tables. Create rejects this field
+	// unless run-as is enabled for Lakebase CDF in the workspace, and rejects
+	// the caller's own identity. The caller also needs the Service Principal
+	// User role on the service principal.
 	ServicePrincipal types.String `tfsdk:"service_principal"`
 }
 
@@ -1707,9 +1710,11 @@ func (m CdfConfigOperationMetadata) Type(ctx context.Context) attr.Type {
 type CdfStatus struct {
 	// The high-watermark Log Sequence Number (LSN) committed to Delta Lake.
 	CommittedLsn types.String `tfsdk:"committed_lsn"`
-	// When replication for this table was first established.
+	// When replication for this table was first established. Omitted when no
+	// Unity Catalog mapping is available to the caller.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The last time changes for this table were written to Delta Lake.
+	// The last time changes for this table were written to Delta Lake. Omitted
+	// until the table has a recorded write.
 	LastSyncTime timetypes.RFC3339 `tfsdk:"last_sync_time"`
 	// Output only. The full resource name of the CdfStatus. Format:
 	// projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
@@ -1722,7 +1727,8 @@ type CdfStatus struct {
 	// Human-readable detail for the current state (e.g. the skip/error reason).
 	// Empty for healthy states.
 	StatusDetail types.String `tfsdk:"status_detail"`
-	// The Unity Catalog table receiving replicated data.
+	// The Unity Catalog table receiving replicated data. Omitted when no Unity
+	// Catalog mapping is available to the caller.
 	UcTable types.String `tfsdk:"uc_table"`
 }
 
@@ -7393,7 +7399,8 @@ func (m *ListBranchesResponse) SetBranches(ctx context.Context, v []Branch) {
 }
 
 type ListCdfConfigsRequest struct {
-	// Maximum number of CdfConfigs to return.
+	// Maximum number of CdfConfigs to return. Defaults to 50 when unset or
+	// zero, and larger values are capped at 50. Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfConfigs call. Empty on the
 	// first page.
@@ -7575,7 +7582,9 @@ func (m *ListCdfConfigsResponse) SetCdfConfigs(ctx context.Context, v []CdfConfi
 }
 
 type ListCdfStatusesRequest struct {
-	// Maximum number of CdfStatuses to return.
+	// Maximum number of CdfStatuses to return. Defaults to 100 when unset or
+	// zero, and larger values are capped at the server's maximum page size.
+	// Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfStatuses call. Empty on
 	// the first page.
@@ -11358,8 +11367,9 @@ type ScheduleCadence struct {
 	// Take a snapshot once per month.
 	MonthlySchedule types.Object `tfsdk:"monthly_schedule"`
 	// How long snapshots from this cadence are kept before automatic deletion.
-	// Must be at least 1 hour. Applied when a snapshot is taken; not
-	// retroactive, so changing it affects only later snapshots.
+	// The retention must be between 1 hour and 35 days. It is applied when a
+	// snapshot is taken and is not retroactive, so changing it affects only
+	// later snapshots.
 	Retention timetypes.GoDuration `tfsdk:"retention"`
 	// Take a snapshot once per week.
 	WeeklySchedule types.Object `tfsdk:"weekly_schedule"`

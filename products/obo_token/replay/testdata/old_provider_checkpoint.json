@@ -1,0 +1,47 @@
+{
+  "version": 4,
+  "terraform_version": "1.13.5",
+  "serial": 1,
+  "lineage": "1cd54214-0726-3ca4-5ead-75d102647c75",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "databricks_obo_token",
+      "name": "this",
+      "provider": "provider[\"registry.terraform.io/databricks/databricks\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "application_id": "11111111-1111-4111-8111-000000000001",
+            "comment": "",
+            "id": "token-1",
+            "lifetime_seconds": null,
+            "provider_config": [
+              {
+                "workspace_id": "12345"
+              }
+            ],
+            "token_value": "[REDACTED]"
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "token_value"
+              }
+            ]
+          ],
+          "identity_schema_version": 0,
+          "identity": {
+            "id": "token-1",
+            "workspace_id": ""
+          },
+          "private": "bnVsbA=="
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

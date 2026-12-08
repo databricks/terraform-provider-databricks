@@ -28,6 +28,7 @@ type GenieAgentsService interface {
 	// integration (for example, from a dashboard) are not listed.
 	ListGenieAgents(ctx context.Context, request ListGenieAgentsRequest) (*ListGenieAgentsResponse, error)
 
-	// Updates a Genie Agent. Only the fields named in update_mask are applied.
+	// Updates a Genie Agent. Only the fields named in `update_mask` are
+	// applied.
 	UpdateGenieAgent(ctx context.Context, request UpdateGenieAgentRequest) (*GenieAgent, error)
 }

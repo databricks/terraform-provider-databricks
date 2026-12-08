@@ -393,12 +393,17 @@ func (s *CleanRoomAssetVolumeLocalDetails) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// An auto-approval rule approves matching notebooks on behalf of its owner
+// without a manual review. A notebook matches when its author and designated
+// runner match the rule.
 type CleanRoomAutoApprovalRule struct {
-	// Collaborator alias of the author covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The alias identifies the notebook author covered by the rule. The author
+	// must be a different collaborator from the rule owner. Set either
+	// author_collaborator_alias or author_scope.
 	AuthorCollaboratorAlias string `json:"author_collaborator_alias,omitempty"`
-	// Scope of authors covered by the rule. Only one of
-	// `author_collaborator_alias` and `author_scope` can be set.
+	// The scope determines which authors the rule covers. ANY_AUTHOR covers all
+	// other collaborators and requires a clean room with at least three
+	// collaborators.
 	AuthorScope CleanRoomAutoApprovalRuleAuthorScope `json:"author_scope,omitempty"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName string `json:"clean_room_name,omitempty"`
@@ -406,9 +411,11 @@ type CleanRoomAutoApprovalRule struct {
 	CreatedAt int64 `json:"created_at,omitempty"`
 	// A generated UUID identifying the rule.
 	RuleId string `json:"rule_id,omitempty"`
-	// The owner of the rule to whom the rule applies.
+	// The alias identifies the caller's collaborator, on whose behalf the rule
+	// creates approvals.
 	RuleOwnerCollaboratorAlias string `json:"rule_owner_collaborator_alias,omitempty"`
-	// Collaborator alias of the runner covered by the rule.
+	// The alias identifies the single collaborator designated to run matching
+	// notebooks.
 	RunnerCollaboratorAlias string `json:"runner_collaborator_alias,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1059,15 +1066,17 @@ func (s *CreateCleanRoomAssetRequest) UnmarshalJSON(b []byte) error {
 }
 
 type CreateCleanRoomAssetReviewRequest struct {
-	// Asset type. Can either be NOTEBOOK_FILE or JAR_ANALYSIS.
+	// Reviews support NOTEBOOK_FILE and JAR_ANALYSIS assets.
 	AssetType CleanRoomAssetAssetType `json:"-" url:"-"`
-	// Name of the clean room
+	// The name identifies the clean room containing the asset.
 	CleanRoomName string `json:"-" url:"-"`
-
+	// The review applies to a JAR_ANALYSIS asset.
 	JarAnalysisReview *JarAnalysisVersionReview `json:"jar_analysis_review,omitempty"`
-	// Name of the asset
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name string `json:"-" url:"-"`
-
+	// The review applies to a NOTEBOOK_FILE asset. Exactly one of
+	// notebook_review and jar_analysis_review must be set.
 	NotebookReview *NotebookVersionReview `json:"notebook_review,omitempty"`
 }
 
@@ -1076,13 +1085,19 @@ func (s *CreateCleanRoomAssetReviewRequest) UnmarshalJSON(b []byte) error {
 }
 
 type CreateCleanRoomAssetReviewResponse struct {
-	// top-level status derived from all reviews
+	// The state combines all JAR analysis reviews. Any rejection makes the
+	// state REJECTED; otherwise, the state is APPROVED if all collaborators
+	// have approved, or PENDING if approvals are missing.
 	JarAnalysisReviewState CleanRoomJarAnalysisReviewJarAnalysisReviewState `json:"jar_analysis_review_state,omitempty"`
-	// All existing jar analysis approvals or rejections
+	// The list contains each collaborator's latest review for the JAR analysis
+	// version.
 	JarAnalysisReviews []CleanRoomJarAnalysisReview `json:"jar_analysis_reviews,omitempty"`
-	// Top-level status derived from all reviews
+	// The state combines all notebook reviews. Any rejection makes the state
+	// REJECTED; otherwise, the state is APPROVED if all collaborators have
+	// approved, or PENDING if approvals are missing.
 	NotebookReviewState CleanRoomNotebookReviewNotebookReviewState `json:"notebook_review_state,omitempty"`
-	// All existing notebook approvals or rejections
+	// The list contains each collaborator's latest review for the notebook
+	// version.
 	NotebookReviews []CleanRoomNotebookReview `json:"notebook_reviews,omitempty"`
 }
 
@@ -1091,6 +1106,8 @@ func (s *CreateCleanRoomAssetReviewResponse) UnmarshalJSON(b []byte) error {
 }
 
 type CreateCleanRoomAutoApprovalRuleRequest struct {
+	// The rule specifies the author selector and designated runner alias for
+	// automatic approvals.
 	AutoApprovalRule CleanRoomAutoApprovalRule `json:"auto_approval_rule"`
 	// The name of the clean room this auto-approval rule belongs to.
 	CleanRoomName string `json:"-" url:"-"`
@@ -1143,8 +1160,10 @@ func (s *DeleteCleanRoomAssetRequest) UnmarshalJSON(b []byte) error {
 }
 
 type DeleteCleanRoomAutoApprovalRuleRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName string `json:"-" url:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId string `json:"-" url:"-"`
 }
 
@@ -1176,14 +1195,16 @@ func (s *GetCleanRoomAssetRequest) UnmarshalJSON(b []byte) error {
 }
 
 type GetCleanRoomAssetRevisionRequest struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType CleanRoomAssetAssetType `json:"-" url:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName string `json:"-" url:"-"`
-	// Revision etag to fetch. If not provided, the latest revision will be
-	// returned.
+	// The opaque etag identifies the stored version to retrieve. Use an etag
+	// returned by the list asset revisions method.
 	Etag string `json:"-" url:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name string `json:"-" url:"-"`
 }
 
@@ -1192,8 +1213,10 @@ func (s *GetCleanRoomAssetRevisionRequest) UnmarshalJSON(b []byte) error {
 }
 
 type GetCleanRoomAutoApprovalRuleRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName string `json:"-" url:"-"`
-
+	// The UUID identifies the auto-approval rule owned by the caller's
+	// collaborator.
 	RuleId string `json:"-" url:"-"`
 }
 
@@ -1211,12 +1234,12 @@ func (s *GetCleanRoomRequest) UnmarshalJSON(b []byte) error {
 }
 
 type JarAnalysisVersionReview struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment string `json:"comment,omitempty"`
-	// Etag identifying the jar analysis version, with its value being a hash of
-	// an internally-generated UUID
+	// The etag identifies the latest JAR analysis version to review.
 	Etag string `json:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the JAR analysis or REJECTED to
+	// reject it.
 	ReviewState CleanRoomJarAnalysisReviewJarAnalysisReviewState `json:"review_state"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1231,15 +1254,19 @@ func (s JarAnalysisVersionReview) MarshalJSON() ([]byte, error) {
 }
 
 type ListCleanRoomAssetRevisionsRequest struct {
-	// Asset type. Only NOTEBOOK_FILE is supported.
+	// The type identifies the asset whose revisions are being retrieved.
+	// NOTEBOOK_FILE identifies a notebook.
 	AssetType CleanRoomAssetAssetType `json:"-" url:"-"`
-	// Name of the clean room.
+	// The name identifies the clean room containing the asset.
 	CleanRoomName string `json:"-" url:"-"`
-	// Name of the asset.
+	// The name identifies the asset within the clean room. For notebooks, this
+	// is the notebook file name.
 	Name string `json:"-" url:"-"`
-	// Maximum number of asset revisions to return. Defaults to 10.
+	// The value limits the number of asset revisions to return. The default is
+	// 10.
 	PageSize int `json:"-" url:"page_size,omitempty"`
-	// Opaque pagination token to go to next page based on the previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1306,10 +1333,13 @@ func (s ListCleanRoomAssetsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListCleanRoomAutoApprovalRulesRequest struct {
+	// The name identifies the clean room containing the rule.
 	CleanRoomName string `json:"-" url:"-"`
-	// Maximum number of auto-approval rules to return. Defaults to 100.
+	// The value limits the number of rules to return. The default is 100, and
+	// the value must be greater than zero.
 	PageSize int `json:"-" url:"page_size,omitempty"`
-	// Opaque pagination token to go to next page based on previous query.
+	// The token comes from next_page_token in the previous response. Omit it to
+	// retrieve the first page.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1462,11 +1492,12 @@ func (s ListCleanRoomsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type NotebookVersionReview struct {
-	// Review comment
+	// The comment explains the review decision.
 	Comment string `json:"comment,omitempty"`
-	// Etag identifying the notebook version
+	// The etag identifies the latest notebook version to review.
 	Etag string `json:"etag"`
-	// Review outcome
+	// The decision is APPROVED to approve the notebook or REJECTED to reject
+	// it.
 	ReviewState CleanRoomNotebookReviewNotebookReviewState `json:"review_state"`
 
 	ForceSendFields []string `json:"-" url:"-"`

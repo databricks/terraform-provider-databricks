@@ -1641,6 +1641,8 @@ const IngestionSourceTypeOnedrive IngestionSourceType = `ONEDRIVE`
 
 const IngestionSourceTypeOracle IngestionSourceType = `ORACLE`
 
+const IngestionSourceTypeOutlook IngestionSourceType = `OUTLOOK`
+
 const IngestionSourceTypePostgresql IngestionSourceType = `POSTGRESQL`
 
 const IngestionSourceTypeRabbitmq IngestionSourceType = `RABBITMQ`
@@ -1671,11 +1673,11 @@ func (f *IngestionSourceType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *IngestionSourceType) Set(v string) error {
 	switch v {
-	case `BIGQUERY`, `CONFLUENCE`, `DYNAMICS365`, `FOREIGN_CATALOG`, `GA4_RAW_DATA`, `GOOGLE_ADS`, `GOOGLE_DRIVE`, `JIRA`, `MANAGED_POSTGRESQL`, `META_MARKETING`, `MYSQL`, `NETSUITE`, `ONEDRIVE`, `ORACLE`, `POSTGRESQL`, `RABBITMQ`, `SALESFORCE`, `SERVICENOW`, `SHAREPOINT`, `SMARTSHEET`, `SQLSERVER`, `TERADATA`, `TIKTOK_ADS`, `WORKDAY_RAAS`, `ZENDESK`:
+	case `BIGQUERY`, `CONFLUENCE`, `DYNAMICS365`, `FOREIGN_CATALOG`, `GA4_RAW_DATA`, `GOOGLE_ADS`, `GOOGLE_DRIVE`, `JIRA`, `MANAGED_POSTGRESQL`, `META_MARKETING`, `MYSQL`, `NETSUITE`, `ONEDRIVE`, `ORACLE`, `OUTLOOK`, `POSTGRESQL`, `RABBITMQ`, `SALESFORCE`, `SERVICENOW`, `SHAREPOINT`, `SMARTSHEET`, `SQLSERVER`, `TERADATA`, `TIKTOK_ADS`, `WORKDAY_RAAS`, `ZENDESK`:
 		*f = IngestionSourceType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "BIGQUERY", "CONFLUENCE", "DYNAMICS365", "FOREIGN_CATALOG", "GA4_RAW_DATA", "GOOGLE_ADS", "GOOGLE_DRIVE", "JIRA", "MANAGED_POSTGRESQL", "META_MARKETING", "MYSQL", "NETSUITE", "ONEDRIVE", "ORACLE", "POSTGRESQL", "RABBITMQ", "SALESFORCE", "SERVICENOW", "SHAREPOINT", "SMARTSHEET", "SQLSERVER", "TERADATA", "TIKTOK_ADS", "WORKDAY_RAAS", "ZENDESK"`, v)
+		return fmt.Errorf(`value "%s" is not one of "BIGQUERY", "CONFLUENCE", "DYNAMICS365", "FOREIGN_CATALOG", "GA4_RAW_DATA", "GOOGLE_ADS", "GOOGLE_DRIVE", "JIRA", "MANAGED_POSTGRESQL", "META_MARKETING", "MYSQL", "NETSUITE", "ONEDRIVE", "ORACLE", "OUTLOOK", "POSTGRESQL", "RABBITMQ", "SALESFORCE", "SERVICENOW", "SHAREPOINT", "SMARTSHEET", "SQLSERVER", "TERADATA", "TIKTOK_ADS", "WORKDAY_RAAS", "ZENDESK"`, v)
 	}
 }
 
@@ -1698,6 +1700,7 @@ func (f *IngestionSourceType) Values() []IngestionSourceType {
 		IngestionSourceTypeNetsuite,
 		IngestionSourceTypeOnedrive,
 		IngestionSourceTypeOracle,
+		IngestionSourceTypeOutlook,
 		IngestionSourceTypePostgresql,
 		IngestionSourceTypeRabbitmq,
 		IngestionSourceTypeSalesforce,
@@ -2953,6 +2956,8 @@ func (s PipelinePermission) MarshalJSON() ([]byte, error) {
 // Permission level
 type PipelinePermissionLevel string
 
+const PipelinePermissionLevelCanEdit PipelinePermissionLevel = `CAN_EDIT`
+
 const PipelinePermissionLevelCanManage PipelinePermissionLevel = `CAN_MANAGE`
 
 const PipelinePermissionLevelCanRun PipelinePermissionLevel = `CAN_RUN`
@@ -2969,11 +2974,11 @@ func (f *PipelinePermissionLevel) String() string {
 // Set raw string value and validate it against allowed values
 func (f *PipelinePermissionLevel) Set(v string) error {
 	switch v {
-	case `CAN_MANAGE`, `CAN_RUN`, `CAN_VIEW`, `IS_OWNER`:
+	case `CAN_EDIT`, `CAN_MANAGE`, `CAN_RUN`, `CAN_VIEW`, `IS_OWNER`:
 		*f = PipelinePermissionLevel(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "CAN_MANAGE", "CAN_RUN", "CAN_VIEW", "IS_OWNER"`, v)
+		return fmt.Errorf(`value "%s" is not one of "CAN_EDIT", "CAN_MANAGE", "CAN_RUN", "CAN_VIEW", "IS_OWNER"`, v)
 	}
 }
 
@@ -2982,6 +2987,7 @@ func (f *PipelinePermissionLevel) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *PipelinePermissionLevel) Values() []PipelinePermissionLevel {
 	return []PipelinePermissionLevel{
+		PipelinePermissionLevelCanEdit,
 		PipelinePermissionLevelCanManage,
 		PipelinePermissionLevelCanRun,
 		PipelinePermissionLevelCanView,
@@ -3277,11 +3283,13 @@ func (f *PipelineStateInfoHealth) Type() string {
 // The packages that a pipeline's tests need in addition to the pipeline's
 // environment.
 type PipelineTestEnvironment struct {
-	// A list of files that declare the packages the tests need: a project
-	// folder, a requirements file, or a wheel, in the workspace or a UC volume.
-	// A project folder can take `--editable` and an extra, for example
+	// A list of files that declare the packages the tests need, each an
+	// absolute path that starts with `/Workspace/` or `/Volumes/`: a project
+	// folder, a wheel, or a requirements file after `-r`, for example `-r
+	// /Workspace/Users/someone@example.com/orders/requirements-test.txt`. A
+	// project folder can take `--editable` and an extra, for example
 	// `--editable /Workspace/Users/someone@example.com/orders[test]`. Package
-	// names, such as `faker==33.0`, and URLs are rejected.
+	// names, such as `faker==33.0`, URLs, and other pip options are rejected.
 	Dependencies []string `json:"dependencies,omitempty"`
 }
 
@@ -3299,7 +3307,9 @@ type PipelineTestOptions struct {
 	// inside the pipeline's test sources. A path outside the test sources is
 	// rejected. To run one test, append `::` and the test name to a file path,
 	// for example `/Workspace/orders/tests/test_orders.py::test_backfill`. When
-	// empty, every test in the test sources runs.
+	// empty, pytest collects tests from all declared test sources (still
+	// filtered by `pytest_args` if set). The list supports at most 1000
+	// entries, each up to 4096 characters.
 	TestSelection []string `json:"test_selection,omitempty"`
 }
 
@@ -3309,8 +3319,8 @@ func (s *PipelineTestOptions) UnmarshalJSON(b []byte) error {
 
 // A workspace location that holds pipeline tests.
 type PipelineTestSource struct {
-	// An absolute workspace path to a test file, or to a folder followed by
-	// `/**`.
+	// An absolute workspace path to a `.py` test file, or to a folder followed
+	// by `/**`.
 	Glob *PathPattern `json:"glob,omitempty"`
 }
 
@@ -3949,11 +3959,15 @@ type StartUpdate struct {
 	// is a rewind mode update.
 	RewindSpec *RewindSpec `json:"rewind_spec,omitempty"`
 	// If true, this is a test-only update: it runs the pipeline's tests and
-	// does not update the pipeline's datasets. A failing test does not stop the
-	// other tests. The update is `COMPLETED` if at least one test runs and no
-	// test fails or errors. Otherwise the update is `FAILED`, including when no
-	// tests are found. Cannot be combined with `validate_only`, `explore_only`,
-	// or `rewind_spec`.
+	// does not update the pipeline's datasets. Requires a triggered pipeline
+	// with `testing.sources` declared. A failing test does not stop the other
+	// tests. The update is `COMPLETED` if at least one test is collected and no
+	// test fails or errors (skipped tests count as collected). Otherwise the
+	// update is `FAILED`, including when no tests are collected. Cannot be
+	// combined with `full_refresh`, `refresh_selection`,
+	// `full_refresh_selection`, `validate_only`, or `explore_only`. Use
+	// `test_options.test_selection` to select tests rather than pipeline
+	// tables.
 	TestOnly bool `json:"test_only,omitempty"`
 	// Options for selecting the tests that this test-only update runs. Requires
 	// `test_only`. When absent, every test in the pipeline's test sources runs.
@@ -4503,7 +4517,8 @@ type UpdateInfo struct {
 	RefreshSelectionByPath []string `json:"refresh_selection_by_path,omitempty"`
 	// The update state.
 	State UpdateInfoState `json:"state,omitempty"`
-	// If true, this update is a test-only update. Absent for other updates.
+	// If true, this update is a test-only update. False or absent for other
+	// updates.
 	TestOnly bool `json:"test_only,omitempty"`
 	// The ID of this update.
 	UpdateId string `json:"update_id,omitempty"`

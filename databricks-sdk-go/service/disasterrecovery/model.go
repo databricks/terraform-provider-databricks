@@ -40,7 +40,10 @@ type CreateStableUrlRequest struct {
 	// Client-provided identifier for the stable URL. Used to construct the
 	// resource name as {parent}/stable-urls/{stable_url_id}.
 	StableUrlId string `json:"-" url:"stable_url_id"`
-	// When true, validates the request without creating the stable URL.
+	// When true, validates the request without creating the stable URL. The
+	// response previews the stable URL that would be created; for Private Link
+	// workspaces `url` is empty because the hostname is assigned only on
+	// creation.
 	ValidateOnly bool `json:"-" url:"validate_only,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -447,7 +450,9 @@ type StableUrl struct {
 	// responses.
 	InitialWorkspaceId string `json:"initial_workspace_id"`
 	// Fully qualified resource name. Format:
-	// accounts/{account_id}/stable-urls/{stable_url_id}.
+	// accounts/{account_id}/stable-urls/{stable_url_id}. The server builds the
+	// name from `stable_url_id` on create and ignores any value set in the
+	// create request.
 	Name string `json:"name,omitempty"`
 	// The stable workspace ID for this stable URL. Generated on creation and
 	// immutable thereafter; identifies the URL across failovers and is the same

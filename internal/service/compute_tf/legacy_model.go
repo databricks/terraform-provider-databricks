@@ -13361,7 +13361,8 @@ type EventDetails_SdkV2 struct {
 	PreviousDiskSize types.Int64 `tfsdk:"previous_disk_size"`
 	// A termination reason: * On a TERMINATED event, this is the reason of the
 	// termination. * On a RESIZE_COMPLETE event, this indicates the reason that
-	// we failed to acquire some nodes.
+	// we failed to acquire some nodes. * On a RESTARTING event, this is the
+	// reason of a restart initiated by Databricks, if any.
 	Reason types.List `tfsdk:"reason"`
 	// The targeted number of vCPUs in the cluster.
 	TargetNumVcpus types.Int64 `tfsdk:"target_num_vcpus"`
@@ -26480,12 +26481,14 @@ type UpdateComputePolicyRequest_SdkV2 struct {
 	ComputePolicyId types.String `tfsdk:"-"`
 	// Fields to update, relative to `compute_policy`. Must contain at least one
 	// path; the supported paths are `display_name` and
-	// `allowed_compute_products`. Supplied product arms replace their
-	// constraints and omitted products remain unchanged. An empty arm clears
+	// `allowed_compute_products`. Updating `allowed_compute_products` replaces
+	// the complete product set and each supplied product's constraints. Omitted
+	// products are removed; with Unified Compute Policy enabled but product
+	// replacement disabled, they are preserved instead. An empty arm clears
 	// that product's limits; an absent or empty products object is invalid.
-	// Removing a product requires its delete API. Nested masks and wildcards
-	// are unsupported. `display_name` cannot be cleared: if it is in the mask
-	// it must be non-empty.
+	// Removed Automated compute follows its recovery period. Nested masks and
+	// wildcards are unsupported. `display_name` cannot be cleared: if it is in
+	// the mask it must be non-empty.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

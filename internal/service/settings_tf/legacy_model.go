@@ -1877,6 +1877,8 @@ type Config_SdkV2 struct {
 	DatabricksAppTeams types.List `tfsdk:"databricks_app_teams"`
 	// Configures an email destination.
 	Email types.List `tfsdk:"email"`
+	// Configures an AWS EventBridge destination.
+	EventBridge types.List `tfsdk:"event_bridge"`
 	// Configures a generic HTTPS webhook destination.
 	GenericWebhook types.List `tfsdk:"generic_webhook"`
 	// Configures a Microsoft Teams incoming webhook destination.
@@ -1923,6 +1925,15 @@ func (to *Config_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 				// Recursively sync the fields of Email
 				toEmail.SyncFieldsDuringCreateOrUpdate(ctx, fromEmail)
 				to.SetEmail(ctx, toEmail)
+			}
+		}
+	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				// Recursively sync the fields of EventBridge
+				toEventBridge.SyncFieldsDuringCreateOrUpdate(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
 			}
 		}
 	}
@@ -2006,6 +2017,14 @@ func (to *Config_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Config_Sd
 			}
 		}
 	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				toEventBridge.SyncFieldsDuringRead(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
+			}
+		}
+	}
 	if !from.GenericWebhook.IsNull() && !from.GenericWebhook.IsUnknown() {
 		if toGenericWebhook, ok := to.GetGenericWebhook(ctx); ok {
 			if fromGenericWebhook, ok := from.GetGenericWebhook(ctx); ok {
@@ -2057,6 +2076,8 @@ func (m Config_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["databricks_app_teams"] = attrs["databricks_app_teams"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["email"] = attrs["email"].SetOptional()
 	attrs["email"] = attrs["email"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["event_bridge"] = attrs["event_bridge"].SetOptional()
+	attrs["event_bridge"] = attrs["event_bridge"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["generic_webhook"] = attrs["generic_webhook"].SetOptional()
 	attrs["generic_webhook"] = attrs["generic_webhook"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["microsoft_teams"] = attrs["microsoft_teams"].SetOptional()
@@ -2084,6 +2105,7 @@ func (m Config_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]refle
 		"databricks_app_slack": reflect.TypeFor[DatabricksAppSlackConfig_SdkV2](),
 		"databricks_app_teams": reflect.TypeFor[DatabricksAppTeamsConfig_SdkV2](),
 		"email":                reflect.TypeFor[EmailConfig_SdkV2](),
+		"event_bridge":         reflect.TypeFor[EventBridgeConfig_SdkV2](),
 		"generic_webhook":      reflect.TypeFor[GenericWebhookConfig_SdkV2](),
 		"microsoft_teams":      reflect.TypeFor[MicrosoftTeamsConfig_SdkV2](),
 		"pagerduty":            reflect.TypeFor[PagerdutyConfig_SdkV2](),
@@ -2103,6 +2125,7 @@ func (m Config_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"databricks_app_slack": m.DatabricksAppSlack,
 			"databricks_app_teams": m.DatabricksAppTeams,
 			"email":                m.Email,
+			"event_bridge":         m.EventBridge,
 			"generic_webhook":      m.GenericWebhook,
 			"microsoft_teams":      m.MicrosoftTeams,
 			"pagerduty":            m.Pagerduty,
@@ -2126,6 +2149,9 @@ func (m Config_SdkV2) Type(ctx context.Context) attr.Type {
 			},
 			"email": basetypes.ListType{
 				ElemType: EmailConfig_SdkV2{}.Type(ctx),
+			},
+			"event_bridge": basetypes.ListType{
+				ElemType: EventBridgeConfig_SdkV2{}.Type(ctx),
 			},
 			"generic_webhook": basetypes.ListType{
 				ElemType: GenericWebhookConfig_SdkV2{}.Type(ctx),
@@ -2248,6 +2274,32 @@ func (m *Config_SdkV2) SetEmail(ctx context.Context, v EmailConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email"]
 	m.Email = types.ListValueMust(t, vs)
+}
+
+// GetEventBridge returns the value of the EventBridge field in Config_SdkV2 as
+// a EventBridgeConfig_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Config_SdkV2) GetEventBridge(ctx context.Context) (EventBridgeConfig_SdkV2, bool) {
+	var e EventBridgeConfig_SdkV2
+	if m.EventBridge.IsNull() || m.EventBridge.IsUnknown() {
+		return e, false
+	}
+	var v []EventBridgeConfig_SdkV2
+	d := m.EventBridge.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetEventBridge sets the value of the EventBridge field in Config_SdkV2.
+func (m *Config_SdkV2) SetEventBridge(ctx context.Context, v EventBridgeConfig_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_bridge"]
+	m.EventBridge = types.ListValueMust(t, vs)
 }
 
 // GetGenericWebhook returns the value of the GenericWebhook field in Config_SdkV2 as
@@ -2935,11 +2987,20 @@ func (m *CreateNotificationDestinationRequest_SdkV2) SetConfig(ctx context.Conte
 type CreateOboTokenRequest_SdkV2 struct {
 	// Application ID of the service principal.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// Whether to enable autoscoping for this token. `disable_autoscoping`
-	// supersedes this field and is the one read when both are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Comment that describes the purpose of the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The number of seconds before the token expires.
 	LifetimeSeconds types.Int64 `tfsdk:"lifetime_seconds"`
 	// Optional scopes of the token.
@@ -2968,6 +3029,7 @@ func (m CreateOboTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 	attrs["application_id"] = attrs["application_id"].SetRequired()
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -2994,11 +3056,12 @@ func (m CreateOboTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetype
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"application_id":    m.ApplicationId,
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"application_id":      m.ApplicationId,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -3006,10 +3069,11 @@ func (m CreateOboTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetype
 func (m CreateOboTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"application_id":    types.StringType,
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"application_id":      types.StringType,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -3472,13 +3536,20 @@ func (m *CreatePrivateEndpointRuleRequest_SdkV2) SetPrivateEndpointRule(ctx cont
 }
 
 type CreateTokenRequest_SdkV2 struct {
-	// Whether to enable autoscoping for this token. When true, the token will
-	// automatically collect inferred API path scopes as it is used.
-	// `disable_autoscoping` supersedes this field and is the one read when both
-	// are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Optional description to attach to the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The lifetime of the token, in seconds.
 	//
 	// If the lifetime is not specified, this token remains valid for 2 years.
@@ -3508,6 +3579,7 @@ func (to *CreateTokenRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 func (m CreateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -3534,10 +3606,11 @@ func (m CreateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -3545,9 +3618,10 @@ func (m CreateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m CreateTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -11966,6 +12040,64 @@ func (m *EsmEnablementAccountSetting_SdkV2) SetEsmEnablementAccount(ctx context.
 	m.EsmEnablementAccount = types.ListValueMust(t, vs)
 }
 
+// Configures an AWS EventBridge destination. Databricks assumes the customer
+// IAM role to publish notifications to the event bus. Both ARNs must belong to
+// the same AWS account.
+type EventBridgeConfig_SdkV2 struct {
+	// ARN of the AWS EventBridge event bus that receives notifications. The
+	// region is derived from this ARN.
+	EventBusArn types.String `tfsdk:"event_bus_arn"`
+	// ARN of the customer IAM role Databricks assumes to publish to the event
+	// bus. Configure its trust policy before using the destination.
+	RoleArn types.String `tfsdk:"role_arn"`
+}
+
+func (to *EventBridgeConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EventBridgeConfig_SdkV2) {
+}
+
+func (to *EventBridgeConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EventBridgeConfig_SdkV2) {
+}
+
+func (m EventBridgeConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["event_bus_arn"] = attrs["event_bus_arn"].SetOptional()
+	attrs["role_arn"] = attrs["role_arn"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EventBridgeConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EventBridgeConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EventBridgeConfig_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EventBridgeConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"event_bus_arn": m.EventBusArn,
+			"role_arn":      m.RoleArn,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EventBridgeConfig_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"event_bus_arn": types.StringType,
+			"role_arn":      types.StringType,
+		},
+	}
+}
+
 // The exchange token is the result of the token exchange with the IdP
 type ExchangeToken_SdkV2 struct {
 	// The requested token.
@@ -18546,13 +18678,28 @@ type PublicTokenInfo_SdkV2 struct {
 	Comment types.String `tfsdk:"comment"`
 	// Server time (in epoch milliseconds) when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateToken response, where it echoes the
+	// request's `disable_autoscoping` so a declarative client reads back
+	// exactly what it sent. ListTokens leaves it unset and reports
+	// `autoscope_state` instead: a token created with scopes and
+	// `disable_autoscoping` true is `AUTOSCOPE_STATE_USER_SELECTED`, so a value
+	// derived from the state would contradict the input. To change it, use the
+	// `disable_autoscoping` request field of UpdateToken; it is not accepted in
+	// `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Server time (in epoch milliseconds) when the token will expire, or -1 if
 	// not applicable.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
 	// autoscope is enabled.
 	InferredScopes types.List `tfsdk:"inferred_scopes"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// The ID of this token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -18564,6 +18711,12 @@ func (to *PublicTokenInfo_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Cont
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -18586,6 +18739,12 @@ func (to *PublicTokenInfo_SdkV2) SyncFieldsDuringRead(ctx context.Context, from 
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -18605,6 +18764,8 @@ func (m PublicTokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 	attrs["backfill_scopes"] = attrs["backfill_scopes"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
@@ -18622,9 +18783,10 @@ func (m PublicTokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PublicTokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18635,14 +18797,16 @@ func (m PublicTokenInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.Obje
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_state": m.AutoscopeState,
-			"backfill_scopes": m.BackfillScopes,
-			"comment":         m.Comment,
-			"creation_time":   m.CreationTime,
-			"expiry_time":     m.ExpiryTime,
-			"inferred_scopes": m.InferredScopes,
-			"scopes":          m.Scopes,
-			"token_id":        m.TokenId,
+			"autoscope_state":     m.AutoscopeState,
+			"backfill_scopes":     m.BackfillScopes,
+			"comment":             m.Comment,
+			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
+			"expiry_time":         m.ExpiryTime,
+			"inferred_scopes":     m.InferredScopes,
+			"scopes":              m.Scopes,
+			"token_id":            m.TokenId,
 		})
 }
 
@@ -18654,9 +18818,13 @@ func (m PublicTokenInfo_SdkV2) Type(ctx context.Context) attr.Type {
 			"backfill_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"comment":       types.StringType,
-			"creation_time": types.Int64Type,
-			"expiry_time":   types.Int64Type,
+			"comment":             types.StringType,
+			"creation_time":       types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -18692,6 +18860,32 @@ func (m *PublicTokenInfo_SdkV2) SetBackfillScopes(ctx context.Context, v []types
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in PublicTokenInfo_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PublicTokenInfo_SdkV2) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in PublicTokenInfo_SdkV2.
+func (m *PublicTokenInfo_SdkV2) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in PublicTokenInfo_SdkV2 as
@@ -19675,6 +19869,19 @@ type TokenInfo_SdkV2 struct {
 	CreatedByUsername types.String `tfsdk:"created_by_username"`
 	// Timestamp when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateOnBehalfOfToken and UpdateToken
+	// responses, where it echoes the request's `disable_autoscoping` so a
+	// declarative client reads back exactly what it sent. GetToken, ListTokens
+	// and the account token report leave it unset and report `autoscope_state`
+	// instead: a token created with scopes and `disable_autoscoping` true is
+	// `AUTOSCOPE_STATE_USER_SELECTED`, so a value derived from the state would
+	// contradict the input. To change it, use the `disable_autoscoping` request
+	// field of UpdateToken; it is not accepted in `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Timestamp when the token expires.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
@@ -19685,7 +19892,9 @@ type TokenInfo_SdkV2 struct {
 	LastUsedDay types.Int64 `tfsdk:"last_used_day"`
 	// User ID of the user that owns the token.
 	OwnerId types.Int64 `tfsdk:"owner_id"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -19699,6 +19908,12 @@ func (to *TokenInfo_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -19721,6 +19936,12 @@ func (to *TokenInfo_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TokenI
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -19742,6 +19963,8 @@ func (m TokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 	attrs["created_by_id"] = attrs["created_by_id"].SetOptional()
 	attrs["created_by_username"] = attrs["created_by_username"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["last_used_day"] = attrs["last_used_day"].SetOptional()
@@ -19762,9 +19985,10 @@ func (m TokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19781,6 +20005,8 @@ func (m TokenInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 			"created_by_id":       m.CreatedById,
 			"created_by_username": m.CreatedByUsername,
 			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
 			"expiry_time":         m.ExpiryTime,
 			"inferred_scopes":     m.InferredScopes,
 			"last_used_day":       m.LastUsedDay,
@@ -19803,7 +20029,11 @@ func (m TokenInfo_SdkV2) Type(ctx context.Context) attr.Type {
 			"created_by_id":       types.Int64Type,
 			"created_by_username": types.StringType,
 			"creation_time":       types.Int64Type,
-			"expiry_time":         types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -19842,6 +20072,32 @@ func (m *TokenInfo_SdkV2) SetBackfillScopes(ctx context.Context, v []types.Strin
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in TokenInfo_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TokenInfo_SdkV2) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in TokenInfo_SdkV2.
+func (m *TokenInfo_SdkV2) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in TokenInfo_SdkV2 as
@@ -23766,6 +24022,17 @@ func (m *UpdateSqlResultsDownloadRequest_SdkV2) SetSetting(ctx context.Context, 
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenManagementRequest_SdkV2 struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.List `tfsdk:"token"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"-"`
@@ -23810,6 +24077,7 @@ func (to *UpdateTokenManagementRequest_SdkV2) SyncFieldsDuringRead(ctx context.C
 }
 
 func (m UpdateTokenManagementRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["token"] = attrs["token"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
@@ -23838,9 +24106,10 @@ func (m UpdateTokenManagementRequest_SdkV2) ToObjectValue(ctx context.Context) b
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23848,6 +24117,7 @@ func (m UpdateTokenManagementRequest_SdkV2) ToObjectValue(ctx context.Context) b
 func (m UpdateTokenManagementRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_autoscoping": types.BoolType,
 			"token": basetypes.ListType{
 				ElemType: TokenInfo_SdkV2{}.Type(ctx),
 			},
@@ -23886,6 +24156,17 @@ func (m *UpdateTokenManagementRequest_SdkV2) SetToken(ctx context.Context, v Tok
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenRequest_SdkV2 struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.List `tfsdk:"token"`
 	// The SHA-256 hash of the token to be updated.
 	TokenId types.String `tfsdk:"-"`
@@ -23930,6 +24211,7 @@ func (to *UpdateTokenRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 }
 
 func (m UpdateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["token"] = attrs["token"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
@@ -23958,9 +24240,10 @@ func (m UpdateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23968,6 +24251,7 @@ func (m UpdateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m UpdateTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_autoscoping": types.BoolType,
 			"token": basetypes.ListType{
 				ElemType: PublicTokenInfo_SdkV2{}.Type(ctx),
 			},

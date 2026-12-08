@@ -8845,11 +8845,22 @@ type ServedEntityInput struct {
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas types.Int64 `tfsdk:"min_replicas"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults
@@ -8936,8 +8947,10 @@ func (m ServedEntityInput) ApplySchemaCustomizations(attrs map[string]tfschema.A
 	attrs["instance_profile_arn"] = attrs["instance_profile_arn"].SetOptional()
 	attrs["max_provisioned_concurrency"] = attrs["max_provisioned_concurrency"].SetOptional()
 	attrs["max_provisioned_throughput"] = attrs["max_provisioned_throughput"].SetOptional()
+	attrs["max_replicas"] = attrs["max_replicas"].SetOptional()
 	attrs["min_provisioned_concurrency"] = attrs["min_provisioned_concurrency"].SetOptional()
 	attrs["min_provisioned_throughput"] = attrs["min_provisioned_throughput"].SetOptional()
+	attrs["min_replicas"] = attrs["min_replicas"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["provisioned_model_units"] = attrs["provisioned_model_units"].SetOptional()
 	attrs["scale_to_zero_enabled"] = attrs["scale_to_zero_enabled"].SetOptional()
@@ -8976,8 +8989,10 @@ func (m ServedEntityInput) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 			"instance_profile_arn":        m.InstanceProfileArn,
 			"max_provisioned_concurrency": m.MaxProvisionedConcurrency,
 			"max_provisioned_throughput":  m.MaxProvisionedThroughput,
+			"max_replicas":                m.MaxReplicas,
 			"min_provisioned_concurrency": m.MinProvisionedConcurrency,
 			"min_provisioned_throughput":  m.MinProvisionedThroughput,
+			"min_replicas":                m.MinReplicas,
 			"name":                        m.Name,
 			"provisioned_model_units":     m.ProvisionedModelUnits,
 			"scale_to_zero_enabled":       m.ScaleToZeroEnabled,
@@ -9000,8 +9015,10 @@ func (m ServedEntityInput) Type(ctx context.Context) attr.Type {
 			"instance_profile_arn":        types.StringType,
 			"max_provisioned_concurrency": types.Int64Type,
 			"max_provisioned_throughput":  types.Int64Type,
+			"max_replicas":                types.Int64Type,
 			"min_provisioned_concurrency": types.Int64Type,
 			"min_provisioned_throughput":  types.Int64Type,
+			"min_replicas":                types.Int64Type,
 			"name":                        types.StringType,
 			"provisioned_model_units":     types.Int64Type,
 			"scale_to_zero_enabled":       types.BoolType,
@@ -9109,11 +9126,22 @@ type ServedEntityOutput struct {
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
+	// The maximum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale up to. Running replicas can briefly exceed
+	// it during updates. Do not use if workload_size is specified. If
+	// provisioned concurrency is also set, it must match.
+	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
 	// Do not use if workload_size is specified.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
+	// The minimum number of replicas (GPU instances serving the model) that a
+	// custom model on GPU can scale down to. Defaults to 0, and must be 0 with
+	// scale-to-zero. Running replicas can briefly fall below it during startup
+	// and recovery. Do not use if workload_size is specified. If provisioned
+	// concurrency is also set, it must match.
+	MinReplicas types.Int64 `tfsdk:"min_replicas"`
 	// The name of a served entity. It must be unique across an endpoint. A
 	// served entity name can consist of alphanumeric characters, dashes, and
 	// underscores. If not specified for an external model, this field defaults
@@ -9239,8 +9267,10 @@ func (m ServedEntityOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 	attrs["instance_profile_arn"] = attrs["instance_profile_arn"].SetOptional()
 	attrs["max_provisioned_concurrency"] = attrs["max_provisioned_concurrency"].SetOptional()
 	attrs["max_provisioned_throughput"] = attrs["max_provisioned_throughput"].SetOptional()
+	attrs["max_replicas"] = attrs["max_replicas"].SetOptional()
 	attrs["min_provisioned_concurrency"] = attrs["min_provisioned_concurrency"].SetOptional()
 	attrs["min_provisioned_throughput"] = attrs["min_provisioned_throughput"].SetOptional()
+	attrs["min_replicas"] = attrs["min_replicas"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["provisioned_model_units"] = attrs["provisioned_model_units"].SetOptional()
 	attrs["scale_to_zero_enabled"] = attrs["scale_to_zero_enabled"].SetOptional()
@@ -9285,8 +9315,10 @@ func (m ServedEntityOutput) ToObjectValue(ctx context.Context) basetypes.ObjectV
 			"instance_profile_arn":        m.InstanceProfileArn,
 			"max_provisioned_concurrency": m.MaxProvisionedConcurrency,
 			"max_provisioned_throughput":  m.MaxProvisionedThroughput,
+			"max_replicas":                m.MaxReplicas,
 			"min_provisioned_concurrency": m.MinProvisionedConcurrency,
 			"min_provisioned_throughput":  m.MinProvisionedThroughput,
+			"min_replicas":                m.MinReplicas,
 			"name":                        m.Name,
 			"provisioned_model_units":     m.ProvisionedModelUnits,
 			"scale_to_zero_enabled":       m.ScaleToZeroEnabled,
@@ -9313,8 +9345,10 @@ func (m ServedEntityOutput) Type(ctx context.Context) attr.Type {
 			"instance_profile_arn":        types.StringType,
 			"max_provisioned_concurrency": types.Int64Type,
 			"max_provisioned_throughput":  types.Int64Type,
+			"max_replicas":                types.Int64Type,
 			"min_provisioned_concurrency": types.Int64Type,
 			"min_provisioned_throughput":  types.Int64Type,
+			"min_replicas":                types.Int64Type,
 			"name":                        types.StringType,
 			"provisioned_model_units":     types.Int64Type,
 			"scale_to_zero_enabled":       types.BoolType,

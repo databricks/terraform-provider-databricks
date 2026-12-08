@@ -2,14 +2,21 @@ package exporter
 
 import (
 	"context"
+	"maps"
+	"os"
 	"testing"
+	"time"
 
 	"github.com/databricks/databricks-sdk-go/apierr"
 	"github.com/databricks/databricks-sdk-go/service/iam"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/group"
+	"github.com/databricks/terraform-provider-databricks/products/service_principal"
+	"github.com/databricks/terraform-provider-databricks/products/user"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestGroup(t *testing.T) {
@@ -47,7 +54,7 @@ func TestGroup(t *testing.T) {
 			},
 		},
 	}
-	d := scim.ResourceGroup().ToResource().TestResourceData()
+	d := group.ResourceGroup().ToResource().TestResourceData()
 	d.Set("display_name", "foo")
 	r := &resource{
 		Value:     "foo",
@@ -95,7 +102,7 @@ func TestGroupCacheAndSearchError(t *testing.T) {
 			Attribute: "nonsense",
 		})
 		assert.EqualError(t, err, "wrong search attribute 'nonsense' for databricks_group")
-		d := scim.ResourceGroup().ToResource().TestResourceData()
+		d := group.ResourceGroup().ToResource().TestResourceData()
 		d.Set("display_name", "nonsense")
 		err = resourcesMap["databricks_group"].Import(ic, &resource{
 			ID:   "nonsense",
@@ -140,7 +147,7 @@ func TestUserSearchFails(t *testing.T) {
 		userFixture[0],
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := scim.ResourceUser().ToResource().TestResourceData()
+		d := user.ResourceUser().ToResource().TestResourceData()
 		d.Set("user_name", "dbc")
 		r := &resource{
 			Attribute: "display_name",
@@ -160,7 +167,7 @@ func TestSpnSearchFails(t *testing.T) {
 		qa.ListServicePrincipalsFixtures([]iam.ServicePrincipal{})[0],
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := scim.ResourceServicePrincipal().ToResource().TestResourceData()
+		d := service_principal.ResourceServicePrincipal().ToResource().TestResourceData()
 		d.Set("application_id", "dbc")
 		r := &resource{
 			Attribute: "application_id",
@@ -192,7 +199,7 @@ func TestSpnSearchSuccess(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := scim.ResourceServicePrincipal().ToResource().TestResourceData()
+		d := service_principal.ResourceServicePrincipal().ToResource().TestResourceData()
 		d.Set("application_id", "dbc")
 		d.Set("display_name", "dbc")
 		r := &resource{
@@ -207,23 +214,23 @@ func TestSpnSearchSuccess(t *testing.T) {
 		assert.NoError(t, err)
 
 		assert.True(t, resourcesMap["databricks_service_principal"].ShouldOmitField(ic, "application_id",
-			scim.ResourceServicePrincipal().Schema["application_id"], d, r))
+			service_principal.ResourceServicePrincipal().Schema["application_id"], d, r))
 		ic.Client.Config.Host = "https://abc.azuredatabricks.net"
 		// We shouldn't omit display_name for Databricks-managed SPs
 		assert.False(t, resourcesMap["databricks_service_principal"].ShouldOmitField(ic, "display_name",
-			scim.ResourceServicePrincipal().Schema["display_name"], d, r))
+			service_principal.ResourceServicePrincipal().Schema["display_name"], d, r))
 		assert.True(t, resourcesMap["databricks_service_principal"].ShouldOmitField(ic, "application_id",
-			scim.ResourceServicePrincipal().Schema["application_id"], d, r))
+			service_principal.ResourceServicePrincipal().Schema["application_id"], d, r))
 		// We shouldn't omit application_id for Azure-managed SPs, but omit display_name
 		d.Set("external_id", "60622399-fd3f-4faf-8810-bf08b225cf3b")
 		assert.False(t, resourcesMap["databricks_service_principal"].ShouldOmitField(ic, "application_id",
-			scim.ResourceServicePrincipal().Schema["application_id"], d, r))
+			service_principal.ResourceServicePrincipal().Schema["application_id"], d, r))
 		assert.True(t, resourcesMap["databricks_service_principal"].ShouldOmitField(ic, "display_name",
-			scim.ResourceServicePrincipal().Schema["display_name"], d, r))
+			service_principal.ResourceServicePrincipal().Schema["display_name"], d, r))
 
 		// test for different branches in Name function
 		// test for different branches in Name function
-		d2 := scim.ResourceServicePrincipal().ToResource().TestResourceData()
+		d2 := service_principal.ResourceServicePrincipal().ToResource().TestResourceData()
 		d2.SetId("123")
 		d2.Set("application_id", "dbc")
 		assert.Equal(t, "dbc_123", resourcesMap["databricks_service_principal"].Name(ic, d2))
@@ -236,7 +243,7 @@ func TestSpnSearchSuccess(t *testing.T) {
 }
 
 func TestShouldOmitForUsers(t *testing.T) {
-	d := scim.ResourceUser().ToResource().TestResourceData()
+	d := user.ResourceUser().ToResource().TestResourceData()
 	d.SetId("user1")
 	d.Set("user_name", "user@domain.com")
 	d.Set("display_name", "")
@@ -246,13 +253,13 @@ func TestShouldOmitForUsers(t *testing.T) {
 		Data:      d,
 	}
 	assert.True(t, resourcesMap["databricks_user"].ShouldOmitField(nil, "display_name",
-		scim.ResourceUser().Schema["display_name"], d, r))
+		user.ResourceUser().Schema["display_name"], d, r))
 	d.Set("display_name", "user@domain.com")
 	assert.True(t, resourcesMap["databricks_user"].ShouldOmitField(nil, "display_name",
-		scim.ResourceUser().Schema["display_name"], d, r))
+		user.ResourceUser().Schema["display_name"], d, r))
 	d.Set("display_name", "Some user")
 	assert.False(t, resourcesMap["databricks_user"].ShouldOmitField(nil, "display_name",
-		scim.ResourceUser().Schema["display_name"], d, r))
+		user.ResourceUser().Schema["display_name"], d, r))
 }
 
 func TestUserImportSkipNonDirectGroups(t *testing.T) {
@@ -284,7 +291,7 @@ func TestUserImportSkipNonDirectGroups(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := scim.ResourceUser().ToResource().TestResourceData()
+		d := user.ResourceUser().ToResource().TestResourceData()
 		d.Set("user_name", "dbc")
 		r := &resource{
 			Attribute: "display_name",
@@ -294,5 +301,122 @@ func TestUserImportSkipNonDirectGroups(t *testing.T) {
 		err := resourcesMap["databricks_user"].Import(ic, r)
 		assert.NoError(t, err)
 		assert.Equal(t, 0, len(ic.testEmits))
+	})
+}
+
+const failingUserListResource = "/api/2.0/preview/scim/v2/Users?attributes=id%2CuserName&count=10000&startIndex=1"
+const failingSpListResource = "/api/2.0/preview/scim/v2/ServicePrincipals?attributes=id%2CuserName&count=10000&startIndex=1"
+
+var listBoom = &apierr.APIError{ErrorCode: "INVALID_PARAMETER_VALUE", StatusCode: 400, Message: "boom"}
+
+func TestListFailureReturnsError(t *testing.T) {
+	cases := []struct {
+		name     string
+		resource string
+		list     func(*importContext) error
+	}{
+		{name: "service principals", resource: failingSpListResource, list: listServicePrincipals},
+		{name: "users", resource: failingUserListResource, list: listUsers},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+				{ReuseRequest: true, Method: "GET", Resource: tc.resource, Status: 400, Response: listBoom},
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				ic := importContextForTestWithClient(ctx, client)
+				assert.ErrorIs(t, tc.list(ic), errListUnavailable)
+			})
+		})
+	}
+}
+
+func TestSpnLookupAfterFailedListReturnsError(t *testing.T) {
+	spFixture := qa.ListServicePrincipalsFixtures([]iam.ServicePrincipal{
+		{Id: "321", DisplayName: "spn", ApplicationId: "dbc"},
+	})
+	// The list would succeed on a second request. The run must not make it.
+	qa.HTTPFixturesApply(t, append([]qa.HTTPFixture{
+		{Method: "GET", Resource: failingSpListResource, Status: 400, Response: listBoom},
+	}, spFixture...), func(ctx context.Context, client *common.DatabricksClient) {
+		ic := importContextForTestWithClient(ctx, client)
+		_, err := ic.findSpnByAppID("dbc", true)
+		assert.Error(t, err)
+		_, err = ic.findSpnByAppID("dbc", true)
+		assert.Error(t, err)
+	})
+}
+
+func TestRunStopsWhenUserListFails(t *testing.T) {
+	fixtures := append([]qa.HTTPFixture{
+		meAdminFixture,
+		noCurrentMetastoreAttached,
+		{ReuseRequest: true, Method: "GET", Resource: failingUserListResource, Status: 400, Response: listBoom},
+	}, qa.ListServicePrincipalsFixtures([]iam.ServicePrincipal{})...)
+	qa.HTTPFixturesApply(t, fixtures, func(ctx context.Context, client *common.DatabricksClient) {
+		dir := t.TempDir()
+		statsFileName := dir + "/exporter-run-stats.json"
+		const previous = `{"startTime":"2026-01-01T00:00:00Z"}`
+		require.NoError(t, os.WriteFile(statsFileName, []byte(previous), 0o644))
+
+		ic := newImportContext(client)
+		ic.enableServices("users")
+		ic.enableListing("users")
+		ic.Directory = dir
+		ic.noFormat = true
+		assert.Error(t, ic.Run())
+
+		content, err := os.ReadFile(statsFileName)
+		require.NoError(t, err)
+		assert.Equal(t, previous, string(content))
+		_, err = os.Stat(dir + "/users.tf")
+		assert.True(t, os.IsNotExist(err))
+	})
+}
+
+func TestImportFileWriteStopsAfterFailedList(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		{ReuseRequest: true, Method: "GET", Resource: failingUserListResource, Status: 400, Response: listBoom},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		ic := importContextForTestWithClient(ctx, client)
+		ic.Directory = t.TempDir()
+		assert.Error(t, listUsers(ic))
+		_, _, err := ic.createFileIn("files", "notebook.py")
+		assert.Error(t, err)
+		_, statErr := os.Stat(ic.Directory + "/files/notebook.py")
+		assert.True(t, os.IsNotExist(statErr))
+	})
+}
+
+func TestRunReturnsWhenListFailsDuringStalledCall(t *testing.T) {
+	fixtures := append([]qa.HTTPFixture{
+		meAdminFixture,
+		noCurrentMetastoreAttached,
+		{ReuseRequest: true, Method: "GET", Resource: failingUserListResource, Status: 400, Response: listBoom},
+	}, qa.ListServicePrincipalsFixtures([]iam.ServicePrincipal{})...)
+	qa.HTTPFixturesApply(t, fixtures, func(ctx context.Context, client *common.DatabricksClient) {
+		ic := newImportContext(client)
+		ic.Directory = t.TempDir()
+		ic.noFormat = true
+		ic.Importables = maps.Clone(ic.Importables)
+		// The stalled call waits on the run context, as an SDK call in flight would.
+		ic.Importables["databricks_stalled"] = importable{
+			Service:        "stalled",
+			WorkspaceLevel: true,
+			List: func(ic *importContext) error {
+				<-ic.Context.Done()
+				return ic.Context.Err()
+			},
+		}
+		ic.enableServices("stalled,users")
+		ic.enableListing("stalled,users")
+
+		done := make(chan error, 1)
+		go func() { done <- ic.Run() }()
+		select {
+		case err := <-done:
+			assert.Error(t, err)
+		case <-time.After(10 * time.Second):
+			t.Fatal("Run did not return after a list failed while a call was in flight")
+		}
 	})
 }

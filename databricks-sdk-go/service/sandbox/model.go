@@ -40,19 +40,17 @@ func (s Command) MarshalJSON() ([]byte, error) {
 }
 
 type ComputeSpec struct {
-	// Requested vCPUs, for example 8. If this is unset and memory_mib is set,
-	// the sandbox gets one vCPU per 4096 MiB. Currently, CPU must be a whole
-	// number and CPU and memory must match a supported regional configuration
-	// at this ratio. Supported only for Lakebox MicroVM sandboxes. Cannot be
-	// combined with sandbox_size. Both fields are create-only. Reads return
-	// both resolved values for explicitly sized sandboxes.
+	// Number of vCPUs, set at creation. See [compute sizes].
+	//
+	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
 	Cpu float64 `json:"cpu,omitempty"`
 	// Idle time after which the sandbox is automatically stopped. Unset or 0
 	// disables inactivity auto-stop. Negative values are rejected. Can be
 	// changed on an existing sandbox with UpdateSandbox.
 	InactivityTimeout *duration.Duration `json:"inactivity_timeout,omitempty"`
-	// Requested memory in MiB. If this is unset and cpu is set, the sandbox
-	// gets 4096 MiB per vCPU. The same restrictions apply as for cpu.
+	// Memory in MiB, set at creation. See [compute sizes].
+	//
+	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
 	MemoryMib int `json:"memory_mib,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -69,7 +67,8 @@ func (s ComputeSpec) MarshalJSON() ([]byte, error) {
 // Selects a sandbox directory to create and whether to create its parents.
 type CreateDirectoryRequest struct {
 	Parent string `json:"-" url:"-"`
-	// Defaults to true, which also succeeds when the directory already exists.
+	// Whether to create missing parent directories. Defaults to true. When
+	// true, succeeds if the directory already exists.
 	Parents bool `json:"parents,omitempty"`
 	// Absolute UTF-8 path of the directory.
 	Path string `json:"path"`
@@ -146,8 +145,10 @@ func (s *DeleteSandboxRequest) UnmarshalJSON(b []byte) error {
 }
 
 type DownloadFileRequest struct {
-	// A single byte range, such as bytes=0-1023 or bytes=-1024. Equivalent to
-	// the Range header.
+	// A single byte range, such as `bytes=0-1023` or `bytes=-1024`. Equivalent
+	// to the Range header. Returns 206 for a partial download, 416 for an
+	// unsatisfiable range, or 400 for multiple ranges. Invalid ranges and
+	// ranges for empty files are ignored.
 	ByteRange string `json:"-" url:"byte_range,omitempty"`
 	// Entity tags or *. A mismatch returns 412 Precondition Failed. Equivalent
 	// to the If-Match header.
@@ -364,8 +365,10 @@ func (s *GetSandboxRequest) UnmarshalJSON(b []byte) error {
 }
 
 type ListCommandsRequest struct {
-	// Maximum number of commands to return. The server may return fewer. If
-	// unspecified, the server returns all commands.
+	// Maximum number of commands to return. The server may return fewer, even
+	// when more commands remain. If unspecified or 0, the server chooses a
+	// default. The server coerces larger values to its maximum. Must not be
+	// negative.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// Page token returned by a previous ListCommands call. Use this to retrieve
 	// the next page of results.
@@ -388,7 +391,9 @@ func (s ListCommandsRequest) MarshalJSON() ([]byte, error) {
 type ListCommandsResponse struct {
 	// Commands in this page of results.
 	Commands []Command `json:"commands,omitempty"`
-	// Token to retrieve the next page. Empty when there are no more results.
+	// Token to retrieve the next page. Empty when there are no more results. To
+	// list every command, repeat the request with `page_token` set to this
+	// value until it is empty.
 	NextPageToken string `json:"next_page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -484,9 +489,10 @@ func (s ListSandboxesResponse) MarshalJSON() ([]byte, error) {
 
 // Network configuration for the sandbox.
 type NetworkSpec struct {
-	// Whether the sandbox can reach the public internet. Defaults to true.
-	// Control-plane, PrivateLink, and workspace/UC/Delta-shared storage stay
-	// reachable either way.
+	// Whether the sandbox can access the public internet. Defaults to true. See
+	// [networking].
+	//
+	// [networking]: https://docs.databricks.com/en/compute/serverless/sandbox#networking
 	InternetAccess bool `json:"internet_access,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -522,11 +528,7 @@ func (s *RenamePathResponse) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// An isolated, pre-configured, low-latency Serverless compute environment for
-// running code. Create a sandbox, wait until its state is
-// `SANDBOX_STATE_RUNNING`, then run commands in it with ExecuteCommandSync. The
-// data in its home directory persists across stop and start and is removed when
-// the sandbox is deleted. See [Databricks Sandbox].
+// An isolated environment for running code. See [Databricks Sandbox].
 //
 // [Databricks Sandbox]: https://docs.databricks.com/en/compute/serverless/sandbox
 type Sandbox struct {
@@ -712,16 +714,7 @@ func (f *SandboxState) Type() string {
 }
 
 type SandboxStatus struct {
-	// Lifecycle state of the sandbox.
-	//
-	// - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a
-	// create or start request and cannot run commands yet. -
-	// `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-	// - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-	// `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted. -
-	// `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request,
-	// inactivity auto-stop, or a failed provisioning. Its home directory is
-	// kept and it can be started again with StartSandbox.
+	// The current lifecycle state of the sandbox.
 	State SandboxState `json:"state,omitempty"`
 }
 
@@ -753,11 +746,10 @@ func (s *StopSandboxRequest) UnmarshalJSON(b []byte) error {
 
 // Storage configuration for the sandbox.
 type StorageSpec struct {
-	// Whether sandbox files persist across stop and start. If omitted, the
-	// service selects a default for the workspace and sandbox creator. This
-	// setting is fixed when the sandbox is created. When false, no persistent
-	// volume is allocated, and StopSandbox and StartSandbox are unavailable.
-	// Use CreateSandbox and DeleteSandbox for these sandboxes.
+	// Whether the home directory persists when the sandbox stops. Set at
+	// creation. See [storage].
+	//
+	// [storage]: https://docs.databricks.com/en/compute/serverless/sandbox#storage
 	PersistenceEnabled bool `json:"persistence_enabled,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -789,12 +781,11 @@ func (s *UpdateSandboxRequest) UnmarshalJSON(b []byte) error {
 }
 
 type UploadFileRequest struct {
-	// The complete file contents. An empty body creates an empty file.
+	// The file contents as raw bytes. An empty body creates an empty file.
 	Contents io.ReadCloser `json:"-"`
-	// Whether to replace an existing file. Defaults to true when omitted. If
-	// false, the upload atomically creates the file only if the destination
-	// does not exist, equivalent to If-None-Match: *. An existing entry returns
-	// 412 Precondition Failed. Explicit true conflicts with If-None-Match: *.
+	// Whether to replace an existing file. Defaults to true. When false, an
+	// existing destination returns 412 Precondition Failed. Equivalent to
+	// `If-None-Match: *`; conflicting options return 400.
 	Overwrite bool `json:"-" url:"overwrite,omitempty"`
 	// The sandbox resource name, in the form sandboxes/{sandbox_id}.
 	Parent string `json:"-" url:"-"`

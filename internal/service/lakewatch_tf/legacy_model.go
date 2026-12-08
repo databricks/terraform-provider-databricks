@@ -7797,7 +7797,9 @@ type RuleSchedule_SdkV2 struct {
 	AtLeastEvery types.String `tfsdk:"at_least_every"`
 	// Defines the schedule using a Quartz cron expression.
 	CronExpression types.String `tfsdk:"cron_expression"`
-	// Sets whether the job is scheduled to run. Defaults to true.
+	// Deprecated: use the rule's top-level `enabled`. Whether the rule is
+	// active; defaults to true. While both are accepted, the two always hold
+	// the same value.
 	Enabled types.Bool `tfsdk:"enabled"`
 }
 

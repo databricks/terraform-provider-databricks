@@ -200,11 +200,22 @@ The following arguments are supported:
 * `sdp_source` (SdpSource, optional) - A Spark Declarative Pipeline data source
 * `stream_source` (StreamSource, optional) - A Stream data source
 
+### DatePartition
+* `column` (string, required) - Name of a DATE, TIMESTAMP, TIMESTAMP_NTZ, or formatted STRING column exposed after the
+  source transformation. Specify a date column that partitions the source to enable data pruning,
+  making training set generation and feature materialization more efficient
+* `spark_datetime_format` (string, optional) - Spark datetime pattern. Required for STRING columns; omit for DATE, TIMESTAMP, and
+  TIMESTAMP_NTZ columns. Pruning uses a single contiguous range of partition values.
+  For formats with recurring values, such as MM-dd, this range may include additional
+  partitions or retain all partitions. Exact event-time filters still apply
+
 ### DeltaTableSource
 * `full_name` (string, required) - The full three-part (catalog, schema, table) name of the Delta table
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `entity_columns` (list of string, optional, deprecated)
 * `filter_condition` (string, optional) - A single WHERE clause to filter the Delta table before applying transformations.
   The predicate is evaluated for each row
@@ -270,6 +281,8 @@ The following arguments are supported:
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - A single WHERE clause to filter the Iceberg table before applying transformations.
   The predicate is evaluated for each row
 * `transformation_sql` (string, optional) - A single SQL SELECT expression applied after filter_condition.
@@ -336,15 +349,22 @@ The following arguments are supported:
 
 ### SawtoothWindow
 * `delay` (string, optional) - Delay is not currently supported for Sawtooth windows
-* `window_duration` (string, optional) - The duration of the window. Must be positive and span more than two days when set, so that both
-  the batch (N-1 day) and stale-path (N-2 day) partial aggregates are well defined. The duration
-  need not be a whole number of days (e.g. 3 days 15 minutes is allowed). Absent means lifetime
-  (aggregate over the entity's entire history)
+* `step` (string, optional) - How often the batch-computed part of the window refreshes. The served window covers between
+  window_duration - step and window_duration of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h,
+  12h or 24h, and window_duration must be more than twice the step. Defaults to 24h
+* `window_duration` (string, optional) - The duration of the window. Must be positive and span more than twice the step (two days at
+  the default 24h step) when set, so that both the batch (N-1 day) and stale-path (N-2 day)
+  partial aggregates are well defined. The duration need not be a whole number of days (e.g. 3
+  days 15 minutes is allowed). Absent means lifetime (aggregate over the entity's entire
+  history)
 
 ### SdpSource
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType JSON format (from df.schema.json()).
   Required if transformation_sql is specified.
   Example: {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration for the output table.
+  Exact event-time filters still apply. Retained even before the output table exists.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - Single WHERE clause to filter the pipeline's output table before applying transformations. Will be row-wise evaluated, so should only include conditionals and projections
 * `input_tables` (list of string, optional) - The full three-part names of the tables the pipeline reads from. Required to materialize this
   feature with a TableTrigger, which starts a run when these tables update. Each table must exist
@@ -400,6 +420,8 @@ The following arguments are supported:
 * `dataframe_schema` (string, optional) - Schema of the resulting dataframe after transformations, in Spark StructType
   JSON format (from df.schema.json()).
   Any subsequent functions operate against this dataframe
+* `date_partition` (DatePartition, optional) - Optional date or ingestion-time pruning configuration. Exact event-time filters still apply.
+  Partition/event-time skew must be within the source's settling delay
 * `filter_condition` (string, optional) - The filter condition applied to the source data before aggregation
 * `transformation_sql` (string, optional) - The pipeline runs these SQL statements immediately after conversion into
   the schema specified on the Stream object

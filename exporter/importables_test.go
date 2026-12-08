@@ -16,16 +16,17 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/compute"
 	"github.com/databricks/databricks-sdk-go/service/iam"
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
-	tf_uc "github.com/databricks/terraform-provider-databricks/catalog"
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/sdkv2"
-	"github.com/databricks/terraform-provider-databricks/permissions"
-	"github.com/databricks/terraform-provider-databricks/permissions/entity"
+	tf_uc "github.com/databricks/terraform-provider-databricks/products/catalog"
+	"github.com/databricks/terraform-provider-databricks/products/file"
+	"github.com/databricks/terraform-provider-databricks/products/global_init_script"
+	"github.com/databricks/terraform-provider-databricks/products/permissions"
+	"github.com/databricks/terraform-provider-databricks/products/permissions/entity"
+	"github.com/databricks/terraform-provider-databricks/products/secret_scope"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/databricks/terraform-provider-databricks/scim"
-	"github.com/databricks/terraform-provider-databricks/secrets"
-	"github.com/databricks/terraform-provider-databricks/storage"
 	"github.com/databricks/terraform-provider-databricks/workspace"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -147,7 +148,7 @@ func TestPermissions(t *testing.T) {
 }
 
 func TestSecretScope(t *testing.T) {
-	d := secrets.ResourceSecretScope().ToResource().TestResourceData()
+	d := secret_scope.ResourceSecretScope().ToResource().TestResourceData()
 	d.Set("name", "abc")
 	ic := importContextForTest()
 	name := ic.Importables["databricks_secret_scope"].Name(ic, d)
@@ -179,7 +180,7 @@ func TestSecretScopeListNoNameMatch(t *testing.T) {
 
 func TestGlobalInitScriptNameFromId(t *testing.T) {
 	ic := importContextForTest()
-	d := workspace.ResourceGlobalInitScript().ToResource().TestResourceData()
+	d := global_init_script.ResourceGlobalInitScript().ToResource().TestResourceData()
 	d.SetId("abc")
 	assert.Equal(t, "abc", resourcesMap["databricks_global_init_script"].Name(ic, d))
 }
@@ -410,7 +411,7 @@ func TestImportUcVolumeFile(t *testing.T) {
 		ic.currentMetastore = currentMetastoreResponse
 
 		file_path := "/Volumes/main/default/wheels/some.whl"
-		d := storage.ResourceFile().ToResource().TestResourceData()
+		d := file.ResourceFile().ToResource().TestResourceData()
 		d.SetId(file_path)
 		err := resourcesMap["databricks_file"].Import(ic, &resource{
 			ID:   file_path,
@@ -427,7 +428,7 @@ func TestImportUcVolumeFile(t *testing.T) {
 		}
 		shouldOmitFunc := resourcesMap["databricks_file"].ShouldOmitField
 		require.NotNil(t, shouldOmitFunc)
-		scm := storage.ResourceFile().Schema
+		scm := file.ResourceFile().Schema
 		assert.True(t, shouldOmitFunc(ic, "md5", scm["md5"], d, r))
 		assert.False(t, shouldOmitFunc(ic, "path", scm["path"], d, r))
 

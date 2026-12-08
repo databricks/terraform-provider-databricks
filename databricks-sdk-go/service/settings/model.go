@@ -635,6 +635,8 @@ type Config struct {
 	DatabricksAppTeams *DatabricksAppTeamsConfig `json:"databricks_app_teams,omitempty"`
 	// Configures an email destination.
 	Email *EmailConfig `json:"email,omitempty"`
+	// Configures an AWS EventBridge destination.
+	EventBridge *EventBridgeConfig `json:"event_bridge,omitempty"`
 	// Configures a generic HTTPS webhook destination.
 	GenericWebhook *GenericWebhookConfig `json:"generic_webhook,omitempty"`
 	// Configures a Microsoft Teams incoming webhook destination.
@@ -729,11 +731,20 @@ func (s CreateNotificationDestinationRequest) MarshalJSON() ([]byte, error) {
 type CreateOboTokenRequest struct {
 	// Application ID of the service principal.
 	ApplicationId string `json:"application_id"`
-	// Whether to enable autoscoping for this token. `disable_autoscoping`
-	// supersedes this field and is the one read when both are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled bool `json:"autoscope_enabled,omitempty"`
 	// Comment that describes the purpose of the token.
 	Comment string `json:"comment,omitempty"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
 	// The number of seconds before the token expires.
 	LifetimeSeconds int64 `json:"lifetime_seconds,omitempty"`
 	// Optional scopes of the token.
@@ -823,13 +834,20 @@ func (s *CreatePrivateEndpointRuleRequest) UnmarshalJSON(b []byte) error {
 }
 
 type CreateTokenRequest struct {
-	// Whether to enable autoscoping for this token. When true, the token will
-	// automatically collect inferred API path scopes as it is used.
-	// `disable_autoscoping` supersedes this field and is the one read when both
-	// are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled bool `json:"autoscope_enabled,omitempty"`
 	// Optional description to attach to the token.
 	Comment string `json:"comment,omitempty"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
 	// The lifetime of the token, in seconds.
 	//
 	// If the lifetime is not specified, this token remains valid for 2 years.
@@ -2388,6 +2406,8 @@ const DestinationTypeDatabricksAppTeams DestinationType = `DATABRICKS_APP_TEAMS`
 
 const DestinationTypeEmail DestinationType = `EMAIL`
 
+const DestinationTypeEventBridge DestinationType = `EVENT_BRIDGE`
+
 const DestinationTypeMicrosoftTeams DestinationType = `MICROSOFT_TEAMS`
 
 const DestinationTypePagerduty DestinationType = `PAGERDUTY`
@@ -2406,11 +2426,11 @@ func (f *DestinationType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *DestinationType) Set(v string) error {
 	switch v {
-	case `ASANA`, `DATABRICKS_APP_SLACK`, `DATABRICKS_APP_TEAMS`, `EMAIL`, `MICROSOFT_TEAMS`, `PAGERDUTY`, `SERVICE_NOW`, `SLACK`, `WEBHOOK`:
+	case `ASANA`, `DATABRICKS_APP_SLACK`, `DATABRICKS_APP_TEAMS`, `EMAIL`, `EVENT_BRIDGE`, `MICROSOFT_TEAMS`, `PAGERDUTY`, `SERVICE_NOW`, `SLACK`, `WEBHOOK`:
 		*f = DestinationType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "ASANA", "DATABRICKS_APP_SLACK", "DATABRICKS_APP_TEAMS", "EMAIL", "MICROSOFT_TEAMS", "PAGERDUTY", "SERVICE_NOW", "SLACK", "WEBHOOK"`, v)
+		return fmt.Errorf(`value "%s" is not one of "ASANA", "DATABRICKS_APP_SLACK", "DATABRICKS_APP_TEAMS", "EMAIL", "EVENT_BRIDGE", "MICROSOFT_TEAMS", "PAGERDUTY", "SERVICE_NOW", "SLACK", "WEBHOOK"`, v)
 	}
 }
 
@@ -2423,6 +2443,7 @@ func (f *DestinationType) Values() []DestinationType {
 		DestinationTypeDatabricksAppSlack,
 		DestinationTypeDatabricksAppTeams,
 		DestinationTypeEmail,
+		DestinationTypeEventBridge,
 		DestinationTypeMicrosoftTeams,
 		DestinationTypePagerduty,
 		DestinationTypeServiceNow,
@@ -3324,6 +3345,28 @@ func (s *EsmEnablementAccountSetting) UnmarshalJSON(b []byte) error {
 }
 
 func (s EsmEnablementAccountSetting) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Configures an AWS EventBridge destination. Databricks assumes the customer
+// IAM role to publish notifications to the event bus. Both ARNs must belong to
+// the same AWS account.
+type EventBridgeConfig struct {
+	// ARN of the AWS EventBridge event bus that receives notifications. The
+	// region is derived from this ARN.
+	EventBusArn string `json:"event_bus_arn,omitempty"`
+	// ARN of the customer IAM role Databricks assumes to publish to the event
+	// bus. Configure its trust policy before using the destination.
+	RoleArn string `json:"role_arn,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EventBridgeConfig) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EventBridgeConfig) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -4935,13 +4978,28 @@ type PublicTokenInfo struct {
 	Comment string `json:"comment,omitempty"`
 	// Server time (in epoch milliseconds) when the token was created.
 	CreationTime int64 `json:"creation_time,omitempty"`
+	// Output only. Set only in the CreateToken response, where it echoes the
+	// request's `disable_autoscoping` so a declarative client reads back
+	// exactly what it sent. ListTokens leaves it unset and reports
+	// `autoscope_state` instead: a token created with scopes and
+	// `disable_autoscoping` true is `AUTOSCOPE_STATE_USER_SELECTED`, so a value
+	// derived from the state would contradict the input. To change it, use the
+	// `disable_autoscoping` request field of UpdateToken; it is not accepted in
+	// `update_mask`.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes []string `json:"effective_scopes,omitempty"`
 	// Server time (in epoch milliseconds) when the token will expire, or -1 if
 	// not applicable.
 	ExpiryTime int64 `json:"expiry_time,omitempty"`
 	// Output only. Inferred API path scopes collected for this token when
 	// autoscope is enabled.
 	InferredScopes []string `json:"inferred_scopes,omitempty"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes []string `json:"scopes,omitempty"`
 	// The ID of this token.
 	TokenId string `json:"token_id,omitempty"`
@@ -5285,6 +5343,19 @@ type TokenInfo struct {
 	CreatedByUsername string `json:"created_by_username,omitempty"`
 	// Timestamp when the token was created.
 	CreationTime int64 `json:"creation_time,omitempty"`
+	// Output only. Set only in the CreateOnBehalfOfToken and UpdateToken
+	// responses, where it echoes the request's `disable_autoscoping` so a
+	// declarative client reads back exactly what it sent. GetToken, ListTokens
+	// and the account token report leave it unset and report `autoscope_state`
+	// instead: a token created with scopes and `disable_autoscoping` true is
+	// `AUTOSCOPE_STATE_USER_SELECTED`, so a value derived from the state would
+	// contradict the input. To change it, use the `disable_autoscoping` request
+	// field of UpdateToken; it is not accepted in `update_mask`.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes []string `json:"effective_scopes,omitempty"`
 	// Timestamp when the token expires.
 	ExpiryTime int64 `json:"expiry_time,omitempty"`
 	// Output only. Inferred API path scopes collected for this token when
@@ -5295,7 +5366,9 @@ type TokenInfo struct {
 	LastUsedDay int64 `json:"last_used_day,omitempty"`
 	// User ID of the user that owns the token.
 	OwnerId int64 `json:"owner_id,omitempty"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes []string `json:"scopes,omitempty"`
 	// ID of the token.
 	TokenId string `json:"token_id,omitempty"`
@@ -6159,6 +6232,17 @@ func (s *UpdateSqlResultsDownloadRequest) UnmarshalJSON(b []byte) error {
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenManagementRequest struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
+
 	Token TokenInfo `json:"token"`
 	// ID of the token.
 	TokenId string `json:"-" url:"-"`
@@ -6177,15 +6261,32 @@ type UpdateTokenManagementRequest struct {
 	// wildcards, as it can lead to unintended results if the API changes in the
 	// future.
 	UpdateMask fieldmask.FieldMask `json:"update_mask"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *UpdateTokenManagementRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+func (s UpdateTokenManagementRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenRequest struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping bool `json:"disable_autoscoping,omitempty"`
+
 	Token PublicTokenInfo `json:"token"`
 	// The SHA-256 hash of the token to be updated.
 	TokenId string `json:"-" url:"-"`
@@ -6204,10 +6305,16 @@ type UpdateTokenRequest struct {
 	// wildcards, as it can lead to unintended results if the API changes in the
 	// future.
 	UpdateMask fieldmask.FieldMask `json:"update_mask"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *UpdateTokenRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s UpdateTokenRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type UpdateTokenResponse struct {

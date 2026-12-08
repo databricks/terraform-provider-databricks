@@ -146,7 +146,10 @@ type CreateStableUrlRequest_SdkV2 struct {
 	// Client-provided identifier for the stable URL. Used to construct the
 	// resource name as {parent}/stable-urls/{stable_url_id}.
 	StableUrlId types.String `tfsdk:"-"`
-	// When true, validates the request without creating the stable URL.
+	// When true, validates the request without creating the stable URL. The
+	// response previews the stable URL that would be created; for Private Link
+	// workspaces `url` is empty because the hostname is assigned only on
+	// creation.
 	ValidateOnly types.Bool `tfsdk:"-"`
 }
 
@@ -1461,7 +1464,9 @@ type StableUrl_SdkV2 struct {
 	// responses.
 	InitialWorkspaceId types.String `tfsdk:"initial_workspace_id"`
 	// Fully qualified resource name. Format:
-	// accounts/{account_id}/stable-urls/{stable_url_id}.
+	// accounts/{account_id}/stable-urls/{stable_url_id}. The server builds the
+	// name from `stable_url_id` on create and ignores any value set in the
+	// create request.
 	Name types.String `tfsdk:"name"`
 	// The stable workspace ID for this stable URL. Generated on creation and
 	// immutable thereafter; identifies the URL across failovers and is the same

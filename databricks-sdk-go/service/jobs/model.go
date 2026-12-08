@@ -1095,6 +1095,12 @@ type ComputeSpec struct {
 	// For example, `GPU_8xH100` with `accelerator_count: 16` allocates 2 nodes
 	// (8 GPUs per node).
 	AcceleratorCount int `json:"accelerator_count"`
+	// ID of the GPU Pool to use for this deployment. The pool must be
+	// accessible in the workspace and support the requested accelerator type.
+	// An invalid or inaccessible pool is rejected and the workload will not
+	// fall back to on-demand capacity. When omitted, the workspace's default
+	// capacity selection applies.
+	AcceleratorPoolId string `json:"accelerator_pool_id,omitempty"`
 	// Hardware accelerator type (for example, `GPU_1xA10` or `GPU_8xH100`). The
 	// number of accelerators per node is encoded in the enum value —
 	// `GPU_8xH100` means 8 H100 GPUs per node.
@@ -1123,6 +1129,8 @@ const ComputeSpecAcceleratorTypeGpu1xA10 ComputeSpecAcceleratorType = `GPU_1xA10
 
 const ComputeSpecAcceleratorTypeGpu1xH100 ComputeSpecAcceleratorType = `GPU_1xH100`
 
+const ComputeSpecAcceleratorTypeGpu1xRtx6000 ComputeSpecAcceleratorType = `GPU_1xRTX6000`
+
 const ComputeSpecAcceleratorTypeGpu8xB300 ComputeSpecAcceleratorType = `GPU_8xB300`
 
 const ComputeSpecAcceleratorTypeGpu8xH100 ComputeSpecAcceleratorType = `GPU_8xH100`
@@ -1135,11 +1143,11 @@ func (f *ComputeSpecAcceleratorType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *ComputeSpecAcceleratorType) Set(v string) error {
 	switch v {
-	case `GPU_1xA10`, `GPU_1xH100`, `GPU_8xB300`, `GPU_8xH100`:
+	case `GPU_1xA10`, `GPU_1xH100`, `GPU_1xRTX6000`, `GPU_8xB300`, `GPU_8xH100`:
 		*f = ComputeSpecAcceleratorType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "GPU_1xA10", "GPU_1xH100", "GPU_8xB300", "GPU_8xH100"`, v)
+		return fmt.Errorf(`value "%s" is not one of "GPU_1xA10", "GPU_1xH100", "GPU_1xRTX6000", "GPU_8xB300", "GPU_8xH100"`, v)
 	}
 }
 
@@ -1150,6 +1158,7 @@ func (f *ComputeSpecAcceleratorType) Values() []ComputeSpecAcceleratorType {
 	return []ComputeSpecAcceleratorType{
 		ComputeSpecAcceleratorTypeGpu1xA10,
 		ComputeSpecAcceleratorTypeGpu1xH100,
+		ComputeSpecAcceleratorTypeGpu1xRtx6000,
 		ComputeSpecAcceleratorTypeGpu8xB300,
 		ComputeSpecAcceleratorTypeGpu8xH100,
 	}
@@ -3138,6 +3147,8 @@ func (s JobPermission) MarshalJSON() ([]byte, error) {
 // Permission level
 type JobPermissionLevel string
 
+const JobPermissionLevelCanEdit JobPermissionLevel = `CAN_EDIT`
+
 const JobPermissionLevelCanManage JobPermissionLevel = `CAN_MANAGE`
 
 const JobPermissionLevelCanManageRun JobPermissionLevel = `CAN_MANAGE_RUN`
@@ -3154,11 +3165,11 @@ func (f *JobPermissionLevel) String() string {
 // Set raw string value and validate it against allowed values
 func (f *JobPermissionLevel) Set(v string) error {
 	switch v {
-	case `CAN_MANAGE`, `CAN_MANAGE_RUN`, `CAN_VIEW`, `IS_OWNER`:
+	case `CAN_EDIT`, `CAN_MANAGE`, `CAN_MANAGE_RUN`, `CAN_VIEW`, `IS_OWNER`:
 		*f = JobPermissionLevel(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "CAN_MANAGE", "CAN_MANAGE_RUN", "CAN_VIEW", "IS_OWNER"`, v)
+		return fmt.Errorf(`value "%s" is not one of "CAN_EDIT", "CAN_MANAGE", "CAN_MANAGE_RUN", "CAN_VIEW", "IS_OWNER"`, v)
 	}
 }
 
@@ -3167,6 +3178,7 @@ func (f *JobPermissionLevel) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *JobPermissionLevel) Values() []JobPermissionLevel {
 	return []JobPermissionLevel{
+		JobPermissionLevelCanEdit,
 		JobPermissionLevelCanManage,
 		JobPermissionLevelCanManageRun,
 		JobPermissionLevelCanView,
@@ -5932,7 +5944,8 @@ type RunTask struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask *DbtCloudTask `json:"dbt_cloud_task,omitempty"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask *DbtPlatformTask `json:"dbt_platform_task,omitempty"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -6378,6 +6391,10 @@ func (f *SqlAlertState) Type() string {
 }
 
 type SqlConditionConfiguration struct {
+	// A SQL file to evaluate as the trigger condition. The file is read at
+	// every evaluation, as the job's run-as identity, and must contain exactly
+	// one SQL statement. Exactly one of `sql_query_id` or `file` must be set.
+	File *SqlConditionFile `json:"file,omitempty"`
 	// The ID of the SQL query to evaluate as the trigger condition. Exactly one
 	// of `sql_query_id` or `file` must be set.
 	SqlQueryId string `json:"sql_query_id,omitempty"`
@@ -6401,6 +6418,24 @@ func (s *SqlConditionConfiguration) UnmarshalJSON(b []byte) error {
 
 func (s SqlConditionConfiguration) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// A SQL file used as a trigger condition.
+type SqlConditionFile struct {
+	// Absolute path of the SQL file in the workspace, for example
+	// `/Workspace/Users/someone@example.com/conditions/orders_ready.sql`. The
+	// path must start with `/Workspace/`.
+	Path string `json:"path"`
+	// Where the SQL file is stored. Only `WORKSPACE` is supported. When unset,
+	// `WORKSPACE` is used.
+	//
+	// * `WORKSPACE`: SQL file is located in the Databricks workspace. * `GIT`:
+	// Not supported for SQL conditions.
+	Source Source `json:"source,omitempty"`
+}
+
+func (s *SqlConditionFile) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
 }
 
 // SQL condition evaluation details captured at the time the run was triggered
@@ -7035,7 +7070,8 @@ type SubmitTask struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask *DbtCloudTask `json:"dbt_cloud_task,omitempty"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask *DbtPlatformTask `json:"dbt_platform_task,omitempty"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -7455,7 +7491,8 @@ type Task struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask *DbtCloudTask `json:"dbt_cloud_task,omitempty"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask *DbtPlatformTask `json:"dbt_platform_task,omitempty"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use

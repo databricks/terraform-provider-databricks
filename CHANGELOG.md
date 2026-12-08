@@ -1,5 +1,18 @@
 # Version changelog
 
+## Release v1.147.0 (2026-12-08)
+
+### New Features and Improvements
+* Configure managed or external secret storage on `databricks_schema` with `secret_storage`.
+* Support GCP targets in the opt-in Plugin Framework implementation of `databricks_mws_ncc_private_endpoint_rule`. Set `DATABRICKS_TF_ENABLED_PF_RESOURCES=databricks_mws_ncc_private_endpoint_rule` to use this support. The default SDKv2 implementation is unchanged. Opting an existing SDKv2-managed GCP rule in may show a one-time in-place update of omitted `all_vpc_sc_services` and `service_attachment` values to `null`; it sends no API request and does not replace the rule.
+* Add resource and data sources for `databricks_account_iam_identity_visibility_filter_v2`.
+
+### Bug Fixes
+* Fixed `databricks_sql_table` failing to add a column after a column whose name needs quoting, such as `Test.Name`: the `ALTER TABLE ... ADD COLUMN ... AFTER` statement now quotes the previous column's name, both when that column already exists and when it is added in the same apply. This is the same quoting problem as [#3304](https://github.com/databricks/terraform-provider-databricks/issues/3304), which was already fixed for `CREATE TABLE`.
+* Name the column in `databricks_sql_table` plan errors: a column type change now reports the column and its old and new types, also when columns are added or removed in the same plan, and changing a column's `comment` or `nullable` while adding or removing columns now names that column ([#4919](https://github.com/databricks/terraform-provider-databricks/issues/4919)).
+* Fix `databricks_global_init_script` ignoring an update that sets `enabled = false` or `position = 0`, which left the script enabled or at its old position ([#5717](https://github.com/databricks/terraform-provider-databricks/issues/5717)).
+* Fixed the Terraform exporter ending its process abruptly when it cannot fetch the list of users or service principals after retries. The exporter now returns an error without writing the Terraform files, the import script, or the last run timestamp.
+
 ## Release v1.146.0 (2026-12-02)
 
 ### Breaking Changes

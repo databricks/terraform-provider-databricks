@@ -1,0 +1,780 @@
+package user
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/databricks/databricks-sdk-go/apierr"
+
+	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/workspace"
+
+	"github.com/databricks/terraform-provider-databricks/qa"
+	"github.com/databricks/terraform-provider-databricks/scim"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestResourceUserRead(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Response: scim.User{
+					ID:          "abc",
+					DisplayName: "Example user",
+					UserName:    "me@example.com",
+					Groups: []scim.ComplexValue{
+						{
+							Display: "admins",
+							Value:   "4567",
+						},
+						{
+							Display: "ds",
+							Value:   "9877",
+						},
+					},
+					ExternalID: "def",
+				},
+			},
+		},
+		Resource: ResourceUser(),
+		New:      true,
+		Read:     true,
+		ID:       "abc",
+	}.ApplyAndExpectData(t, map[string]any{
+		"display_name":         "Example user",
+		"user_name":            "me@example.com",
+		"allow_cluster_create": false,
+		"home":                 "/Users/me@example.com",
+		"repos":                "/Repos/me@example.com",
+		"external_id":          "def",
+	})
+}
+
+func TestResourceUserRead_NotFound(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Status:   404,
+			},
+		},
+		Resource: ResourceUser(),
+		New:      true,
+		Read:     true,
+		Removed:  true,
+		ID:       "abc",
+	}.ApplyNoError(t)
+}
+
+func TestResourceUserRead_Error(t *testing.T) {
+	d, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Status:   400,
+				Response: apierr.APIError{
+					ErrorCode: "BAD_REQUEST",
+					Message:   "Something",
+				},
+			},
+		},
+		Resource: ResourceUser(),
+		New:      true,
+		Read:     true,
+		ID:       "abc",
+	}.Apply(t)
+	require.Error(t, err)
+	assert.Equal(t, "abc", d.Id())
+}
+
+func TestResourceUserCreate(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/preview/scim/v2/Users",
+				ExpectedRequest: scim.User{
+					DisplayName: "Example user",
+					Active:      true,
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-cluster-create",
+						},
+					},
+					UserName: "me@example.com",
+					Schemas:  []scim.URN{scim.UserSchema},
+				},
+				Response: scim.User{
+					ID: "abc",
+				},
+			},
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Response: scim.User{
+					DisplayName: "Example user",
+					Active:      true,
+					UserName:    "me@example.com",
+					ID:          "abc",
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-cluster-create",
+						},
+					},
+					Groups: []scim.ComplexValue{
+						{
+							Display: "admins",
+							Value:   "4567",
+						},
+						{
+							Display: "ds",
+							Value:   "9877",
+						},
+					},
+				},
+			},
+		},
+		Resource: ResourceUser(),
+		Create:   true,
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Example user"
+		allow_cluster_create = true
+		`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"display_name":         "Example user",
+		"user_name":            "me@example.com",
+		"allow_cluster_create": true,
+		"home":                 "/Users/me@example.com",
+		"repos":                "/Repos/me@example.com",
+	})
+}
+
+// Mirrors the per-user assertions in TestAccUserResource for the
+// allow_instance_pool_create entitlement, so the entitlement wiring is covered
+// in unit tests even though the integration test is skipped on Azure.
+func TestResourceUserCreate_WithInstancePoolEntitlement(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/preview/scim/v2/Users",
+				ExpectedRequest: scim.User{
+					DisplayName: "Derde",
+					Active:      true,
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-instance-pool-create",
+						},
+					},
+					UserName: "tf-derde@example.com",
+					Schemas:  []scim.URN{scim.UserSchema},
+				},
+				Response: scim.User{
+					ID: "abc",
+				},
+			},
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Response: scim.User{
+					DisplayName: "Derde",
+					Active:      true,
+					UserName:    "tf-derde@example.com",
+					ID:          "abc",
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-instance-pool-create",
+						},
+					},
+				},
+			},
+		},
+		Resource: ResourceUser(),
+		Create:   true,
+		HCL: `
+		user_name                  = "tf-derde@example.com"
+		display_name               = "Derde"
+		allow_instance_pool_create = true
+		`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"display_name":               "Derde",
+		"user_name":                  "tf-derde@example.com",
+		"allow_cluster_create":       false,
+		"allow_instance_pool_create": true,
+	})
+}
+
+func TestResourceUserCreateInactive(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/preview/scim/v2/Users",
+				ExpectedRequest: scim.User{
+					DisplayName: "Example user",
+					Active:      false,
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-cluster-create",
+						},
+					},
+					UserName: "me@example.com",
+					Schemas:  []scim.URN{scim.UserSchema},
+				},
+				Response: scim.User{
+					ID: "abc",
+				},
+			},
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Response: scim.User{
+					DisplayName: "Example user",
+					Active:      false,
+					UserName:    "me@example.com",
+					ID:          "abc",
+					Entitlements: scim.Entitlements{
+						{
+							Value: "allow-cluster-create",
+						},
+					},
+					Groups: []scim.ComplexValue{
+						{
+							Display: "admins",
+							Value:   "4567",
+						},
+						{
+							Display: "ds",
+							Value:   "9877",
+						},
+					},
+				},
+			},
+		},
+		Resource: ResourceUser(),
+		Create:   true,
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Example user"
+		allow_cluster_create = true
+		active = false
+		`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"display_name":         "Example user",
+		"user_name":            "me@example.com",
+		"allow_cluster_create": true,
+		"home":                 "/Users/me@example.com",
+		"repos":                "/Repos/me@example.com",
+	})
+}
+
+func TestResourceUserCreate_Error(t *testing.T) {
+	_, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/preview/scim/v2/Users",
+				Status:   400,
+			},
+		},
+		Resource: ResourceUser(),
+		Create:   true,
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Example user"
+		allow_cluster_create = true
+		`,
+	}.Apply(t)
+	require.Error(t, err, err)
+}
+
+func TestResourceUserUpdate(t *testing.T) {
+	newUser := scim.User{
+		Schemas:     []scim.URN{scim.UserSchema},
+		DisplayName: "Changed Name",
+		UserName:    "me@example.com",
+		Active:      true,
+		Entitlements: scim.Entitlements{
+			{
+				Value: "allow-instance-pool-create",
+			},
+		},
+		Groups: []scim.ComplexValue{
+			{
+				Display: "admins",
+				Value:   "4567",
+			},
+			{
+				Display: "ds",
+				Value:   "9877",
+			},
+		},
+		Roles: []scim.ComplexValue{
+			{
+				Value: "a",
+			},
+			{
+				Value: "b",
+			},
+		},
+	}
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=groups,roles",
+				Response: scim.User{
+					DisplayName: "Example user",
+					Active:      true,
+					UserName:    "me@example.com",
+					ID:          "abc",
+					Entitlements: []scim.ComplexValue{
+						{
+							Value: "allow-cluster-create",
+						},
+					},
+					Groups: []scim.ComplexValue{
+						{
+							Display: "admins",
+							Value:   "4567",
+						},
+						{
+							Display: "ds",
+							Value:   "9877",
+						},
+					},
+					Roles: []scim.ComplexValue{
+						{
+							Value: "a",
+						},
+						{
+							Value: "b",
+						},
+					},
+				},
+			},
+			{
+				Method:          "PUT",
+				Resource:        "/api/2.0/preview/scim/v2/Users/abc",
+				ExpectedRequest: newUser,
+			},
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=userName,displayName,active,externalId,entitlements",
+				Response: newUser,
+			},
+		},
+		Resource: ResourceUser(),
+		Update:   true,
+		ID:       "abc",
+		InstanceState: map[string]string{
+			"user_name":    "me@example.com",
+			"display_name": "Old Name",
+		},
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Changed Name"
+		allow_cluster_create = false
+		allow_instance_pool_create = true
+		`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"display_name":               "Changed Name",
+		"user_name":                  "me@example.com",
+		"allow_cluster_create":       false,
+		"allow_instance_pool_create": true,
+		"home":                       "/Users/me@example.com",
+		"repos":                      "/Repos/me@example.com",
+	})
+}
+
+func TestResourceUserUpdate_UserNameRequiresReplacement(t *testing.T) {
+	_, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{},
+		Resource: ResourceUser(),
+		Update:   true,
+		ID:       "abc",
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Changed Name"
+		allow_cluster_create = false
+		allow_instance_pool_create = true
+		`,
+	}.Apply(t)
+	// The diagnostic distinguishes replacement from an unrelated failure.
+	require.ErrorContains(t, err, "changes require new: user_name")
+}
+
+func TestResourceUserUpdate_ErrorPut(t *testing.T) {
+	_, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=groups,roles",
+				Response: scim.User{ID: "abc"},
+			},
+			{
+				Method:   "PUT",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+				Response: apierr.APIError{
+					ErrorCode: "INVALID_REQUEST",
+					Message:   "Internal error happened",
+				},
+				Status: 400,
+			},
+		},
+		Resource: ResourceUser(),
+		InstanceState: map[string]string{
+			"user_name":    "me@example.com",
+			"display_name": "Example user",
+		},
+		Update: true,
+		ID:     "abc",
+		HCL: `
+		user_name    = "me@example.com"
+		display_name = "Changed Name"
+		allow_cluster_create = false
+		allow_instance_pool_create = true
+		`,
+	}.Apply(t)
+	// The API message distinguishes the PUT error from earlier failures.
+	require.ErrorContains(t, err, "Internal error happened")
+}
+
+func TestResourceUserDelete_NoError(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name = "abc",
+			force_delete_repos = false,
+			force_delete_home_dir = false
+		`,
+	}.ApplyNoError(t)
+}
+
+func TestResourceUserDelete_Error(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: qa.HTTPFailures,
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+	}.ExpectError(t, "i'm a teapot")
+}
+
+func TestResourceUserDelete_NoErrorEmtpyParams(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+		`,
+	}.ApplyNoError(t)
+}
+
+func TestResourceUserforce_delete_reposError(t *testing.T) {
+	_, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/workspace/delete",
+				ExpectedRequest: workspace.DeletePath{
+					Path:      "/Repos/abc",
+					Recursive: true,
+				},
+				Status: 400,
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+			force_delete_repos = true
+		`,
+	}.Apply(t)
+	require.Error(t, err, err)
+}
+func TestResourceUserDelete_NonExistingRepo(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/workspace/delete",
+				ExpectedRequest: workspace.DeletePath{
+					Path:      "/Repos/abc",
+					Recursive: true,
+				},
+				Response: apierr.APIError{
+					ErrorCode: "RESOURCE_DOES_NOT_EXIST",
+					Message:   "Path (/Repos/abc) doesn't exist.",
+				},
+				Status: 404,
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+			force_delete_repos = true
+		`,
+	}.ApplyNoError(t)
+}
+
+func TestResourceUserDelete_DirError(t *testing.T) {
+	_, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/workspace/delete",
+				ExpectedRequest: workspace.DeletePath{
+					Path:      "/Users/abc",
+					Recursive: true,
+				},
+				Status: 400,
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+			force_delete_home_dir = true
+		`,
+	}.Apply(t)
+	require.Error(t, err, err)
+}
+func TestResourceUserDelete_NonExistingDir(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/workspace/delete",
+				ExpectedRequest: workspace.DeletePath{
+					Path:      "/Users/abc",
+					Recursive: true,
+				},
+				Response: apierr.APIError{
+					ErrorCode: "RESOURCE_DOES_NOT_EXIST",
+					Message:   "Path (/Users/abc) doesn't exist.",
+				},
+				Status: 404,
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+			force_delete_home_dir = true
+		`,
+	}.ApplyNoError(t)
+}
+
+func TestResourceUserDelete_ForceDeleteHomeDir(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   "DELETE",
+				Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			},
+			{
+				Method:   "POST",
+				Resource: "/api/2.0/workspace/delete",
+				ExpectedRequest: workspace.DeletePath{
+					Path:      "/Users/abc",
+					Recursive: true,
+				},
+				Status: 200,
+			},
+		},
+		Resource: ResourceUser(),
+		Delete:   true,
+		ID:       "abc",
+		HCL: `
+			user_name    = "abc"
+			force_delete_home_dir = true
+		`,
+	}.ApplyNoError(t)
+}
+
+func TestCreateForceOverridesManuallyAddedUserErrorNotMatched(t *testing.T) {
+	d := ResourceUser().ToResource().TestResourceData()
+	d.Set("force", true)
+	rerr := createForceOverridesManuallyAddedUser(
+		fmt.Errorf("nonsense"), d,
+		scim.NewUsersAPI(context.Background(), &common.DatabricksClient{}, ""), scim.User{})
+	assert.EqualError(t, rerr, "nonsense")
+}
+
+func TestCreateForceOverwriteCannotListUsers(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users?excludedAttributes=roles&filter=userName%20eq%20%22me%40example.com%22",
+			Status:   417,
+			Response: apierr.APIError{
+				Message: "cannot find user",
+			},
+		},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		d := ResourceUser().ToResource().TestResourceData()
+		d.Set("force", true)
+		err := createForceOverridesManuallyAddedUser(
+			errors.New(userExistsErrorMessage("me@example.com", false)),
+			d, scim.NewUsersAPI(ctx, client, ""), scim.User{
+				UserName: "me@example.com",
+			})
+		assert.EqualError(t, err, "cannot find user")
+	})
+}
+
+func TestCreateForceOverwriteCannotListAccUsers(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users?excludedAttributes=roles&filter=userName%20eq%20%22me%40example.com%22",
+			Response: scim.UserList{
+				TotalResults: 0,
+			},
+		},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		d := ResourceUser().ToResource().TestResourceData()
+		d.Set("force", true)
+		err := createForceOverridesManuallyAddedUser(
+			errors.New(userExistsErrorMessage("me@example.com", true)),
+			d, scim.NewUsersAPI(ctx, client, ""), scim.User{
+				UserName: "me@example.com",
+			})
+		assert.EqualError(t, err, "cannot find me@example.com for force import")
+	})
+}
+
+func TestCreateForceOverwriteFindsAndSetsID(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users?excludedAttributes=roles&filter=userName%20eq%20%22me%40example.com%22",
+			Response: scim.UserList{
+				Resources: []scim.User{
+					{
+						ID: "abc",
+					},
+				},
+			},
+		},
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=groups,roles",
+			Response: scim.User{
+				ID: "abc",
+			},
+		},
+		{
+			Method:   "PUT",
+			Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			ExpectedRequest: scim.User{
+				Schemas:  []scim.URN{scim.UserSchema},
+				UserName: "me@example.com",
+			},
+		},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		d := ResourceUser().ToResource().TestResourceData()
+		d.Set("force", true)
+		d.Set("user_name", "me@example.com")
+		err := createForceOverridesManuallyAddedUser(
+			errors.New(userExistsErrorMessage("Me@Example.Com", false)),
+			d, scim.NewUsersAPI(ctx, client, ""), scim.User{
+				UserName: "me@example.com",
+			})
+		assert.NoError(t, err)
+		assert.Equal(t, "abc", d.Id())
+	})
+}
+
+func TestCreateForceOverwriteFindsAndSetsAccID(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users?excludedAttributes=roles&filter=userName%20eq%20%22me%40example.com%22",
+			Response: scim.UserList{
+				Resources: []scim.User{
+					{
+						ID: "abc",
+					},
+				},
+			},
+		},
+		{
+			Method:   "GET",
+			Resource: "/api/2.0/preview/scim/v2/Users/abc?attributes=groups,roles",
+			Response: scim.User{
+				ID: "abc",
+			},
+		},
+		{
+			Method:   "PUT",
+			Resource: "/api/2.0/preview/scim/v2/Users/abc",
+			ExpectedRequest: scim.User{
+				Schemas:  []scim.URN{scim.UserSchema},
+				UserName: "me@example.com",
+			},
+		},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		d := ResourceUser().ToResource().TestResourceData()
+		d.Set("force", true)
+		d.Set("user_name", "me@example.com")
+		err := createForceOverridesManuallyAddedUser(
+			errors.New(userExistsErrorMessage("me@example.com", true)),
+			d, scim.NewUsersAPI(ctx, client, ""), scim.User{
+				UserName: "me@example.com",
+			})
+		assert.NoError(t, err)
+		assert.Equal(t, "abc", d.Id())
+	})
+}
+
+func TestUserResource_SparkConfDiffSuppress(t *testing.T) {
+	jr := ResourceUser()
+	scs := jr.Schema["user_name"]
+	assert.True(t, scs.DiffSuppressFunc("user_name", "abcdef@example.com", "AbcDef@example.com", nil))
+	assert.False(t, scs.DiffSuppressFunc("user_name", "abcdef@example.com", "abcdef2@example.com", nil))
+}

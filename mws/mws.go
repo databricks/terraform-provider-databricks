@@ -7,32 +7,14 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/docs"
 )
 
-func getGkeDeprecationMessage(fieldName string, docOptions docs.DocOptions) string {
+// GKEDeprecationMessage returns the deprecation message of a GKE field of
+// the network and workspace resources.
+func GKEDeprecationMessage(fieldName string, docOptions docs.DocOptions) string {
 	return fmt.Sprintf(
 		"%s is deprecated and will be removed in a future release. For more information, review the documentation at %s",
 		fieldName,
 		docs.DocumentationUrl(docOptions),
 	)
-}
-
-// StsRole is the object that contains cross account role arn and external app id
-type StsRole struct {
-	RoleArn    string `json:"role_arn,omitempty"`
-	ExternalID string `json:"external_id,omitempty"`
-}
-
-// AwsCredentials is the object that points to the cross account role
-type AwsCredentials struct {
-	StsRole *StsRole `json:"sts_role,omitempty"`
-}
-
-// Credentials is the object that contains all the information for the credentials to create a workspace
-type Credentials struct {
-	CredentialsID   string          `json:"credentials_id,omitempty"`
-	CredentialsName string          `json:"credentials_name,omitempty"`
-	AwsCredentials  *AwsCredentials `json:"aws_credentials,omitempty"`
-	AccountID       string          `json:"account_id,omitempty"`
-	CreationTime    int64           `json:"creation_time,omitempty"`
 }
 
 // RootBucketInfo points to a bucket name

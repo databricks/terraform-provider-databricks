@@ -8,6 +8,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/provisioning"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/mws"
+	"github.com/databricks/terraform-provider-databricks/products/mws_workspaces"
 )
 
 func listMwsCredentials(ic *importContext) error {
@@ -262,7 +263,7 @@ func importEndpoint(ic *importContext, r *resource) error {
 }
 
 func importMwsWorkspaces(ic *importContext, r *resource) error {
-	var workspace mws.Workspace
+	var workspace mws_workspaces.Workspace
 	s := ic.Resources["databricks_mws_workspaces"].Schema
 	common.DataToStructPointer(r.Data, s, &workspace)
 	if workspace.NetworkID != "" {

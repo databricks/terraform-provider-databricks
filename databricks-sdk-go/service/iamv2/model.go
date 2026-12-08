@@ -3,6 +3,7 @@
 package iamv2
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/databricks/databricks-sdk-go/common/types/fieldmask"
@@ -678,6 +679,28 @@ func (s *GetIdentityVisibilityFilterRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+type GetMeRequest struct {
+	// The Me resource name. Use accounts/{account_id}/me on an account host or
+	// me on a workspace host.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetMeRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+type GetMeTransitiveParentGroupRequest struct {
+	// The parent group name. Use
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id} on an
+	// account host or me/transitive-parent-groups/{group_id} on a workspace
+	// host.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetMeTransitiveParentGroupRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 type GetServicePrincipalProxyRequest struct {
 	// The resource name of the service principal, in the format
 	// `service-principals/{service_principal_id}`.
@@ -1073,6 +1096,47 @@ func (s ListIdentityVisibilityFiltersResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+type ListMeTransitiveParentGroupsRequest struct {
+	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
+	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Cursor from a prior page. Use it with the same parent and request context
+	// to continue the listing; the page size may change between requests.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+	// The parent Me view. Use accounts/{account_id}/me on an account host or me
+	// on a workspace host.
+	Parent string `json:"-" url:"-"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListMeTransitiveParentGroupsRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListMeTransitiveParentGroupsRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Response to listing the principal's transitive parent groups.
+type ListMeTransitiveParentGroupsResponse struct {
+	// The direct and inherited parent groups visible in the current request
+	// context.
+	MeTransitiveParentGroups []MeTransitiveParentGroup `json:"me_transitive_parent_groups,omitempty"`
+	// A token for the next page. Omitted when there are no more groups.
+	NextPageToken string `json:"next_page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListMeTransitiveParentGroupsResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListMeTransitiveParentGroupsResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 type ListServicePrincipalsProxyRequest struct {
 	// Filters service principals by `application_id` or `external_id`, for
 	// example `application_id eq "<application-id>"`. Put the value in quotes.
@@ -1389,6 +1453,68 @@ func (s *ListWorkspaceAssignmentsResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListWorkspaceAssignmentsResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// This API allows retrieving information about the current user, service
+// principal, or group whose permissions are being used to make the request.
+type Me struct {
+	// The user's given and family names joined with a space, when available.
+	// This field is absent for groups and service principals.
+	DisplayName string `json:"display_name,omitempty"`
+	// The principal is a group.
+	Group *Group `json:"group,omitempty"`
+	// Identity attributes for a user or service principal, with each key mapped
+	// to a list of strings. Includes allowed predefined and custom attributes
+	// with stored values. Unset attributes are omitted; groups have an empty
+	// map. Country uses an ISO 3166-1 alpha-2 code, and manager contains the
+	// IdP-provided value without user resolution.
+	IdentityAttributes map[string][]json.RawMessage `json:"identity_attributes,omitempty"`
+	// The Me resource name, in the format accounts/{account_id}/me on an
+	// account host or me on a workspace host.
+	Name string `json:"name,omitempty"`
+	// The principal is a service principal.
+	ServicePrincipal *ServicePrincipal `json:"service_principal,omitempty"`
+	// The principal is a user.
+	User *User `json:"user,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *Me) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s Me) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A direct or inherited parent group of the principal in the current request
+// context.
+type MeTransitiveParentGroup struct {
+	// The account ID of the parent group.
+	AccountId string `json:"account_id,omitempty"`
+	// The external ID of the parent group in the customer's identity provider,
+	// if present.
+	ExternalId string `json:"external_id,omitempty"`
+	// The internal ID of the parent group.
+	GroupId string `json:"group_id,omitempty"`
+	// The name of the parent group.
+	GroupName string `json:"group_name,omitempty"`
+	// The parent group resource name, in the format
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id} on an
+	// account host or me/transitive-parent-groups/{group_id} on a workspace
+	// host.
+	Name string `json:"name,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *MeTransitiveParentGroup) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s MeTransitiveParentGroup) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 

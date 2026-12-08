@@ -1,0 +1,232 @@
+package notebook
+
+import (
+	"context"
+	"encoding/base64"
+	"log"
+	"path/filepath"
+	"strings"
+
+	"github.com/databricks/databricks-sdk-go/apierr"
+	"github.com/databricks/databricks-sdk-go/service/workspace"
+	"github.com/databricks/terraform-provider-databricks/common"
+	tfworkspace "github.com/databricks/terraform-provider-databricks/workspace"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+)
+
+type notebookLanguageFormat struct {
+	Language  string
+	Format    string
+	Overwrite bool
+}
+
+var extMap = map[string]notebookLanguageFormat{
+	".scala": {"SCALA", "SOURCE", true},
+	".py":    {"PYTHON", "SOURCE", true},
+	".sql":   {"SQL", "SOURCE", true},
+	".r":     {"R", "SOURCE", true},
+	".ipynb": {"", "JUPYTER", true},
+	".dbc":   {"", "DBC", false},
+}
+
+// ResourceNotebook manages notebooks
+func ResourceNotebook() common.Resource {
+	s := tfworkspace.FileContentSchema(map[string]*schema.Schema{
+		"language": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true, // we need it because it will be filled by the provider or backend
+			ValidateFunc: validation.StringInSlice([]string{
+				tfworkspace.Scala,
+				tfworkspace.Python,
+				tfworkspace.R,
+				tfworkspace.SQL,
+			}, false),
+		},
+		"format": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			ValidateFunc: validation.StringInSlice([]string{
+				"SOURCE",
+				"DBC",
+				"JUPYTER",
+			}, false),
+		},
+		"url": {
+			Type:     schema.TypeString,
+			Computed: true,
+		},
+		"object_type": {
+			Type:       schema.TypeString,
+			Optional:   true,
+			Computed:   true,
+			Deprecated: "Always is a notebook",
+		},
+		"object_id": {
+			Type:     schema.TypeInt,
+			Optional: true,
+			Computed: true,
+		},
+		"workspace_path": {
+			Type:     schema.TypeString,
+			Computed: true,
+		},
+	})
+	s["content_base64"].RequiredWith = []string{"language"}
+	common.AddNamespaceInSchema(s)
+	common.NamespaceCustomizeSchemaMap(s)
+	return common.Resource{
+		Schema:        s,
+		SchemaVersion: 1,
+		CanSkipReadAfterCreateAndUpdate: func(d *schema.ResourceData) bool {
+			return d.Get("format").(string) == "SOURCE"
+		},
+		Create: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
+			c, err := c.DatabricksClientForUnifiedProvider(ctx, d)
+			if err != nil {
+				return err
+			}
+			content, err := tfworkspace.ReadContent(d)
+			if err != nil {
+				return err
+			}
+			notebooksAPI := tfworkspace.NewNotebooksAPI(ctx, c)
+			path := d.Get("path").(string)
+			createNotebook := tfworkspace.ImportPath{
+				Content:   base64.StdEncoding.EncodeToString(content),
+				Language:  d.Get("language").(string),
+				Format:    d.Get("format").(string),
+				Path:      path,
+				Overwrite: true,
+			}
+			if createNotebook.Format == "" && createNotebook.Language != "" {
+				createNotebook.Format = "SOURCE"
+				d.Set("format", createNotebook.Format)
+			}
+			if createNotebook.Language == "" {
+				// TODO: check what happens with empty source
+				ext := strings.ToLower(filepath.Ext(d.Get("source").(string)))
+				createNotebook.Language = extMap[ext].Language
+				createNotebook.Format = extMap[ext].Format
+				// Overwrite cannot be used for Dbc format
+				createNotebook.Overwrite = extMap[ext].Overwrite
+				// by default it's SOURCE, but for DBC we have to change it
+				d.Set("format", createNotebook.Format)
+				d.Set("language", createNotebook.Language)
+			}
+			resp, err := notebooksAPI.Create(createNotebook)
+			if err != nil {
+				// If import failed, check if the parent folder is missing and create it.
+				parent := filepath.ToSlash(filepath.Dir(path))
+				w, errStatus := c.WorkspaceClientUnifiedProvider(ctx, d)
+				if errStatus != nil {
+					return err
+				}
+				_, errStatus = w.Workspace.GetStatusByPath(ctx, parent)
+				if errStatus != nil && apierr.IsMissing(errStatus) {
+					log.Printf("[DEBUG] Parent folder '%s' doesn't exist, creating...", parent)
+					if errStatus = notebooksAPI.Mkdirs(parent); errStatus != nil {
+						return errStatus
+					}
+					resp, err = notebooksAPI.Create(createNotebook)
+				}
+				if err != nil {
+					return err
+				}
+			}
+			if d.Get("object_type").(string) == "" {
+				d.Set("object_type", tfworkspace.Notebook)
+			}
+			d.Set("object_id", resp.ObjectID)
+			d.SetId(path)
+			tfworkspace.SetWorkspaceObjectComputedProperties(d, c)
+			return nil
+		},
+		Read: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
+			c, err := c.DatabricksClientForUnifiedProvider(ctx, d)
+			if err != nil {
+				return err
+			}
+			oldFormat := d.Get("format").(string)
+			if oldFormat == "" {
+				source := d.Get("source").(string)
+				// check if `source` is set, and if it is, use file extension to determine format
+				if source != "" {
+					ext := strings.ToLower(filepath.Ext(source))
+					oldFormat = extMap[ext].Format
+				} else {
+					oldFormat = "SOURCE"
+				}
+			}
+			w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
+			if err != nil {
+				return err
+			}
+			objectStatus, err := common.RetryOnTimeout(ctx, func(ctx context.Context) (*workspace.ObjectInfo, error) {
+				return w.Workspace.GetStatusByPath(ctx, d.Id())
+			})
+			if err != nil {
+				return err
+			}
+			tfworkspace.SetWorkspaceObjectComputedProperties(d, c)
+			err = common.StructToData(objectStatus, s, d)
+			if err != nil {
+				return err
+			}
+			return d.Set("format", oldFormat)
+		},
+		Update: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
+			c, err := c.DatabricksClientForUnifiedProvider(ctx, d)
+			if err != nil {
+				return err
+			}
+			notebooksAPI := tfworkspace.NewNotebooksAPI(ctx, c)
+			content, err := tfworkspace.ReadContent(d)
+			if err != nil {
+				return err
+			}
+			format := d.Get("format").(string)
+			var resp tfworkspace.ImportResponse
+			if format == "DBC" {
+				// Overwrite cannot be used for source format when importing a folder
+				err = notebooksAPI.Delete(d.Id(), true)
+				if err != nil {
+					return err
+				}
+				resp, err = notebooksAPI.Create(tfworkspace.ImportPath{
+					Content: base64.StdEncoding.EncodeToString(content),
+					Format:  format,
+					Path:    d.Id(),
+				})
+			} else {
+				resp, err = notebooksAPI.Create(tfworkspace.ImportPath{
+					Content:   base64.StdEncoding.EncodeToString(content),
+					Language:  d.Get("language").(string),
+					Format:    format,
+					Overwrite: true,
+					Path:      d.Id(),
+				})
+			}
+			if err != nil {
+				return err
+			}
+			d.Set("object_id", resp.ObjectID)
+			tfworkspace.SetWorkspaceObjectComputedProperties(d, c)
+			return nil
+		},
+		Delete: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
+			c, err := c.DatabricksClientForUnifiedProvider(ctx, d)
+			if err != nil {
+				return err
+			}
+			objType := d.Get("object_type")
+			return tfworkspace.NewNotebooksAPI(ctx, c).Delete(d.Id(), !(objType == tfworkspace.Notebook || objType == tfworkspace.File))
+		},
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
+			return common.NamespaceCustomizeDiff(ctx, d, c)
+		},
+	}
+}

@@ -1,0 +1,228 @@
+# Recorded from a live workspace: create_scoped_token, unchanged_scopes_plan_empty, and destroy.
+# Derived: changed_scopes_plan_replacement and removed_scopes_plan_replacement. Each uses the
+# recorded unchanged read with only its scopes field changed.
+# Token ID and timestamps are sanitized: token-1 and fixed future timestamps
+# 4102444800000 (creation) and 4102448400000 (expiry), so the token never expires during replay.
+# The interval still matches the configured 3600-second lifetime.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: create_scoped_token
+    config: &config |
+      resource "databricks_token" "this" {
+        comment          = "Scoped token"
+        lifetime_seconds = 3600
+        scopes           = ["clusters", "sql"]
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/token/create
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              comment: Scoped token
+              lifetime_seconds: 3600
+              scopes:
+                - clusters
+                - sql
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_info:
+                comment: Scoped token
+                creation_time: 4102444800000
+                effective_scopes:
+                  - clusters
+                  - sql
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                scopes:
+                  - clusters
+                  - sql
+                token_id: token-1
+              token_value: '[REDACTED]'
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: Scoped token
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - clusters
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - clusters
+                    - sql
+                  token_id: token-1
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: Scoped token
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - clusters
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - clusters
+                    - sql
+                  token_id: token-1
+  - name: unchanged_scopes_plan_empty
+    config: *config
+    plan_only: true
+    plan:
+      expect: empty
+      changes: {}
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: Scoped token
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - clusters
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - clusters
+                    - sql
+                  token_id: token-1
+  - name: changed_scopes_plan_replacement
+    config: *config
+    plan_only: true
+    plan:
+      expect: non_empty
+      changes:
+        databricks_token.this:
+          actions:
+            - delete
+            - create
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: Scoped token
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - clusters
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - clusters
+                  token_id: token-1
+  - name: removed_scopes_plan_replacement
+    config: *config
+    plan_only: true
+    plan:
+      expect: non_empty
+      changes:
+        databricks_token.this:
+          actions:
+            - delete
+            - create
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: Scoped token
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - clusters
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  token_id: token-1
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/token/list
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            token_infos:
+              - comment: Scoped token
+                creation_time: 4102444800000
+                effective_scopes:
+                  - clusters
+                  - sql
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                scopes:
+                  - clusters
+                  - sql
+                token_id: token-1
+    - request:
+        method: POST
+        path: /api/2.0/token/delete
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            token_id: token-1
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

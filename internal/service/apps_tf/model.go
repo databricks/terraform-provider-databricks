@@ -1135,10 +1135,10 @@ type AppDeployment struct {
 	// deployment hit the per-deployment findings cap. Non-zero means the listed
 	// findings are incomplete.
 	ScanOmittedFindingsCount types.Int64 `tfsdk:"scan_omitted_findings_count"`
-	// The security scan outcome for this deployment. UNSPECIFIED means no scan
-	// result has been recorded: the scan may still be in flight, or it ended
-	// without recording one, so don't wait indefinitely for it to change. The
-	// other values are terminal.
+	// The security scan outcome for this deployment. Unset means no scan result
+	// has been recorded: the scan may still be in flight, or it ended without
+	// recording one, so don't wait indefinitely for it to change. The other
+	// values are terminal.
 	ScanStatus types.String `tfsdk:"scan_status"`
 	// The workspace file system path of the source code used to create the app
 	// deployment. This is different from
@@ -1590,9 +1590,11 @@ type AppDeploymentScanFinding struct {
 	Name types.String `tfsdk:"name"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The scanner that produced the finding.
+	// The scanner that produced the finding. Unset when the scanner is not
+	// recognized.
 	ScannerType types.String `tfsdk:"scanner_type"`
-	// The severity reported by the scanner.
+	// The severity reported by the scanner. Unset when the scanner did not
+	// report a recognized severity.
 	Severity types.String `tfsdk:"severity"`
 	// The triage status of the finding. This is the only client-writable field;
 	// set it to resolve or ignore a finding.
@@ -7409,9 +7411,6 @@ type Space struct {
 	ServicePrincipalId types.Int64 `tfsdk:"service_principal_id"`
 	// Display name of the app space's service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
-	// Decides what the creator of an app in this space is granted on it. Set
-	// only at space creation.
-	SharingPolicy types.String `tfsdk:"sharing_policy"`
 	// The kind of app space. A default space is available to every workspace
 	// user and can't be updated or deleted.
 	SpaceType types.String `tfsdk:"space_type"`
@@ -7525,8 +7524,6 @@ func (m Space) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 	attrs["service_principal_client_id"] = attrs["service_principal_client_id"].SetComputed()
 	attrs["service_principal_id"] = attrs["service_principal_id"].SetComputed()
 	attrs["service_principal_name"] = attrs["service_principal_name"].SetComputed()
-	attrs["sharing_policy"] = attrs["sharing_policy"].SetOptional()
-	attrs["sharing_policy"] = attrs["sharing_policy"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["space_type"] = attrs["space_type"].SetComputed()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -7572,7 +7569,6 @@ func (m Space) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"service_principal_client_id": m.ServicePrincipalClientId,
 			"service_principal_id":        m.ServicePrincipalId,
 			"service_principal_name":      m.ServicePrincipalName,
-			"sharing_policy":              m.SharingPolicy,
 			"space_type":                  m.SpaceType,
 			"status":                      m.Status,
 			"update_time":                 m.UpdateTime,
@@ -7602,7 +7598,6 @@ func (m Space) Type(ctx context.Context) attr.Type {
 			"service_principal_client_id": types.StringType,
 			"service_principal_id":        types.Int64Type,
 			"service_principal_name":      types.StringType,
-			"sharing_policy":              types.StringType,
 			"space_type":                  types.StringType,
 			"status":                      SpaceStatus{}.Type(ctx),
 			"update_time":                 timetypes.RFC3339{}.Type(ctx),

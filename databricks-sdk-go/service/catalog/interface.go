@@ -1306,7 +1306,7 @@ type RegisteredModelsService interface {
 //
 // Deprecated: Do not use this interface, it will be removed in a future version of the SDK.
 //
-// [Unity Catalog documentation]: https://docs.databricks.com/en/data-governance/unity-catalog/index.html#resource-quotas
+// [Unity Catalog documentation]: https://docs.databricks.com/aws/en/resources/manage-resource-quotas
 type ResourceQuotasService interface {
 
 	// The GetQuota API returns usage information for a single resource quota,
@@ -1613,6 +1613,9 @@ type SystemSchemasService interface {
 type TableConstraintsService interface {
 
 	// Creates a new table constraint.
+	//
+	// A foreign key can only be created after the key that it references exists
+	// on the parent table. Constraints cannot be declared on views.
 	//
 	// For the table constraint creation to succeed, the user must satisfy both
 	// of these conditions: - the user must have the **USE_CATALOG** privilege

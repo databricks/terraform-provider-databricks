@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/databricks/databricks-sdk-go/service/apps"
-	app_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/app"
+	app_resource "github.com/databricks/terraform-provider-databricks/products/app"
 )
 
 func listAppsSettingsCustomTemplates(ic *importContext) error {

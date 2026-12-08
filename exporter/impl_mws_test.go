@@ -9,7 +9,9 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/networking"
 	"github.com/databricks/databricks-sdk-go/service/provisioning"
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/databricks/terraform-provider-databricks/mws"
+	"github.com/databricks/terraform-provider-databricks/products/mws_networks"
+	"github.com/databricks/terraform-provider-databricks/products/mws_private_access_settings"
+	"github.com/databricks/terraform-provider-databricks/products/mws_workspaces"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -413,7 +415,7 @@ func TestImportMwsPrivateAccessSettings(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsPrivateAccessSettings().ToResource().TestResourceData()
+			d := mws_private_access_settings.ResourceMwsPrivateAccessSettings().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/pas-1")
 			d.Set("private_access_settings_id", "pas-1")
 			d.Set("allowed_vpc_endpoint_ids", []interface{}{"vpce-1", "vpce-2"})
@@ -437,7 +439,7 @@ func TestImportMwsPrivateAccessSettingsNoEndpoints(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsPrivateAccessSettings().ToResource().TestResourceData()
+			d := mws_private_access_settings.ResourceMwsPrivateAccessSettings().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/pas-1")
 			d.Set("private_access_settings_id", "pas-1")
 
@@ -557,7 +559,7 @@ func TestImportMwsNetworks(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsNetworks().ToResource().TestResourceData()
+			d := mws_networks.ResourceMwsNetworks().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/network-1")
 
 			// Set VPC endpoints
@@ -589,7 +591,7 @@ func TestImportMwsNetworksNoEndpoints(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsNetworks().ToResource().TestResourceData()
+			d := mws_networks.ResourceMwsNetworks().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/network-1")
 
 			r := &resource{
@@ -713,7 +715,7 @@ func TestImportMwsWorkspaces(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsWorkspaces().ToResource().TestResourceData()
+			d := mws_workspaces.ResourceMwsWorkspaces().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/123")
 			d.Set("workspace_id", 123)
 			d.Set("network_id", "network-1")
@@ -744,7 +746,7 @@ func TestImportMwsWorkspacesMinimal(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws")
 
-			d := mws.ResourceMwsWorkspaces().ToResource().TestResourceData()
+			d := mws_workspaces.ResourceMwsWorkspaces().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/123")
 			d.Set("workspace_id", 123)
 
@@ -765,7 +767,7 @@ func TestImportMwsWorkspacesWithNccBinding(t *testing.T) {
 		func(ctx context.Context, client *common.DatabricksClient) {
 			ic := importContextForAccountTestWithClient(ctx, client, "mws,nccs")
 
-			d := mws.ResourceMwsWorkspaces().ToResource().TestResourceData()
+			d := mws_workspaces.ResourceMwsWorkspaces().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/123")
 			d.Set("workspace_id", 123)
 			d.Set("network_connectivity_config_id", "ncc-1")

@@ -186,6 +186,9 @@ func (s CreateProvider) MarshalJSON() ([]byte, error) {
 }
 
 type CreateRecipient struct {
+	// Authentication type that the recipient uses to access shared data. The
+	// type is set when the recipient is created and cannot be changed
+	// afterwards.
 	AuthenticationType AuthenticationType `json:"authentication_type"`
 	// Description about the recipient.
 	Comment string `json:"comment,omitempty"`
@@ -196,13 +199,20 @@ type CreateRecipient struct {
 	DataRecipientGlobalMetastoreId string `json:"data_recipient_global_metastore_id,omitempty"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime int64 `json:"expiration_time,omitempty"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id string `json:"id,omitempty"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList *IpAccessList `json:"ip_access_list,omitempty"`
 	// Name of Recipient.
 	Name string `json:"name"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner string `json:"owner,omitempty"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing
@@ -791,8 +801,9 @@ func (s ListProvidersResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListRecipientsRequest struct {
-	// If not provided, all recipients will be returned. If no recipients exist
-	// with this ID, no results will be returned.
+	// Global Unity Catalog metastore ID of a **DATABRICKS** recipient to filter
+	// by. If not provided, all recipients will be returned. If no recipients
+	// exist with this ID, no results will be returned.
 	DataRecipientGlobalMetastoreId string `json:"-" url:"data_recipient_global_metastore_id,omitempty"`
 	// Maximum number of recipients to return. - when set to 0, the page length
 	// is set to a server configured value (recommended); - when set to a value
@@ -1284,6 +1295,15 @@ func (s ProviderShare) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// A recipient is the party that a provider shares data with through Delta
+// Sharing. A recipient with the **DATABRICKS** authentication type is
+// identified by the global metastore ID of its Unity Catalog metastore
+// (Databricks-to-Databricks sharing). A recipient with the **TOKEN**
+// authentication type receives an activation link to download a credential file
+// with a bearer token (open sharing). A recipient with the **OIDC_FEDERATION**
+// authentication type authenticates with short-lived OIDC tokens from its own
+// identity provider, validated by the recipient's federation policies (open
+// sharing).
 type RecipientInfo struct {
 	// A boolean status field showing whether the Recipient's activation URL has
 	// been exercised or not.
@@ -1291,7 +1311,9 @@ type RecipientInfo struct {
 	// Full activation url to retrieve the access token. It will be empty if the
 	// token is already retrieved.
 	ActivationUrl string `json:"activation_url,omitempty"`
-
+	// Authentication type that the recipient uses to access shared data. The
+	// type is set when the recipient is created and cannot be changed
+	// afterwards.
 	AuthenticationType AuthenticationType `json:"authentication_type,omitempty"`
 	// Cloud vendor of the recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
@@ -1309,16 +1331,23 @@ type RecipientInfo struct {
 	DataRecipientGlobalMetastoreId string `json:"data_recipient_global_metastore_id,omitempty"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime int64 `json:"expiration_time,omitempty"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id string `json:"id,omitempty"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList *IpAccessList `json:"ip_access_list,omitempty"`
 	// Unique identifier of recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	MetastoreId string `json:"metastore_id,omitempty"`
 	// Name of Recipient.
 	Name string `json:"name,omitempty"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner string `json:"owner,omitempty"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing
@@ -1331,7 +1360,8 @@ type RecipientInfo struct {
 	// The one-time sharing code provided by the data recipient. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	SharingCode string `json:"sharing_code,omitempty"`
-	// This field is only present when the __authentication_type__ is **TOKEN**.
+	// Bearer tokens issued to the recipient. This field is only present when
+	// the __authentication_type__ is **TOKEN**.
 	Tokens []RecipientTokenInfo `json:"tokens,omitempty"`
 	// Time at which the recipient was updated, in epoch milliseconds.
 	UpdatedAt int64 `json:"updated_at,omitempty"`
@@ -1444,10 +1474,11 @@ func (s RetrieveTokenResponse) MarshalJSON() ([]byte, error) {
 }
 
 type RotateRecipientToken struct {
-	// The expiration time of the bearer token in ISO 8601 format. This will set
-	// the expiration_time of existing token only to a smaller timestamp, it
-	// cannot extend the expiration_time. Use 0 to expire the existing token
-	// immediately, negative number will return an error.
+	// Number of seconds from now after which the existing bearer token expires.
+	// The rotation can only move the expiration_time of the existing token
+	// earlier, and a value that would extend it returns an error. Use 0 to
+	// expire the existing token immediately. A negative number returns an
+	// error.
 	ExistingTokenExpireInSeconds int64 `json:"existing_token_expire_in_seconds"`
 	// The name of the Recipient.
 	Name string `json:"-" url:"-"`
@@ -2042,15 +2073,22 @@ type UpdateRecipient struct {
 	Comment string `json:"comment,omitempty"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime int64 `json:"expiration_time,omitempty"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id string `json:"id,omitempty"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList *IpAccessList `json:"ip_access_list,omitempty"`
 	// Name of the recipient.
 	Name string `json:"-" url:"-"`
 	// New name for the recipient. .
 	NewName string `json:"new_name,omitempty"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner string `json:"owner,omitempty"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing

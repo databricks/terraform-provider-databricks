@@ -47,8 +47,10 @@ go test -v -run TestAccResourceName ./path/to/package
 
 ### Dual Provider Implementation
 This codebase implements two Terraform provider architectures that are muxed together:
-- **SDKv2 Provider**: Legacy implementation in root directories (e.g., `catalog/`, `clusters/`, `jobs/`)
-- **Plugin Framework Provider**: New implementation in `internal/providers/pluginfw/products/`
+- **SDKv2 Provider**: Legacy implementation
+- **Plugin Framework Provider**: New implementation
+
+Both keep each resource and its data sources in `products/{name}/`, where `{name}` is the Terraform type without the `databricks_` prefix.
 
 ### Key Architecture Components
 
@@ -64,8 +66,8 @@ Auto-generated Go structs from Databricks SDK:
 - `*_tf/legacy_model.go` - SDKv2 compatible structs with `_SdkV2` suffix
 
 #### Resource Organization
-- **Root directories** (e.g., `catalog/`, `jobs/`, `clusters/`): SDKv2 resources and data sources
-- **`internal/providers/pluginfw/products/`**: Plugin Framework resources organized by service
+- **`products/{name}/`**: One folder per resource with its data sources and tests, for SDKv2 and Plugin Framework. A type with both implementations keeps the SDKv2 one in `products/{name}/sdkv2/`
+- **Root directories** (e.g., `catalog/`, `clusters/`, `scim/`): API clients and helpers that several resources share
 
 ### Migration Pattern
 Resources are being migrated from SDKv2 to Plugin Framework. When migrating:
@@ -76,12 +78,12 @@ Resources are being migrated from SDKv2 to Plugin Framework. When migrating:
 ### Resource Development Patterns
 
 #### Adding SDKv2 Resources
-1. Create resource file in appropriate root directory (e.g., `catalog/resource_new_thing.go`)
+1. Create the resource file in its own folder (e.g., `products/new_thing/resource_new_thing.go`)
 2. Use `common.Resource{}` helper with auto-generated schema from struct tags
 3. Add to provider in `providers/sdkv2/sdkv2.go`
 
 #### Adding Plugin Framework Resources
-1. Create in `internal/providers/pluginfw/products/{service}/`
+1. Create in `products/{name}/`
 2. Use `ResourceStructToSchema()` with structs from `internal/service/{service}_tf/`
 3. Implement required interfaces (`ResourceWithConfigure`, etc.)
 4. Add to `internal/providers/pluginfw/pluginfw.go`

@@ -3,6 +3,7 @@ package exporter
 import (
 	"crypto/sha1"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -14,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/databricks/terraform-provider-databricks/aws"
 	"github.com/databricks/terraform-provider-databricks/clusters"
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/databricks/terraform-provider-databricks/mws"
-	"github.com/databricks/terraform-provider-databricks/storage"
+	"github.com/databricks/terraform-provider-databricks/products/instance_profile"
+	tf_mount "github.com/databricks/terraform-provider-databricks/products/mount"
+	"github.com/databricks/terraform-provider-databricks/products/mws_workspaces"
 	"golang.org/x/exp/maps"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -201,13 +202,13 @@ func (ic *importContext) refreshMounts() error {
 		}
 	}
 	if ic.Client.IsAws() {
-		profiles, err := aws.NewInstanceProfilesAPI(ic.Context, ic.Client).List()
+		profiles, err := instance_profile.NewInstanceProfilesAPI(ic.Context, ic.Client).List()
 		if err != nil {
 			return err
 		}
 		for _, instanceProfile := range profiles {
 			log.Printf("[INFO] Refreshing mounts accessible by %s", instanceProfile.InstanceProfileArn)
-			profileCluster, err := storage.GetOrCreateMountingClusterWithInstanceProfile(
+			profileCluster, err := tf_mount.GetOrCreateMountingClusterWithInstanceProfile(
 				clustersAPI, instanceProfile.InstanceProfileArn)
 			if err != nil {
 				return err
@@ -300,6 +301,10 @@ func eitherString(a any, b any) string {
 }
 
 func (ic *importContext) createFileIn(dir, name string) (*os.File, string, error) {
+	// A failed list stops the run; content written after it would mix with the output of earlier runs.
+	if err := ic.getListErr(); err != nil {
+		return nil, "", err
+	}
 	fileName := ic.prefix + name
 	localFileName := fmt.Sprintf("%s/%s/%s", ic.Directory, dir, fileName)
 	err := os.MkdirAll(path.Dir(localFileName), 0755)
@@ -513,6 +518,12 @@ func isRetryableError(err string, i int) bool {
 	return false
 }
 
+// isListUnavailable reports whether err comes from a failed list of users or service principals.
+func isListUnavailable(err any) bool {
+	e, ok := err.(error)
+	return ok && errors.Is(e, errListUnavailable)
+}
+
 func runWithRetries[ERR any](runFunc func() ERR, msg string) ERR {
 	var err ERR
 	delay := 1
@@ -522,7 +533,7 @@ func runWithRetries[ERR any](runFunc func() ERR, msg string) ERR {
 		if valOf.IsNil() || valOf.IsZero() {
 			break
 		}
-		if !isRetryableError(fmt.Sprintf("%v", err), i) {
+		if !isRetryableError(fmt.Sprintf("%v", err), i) || isListUnavailable(any(err)) {
 			log.Printf("[ERROR] Error %s after %d retries: %v", msg, i, err)
 			return err
 		}
@@ -632,7 +643,7 @@ func makeNameOrIdFuncUnified(nm string) func(ic *importContext, wrapper Resource
 
 func (ic *importContext) emitNccBindingAndNcc(workspaceId int64, nccId string) {
 	id := fmt.Sprintf("%d/%s", workspaceId, nccId)
-	data := mws.ResourceMwsNccBinding().ToResource().TestResourceData()
+	data := mws_workspaces.ResourceMwsNccBinding().ToResource().TestResourceData()
 	data.MarkNewResource()
 	data.SetId(id)
 	data.Set("workspace_id", workspaceId)

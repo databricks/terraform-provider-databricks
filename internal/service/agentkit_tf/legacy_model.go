@@ -974,7 +974,8 @@ type ExtractMemoriesRequest_SdkV2 struct {
 	// memory store. Defaults to false, which persists the extracted entries and
 	// returns them.
 	DryRun types.Bool `tfsdk:"dry_run"`
-	// Instructions steering what is extracted from the session.
+	// Instructions steering what is extracted from the session. The value can
+	// be at most 10,000 characters long.
 	Instructions types.String `tfsdk:"instructions"`
 	// Memory store the extracted entries are written to, in the form
 	// `memory-stores/{managed_memory_store_id}`.
@@ -1994,8 +1995,8 @@ type ListManagedMemoryEntriesRequest_SdkV2 struct {
 	Parent types.String `tfsdk:"-"`
 	// Optional path prefix used to restrict entries within the actor partition.
 	PathPrefix types.String `tfsdk:"-"`
-	// Deprecated: the service will ignore this filter. Until then, when set,
-	// only entries with this exact `session_id` are returned, and
+	// Deprecated: ignored where the service ignores `session_id`. Otherwise,
+	// when set, only entries with this exact `session_id` are returned, and
 	// omitted-session (cross-session) entries are not included. Ignored when
 	// path is set.
 	SessionId types.String `tfsdk:"-"`
@@ -3094,7 +3095,7 @@ func (m *ListSessionStoresResponse_SdkV2) SetSessionStores(ctx context.Context, 
 }
 
 type ListSessionsRequest_SdkV2 struct {
-	// Filter expression. Supported fields include `actor_id` and `metadata`;
+	// Filter expression. The only supported expression is `actor_id` equality;
 	// for example, `actor_id = "support-customer-123"`.
 	Filter types.String `tfsdk:"-"`
 	// Sort order. Defaults to `last_activity_time desc`. Page-token
@@ -3308,13 +3309,14 @@ type ManagedMemoryEntry_SdkV2 struct {
 	// Required for updates; assigned by the service on creation.
 	Name types.String `tfsdk:"name"`
 	// Absolute, case-sensitive path identifying the entry within its actor and,
-	// until the deprecated `session_id` is ignored, its optional session. Paths
-	// must begin with `/` and must not contain empty, `.` or `..` segments.
+	// where the deprecated `session_id` is not ignored, its optional session.
+	// Paths must begin with `/` and must not contain empty, `.` or `..`
+	// segments.
 	Path types.String `tfsdk:"path"`
-	// Deprecated: memory entries will be identified by `(actor_id, path)`, and
-	// the service will ignore this field on writes and omit it from responses.
-	// Until then, an omitted value means the entry applies across the actor's
-	// sessions.
+	// Deprecated: memory entries are identified by `(actor_id, path)`. Where
+	// the service ignores this field, writes store no session and responses
+	// omit it. Otherwise, an omitted value means the entry applies across the
+	// actor's sessions.
 	SessionId types.String `tfsdk:"session_id"`
 	// Which writer created this entry. Caller sets this on Create; immutable
 	// after creation. The server may store an omitted or UNSPECIFIED value as
@@ -3801,7 +3803,7 @@ func (m PopSessionItemRequest_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Response containing the popped item.
 type PopSessionItemResponse_SdkV2 struct {
-	// Removed item, if any.
+	// Removed item, if any. Unset when the session has no items.
 	Item types.List `tfsdk:"item"`
 }
 
@@ -4210,8 +4212,8 @@ type SearchManagedMemoryEntriesRequest_SdkV2 struct {
 	// Free-form search query. Entries are ranked by how well their `content`
 	// and `description` match it.
 	Query types.String `tfsdk:"query"`
-	// Deprecated: the service will ignore this filter. Until then, when set,
-	// only entries with this exact `session_id` are searched, and
+	// Deprecated: ignored where the service ignores `session_id`. Otherwise,
+	// when set, only entries with this exact `session_id` are searched, and
 	// omitted-session (cross-session) entries are not included.
 	SessionId types.String `tfsdk:"session_id"`
 	// Controls whether each returned entry includes memory content. Search
@@ -4482,7 +4484,9 @@ func (m *SearchManagedMemoryEntriesResponse_SdkV2) SetResults(ctx context.Contex
 	m.Results = types.ListValueMust(t, vs)
 }
 
-// A durable logical interaction stored within a Session Store.
+// A durable interaction with an agent, stored as an ordered history of items in
+// a session store. A session can be a root, a child of another session, or an
+// independent fork.
 type Session_SdkV2 struct {
 	// Opaque caller-provided identifier for the application actor associated
 	// with the session.
@@ -5248,7 +5252,8 @@ type UpdateSessionRequest_SdkV2 struct {
 	// Session to update.
 	Session types.List `tfsdk:"session"`
 	// Fields to update. Only `metadata` is mutable; any other path returns
-	// `INVALID_PARAMETER_VALUE`.
+	// `INVALID_PARAMETER_VALUE`. The supplied `metadata` map replaces the
+	// session's labels; an empty map clears them.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

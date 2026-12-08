@@ -7,7 +7,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/experimental/mocks"
 	"github.com/databricks/databricks-sdk-go/service/billing"
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/databricks/terraform-provider-databricks/finops"
+	"github.com/databricks/terraform-provider-databricks/products/budget"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -373,7 +373,7 @@ func TestImportBudgetWithWorkspaces(t *testing.T) {
 		ic.Client.Config.Host = "https://accounts.cloud.databricks.com"
 
 		// Create test resource data
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
@@ -412,7 +412,7 @@ func TestImportBudgetWithAlertEmails(t *testing.T) {
 		ic := importContextForAccountTestWithClient(ctx, client, "billing,users")
 
 		// Create test resource data
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set alert configurations with email notifications
@@ -457,7 +457,7 @@ func TestImportBudgetWithWorkspacesAndAlerts(t *testing.T) {
 		ic.Client.Config.Host = "https://accounts.cloud.databricks.com"
 
 		// Create test resource data
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
@@ -511,7 +511,7 @@ func TestImportBudgetAzureNoWorkspaces(t *testing.T) {
 		ic.Client.Config.Host = "https://accounts.azuredatabricks.net"
 
 		// Create test resource data
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
@@ -565,7 +565,7 @@ func TestImportBudgetNoWorkspacesNoAlerts(t *testing.T) {
 		ic := importContextForAccountTestWithClient(ctx, client, "billing")
 
 		// Create test resource data with no filter or alerts
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		r := &resource{
@@ -590,7 +590,7 @@ func TestImportBudgetNonEmailAction(t *testing.T) {
 		ic := importContextForAccountTestWithClient(ctx, client, "billing,users")
 
 		// Create test resource data
-		d := finops.ResourceBudget().ToResource().TestResourceData()
+		d := budget.ResourceBudget().ToResource().TestResourceData()
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set alert configurations with non-email action type

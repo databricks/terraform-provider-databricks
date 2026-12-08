@@ -322,10 +322,11 @@ func (a *agentKitImpl) GrantSessionStorePermission(ctx context.Context, request 
 	return &grantSessionStorePermissionResponse, err
 }
 
-// Lists memory entries for one actor. An exact `path` filters entries across
-// sessions, ignoring session metadata. Otherwise, `path_prefix` and the
-// deprecated `session_id` restrict the actor partition. `view` controls whether
-// each returned entry includes memory content.
+// Lists memory entries for one actor. An exact `path` returns the actor's
+// entries at that path, ignoring session metadata. Otherwise, `path_prefix`
+// restricts the actor partition. Where the deprecated `session_id` is ignored,
+// each returned entry is the newest for its actor and path. `view` controls
+// whether each returned entry includes memory content.
 func (a *agentKitImpl) ListMemories(ctx context.Context, request ListManagedMemoryEntriesRequest) listing.Iterator[ManagedMemoryEntry] {
 
 	getNextPage := func(ctx context.Context, req ListManagedMemoryEntriesRequest) (*ListManagedMemoryEntriesResponse, error) {
@@ -350,10 +351,11 @@ func (a *agentKitImpl) ListMemories(ctx context.Context, request ListManagedMemo
 	return iterator
 }
 
-// Lists memory entries for one actor. An exact `path` filters entries across
-// sessions, ignoring session metadata. Otherwise, `path_prefix` and the
-// deprecated `session_id` restrict the actor partition. `view` controls whether
-// each returned entry includes memory content.
+// Lists memory entries for one actor. An exact `path` returns the actor's
+// entries at that path, ignoring session metadata. Otherwise, `path_prefix`
+// restricts the actor partition. Where the deprecated `session_id` is ignored,
+// each returned entry is the newest for its actor and path. `view` controls
+// whether each returned entry includes memory content.
 func (a *agentKitImpl) ListMemoriesAll(ctx context.Context, request ListManagedMemoryEntriesRequest) ([]ManagedMemoryEntry, error) {
 	iterator := a.ListMemories(ctx, request)
 	return listing.ToSlice[ManagedMemoryEntry](ctx, iterator)

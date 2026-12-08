@@ -103,9 +103,13 @@ type importContext struct {
 	Scope importedResources
 
 	// command-line resources (immutable, or set by the single thread)
-	includeUserDomains                      bool
-	importAllUsers                          bool
-	exportDeletedUsersAssets                bool
+	includeUserDomains       bool
+	importAllUsers           bool
+	exportDeletedUsersAssets bool
+	// listErr is the first failed list of users or service principals. The run returns it.
+	listErrMutex                            sync.Mutex
+	listErr                                 error
+	cancelRun                               context.CancelFunc
 	incremental                             bool
 	mounts                                  bool
 	noFormat                                bool
@@ -407,6 +411,12 @@ func (ic *importContext) Run() error {
 		return fmt.Errorf("no services to import")
 	}
 
+	// A failed list cancels the run context, which ends SDK calls that are still in flight.
+	var cancelRun context.CancelFunc
+	ic.Context, cancelRun = context.WithCancel(ic.Context)
+	ic.setCancelRun(cancelRun)
+	defer cancelRun()
+
 	if ic.matchRegexStr != "" {
 		log.Printf("[DEBUG] Using regex '%s' to filter resources", ic.matchRegexStr)
 		re, err := regexp.Compile(ic.matchRegexStr)
@@ -551,6 +561,10 @@ func (ic *importContext) Run() error {
 	ic.waitGroup.Wait()
 	// close channels
 	ic.closeImportChannels()
+	if err := ic.getListErr(); err != nil {
+		// Nothing is written after this point, so a failed list leaves no output files.
+		return err
+	}
 
 	// Generating the code
 	ic.findDeletedResources()
@@ -1119,4 +1133,30 @@ func convertPluginFrameworkToGoSdk[TTF any, TGo any](
 	}
 
 	return nil
+}
+
+// setListErr records the first failed list of users or service principals and cancels the run context.
+func (ic *importContext) setListErr(err error) {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	if ic.listErr == nil {
+		ic.listErr = err
+		if ic.cancelRun != nil {
+			ic.cancelRun()
+		}
+	}
+}
+
+// setCancelRun stores the cancel function of the run context.
+func (ic *importContext) setCancelRun(cancel context.CancelFunc) {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	ic.cancelRun = cancel
+}
+
+// getListErr returns the first failed list of users or service principals, or nil.
+func (ic *importContext) getListErr() error {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	return ic.listErr
 }

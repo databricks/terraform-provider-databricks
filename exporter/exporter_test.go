@@ -37,15 +37,16 @@ import (
 	sdk_vs "github.com/databricks/databricks-sdk-go/service/vectorsearch"
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
 
-	"github.com/databricks/terraform-provider-databricks/aws"
 	"github.com/databricks/terraform-provider-databricks/clusters"
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/internal/service/workspace_tf"
+	"github.com/databricks/terraform-provider-databricks/products/instance_profile"
+	"github.com/databricks/terraform-provider-databricks/products/repo"
+	"github.com/databricks/terraform-provider-databricks/products/sql_alert"
+	tf_sql "github.com/databricks/terraform-provider-databricks/products/sql_global_config"
 	"github.com/databricks/terraform-provider-databricks/qa"
-	"github.com/databricks/terraform-provider-databricks/repos"
 	"github.com/databricks/terraform-provider-databricks/scim"
-	tf_sql "github.com/databricks/terraform-provider-databricks/sql"
 	tf_workspace "github.com/databricks/terraform-provider-databricks/workspace"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -175,8 +176,8 @@ func TestImportingMounts(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -350,7 +351,7 @@ var emptyRepos = qa.HTTPFixture{
 	Method:       "GET",
 	ReuseRequest: true,
 	Resource:     "/api/2.0/repos?path_prefix=%2FWorkspace",
-	Response:     repos.ReposListResponse{},
+	Response:     repo.ReposListResponse{},
 }
 
 var emptyVectorSearch = qa.HTTPFixture{
@@ -524,7 +525,7 @@ var emptySqlQueries = qa.HTTPFixture{
 var emptySqlAlerts = qa.HTTPFixture{
 	Method:       "GET",
 	Resource:     "/api/2.0/sql/alerts?page_size=100",
-	Response:     []tf_sql.AlertEntity{},
+	Response:     []sql_alert.AlertEntity{},
 	ReuseRequest: true,
 }
 
@@ -1392,8 +1393,8 @@ func TestImportingJobs_JobList(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -1629,8 +1630,8 @@ func TestImportingJobs_JobListMultiTask(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -1922,7 +1923,7 @@ func TestImportingUser(t *testing.T) {
 }
 
 func TestImportingRepos(t *testing.T) {
-	resp := repos.ReposInformation{
+	resp := repo.ReposInformation{
 		ID:           121232342,
 		Url:          "https://github.com/user/test.git",
 		Provider:     "gitHub",
@@ -1942,8 +1943,8 @@ func TestImportingRepos(t *testing.T) {
 			{
 				Method:   "GET",
 				Resource: "/api/2.0/repos?path_prefix=%2FWorkspace",
-				Response: repos.ReposListResponse{
-					Repos: []repos.ReposInformation{
+				Response: repo.ReposListResponse{
+					Repos: []repo.ReposInformation{
 						resp,
 					},
 				},
@@ -2275,7 +2276,7 @@ func TestImportingDLTPipelines(t *testing.T) {
 			{
 				Method:   "GET",
 				Resource: "/api/2.0/repos/123",
-				Response: repos.ReposInformation{
+				Response: repo.ReposInformation{
 					ID:           123,
 					Url:          "https://github.com/user/test.git",
 					Provider:     "gitHub",

@@ -21,6 +21,21 @@ type experimentsImpl struct {
 	client *client.DatabricksClient
 }
 
+func (a *experimentsImpl) CancelIssueDetectionRun(ctx context.Context, request CancelIssueDetectionRunRequest) (*CancelIssueDetectionRunResponse, error) {
+	var cancelIssueDetectionRunResponse CancelIssueDetectionRunResponse
+	path := fmt.Sprintf("/api/2.0/mlflow/%v/cancel", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &cancelIssueDetectionRunResponse)
+	return &cancelIssueDetectionRunResponse, err
+}
+
 func (a *experimentsImpl) CreateExperiment(ctx context.Context, request CreateExperiment) (*CreateExperimentResponse, error) {
 	var createExperimentResponse CreateExperimentResponse
 	path := "/api/2.0/mlflow/experiments/create"
@@ -99,6 +114,19 @@ func (a *experimentsImpl) DeleteExperiment(ctx context.Context, request DeleteEx
 	return err
 }
 
+func (a *experimentsImpl) DeleteIssue(ctx context.Context, request DeleteIssueRequest) error {
+	path := fmt.Sprintf("/api/2.0/mlflow/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodDelete, path, headers, queryParams, request, nil)
+	return err
+}
+
 func (a *experimentsImpl) DeleteLoggedModel(ctx context.Context, request DeleteLoggedModelRequest) error {
 	path := fmt.Sprintf("/api/2.0/mlflow/logged-models/%v", request.ModelId)
 	queryParams := make(map[string]any)
@@ -166,6 +194,21 @@ func (a *experimentsImpl) DeleteTag(ctx context.Context, request DeleteTag) erro
 	}
 	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, nil)
 	return err
+}
+
+func (a *experimentsImpl) DetectIssues(ctx context.Context, request DetectIssuesRequest) (*DetectIssuesResponse, error) {
+	var detectIssuesResponse DetectIssuesResponse
+	path := fmt.Sprintf("/api/2.0/mlflow/%v/issues:detect", request.Parent)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &detectIssuesResponse)
+	return &detectIssuesResponse, err
 }
 
 func (a *experimentsImpl) FinalizeLoggedModel(ctx context.Context, request FinalizeLoggedModelRequest) (*FinalizeLoggedModelResponse, error) {
@@ -268,6 +311,20 @@ func (a *experimentsImpl) GetIssue(ctx context.Context, request GetIssueRequest)
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &issue)
 	return &issue, err
+}
+
+func (a *experimentsImpl) GetIssueDetectionRun(ctx context.Context, request GetIssueDetectionRunRequest) (*IssueDetectionRun, error) {
+	var issueDetectionRun IssueDetectionRun
+	path := fmt.Sprintf("/api/2.0/mlflow/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &issueDetectionRun)
+	return &issueDetectionRun, err
 }
 
 func (a *experimentsImpl) GetLoggedModel(ctx context.Context, request GetLoggedModelRequest) (*GetLoggedModelResponse, error) {

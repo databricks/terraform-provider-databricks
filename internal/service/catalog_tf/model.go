@@ -8850,6 +8850,23 @@ type CreateSchema struct {
 	Name types.String `tfsdk:"name"`
 	// A map of key-value properties attached to the securable.
 	Properties types.Map `tfsdk:"properties"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 	// Managed tables and volumes in the schema are stored under this storage
 	// root URL. The path must be inside an external location on which the
 	// caller has the CREATE MANAGED STORAGE privilege. If omitted, managed data
@@ -8867,6 +8884,15 @@ func (to *CreateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (to *CreateSchema) SyncFieldsDuringRead(ctx context.Context, from CreateSchema) {
@@ -8876,6 +8902,14 @@ func (to *CreateSchema) SyncFieldsDuringRead(ctx context.Context, from CreateSch
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -8884,6 +8918,7 @@ func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["custom_max_retention_hours"] = attrs["custom_max_retention_hours"].SetOptional()
 	attrs["name"] = attrs["name"].SetRequired()
 	attrs["properties"] = attrs["properties"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["storage_root"] = attrs["storage_root"].SetOptional()
 
 	return attrs
@@ -8898,7 +8933,8 @@ func (m CreateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CreateSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeFor[types.String](),
+		"properties":     reflect.TypeFor[types.String](),
+		"secret_storage": reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -8914,6 +8950,7 @@ func (m CreateSchema) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"custom_max_retention_hours": m.CustomMaxRetentionHours,
 			"name":                       m.Name,
 			"properties":                 m.Properties,
+			"secret_storage":             m.SecretStorage,
 			"storage_root":               m.StorageRoot,
 		})
 }
@@ -8929,7 +8966,8 @@ func (m CreateSchema) Type(ctx context.Context) attr.Type {
 			"properties": basetypes.MapType{
 				ElemType: types.StringType,
 			},
-			"storage_root": types.StringType,
+			"secret_storage": SchemaInfoSchemaSecretStorage{}.Type(ctx),
+			"storage_root":   types.StringType,
 		},
 	}
 }
@@ -8958,6 +8996,31 @@ func (m *CreateSchema) SetProperties(ctx context.Context, v map[string]types.Str
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Properties = types.MapValueMust(t, vs)
+}
+
+// GetSecretStorage returns the value of the SecretStorage field in CreateSchema as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateSchema) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in CreateSchema.
+func (m *CreateSchema) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
 }
 
 type CreateSecretRequest struct {
@@ -9470,8 +9533,11 @@ func (m *CreateStorageCredential) SetDatabricksGcpServiceAccount(ctx context.Con
 }
 
 type CreateTableConstraint struct {
+	// The constraint to create. Set either `primary_key_constraint` or
+	// `foreign_key_constraint`.
 	Constraint types.Object `tfsdk:"constraint"`
-	// The full name of the table referenced by the constraint.
+	// The full name of the table to declare the constraint on, in the form
+	// `catalog.schema.table`.
 	FullNameArg types.String `tfsdk:"full_name_arg"`
 }
 
@@ -10892,7 +10958,9 @@ func (m DeleteCredentialResponse) Type(ctx context.Context) attr.Type {
 type DeleteEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Required. The key of the tag to delete
 	TagKey types.String `tfsdk:"-"`
@@ -12269,7 +12337,8 @@ type DeleteTableConstraintRequest struct {
 	Cascade types.Bool `tfsdk:"-"`
 	// The name of the constraint to delete.
 	ConstraintName types.String `tfsdk:"-"`
-	// Full name of the table referenced by the constraint.
+	// The full name of the table that the constraint is declared on, in the
+	// form `catalog.schema.table`.
 	FullName types.String `tfsdk:"-"`
 }
 
@@ -13739,7 +13808,9 @@ func (m *EncryptionSettings) SetAzureEncryptionSettings(ctx context.Context, v A
 type EntityTagAssignment struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"entity_name"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"entity_type"`
 	// The source type of the tag assignment, e.g., user-assigned or
 	// system-assigned
@@ -16441,15 +16512,20 @@ func (m FinalizeSkillRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ForeignKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the columns in this table that reference the parent table.
 	ChildColumns types.List `tfsdk:"child_columns"`
 	// The name of the constraint.
 	Name types.String `tfsdk:"name"`
-	// Column names for this constraint.
+	// The names of the referenced columns in the parent table, matched by
+	// position to `child_columns`. Each parent column must have the same type
+	// as its child column.
 	ParentColumns types.List `tfsdk:"parent_columns"`
-	// The full name of the parent constraint.
+	// The full name of the parent table that the foreign key references, in the
+	// form `catalog.schema.table`.
 	ParentTable types.String `tfsdk:"parent_table"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely types.Bool `tfsdk:"rely"`
 }
 
@@ -19615,7 +19691,9 @@ func (m GetEffectiveRequest) Type(ctx context.Context) attr.Type {
 type GetEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Required. The key of the tag
 	TagKey types.String `tfsdk:"-"`
@@ -22690,7 +22768,9 @@ func (m *ListEffectivePrivilegeAssignmentsResponse) SetEffectivePrivilegeAssignm
 type ListEntityTagAssignmentsRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 	// Optional. Maximum number of tag assignments to return in a single page
 	MaxResults types.Int64 `tfsdk:"-"`
@@ -27453,11 +27533,21 @@ type McpServiceConfigSourceConnection struct {
 	// Resource name of the Unity Catalog connection used to access the MCP
 	// server, in the form `connections/{catalog}.{schema}.{connection}`.
 	Name types.String `tfsdk:"name"`
-	// Options needed to build the U2M authorize request, returned as a flat
-	// map. When set, it includes: `authorization_endpoint` (OAuth authorize
-	// URL), `token_endpoint` (token-exchange URL), `oauth_scope`
-	// (space-separated scopes to request), `client_id` (OAuth client id), and
-	// `oauth_provider` (the OAuth provider).
+	// Read-only, non-secret connection options returned as a flat map. May
+	// include `authorization_endpoint` (OAuth authorize URL), `token_endpoint`
+	// (token-exchange URL), `oauth_scope` (space-separated scopes), `client_id`
+	// (OAuth client ID), and `oauth_provider` (the OAuth provider) for the U2M
+	// authorize request. Enterprise-managed authorization (EMA) also uses these
+	// keys: - `ema_enabled`: saved enablement, as the string `"true"` or
+	// `"false"`. - `aud_tenant`: configured enterprise audience. -
+	// `idp_connection_id`: UUID of the identity provider bound to a live
+	// backing connection. - `idp_connection_name`: current public name of that
+	// IdP; omitted if the IdP is deleted or its name cannot be resolved, even
+	// when its UUID remains. - `ema_supported`: `"true"` when a non-browse
+	// GetMcpService reports EMA as available; omitted from other responses and
+	// when EMA is unavailable. Unset or inapplicable keys are omitted.
+	// Configure EMA through the UC Connection API; these options are read-only
+	// on MCP services.
 	Options types.Map `tfsdk:"options"`
 }
 
@@ -35533,8 +35623,14 @@ type PolicyInfo struct {
 	// Full name of the securable on which the policy is defined. Required on
 	// create.
 	OnSecurableFullname types.String `tfsdk:"on_securable_fullname"`
-	// Type of the securable on which the policy is defined. Only `CATALOG`,
-	// `SCHEMA` and `TABLE` are supported at this moment. Required on create.
+	// Type of the securable on which the policy is defined. Supported types
+	// depend on `policy_type`: - Row filter and column mask policies support
+	// `METASTORE`, `CATALOG`, `SCHEMA` and `TABLE`. - Grant and deny policies
+	// support `METASTORE`, `CATALOG`, `SCHEMA`, `MODEL`, `MODEL_SERVICE`,
+	// `MODEL_PROVIDER_SERVICE`, `MCP_SERVICE`, `AGENT_SERVICE` and `SKILL`. -
+	// Service policies support `METASTORE`, `CATALOG`, `SCHEMA`,
+	// `MODEL_SERVICE`, `MODEL_PROVIDER_SERVICE` and `MCP_SERVICE`. Required on
+	// create.
 	OnSecurableType types.String `tfsdk:"on_securable_type"`
 	// Type of the policy. Required on create.
 	PolicyType types.String `tfsdk:"policy_type"`
@@ -35543,6 +35639,11 @@ type PolicyInfo struct {
 	// specified on update, the new options will replace the existing options as
 	// a whole.
 	RowFilter types.Object `tfsdk:"row_filter"`
+	// Options for service policies. Valid only if `policy_type` is
+	// `POLICY_TYPE_SERVICE`. Required on create and optional on update. When
+	// specified on update, the new options will replace the existing options as
+	// a whole.
+	Service types.Object `tfsdk:"service"`
 	// List of user or group names that the policy applies to. Required on
 	// create and optional on update.
 	ToPrincipals types.List `tfsdk:"to_principals"`
@@ -35636,6 +35737,15 @@ func (to *PolicyInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from P
 			}
 		}
 	}
+	if !from.Service.IsNull() && !from.Service.IsUnknown() {
+		if toService, ok := to.GetService(ctx); ok {
+			if fromService, ok := from.GetService(ctx); ok {
+				// Recursively sync the fields of Service
+				toService.SyncFieldsDuringCreateOrUpdate(ctx, fromService)
+				to.SetService(ctx, toService)
+			}
+		}
+	}
 }
 
 func (to *PolicyInfo) SyncFieldsDuringRead(ctx context.Context, from PolicyInfo) {
@@ -35713,6 +35823,14 @@ func (to *PolicyInfo) SyncFieldsDuringRead(ctx context.Context, from PolicyInfo)
 			}
 		}
 	}
+	if !from.Service.IsNull() && !from.Service.IsUnknown() {
+		if toService, ok := to.GetService(ctx); ok {
+			if fromService, ok := from.GetService(ctx); ok {
+				toService.SyncFieldsDuringRead(ctx, fromService)
+				to.SetService(ctx, toService)
+			}
+		}
+	}
 }
 
 func (m PolicyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -35732,6 +35850,7 @@ func (m PolicyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["on_securable_type"] = attrs["on_securable_type"].SetOptional()
 	attrs["policy_type"] = attrs["policy_type"].SetRequired()
 	attrs["row_filter"] = attrs["row_filter"].SetOptional()
+	attrs["service"] = attrs["service"].SetOptional()
 	attrs["to_principals"] = attrs["to_principals"].SetRequired()
 	attrs["updated_at"] = attrs["updated_at"].SetComputed()
 	attrs["updated_by"] = attrs["updated_by"].SetComputed()
@@ -35756,6 +35875,7 @@ func (m PolicyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect
 		"grant":             reflect.TypeFor[GrantOptions](),
 		"match_columns":     reflect.TypeFor[MatchColumn](),
 		"row_filter":        reflect.TypeFor[RowFilterOptions](),
+		"service":           reflect.TypeFor[ServiceOptions](),
 		"to_principals":     reflect.TypeFor[types.String](),
 	}
 }
@@ -35783,6 +35903,7 @@ func (m PolicyInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"on_securable_type":     m.OnSecurableType,
 			"policy_type":           m.PolicyType,
 			"row_filter":            m.RowFilter,
+			"service":               m.Service,
 			"to_principals":         m.ToPrincipals,
 			"updated_at":            m.UpdatedAt,
 			"updated_by":            m.UpdatedBy,
@@ -35816,6 +35937,7 @@ func (m PolicyInfo) Type(ctx context.Context) attr.Type {
 			"on_securable_type":     types.StringType,
 			"policy_type":           types.StringType,
 			"row_filter":            RowFilterOptions{}.Type(ctx),
+			"service":               ServiceOptions{}.Type(ctx),
 			"to_principals": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -36004,6 +36126,31 @@ func (m *PolicyInfo) SetRowFilter(ctx context.Context, v RowFilterOptions) {
 	m.RowFilter = vs
 }
 
+// GetService returns the value of the Service field in PolicyInfo as
+// a ServiceOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PolicyInfo) GetService(ctx context.Context) (ServiceOptions, bool) {
+	var e ServiceOptions
+	if m.Service.IsNull() || m.Service.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptions
+	d := m.Service.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetService sets the value of the Service field in PolicyInfo.
+func (m *PolicyInfo) SetService(ctx context.Context, v ServiceOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.Service = vs
+}
+
 // GetToPrincipals returns the value of the ToPrincipals field in PolicyInfo as
 // a slice of types.String values.
 // If the field is unknown or null, the boolean return value is false.
@@ -36031,13 +36178,19 @@ func (m *PolicyInfo) SetToPrincipals(ctx context.Context, v []types.String) {
 }
 
 type PrimaryKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the primary key columns, in key order. Each column must
+	// exist in the table and must not be nullable.
 	ChildColumns types.List `tfsdk:"child_columns"`
 	// The name of the constraint.
 	Name types.String `tfsdk:"name"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely types.Bool `tfsdk:"rely"`
-	// Column names that represent a timeseries.
+	// The primary key column that orders the rows as a time series, as declared
+	// with the `TIMESERIES` keyword in SQL. At most one column is allowed. It
+	// must be one of `child_columns` and have type `BIGINT`, `DATE`,
+	// `TIMESTAMP` or `STRING`.
 	TimeseriesColumns types.List `tfsdk:"timeseries_columns"`
 }
 
@@ -37310,6 +37463,23 @@ type SchemaInfo struct {
 	// The unique identifier (UUID) that the server assigns to the schema when
 	// it is created.
 	SchemaId types.String `tfsdk:"schema_id"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 	// The server derives this full storage location URL for managed tables and
 	// volumes within the schema from storage_root and the schema ID. It is
 	// absent when the schema has no storage root of its own.
@@ -37344,6 +37514,15 @@ func (to *SchemaInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from S
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (to *SchemaInfo) SyncFieldsDuringRead(ctx context.Context, from SchemaInfo) {
@@ -37360,6 +37539,14 @@ func (to *SchemaInfo) SyncFieldsDuringRead(ctx context.Context, from SchemaInfo)
 		// If a user specified a non-Null, empty map for Properties, and the deserialized field value is Null,
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
+	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
 	}
 }
 
@@ -37379,6 +37566,7 @@ func (m SchemaInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties"] = attrs["properties"].SetOptional()
 	attrs["schema_id"] = attrs["schema_id"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["storage_location"] = attrs["storage_location"].SetOptional()
 	attrs["storage_root"] = attrs["storage_root"].SetOptional()
 	attrs["updated_at"] = attrs["updated_at"].SetOptional()
@@ -37398,6 +37586,7 @@ func (m SchemaInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect
 	return map[string]reflect.Type{
 		"effective_predictive_optimization_flag": reflect.TypeFor[EffectivePredictiveOptimizationFlag](),
 		"properties":                             reflect.TypeFor[types.String](),
+		"secret_storage":                         reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -37423,6 +37612,7 @@ func (m SchemaInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"owner":                                  m.Owner,
 			"properties":                             m.Properties,
 			"schema_id":                              m.SchemaId,
+			"secret_storage":                         m.SecretStorage,
 			"storage_location":                       m.StorageLocation,
 			"storage_root":                           m.StorageRoot,
 			"updated_at":                             m.UpdatedAt,
@@ -37451,6 +37641,7 @@ func (m SchemaInfo) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"schema_id":        types.StringType,
+			"secret_storage":   SchemaInfoSchemaSecretStorage{}.Type(ctx),
 			"storage_location": types.StringType,
 			"storage_root":     types.StringType,
 			"updated_at":       types.Int64Type,
@@ -37508,6 +37699,89 @@ func (m *SchemaInfo) SetProperties(ctx context.Context, v map[string]types.Strin
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Properties = types.MapValueMust(t, vs)
+}
+
+// GetSecretStorage returns the value of the SecretStorage field in SchemaInfo as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SchemaInfo) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in SchemaInfo.
+func (m *SchemaInfo) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
+}
+
+// Configures how secrets in a schema are stored.
+type SchemaInfoSchemaSecretStorage struct {
+	// To bind external storage, set storage_type to STORAGE_TYPE_EXTERNAL and
+	// supply the secret-manager connection name. Omit the name for managed
+	// storage. Reads return the connection's current name when available.
+	// Updates resolve a supplied name at update time.
+	ConnectionName types.String `tfsdk:"connection_name"`
+	// Whether secrets are managed by Databricks or imported from an external
+	// secret manager.
+	StorageType types.String `tfsdk:"storage_type"`
+}
+
+func (to *SchemaInfoSchemaSecretStorage) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SchemaInfoSchemaSecretStorage) {
+}
+
+func (to *SchemaInfoSchemaSecretStorage) SyncFieldsDuringRead(ctx context.Context, from SchemaInfoSchemaSecretStorage) {
+}
+
+func (m SchemaInfoSchemaSecretStorage) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["connection_name"] = attrs["connection_name"].SetOptional()
+	attrs["storage_type"] = attrs["storage_type"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SchemaInfoSchemaSecretStorage.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SchemaInfoSchemaSecretStorage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SchemaInfoSchemaSecretStorage
+// only implements ToObjectValue() and Type().
+func (m SchemaInfoSchemaSecretStorage) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"connection_name": m.ConnectionName,
+			"storage_type":    m.StorageType,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SchemaInfoSchemaSecretStorage) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"connection_name": types.StringType,
+			"storage_type":    types.StringType,
+		},
+	}
 }
 
 // A secret stored in Unity Catalog. Secrets are three-level namespace objects
@@ -38083,6 +38357,1251 @@ func (m *SecurablePermissions) GetSecurable(ctx context.Context) (Securable, boo
 func (m *SecurablePermissions) SetSecurable(ctx context.Context, v Securable) {
 	vs := v.ToObjectValue(ctx)
 	m.Securable = vs
+}
+
+// LINT.IfChange(service_policy_limits) Configuration of a service policy, which
+// evaluates requests to and responses from model services, model provider
+// services, and MCP services. Exactly one of `builtin`, `custom`, or `external`
+// is required.
+type ServiceOptions struct {
+	// A Databricks-provided policy.
+	Builtin types.Object `tfsdk:"builtin"`
+	// Conversation history made available to the policy evaluator. Supported
+	// only for policies on model services and model provider services, and
+	// requires the PRE_CALL phase unless the policy is external. Not supported
+	// for sensitive-data or HALLUCINATION policies.
+	//
+	// How the window applies depends on the policy: - LLM judges (built-in and
+	// custom) evaluate the windowed conversation in PRE_CALL. In POST_CALL they
+	// evaluate only the response. - External policies receive the model request
+	// trimmed to the window, in both phases. - SQL and Python functions receive
+	// the windowed conversation in `event.context.conversation`, in both
+	// phases. The rest of `event` is not trimmed.
+	//
+	// If unset, the entire conversation is made available, the same as an empty
+	// window.
+	ConversationWindow types.Object `tfsdk:"conversation_window"`
+	// A user-defined policy, such as a Unity Catalog function or an LLM judge
+	// with your prompt.
+	Custom types.Object `tfsdk:"custom"`
+	// A policy evaluated by a partner or another external provider.
+	External types.Object `tfsdk:"external"`
+	// Whether policy outcomes are enforced or only recorded.
+	Mode types.String `tfsdk:"mode"`
+	// Invocation phases in which the policy runs. Required for every policy
+	// except SQL and Python function policies, which always run in both
+	// PRE_CALL and POST_CALL and distinguish them with `event.type`; for those,
+	// leave it unset or specify both.
+	Phases types.List `tfsdk:"phases"`
+	// Order in which policies that apply to the same invocation run, from 1 to
+	// 100. Lower ranks run first on the request and last on the response. If
+	// unset, the policy runs after all ranked policies on the request and
+	// before them on the response.
+	Rank types.Int64 `tfsdk:"rank"`
+	// How POST_CALL policies are evaluated on streamed responses. If unset,
+	// responses use full response evaluation (FULLY_BUFFERED) and do not
+	// stream. Applies when the policy and request support streaming evaluation.
+	// Not supported for policies on MCP services.
+	StreamMode types.String `tfsdk:"stream_mode"`
+}
+
+func (to *ServiceOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptions) {
+	if !from.Builtin.IsNull() && !from.Builtin.IsUnknown() {
+		if toBuiltin, ok := to.GetBuiltin(ctx); ok {
+			if fromBuiltin, ok := from.GetBuiltin(ctx); ok {
+				// Recursively sync the fields of Builtin
+				toBuiltin.SyncFieldsDuringCreateOrUpdate(ctx, fromBuiltin)
+				to.SetBuiltin(ctx, toBuiltin)
+			}
+		}
+	}
+	if !from.ConversationWindow.IsNull() && !from.ConversationWindow.IsUnknown() {
+		if toConversationWindow, ok := to.GetConversationWindow(ctx); ok {
+			if fromConversationWindow, ok := from.GetConversationWindow(ctx); ok {
+				// Recursively sync the fields of ConversationWindow
+				toConversationWindow.SyncFieldsDuringCreateOrUpdate(ctx, fromConversationWindow)
+				to.SetConversationWindow(ctx, toConversationWindow)
+			}
+		}
+	}
+	if !from.Custom.IsNull() && !from.Custom.IsUnknown() {
+		if toCustom, ok := to.GetCustom(ctx); ok {
+			if fromCustom, ok := from.GetCustom(ctx); ok {
+				// Recursively sync the fields of Custom
+				toCustom.SyncFieldsDuringCreateOrUpdate(ctx, fromCustom)
+				to.SetCustom(ctx, toCustom)
+			}
+		}
+	}
+	if !from.External.IsNull() && !from.External.IsUnknown() {
+		if toExternal, ok := to.GetExternal(ctx); ok {
+			if fromExternal, ok := from.GetExternal(ctx); ok {
+				// Recursively sync the fields of External
+				toExternal.SyncFieldsDuringCreateOrUpdate(ctx, fromExternal)
+				to.SetExternal(ctx, toExternal)
+			}
+		}
+	}
+	if !from.Phases.IsNull() && !from.Phases.IsUnknown() && to.Phases.IsNull() && len(from.Phases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Phases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Phases = from.Phases
+	}
+}
+
+func (to *ServiceOptions) SyncFieldsDuringRead(ctx context.Context, from ServiceOptions) {
+	if !from.Builtin.IsNull() && !from.Builtin.IsUnknown() {
+		if toBuiltin, ok := to.GetBuiltin(ctx); ok {
+			if fromBuiltin, ok := from.GetBuiltin(ctx); ok {
+				toBuiltin.SyncFieldsDuringRead(ctx, fromBuiltin)
+				to.SetBuiltin(ctx, toBuiltin)
+			}
+		}
+	}
+	if !from.ConversationWindow.IsNull() && !from.ConversationWindow.IsUnknown() {
+		if toConversationWindow, ok := to.GetConversationWindow(ctx); ok {
+			if fromConversationWindow, ok := from.GetConversationWindow(ctx); ok {
+				toConversationWindow.SyncFieldsDuringRead(ctx, fromConversationWindow)
+				to.SetConversationWindow(ctx, toConversationWindow)
+			}
+		}
+	}
+	if !from.Custom.IsNull() && !from.Custom.IsUnknown() {
+		if toCustom, ok := to.GetCustom(ctx); ok {
+			if fromCustom, ok := from.GetCustom(ctx); ok {
+				toCustom.SyncFieldsDuringRead(ctx, fromCustom)
+				to.SetCustom(ctx, toCustom)
+			}
+		}
+	}
+	if !from.External.IsNull() && !from.External.IsUnknown() {
+		if toExternal, ok := to.GetExternal(ctx); ok {
+			if fromExternal, ok := from.GetExternal(ctx); ok {
+				toExternal.SyncFieldsDuringRead(ctx, fromExternal)
+				to.SetExternal(ctx, toExternal)
+			}
+		}
+	}
+	if !from.Phases.IsNull() && !from.Phases.IsUnknown() && to.Phases.IsNull() && len(from.Phases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Phases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Phases = from.Phases
+	}
+}
+
+func (m ServiceOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["builtin"] = attrs["builtin"].SetOptional()
+	attrs["conversation_window"] = attrs["conversation_window"].SetOptional()
+	attrs["custom"] = attrs["custom"].SetOptional()
+	attrs["external"] = attrs["external"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetRequired()
+	attrs["phases"] = attrs["phases"].SetOptional()
+	attrs["rank"] = attrs["rank"].SetOptional()
+	attrs["stream_mode"] = attrs["stream_mode"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"builtin":             reflect.TypeFor[ServiceOptionsBuiltin](),
+		"conversation_window": reflect.TypeFor[ServiceOptionsConversationWindow](),
+		"custom":              reflect.TypeFor[ServiceOptionsCustom](),
+		"external":            reflect.TypeFor[ServiceOptionsExternal](),
+		"phases":              reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptions
+// only implements ToObjectValue() and Type().
+func (m ServiceOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"builtin":             m.Builtin,
+			"conversation_window": m.ConversationWindow,
+			"custom":              m.Custom,
+			"external":            m.External,
+			"mode":                m.Mode,
+			"phases":              m.Phases,
+			"rank":                m.Rank,
+			"stream_mode":         m.StreamMode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"builtin":             ServiceOptionsBuiltin{}.Type(ctx),
+			"conversation_window": ServiceOptionsConversationWindow{}.Type(ctx),
+			"custom":              ServiceOptionsCustom{}.Type(ctx),
+			"external":            ServiceOptionsExternal{}.Type(ctx),
+			"mode":                types.StringType,
+			"phases": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"rank":        types.Int64Type,
+			"stream_mode": types.StringType,
+		},
+	}
+}
+
+// GetBuiltin returns the value of the Builtin field in ServiceOptions as
+// a ServiceOptionsBuiltin value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetBuiltin(ctx context.Context) (ServiceOptionsBuiltin, bool) {
+	var e ServiceOptionsBuiltin
+	if m.Builtin.IsNull() || m.Builtin.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltin
+	d := m.Builtin.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetBuiltin sets the value of the Builtin field in ServiceOptions.
+func (m *ServiceOptions) SetBuiltin(ctx context.Context, v ServiceOptionsBuiltin) {
+	vs := v.ToObjectValue(ctx)
+	m.Builtin = vs
+}
+
+// GetConversationWindow returns the value of the ConversationWindow field in ServiceOptions as
+// a ServiceOptionsConversationWindow value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetConversationWindow(ctx context.Context) (ServiceOptionsConversationWindow, bool) {
+	var e ServiceOptionsConversationWindow
+	if m.ConversationWindow.IsNull() || m.ConversationWindow.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsConversationWindow
+	d := m.ConversationWindow.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetConversationWindow sets the value of the ConversationWindow field in ServiceOptions.
+func (m *ServiceOptions) SetConversationWindow(ctx context.Context, v ServiceOptionsConversationWindow) {
+	vs := v.ToObjectValue(ctx)
+	m.ConversationWindow = vs
+}
+
+// GetCustom returns the value of the Custom field in ServiceOptions as
+// a ServiceOptionsCustom value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetCustom(ctx context.Context) (ServiceOptionsCustom, bool) {
+	var e ServiceOptionsCustom
+	if m.Custom.IsNull() || m.Custom.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustom
+	d := m.Custom.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCustom sets the value of the Custom field in ServiceOptions.
+func (m *ServiceOptions) SetCustom(ctx context.Context, v ServiceOptionsCustom) {
+	vs := v.ToObjectValue(ctx)
+	m.Custom = vs
+}
+
+// GetExternal returns the value of the External field in ServiceOptions as
+// a ServiceOptionsExternal value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetExternal(ctx context.Context) (ServiceOptionsExternal, bool) {
+	var e ServiceOptionsExternal
+	if m.External.IsNull() || m.External.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsExternal
+	d := m.External.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetExternal sets the value of the External field in ServiceOptions.
+func (m *ServiceOptions) SetExternal(ctx context.Context, v ServiceOptionsExternal) {
+	vs := v.ToObjectValue(ctx)
+	m.External = vs
+}
+
+// GetPhases returns the value of the Phases field in ServiceOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptions) GetPhases(ctx context.Context) ([]types.String, bool) {
+	if m.Phases.IsNull() || m.Phases.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Phases.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPhases sets the value of the Phases field in ServiceOptions.
+func (m *ServiceOptions) SetPhases(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["phases"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Phases = types.ListValueMust(t, vs)
+}
+
+// A Databricks-provided policy. Exactly one option is required.
+type ServiceOptionsBuiltin struct {
+	// A Databricks-provided LLM judge.
+	LlmJudge types.Object `tfsdk:"llm_judge"`
+	// Deterministic sensitive-data detection.
+	SensitiveData types.Object `tfsdk:"sensitive_data"`
+}
+
+func (to *ServiceOptionsBuiltin) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltin) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				// Recursively sync the fields of LlmJudge
+				toLlmJudge.SyncFieldsDuringCreateOrUpdate(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.SensitiveData.IsNull() && !from.SensitiveData.IsUnknown() {
+		if toSensitiveData, ok := to.GetSensitiveData(ctx); ok {
+			if fromSensitiveData, ok := from.GetSensitiveData(ctx); ok {
+				// Recursively sync the fields of SensitiveData
+				toSensitiveData.SyncFieldsDuringCreateOrUpdate(ctx, fromSensitiveData)
+				to.SetSensitiveData(ctx, toSensitiveData)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsBuiltin) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltin) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				toLlmJudge.SyncFieldsDuringRead(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.SensitiveData.IsNull() && !from.SensitiveData.IsUnknown() {
+		if toSensitiveData, ok := to.GetSensitiveData(ctx); ok {
+			if fromSensitiveData, ok := from.GetSensitiveData(ctx); ok {
+				toSensitiveData.SyncFieldsDuringRead(ctx, fromSensitiveData)
+				to.SetSensitiveData(ctx, toSensitiveData)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsBuiltin) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["llm_judge"] = attrs["llm_judge"].SetOptional()
+	attrs["sensitive_data"] = attrs["sensitive_data"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltin.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltin) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"llm_judge":      reflect.TypeFor[ServiceOptionsBuiltinLlmJudge](),
+		"sensitive_data": reflect.TypeFor[ServiceOptionsBuiltinSensitiveData](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltin
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltin) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"llm_judge":      m.LlmJudge,
+			"sensitive_data": m.SensitiveData,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltin) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"llm_judge":      ServiceOptionsBuiltinLlmJudge{}.Type(ctx),
+			"sensitive_data": ServiceOptionsBuiltinSensitiveData{}.Type(ctx),
+		},
+	}
+}
+
+// GetLlmJudge returns the value of the LlmJudge field in ServiceOptionsBuiltin as
+// a ServiceOptionsBuiltinLlmJudge value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltin) GetLlmJudge(ctx context.Context) (ServiceOptionsBuiltinLlmJudge, bool) {
+	var e ServiceOptionsBuiltinLlmJudge
+	if m.LlmJudge.IsNull() || m.LlmJudge.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltinLlmJudge
+	d := m.LlmJudge.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLlmJudge sets the value of the LlmJudge field in ServiceOptionsBuiltin.
+func (m *ServiceOptionsBuiltin) SetLlmJudge(ctx context.Context, v ServiceOptionsBuiltinLlmJudge) {
+	vs := v.ToObjectValue(ctx)
+	m.LlmJudge = vs
+}
+
+// GetSensitiveData returns the value of the SensitiveData field in ServiceOptionsBuiltin as
+// a ServiceOptionsBuiltinSensitiveData value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltin) GetSensitiveData(ctx context.Context) (ServiceOptionsBuiltinSensitiveData, bool) {
+	var e ServiceOptionsBuiltinSensitiveData
+	if m.SensitiveData.IsNull() || m.SensitiveData.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsBuiltinSensitiveData
+	d := m.SensitiveData.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSensitiveData sets the value of the SensitiveData field in ServiceOptionsBuiltin.
+func (m *ServiceOptionsBuiltin) SetSensitiveData(ctx context.Context, v ServiceOptionsBuiltinSensitiveData) {
+	vs := v.ToObjectValue(ctx)
+	m.SensitiveData = vs
+}
+
+// A Databricks-provided LLM judge that checks requests or responses for a
+// guardrail.
+type ServiceOptionsBuiltinLlmJudge struct {
+	// Databricks-provided guardrail to run.
+	Guardrail types.String `tfsdk:"guardrail"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName types.String `tfsdk:"model_service_name"`
+}
+
+func (to *ServiceOptionsBuiltinLlmJudge) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinLlmJudge) {
+}
+
+func (to *ServiceOptionsBuiltinLlmJudge) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinLlmJudge) {
+}
+
+func (m ServiceOptionsBuiltinLlmJudge) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["guardrail"] = attrs["guardrail"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["model_service_name"] = attrs["model_service_name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinLlmJudge.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinLlmJudge) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinLlmJudge
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinLlmJudge) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"guardrail":          m.Guardrail,
+			"is_deleted":         m.IsDeleted,
+			"model_service_name": m.ModelServiceName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinLlmJudge) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"guardrail":          types.StringType,
+			"is_deleted":         types.BoolType,
+			"model_service_name": types.StringType,
+		},
+	}
+}
+
+// Detects selected categories of sensitive data in requests or responses.
+type ServiceOptionsBuiltinSensitiveData struct {
+	// Action taken when a selected data category is detected: BLOCK, MASK, or
+	// ASK. ASK is supported only for MCP services and only in the PRE_CALL
+	// phase.
+	Action types.String `tfsdk:"action"`
+	// One to 15 data classifiers to apply. Classifier names must be unique. A
+	// PATCH request that selects only `service.builtin.sensitive_data.action`
+	// in the update mask can omit this field. The policy keeps its stored
+	// classifiers.
+	Classifiers types.List `tfsdk:"classifiers"`
+}
+
+func (to *ServiceOptionsBuiltinSensitiveData) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinSensitiveData) {
+	if !from.Classifiers.IsNull() && !from.Classifiers.IsUnknown() {
+		if toClassifiers, ok := to.GetClassifiers(ctx); ok {
+			if fromClassifiers, ok := from.GetClassifiers(ctx); ok {
+				// Recursively sync the fields of each Classifiers element by position.
+				for i := range toClassifiers {
+					if i < len(fromClassifiers) {
+						toClassifiers[i].SyncFieldsDuringCreateOrUpdate(ctx, fromClassifiers[i])
+					}
+				}
+				to.SetClassifiers(ctx, toClassifiers)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsBuiltinSensitiveData) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinSensitiveData) {
+	if !from.Classifiers.IsNull() && !from.Classifiers.IsUnknown() {
+		if toClassifiers, ok := to.GetClassifiers(ctx); ok {
+			if fromClassifiers, ok := from.GetClassifiers(ctx); ok {
+				for i := range toClassifiers {
+					if i < len(fromClassifiers) {
+						toClassifiers[i].SyncFieldsDuringRead(ctx, fromClassifiers[i])
+					}
+				}
+				to.SetClassifiers(ctx, toClassifiers)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsBuiltinSensitiveData) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["action"] = attrs["action"].SetRequired()
+	attrs["classifiers"] = attrs["classifiers"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinSensitiveData.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinSensitiveData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"classifiers": reflect.TypeFor[ServiceOptionsBuiltinSensitiveDataClassifier](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinSensitiveData
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinSensitiveData) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"action":      m.Action,
+			"classifiers": m.Classifiers,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinSensitiveData) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"action": types.StringType,
+			"classifiers": basetypes.ListType{
+				ElemType: ServiceOptionsBuiltinSensitiveDataClassifier{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetClassifiers returns the value of the Classifiers field in ServiceOptionsBuiltinSensitiveData as
+// a slice of ServiceOptionsBuiltinSensitiveDataClassifier values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsBuiltinSensitiveData) GetClassifiers(ctx context.Context) ([]ServiceOptionsBuiltinSensitiveDataClassifier, bool) {
+	if m.Classifiers.IsNull() || m.Classifiers.IsUnknown() {
+		return nil, false
+	}
+	var v []ServiceOptionsBuiltinSensitiveDataClassifier
+	d := m.Classifiers.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetClassifiers sets the value of the Classifiers field in ServiceOptionsBuiltinSensitiveData.
+func (m *ServiceOptionsBuiltinSensitiveData) SetClassifiers(ctx context.Context, v []ServiceOptionsBuiltinSensitiveDataClassifier) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["classifiers"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Classifiers = types.ListValueMust(t, vs)
+}
+
+// A data classifier that detects one category of sensitive data.
+type ServiceOptionsBuiltinSensitiveDataClassifier struct {
+	// Resource name of a built-in data classifier, in the form
+	// `classifiers/system.data_classification.{classifier}`, such as
+	// `classifiers/system.data_classification.us_ssn`. The classifier name must
+	// be lowercase.
+	ClassifierName types.String `tfsdk:"classifier_name"`
+}
+
+func (to *ServiceOptionsBuiltinSensitiveDataClassifier) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsBuiltinSensitiveDataClassifier) {
+}
+
+func (to *ServiceOptionsBuiltinSensitiveDataClassifier) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsBuiltinSensitiveDataClassifier) {
+}
+
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["classifier_name"] = attrs["classifier_name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsBuiltinSensitiveDataClassifier.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsBuiltinSensitiveDataClassifier
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"classifier_name": m.ClassifierName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsBuiltinSensitiveDataClassifier) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"classifier_name": types.StringType,
+		},
+	}
+}
+
+// Limits the conversation history supplied to the policy evaluator.
+type ServiceOptionsConversationWindow struct {
+	// Maximum number of recent conversation turns made available to the
+	// evaluator, from 1 to 100. Unset means the entire conversation.
+	MaxTurns types.Int64 `tfsdk:"max_turns"`
+}
+
+func (to *ServiceOptionsConversationWindow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsConversationWindow) {
+}
+
+func (to *ServiceOptionsConversationWindow) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsConversationWindow) {
+}
+
+func (m ServiceOptionsConversationWindow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["max_turns"] = attrs["max_turns"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsConversationWindow.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsConversationWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsConversationWindow
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsConversationWindow) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"max_turns": m.MaxTurns,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsConversationWindow) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"max_turns": types.Int64Type,
+		},
+	}
+}
+
+// A user-defined policy. Exactly one of `llm_judge`, `sql_function`, or
+// `python_function` is required.
+type ServiceOptionsCustom struct {
+	// A Unity Catalog model service that evaluates requests or responses
+	// against your prompt.
+	LlmJudge types.Object `tfsdk:"llm_judge"`
+	// A Python Unity Catalog function.
+	PythonFunction types.Object `tfsdk:"python_function"`
+	// A SQL Unity Catalog function.
+	SqlFunction types.Object `tfsdk:"sql_function"`
+}
+
+func (to *ServiceOptionsCustom) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustom) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				// Recursively sync the fields of LlmJudge
+				toLlmJudge.SyncFieldsDuringCreateOrUpdate(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.PythonFunction.IsNull() && !from.PythonFunction.IsUnknown() {
+		if toPythonFunction, ok := to.GetPythonFunction(ctx); ok {
+			if fromPythonFunction, ok := from.GetPythonFunction(ctx); ok {
+				// Recursively sync the fields of PythonFunction
+				toPythonFunction.SyncFieldsDuringCreateOrUpdate(ctx, fromPythonFunction)
+				to.SetPythonFunction(ctx, toPythonFunction)
+			}
+		}
+	}
+	if !from.SqlFunction.IsNull() && !from.SqlFunction.IsUnknown() {
+		if toSqlFunction, ok := to.GetSqlFunction(ctx); ok {
+			if fromSqlFunction, ok := from.GetSqlFunction(ctx); ok {
+				// Recursively sync the fields of SqlFunction
+				toSqlFunction.SyncFieldsDuringCreateOrUpdate(ctx, fromSqlFunction)
+				to.SetSqlFunction(ctx, toSqlFunction)
+			}
+		}
+	}
+}
+
+func (to *ServiceOptionsCustom) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustom) {
+	if !from.LlmJudge.IsNull() && !from.LlmJudge.IsUnknown() {
+		if toLlmJudge, ok := to.GetLlmJudge(ctx); ok {
+			if fromLlmJudge, ok := from.GetLlmJudge(ctx); ok {
+				toLlmJudge.SyncFieldsDuringRead(ctx, fromLlmJudge)
+				to.SetLlmJudge(ctx, toLlmJudge)
+			}
+		}
+	}
+	if !from.PythonFunction.IsNull() && !from.PythonFunction.IsUnknown() {
+		if toPythonFunction, ok := to.GetPythonFunction(ctx); ok {
+			if fromPythonFunction, ok := from.GetPythonFunction(ctx); ok {
+				toPythonFunction.SyncFieldsDuringRead(ctx, fromPythonFunction)
+				to.SetPythonFunction(ctx, toPythonFunction)
+			}
+		}
+	}
+	if !from.SqlFunction.IsNull() && !from.SqlFunction.IsUnknown() {
+		if toSqlFunction, ok := to.GetSqlFunction(ctx); ok {
+			if fromSqlFunction, ok := from.GetSqlFunction(ctx); ok {
+				toSqlFunction.SyncFieldsDuringRead(ctx, fromSqlFunction)
+				to.SetSqlFunction(ctx, toSqlFunction)
+			}
+		}
+	}
+}
+
+func (m ServiceOptionsCustom) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["llm_judge"] = attrs["llm_judge"].SetOptional()
+	attrs["python_function"] = attrs["python_function"].SetOptional()
+	attrs["sql_function"] = attrs["sql_function"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustom.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustom) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"llm_judge":       reflect.TypeFor[ServiceOptionsCustomLlmJudge](),
+		"python_function": reflect.TypeFor[ServiceOptionsCustomPythonFunction](),
+		"sql_function":    reflect.TypeFor[ServiceOptionsCustomSqlFunction](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustom
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustom) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"llm_judge":       m.LlmJudge,
+			"python_function": m.PythonFunction,
+			"sql_function":    m.SqlFunction,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustom) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"llm_judge":       ServiceOptionsCustomLlmJudge{}.Type(ctx),
+			"python_function": ServiceOptionsCustomPythonFunction{}.Type(ctx),
+			"sql_function":    ServiceOptionsCustomSqlFunction{}.Type(ctx),
+		},
+	}
+}
+
+// GetLlmJudge returns the value of the LlmJudge field in ServiceOptionsCustom as
+// a ServiceOptionsCustomLlmJudge value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetLlmJudge(ctx context.Context) (ServiceOptionsCustomLlmJudge, bool) {
+	var e ServiceOptionsCustomLlmJudge
+	if m.LlmJudge.IsNull() || m.LlmJudge.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomLlmJudge
+	d := m.LlmJudge.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLlmJudge sets the value of the LlmJudge field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetLlmJudge(ctx context.Context, v ServiceOptionsCustomLlmJudge) {
+	vs := v.ToObjectValue(ctx)
+	m.LlmJudge = vs
+}
+
+// GetPythonFunction returns the value of the PythonFunction field in ServiceOptionsCustom as
+// a ServiceOptionsCustomPythonFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetPythonFunction(ctx context.Context) (ServiceOptionsCustomPythonFunction, bool) {
+	var e ServiceOptionsCustomPythonFunction
+	if m.PythonFunction.IsNull() || m.PythonFunction.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomPythonFunction
+	d := m.PythonFunction.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPythonFunction sets the value of the PythonFunction field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetPythonFunction(ctx context.Context, v ServiceOptionsCustomPythonFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.PythonFunction = vs
+}
+
+// GetSqlFunction returns the value of the SqlFunction field in ServiceOptionsCustom as
+// a ServiceOptionsCustomSqlFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustom) GetSqlFunction(ctx context.Context) (ServiceOptionsCustomSqlFunction, bool) {
+	var e ServiceOptionsCustomSqlFunction
+	if m.SqlFunction.IsNull() || m.SqlFunction.IsUnknown() {
+		return e, false
+	}
+	var v ServiceOptionsCustomSqlFunction
+	d := m.SqlFunction.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSqlFunction sets the value of the SqlFunction field in ServiceOptionsCustom.
+func (m *ServiceOptionsCustom) SetSqlFunction(ctx context.Context, v ServiceOptionsCustomSqlFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.SqlFunction = vs
+}
+
+// A Unity Catalog model service that evaluates requests or responses against
+// your prompt.
+type ServiceOptionsCustomLlmJudge struct {
+	// Action taken when the judge detects a violation: BLOCK or ASK. ASK is
+	// supported only for MCP services and only in the PRE_CALL phase.
+	Action types.String `tfsdk:"action"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName types.String `tfsdk:"model_service_name"`
+	// Policy prompt evaluated by the LLM judge. Must not exceed 8 KiB.
+	Prompt types.String `tfsdk:"prompt"`
+}
+
+func (to *ServiceOptionsCustomLlmJudge) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomLlmJudge) {
+}
+
+func (to *ServiceOptionsCustomLlmJudge) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomLlmJudge) {
+}
+
+func (m ServiceOptionsCustomLlmJudge) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["action"] = attrs["action"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["model_service_name"] = attrs["model_service_name"].SetRequired()
+	attrs["prompt"] = attrs["prompt"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomLlmJudge.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomLlmJudge) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomLlmJudge
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomLlmJudge) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"action":             m.Action,
+			"is_deleted":         m.IsDeleted,
+			"model_service_name": m.ModelServiceName,
+			"prompt":             m.Prompt,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomLlmJudge) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"action":             types.StringType,
+			"is_deleted":         types.BoolType,
+			"model_service_name": types.StringType,
+			"prompt":             types.StringType,
+		},
+	}
+}
+
+// A Python Unity Catalog function that evaluates the policy event.
+type ServiceOptionsCustomPythonFunction struct {
+	// Configuration supplied to the Python function as its `config` argument.
+	// Up to 32 entries with keys of up to 256 characters; the serialized
+	// configuration must not exceed 8 KiB.
+	Config types.Map `tfsdk:"config"`
+	// Resource name of the existing Python Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`.
+	FunctionName types.String `tfsdk:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+}
+
+func (to *ServiceOptionsCustomPythonFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomPythonFunction) {
+	if !from.Config.IsNull() && !from.Config.IsUnknown() && to.Config.IsNull() && len(from.Config.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Config, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Config = from.Config
+	}
+}
+
+func (to *ServiceOptionsCustomPythonFunction) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomPythonFunction) {
+	if !from.Config.IsNull() && !from.Config.IsUnknown() && to.Config.IsNull() && len(from.Config.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Config, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Config = from.Config
+	}
+}
+
+func (m ServiceOptionsCustomPythonFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["config"] = attrs["config"].SetOptional()
+	attrs["function_name"] = attrs["function_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomPythonFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomPythonFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"config": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomPythonFunction
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomPythonFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"config":        m.Config,
+			"function_name": m.FunctionName,
+			"is_deleted":    m.IsDeleted,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomPythonFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"config": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+			"function_name": types.StringType,
+			"is_deleted":    types.BoolType,
+		},
+	}
+}
+
+// GetConfig returns the value of the Config field in ServiceOptionsCustomPythonFunction as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ServiceOptionsCustomPythonFunction) GetConfig(ctx context.Context) (map[string]types.String, bool) {
+	if m.Config.IsNull() || m.Config.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.Config.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetConfig sets the value of the Config field in ServiceOptionsCustomPythonFunction.
+func (m *ServiceOptionsCustomPythonFunction) SetConfig(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Config = types.MapValueMust(t, vs)
+}
+
+// A SQL Unity Catalog function that evaluates the policy event. Model-service
+// events expose `context.message`; MCP-service events expose `context.tool`.
+type ServiceOptionsCustomSqlFunction struct {
+	// Resource name of the existing Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`. The function must take one
+	// VARIANT parameter (`event`) or two (`event`, `config`) and return VARIANT
+	// or STRUCT.
+	FunctionName types.String `tfsdk:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+}
+
+func (to *ServiceOptionsCustomSqlFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsCustomSqlFunction) {
+}
+
+func (to *ServiceOptionsCustomSqlFunction) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsCustomSqlFunction) {
+}
+
+func (m ServiceOptionsCustomSqlFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["function_name"] = attrs["function_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsCustomSqlFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsCustomSqlFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsCustomSqlFunction
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsCustomSqlFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"function_name": m.FunctionName,
+			"is_deleted":    m.IsDeleted,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsCustomSqlFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"function_name": types.StringType,
+			"is_deleted":    types.BoolType,
+		},
+	}
+}
+
+// A policy evaluated by an external provider, called through a Unity Catalog
+// connection.
+type ServiceOptionsExternal struct {
+	// Resource name of the Unity Catalog connection used to call the external
+	// provider, in the form `connections/{catalog}.{schema}.{connection}`.
+	ConnectionName types.String `tfsdk:"connection_name"`
+	// Whether the referenced connection has been deleted or can no longer be
+	// found. If its name can no longer be determined, `connection_name` is
+	// empty.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// Subpath appended to the connection's base URL. If unset, `/` is used.
+	Path types.String `tfsdk:"path"`
+	// Provider-specific configuration supplied on every evaluation, as a JSON
+	// object.
+	PolicyConfig types.String `tfsdk:"policy_config"`
+	// Maximum external evaluation time, from 1ms to 10s. If unset, 5 seconds is
+	// used.
+	Timeout timetypes.GoDuration `tfsdk:"timeout"`
+}
+
+func (to *ServiceOptionsExternal) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServiceOptionsExternal) {
+}
+
+func (to *ServiceOptionsExternal) SyncFieldsDuringRead(ctx context.Context, from ServiceOptionsExternal) {
+}
+
+func (m ServiceOptionsExternal) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["connection_name"] = attrs["connection_name"].SetRequired()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["path"] = attrs["path"].SetOptional()
+	attrs["policy_config"] = attrs["policy_config"].SetOptional()
+	attrs["timeout"] = attrs["timeout"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServiceOptionsExternal.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServiceOptionsExternal) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServiceOptionsExternal
+// only implements ToObjectValue() and Type().
+func (m ServiceOptionsExternal) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"connection_name": m.ConnectionName,
+			"is_deleted":      m.IsDeleted,
+			"path":            m.Path,
+			"policy_config":   m.PolicyConfig,
+			"timeout":         m.Timeout,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServiceOptionsExternal) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"connection_name": types.StringType,
+			"is_deleted":      types.BoolType,
+			"path":            types.StringType,
+			"policy_config":   types.StringType,
+			"timeout":         timetypes.GoDuration{}.Type(ctx),
+		},
+	}
 }
 
 type SetArtifactAllowlist struct {
@@ -38913,12 +40432,15 @@ func (m SystemSchemaInfo) Type(ctx context.Context) attr.Type {
 
 // A table constraint, as defined by *one* of the following fields being set:
 // __primary_key_constraint__, __foreign_key_constraint__,
-// __named_table_constraint__.
+// __named_table_constraint__. Constraints are informational: Databricks stores
+// them as table metadata and does not enforce them on the data. A constraint
+// name must be unique among the constraints in the table's schema.
 type TableConstraint struct {
+	// A foreign key constraint that references a key of a parent table.
 	ForeignKeyConstraint types.Object `tfsdk:"foreign_key_constraint"`
-
+	// A constraint that is identified only by its name.
 	NamedTableConstraint types.Object `tfsdk:"named_table_constraint"`
-
+	// A primary key constraint. A table can have at most one primary key.
 	PrimaryKeyConstraint types.Object `tfsdk:"primary_key_constraint"`
 }
 
@@ -42211,7 +43733,9 @@ func (m *UpdateCredentialRequest) SetDatabricksGcpServiceAccount(ctx context.Con
 type UpdateEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName types.String `tfsdk:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType types.String `tfsdk:"-"`
 
 	TagAssignment types.Object `tfsdk:"tag_assignment"`
@@ -43156,13 +44680,13 @@ type UpdateModelProviderServiceRequest struct {
 	// Fields to update. Use `config` to replace the configuration's supported
 	// fields. The replacement must include every required field. Omitted
 	// optional fields in the published schema are cleared, except for the
-	// authentication binding described below. To preserve sibling fields, use
-	// granular paths: `comment`; `config.provider` to replace the active
-	// provider-specific value (for example, `config.openai`; the mask path
-	// remains `config.provider`); `config.allow_all_targets`, `config.targets`,
-	// `config.forward_headers`, `config.forward_query_parameters`,
-	// `config.forward_unmanaged_paths`, `config.rate_limits`,
-	// `config.pricing.default_discount_basis_points`, or
+	// authentication binding behavior described below. To preserve sibling
+	// fields, use granular paths: `comment`; `config.provider` to replace the
+	// active provider-specific value (for example, `config.openai`; the mask
+	// path remains `config.provider`); `config.allow_all_targets`,
+	// `config.targets`, `config.forward_headers`,
+	// `config.forward_query_parameters`, `config.forward_unmanaged_paths`,
+	// `config.rate_limits`, `config.pricing.default_discount_basis_points`, or
 	// `config.inference_table`. For a pricing update, an explicitly empty
 	// `pricing` object clears the discount but retains the object; omitting
 	// `pricing` clears it. `config.pricing` is not a supported mask path. The
@@ -45032,6 +46556,23 @@ type UpdateSchema struct {
 	Owner types.String `tfsdk:"owner"`
 	// A map of key-value properties attached to the securable.
 	Properties types.Map `tfsdk:"properties"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage types.Object `tfsdk:"secret_storage"`
 }
 
 func (to *UpdateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateSchema) {
@@ -45040,6 +46581,15 @@ func (to *UpdateSchema) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 		// If a user specified a non-Null, empty map for Properties, and the deserialized field value is Null,
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
+	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				// Recursively sync the fields of SecretStorage
+				toSecretStorage.SyncFieldsDuringCreateOrUpdate(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
 	}
 }
 
@@ -45050,6 +46600,14 @@ func (to *UpdateSchema) SyncFieldsDuringRead(ctx context.Context, from UpdateSch
 		// set the resulting resource state to the empty map to match the planned value.
 		to.Properties = from.Properties
 	}
+	if !from.SecretStorage.IsNull() && !from.SecretStorage.IsUnknown() {
+		if toSecretStorage, ok := to.GetSecretStorage(ctx); ok {
+			if fromSecretStorage, ok := from.GetSecretStorage(ctx); ok {
+				toSecretStorage.SyncFieldsDuringRead(ctx, fromSecretStorage)
+				to.SetSecretStorage(ctx, toSecretStorage)
+			}
+		}
+	}
 }
 
 func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -45059,6 +46617,7 @@ func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["new_name"] = attrs["new_name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties"] = attrs["properties"].SetOptional()
+	attrs["secret_storage"] = attrs["secret_storage"].SetOptional()
 	attrs["full_name"] = attrs["full_name"].SetRequired()
 
 	return attrs
@@ -45073,7 +46632,8 @@ func (m UpdateSchema) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m UpdateSchema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeFor[types.String](),
+		"properties":     reflect.TypeFor[types.String](),
+		"secret_storage": reflect.TypeFor[SchemaInfoSchemaSecretStorage](),
 	}
 }
 
@@ -45091,6 +46651,7 @@ func (m UpdateSchema) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"new_name":                       m.NewName,
 			"owner":                          m.Owner,
 			"properties":                     m.Properties,
+			"secret_storage":                 m.SecretStorage,
 		})
 }
 
@@ -45107,6 +46668,7 @@ func (m UpdateSchema) Type(ctx context.Context) attr.Type {
 			"properties": basetypes.MapType{
 				ElemType: types.StringType,
 			},
+			"secret_storage": SchemaInfoSchemaSecretStorage{}.Type(ctx),
 		},
 	}
 }
@@ -45135,6 +46697,31 @@ func (m *UpdateSchema) SetProperties(ctx context.Context, v map[string]types.Str
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Properties = types.MapValueMust(t, vs)
+}
+
+// GetSecretStorage returns the value of the SecretStorage field in UpdateSchema as
+// a SchemaInfoSchemaSecretStorage value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateSchema) GetSecretStorage(ctx context.Context) (SchemaInfoSchemaSecretStorage, bool) {
+	var e SchemaInfoSchemaSecretStorage
+	if m.SecretStorage.IsNull() || m.SecretStorage.IsUnknown() {
+		return e, false
+	}
+	var v SchemaInfoSchemaSecretStorage
+	d := m.SecretStorage.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSecretStorage sets the value of the SecretStorage field in UpdateSchema.
+func (m *UpdateSchema) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage) {
+	vs := v.ToObjectValue(ctx)
+	m.SecretStorage = vs
 }
 
 type UpdateSecretRequest struct {

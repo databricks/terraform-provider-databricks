@@ -72,21 +72,23 @@ func (s *DeleteKnowledgeSourceRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// An example associated with a Knowledge Assistant. Contains a question and
-// guidelines for how the assistant should respond.
+// An example associated with a Knowledge Assistant. An example is a sample
+// question with guidelines for answering it. The assistant uses its examples to
+// steer how it answers matching questions.
 type Example struct {
 	// Timestamp when this example was created.
 	CreateTime *time.Time `json:"create_time,omitempty"`
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId string `json:"example_id,omitempty"`
-	// Guidelines for answering the question. Optional — examples may be
-	// created with just a question; the front-end form does not require
-	// guidelines.
+	// Guidelines for answering the question. Guidelines are optional: an
+	// example can be created with just a question.
 	Guidelines []string `json:"guidelines,omitempty"`
-	// Full resource name:
-	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id} The
+	// server assigns the name when the example is created.
 	Name string `json:"name,omitempty"`
-	// The example question.
+	// The sample question the example teaches the assistant to answer.
 	Question string `json:"question"`
 	// Timestamp when this example was last updated.
 	UpdateTime *time.Time `json:"update_time,omitempty"`
@@ -427,10 +429,11 @@ func (f *KnowledgeAssistantState) Type() string {
 	return "KnowledgeAssistantState"
 }
 
-// KnowledgeSource represents a source of knowledge for the KnowledgeAssistant.
-// Used in create/update requests and returned in Get/List responses. Note:
-// REQUIRED annotations below represent create-time requirements. For updates,
-// required fields are determined by the update mask.
+// A source of knowledge that a Knowledge Assistant uses to answer questions.
+// The supported source types are a Vector Search index, a Unity Catalog volume
+// path containing files, and a Unity Catalog table containing file content. The
+// REQUIRED annotations on the fields describe create-time requirements; for
+// updates, the fields listed in update_mask determine what changes.
 type KnowledgeSource struct {
 	// Timestamp when this knowledge source was created.
 	CreateTime *time.Time `json:"create_time,omitempty"`
@@ -442,25 +445,28 @@ type KnowledgeSource struct {
 	// creating a Knowledge Source. When updating a Knowledge Source, optional
 	// unless included in update_mask.
 	DisplayName string `json:"display_name"`
-
+	// Specification for a Unity Catalog table that contains file content.
 	FileTable *FileTableSpec `json:"file_table,omitempty"`
-
+	// Specification for a Unity Catalog volume path that contains files.
 	Files *FilesSpec `json:"files,omitempty"`
-
+	// The ID of the knowledge source. It is the last segment of `name`.
 	Id string `json:"id,omitempty"`
-
+	// Specification for a Vector Search index source.
 	Index *IndexSpec `json:"index,omitempty"`
-	// Timestamp representing the cutoff before which content in this knowledge
-	// source is being ingested.
+	// The ingestion cutoff: the timestamp through which content in this
+	// knowledge source has been ingested. The server sets this field as
+	// ingestion progresses; it is not the time the source was created.
 	KnowledgeCutoffTime *time.Time `json:"knowledge_cutoff_time,omitempty"`
 	// Full resource name:
 	// knowledge-assistants/{knowledge_assistant_id}/knowledge-sources/{knowledge_source_id}
 	Name string `json:"name,omitempty"`
-	// The type of the source: "index", "files", or "file_table". Required when
-	// creating a Knowledge Source. When updating a Knowledge Source, this field
-	// is ignored.
+	// The type of the source: "index", "files", or "file_table". It must match
+	// the spec field that is set in the same request. Required when creating a
+	// Knowledge Source. When updating a Knowledge Source, this field is
+	// ignored.
 	SourceType string `json:"source_type"`
-
+	// The ingestion state of the knowledge source. The server sets this field
+	// as it ingests the source's content.
 	State KnowledgeSourceState `json:"state,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -595,8 +601,13 @@ func (s ListKnowledgeAssistantsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListKnowledgeSourcesRequest struct {
+	// The maximum number of knowledge sources to return. If unspecified, at
+	// most 100 knowledge sources will be returned. The maximum value is 100;
+	// values above 100 will be coerced to 100.
 	PageSize int `json:"-" url:"page_size,omitempty"`
-
+	// A page token, received from a previous `ListKnowledgeSources` call.
+	// Provide this to retrieve the subsequent page. If unspecified, the first
+	// page will be returned.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 	// Parent resource to list from. Format:
 	// knowledge-assistants/{knowledge_assistant_id}
@@ -615,7 +626,8 @@ func (s ListKnowledgeSourcesRequest) MarshalJSON() ([]byte, error) {
 
 type ListKnowledgeSourcesResponse struct {
 	KnowledgeSources []KnowledgeSource `json:"knowledge_sources,omitempty"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken string `json:"next_page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

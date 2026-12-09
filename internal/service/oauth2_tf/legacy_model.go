@@ -17,6 +17,7 @@ import (
 	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -390,8 +391,13 @@ type CreateCustomAppIntegrationOutput_SdkV2 struct {
 	// for public apps. It is only returned in this response and cannot be
 	// retrieved later, so store it securely.
 	ClientSecret types.String `tfsdk:"client_secret"`
+	// The expiration time of the client secret. If not present, the secret does
+	// not expire.
+	ClientSecretExpireTime timetypes.RFC3339 `tfsdk:"client_secret_expire_time"`
 	// Unique integration id for the custom OAuth app
 	IntegrationId types.String `tfsdk:"integration_id"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId types.Int64 `tfsdk:"principal_id"`
 }
 
 func (to *CreateCustomAppIntegrationOutput_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CreateCustomAppIntegrationOutput_SdkV2) {
@@ -403,7 +409,9 @@ func (to *CreateCustomAppIntegrationOutput_SdkV2) SyncFieldsDuringRead(ctx conte
 func (m CreateCustomAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["client_id"] = attrs["client_id"].SetOptional()
 	attrs["client_secret"] = attrs["client_secret"].SetOptional()
+	attrs["client_secret_expire_time"] = attrs["client_secret_expire_time"].SetOptional()
 	attrs["integration_id"] = attrs["integration_id"].SetOptional()
+	attrs["principal_id"] = attrs["principal_id"].SetOptional()
 
 	return attrs
 }
@@ -426,9 +434,11 @@ func (m CreateCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Contex
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"client_id":      m.ClientId,
-			"client_secret":  m.ClientSecret,
-			"integration_id": m.IntegrationId,
+			"client_id":                 m.ClientId,
+			"client_secret":             m.ClientSecret,
+			"client_secret_expire_time": m.ClientSecretExpireTime,
+			"integration_id":            m.IntegrationId,
+			"principal_id":              m.PrincipalId,
 		})
 }
 
@@ -436,9 +446,11 @@ func (m CreateCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Contex
 func (m CreateCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"client_id":      types.StringType,
-			"client_secret":  types.StringType,
-			"integration_id": types.StringType,
+			"client_id":                 types.StringType,
+			"client_secret":             types.StringType,
+			"client_secret_expire_time": timetypes.RFC3339{}.Type(ctx),
+			"integration_id":            types.StringType,
+			"principal_id":              types.Int64Type,
 		},
 	}
 }
@@ -1483,6 +1495,8 @@ type GetCustomAppIntegrationOutput_SdkV2 struct {
 	IntegrationId types.String `tfsdk:"integration_id"`
 	// The display name of the custom OAuth app
 	Name types.String `tfsdk:"name"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId types.Int64 `tfsdk:"principal_id"`
 	// OAuth redirect URLs the application is allowed to use in the
 	// authorization flow.
 	RedirectUrls types.List `tfsdk:"redirect_urls"`
@@ -1563,6 +1577,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs map
 	attrs["creator_username"] = attrs["creator_username"].SetOptional()
 	attrs["integration_id"] = attrs["integration_id"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
+	attrs["principal_id"] = attrs["principal_id"].SetOptional()
 	attrs["redirect_urls"] = attrs["redirect_urls"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 	attrs["token_access_policy"] = attrs["token_access_policy"].SetOptional()
@@ -1602,6 +1617,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Context) 
 			"creator_username":       m.CreatorUsername,
 			"integration_id":         m.IntegrationId,
 			"name":                   m.Name,
+			"principal_id":           m.PrincipalId,
 			"redirect_urls":          m.RedirectUrls,
 			"scopes":                 m.Scopes,
 			"token_access_policy":    m.TokenAccessPolicy,
@@ -1620,6 +1636,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.Type
 			"creator_username": types.StringType,
 			"integration_id":   types.StringType,
 			"name":             types.StringType,
+			"principal_id":     types.Int64Type,
 			"redirect_urls": basetypes.ListType{
 				ElemType: types.StringType,
 			},

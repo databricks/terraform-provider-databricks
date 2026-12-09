@@ -30866,11 +30866,6 @@ func (m RunTag) Type(ctx context.Context) attr.Type {
 type SawtoothWindow struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay timetypes.GoDuration `tfsdk:"delay"`
-	// How often the batch-computed part of the window refreshes. The served
-	// window covers between window_duration - step and window_duration of data.
-	// Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and window_duration
-	// must be more than twice the step. Defaults to 24h.
-	Step timetypes.GoDuration `tfsdk:"step"`
 	// The duration of the window. Must be positive and span more than twice the
 	// step (two days at the default 24h step) when set, so that both the batch
 	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
@@ -30888,7 +30883,6 @@ func (to *SawtoothWindow) SyncFieldsDuringRead(ctx context.Context, from Sawtoot
 
 func (m SawtoothWindow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["delay"] = attrs["delay"].SetOptional()
-	attrs["step"] = attrs["step"].SetOptional()
 	attrs["window_duration"] = attrs["window_duration"].SetOptional()
 
 	return attrs
@@ -30913,7 +30907,6 @@ func (m SawtoothWindow) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"delay":           m.Delay,
-			"step":            m.Step,
 			"window_duration": m.WindowDuration,
 		})
 }
@@ -30923,7 +30916,6 @@ func (m SawtoothWindow) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"delay":           timetypes.GoDuration{}.Type(ctx),
-			"step":            timetypes.GoDuration{}.Type(ctx),
 			"window_duration": timetypes.GoDuration{}.Type(ctx),
 		},
 	}

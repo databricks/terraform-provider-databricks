@@ -1,0 +1,487 @@
+# Pins an empty plan when the GET echoes replicas for an unnamed, concurrency-only GPU served entity.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create"
+    config: |
+      resource "databricks_model_serving" "endpoint" {
+        name = "tf-replay-gpu-concurrency"
+        config {
+          served_entities {
+            entity_name                 = "main.default.replay_gpu_model"
+            entity_version              = "1"
+            workload_type               = "GPU_SMALL"
+            min_provisioned_concurrency = 4
+            max_provisioned_concurrency = 4
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/serving-endpoints
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                served_entities:
+                  - entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    min_provisioned_concurrency: 4
+                    workload_type: GPU_SMALL
+              name: tf-replay-gpu-concurrency
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              creation_timestamp: 1796672231000
+              creator: replay-owner
+              creator_display_name: Replay Owner
+              creator_kind: User
+              description: ""
+              effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+              effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+              id: 00000000000000000000000000000001
+              last_updated_timestamp: 1796672231000
+              name: tf-replay-gpu-concurrency
+              pending_config:
+                config_version: 1
+                served_entities:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_CREATING
+                      deployment_state_message: Creating resources for served entity.
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                served_models:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    model_name: main.default.replay_gpu_model
+                    model_version: "1"
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_CREATING
+                      deployment_state_message: Creating resources for served entity.
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                start_time: 1796672231000
+                traffic_config:
+                  routes:
+                    - served_entity_name: replay_gpu_model-1
+                      served_model_name: replay_gpu_model-1
+                      traffic_percentage: 100
+              permission_level: CAN_MANAGE
+              resource_credential_strategy: EMBEDDED_CREDENTIALS
+              route_optimized: false
+              state:
+                config_update: IN_PROGRESS
+                ready: NOT_READY
+                suspend: NOT_SUSPENDED
+                system_update_failure: false
+      - request:
+          method: GET
+          path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              creation_timestamp: 1796672231000
+              creator: replay-owner
+              creator_display_name: Replay Owner
+              creator_kind: User
+              description: ""
+              effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+              effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+              id: 00000000000000000000000000000001
+              last_updated_timestamp: 1796672231000
+              name: tf-replay-gpu-concurrency
+              pending_config:
+                config_version: 1
+                served_entities:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_CREATING
+                      deployment_state_message: Creating resources for served entity.
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                served_models:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    model_name: main.default.replay_gpu_model
+                    model_version: "1"
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_CREATING
+                      deployment_state_message: Creating resources for served entity.
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                start_time: 1796672231000
+                traffic_config:
+                  routes:
+                    - served_entity_name: replay_gpu_model-1
+                      served_model_name: replay_gpu_model-1
+                      traffic_percentage: 100
+              permission_level: CAN_MANAGE
+              resource_credential_strategy: EMBEDDED_CREDENTIALS
+              route_optimized: false
+              state:
+                config_update: IN_PROGRESS
+                ready: NOT_READY
+                suspend: NOT_SUSPENDED
+                system_update_failure: false
+      - request:
+          method: GET
+          path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                config_version: 1
+                served_entities:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                served_models:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    model_name: main.default.replay_gpu_model
+                    model_version: "1"
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                traffic_config:
+                  routes:
+                    - served_entity_name: replay_gpu_model-1
+                      served_model_name: replay_gpu_model-1
+                      traffic_percentage: 100
+              creation_timestamp: 1796672231000
+              creator: replay-owner
+              creator_display_name: Replay Owner
+              creator_kind: User
+              description: ""
+              effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+              effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+              id: 00000000000000000000000000000001
+              last_updated_timestamp: 1796672231000
+              name: tf-replay-gpu-concurrency
+              permission_level: CAN_MANAGE
+              resource_credential_strategy: EMBEDDED_CREDENTIALS
+              route_optimized: false
+              state:
+                config_update: NOT_UPDATING
+                ready: READY
+                suspend: NOT_SUSPENDED
+                system_update_failure: false
+      - request:
+          method: GET
+          path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                config_version: 1
+                served_entities:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                served_models:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    model_name: main.default.replay_gpu_model
+                    model_version: "1"
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                traffic_config:
+                  routes:
+                    - served_entity_name: replay_gpu_model-1
+                      served_model_name: replay_gpu_model-1
+                      traffic_percentage: 100
+              creation_timestamp: 1796672231000
+              creator: replay-owner
+              creator_display_name: Replay Owner
+              creator_kind: User
+              description: ""
+              effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+              effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+              id: 00000000000000000000000000000001
+              last_updated_timestamp: 1796672231000
+              name: tf-replay-gpu-concurrency
+              permission_level: CAN_MANAGE
+              resource_credential_strategy: EMBEDDED_CREDENTIALS
+              route_optimized: false
+              state:
+                config_update: NOT_UPDATING
+                ready: READY
+                suspend: NOT_SUSPENDED
+                system_update_failure: false
+      - request:
+          method: GET
+          path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                config_version: 1
+                served_entities:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    entity_name: main.default.replay_gpu_model
+                    entity_version: "1"
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                served_models:
+                  - batching_config:
+                      enabled: false
+                    creation_timestamp: 1796672231000
+                    creator: replay-owner
+                    max_provisioned_concurrency: 4
+                    max_replicas: 1
+                    min_provisioned_concurrency: 4
+                    min_replicas: 1
+                    model_name: main.default.replay_gpu_model
+                    model_version: "1"
+                    name: replay_gpu_model-1
+                    scale_to_zero_enabled: false
+                    state:
+                      deployment: DEPLOYMENT_READY
+                      deployment_state_message: ""
+                    type: UC_MODEL
+                    workload_type: GPU_SMALL
+                traffic_config:
+                  routes:
+                    - served_entity_name: replay_gpu_model-1
+                      served_model_name: replay_gpu_model-1
+                      traffic_percentage: 100
+              creation_timestamp: 1796672231000
+              creator: replay-owner
+              creator_display_name: Replay Owner
+              creator_kind: User
+              description: ""
+              effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+              effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+              id: 00000000000000000000000000000001
+              last_updated_timestamp: 1796672231000
+              name: tf-replay-gpu-concurrency
+              permission_level: CAN_MANAGE
+              resource_credential_strategy: EMBEDDED_CREDENTIALS
+              route_optimized: false
+              state:
+                config_update: NOT_UPDATING
+                ready: READY
+                suspend: NOT_SUSPENDED
+                system_update_failure: false
+    state:
+      resources:
+        databricks_model_serving.endpoint:
+          attributes:
+            - path: [config, 0, served_entities, 0, name]
+              equals: "replay_gpu_model-1"
+            - path: [config, 0, served_entities, 0, min_replicas]
+              equals: 0
+            - path: [config, 0, served_entities, 0, max_replicas]
+              equals: 0
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            config:
+              config_version: 1
+              served_entities:
+                - batching_config:
+                    enabled: false
+                  creation_timestamp: 1796672231000
+                  creator: replay-owner
+                  entity_name: main.default.replay_gpu_model
+                  entity_version: "1"
+                  max_provisioned_concurrency: 4
+                  max_replicas: 1
+                  min_provisioned_concurrency: 4
+                  min_replicas: 1
+                  name: replay_gpu_model-1
+                  scale_to_zero_enabled: false
+                  state:
+                    deployment: DEPLOYMENT_READY
+                    deployment_state_message: ""
+                  type: UC_MODEL
+                  workload_type: GPU_SMALL
+              served_models:
+                - batching_config:
+                    enabled: false
+                  creation_timestamp: 1796672231000
+                  creator: replay-owner
+                  max_provisioned_concurrency: 4
+                  max_replicas: 1
+                  min_provisioned_concurrency: 4
+                  min_replicas: 1
+                  model_name: main.default.replay_gpu_model
+                  model_version: "1"
+                  name: replay_gpu_model-1
+                  scale_to_zero_enabled: false
+                  state:
+                    deployment: DEPLOYMENT_READY
+                    deployment_state_message: ""
+                  type: UC_MODEL
+                  workload_type: GPU_SMALL
+              traffic_config:
+                routes:
+                  - served_entity_name: replay_gpu_model-1
+                    served_model_name: replay_gpu_model-1
+                    traffic_percentage: 100
+            creation_timestamp: 1796672231000
+            creator: replay-owner
+            creator_display_name: Replay Owner
+            creator_kind: User
+            description: ""
+            effective_budget_policy_id: 11111111-1111-4111-8111-111111111111
+            effective_usage_policy_id: 11111111-1111-4111-8111-111111111111
+            id: 00000000000000000000000000000001
+            last_updated_timestamp: 1796672231000
+            name: tf-replay-gpu-concurrency
+            permission_level: CAN_MANAGE
+            resource_credential_strategy: EMBEDDED_CREDENTIALS
+            route_optimized: false
+            state:
+              config_update: NOT_UPDATING
+              ready: READY
+              suspend: NOT_SUSPENDED
+              system_update_failure: false
+    - request:
+        method: DELETE
+        path: /api/2.0/serving-endpoints/tf-replay-gpu-concurrency
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

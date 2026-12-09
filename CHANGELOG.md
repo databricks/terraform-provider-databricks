@@ -1,5 +1,10 @@
 # Version changelog
 
+## Release v1.147.1 (2026-12-09)
+
+### Bug Fixes
+* Stop `databricks_model_serving` from showing drift in `min_replicas`, `max_replicas`, `min_provisioned_concurrency`, and `max_provisioned_concurrency` for the sizing unit the configuration does not set, and in an unset `workload_size` on served models and entities without a `name`.
+
 ## Release v1.147.0 (2026-12-08)
 
 ### New Features and Improvements

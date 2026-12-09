@@ -222,17 +222,8 @@ func updateAiGateway(ctx context.Context, w *databricks.WorkspaceClient, name st
 	return err
 }
 
-// cleanWorkloadSize clears the workload_size field from the config (the API response) if it is not set in the corresponding schema.ResourceData.
-// This is applied to both the ServedModels and ServedEntities fields.
-//
-// If neither workload_size nor min_provisioned_concurrency/max_provisioned_concurrency are provided in API requests, workload_size is set in the
-// API response. This results in a configuration drift for workload_size.
-//
-// The resulting behavior is:
-//
-// - If the workload_size is set in the ResourceData, the provider respects the value specified in the API response.
-// - If the workload_size is not set in the ResourceData, the provider clears the workload_size from the API response.
-func cleanWorkloadSize(s map[string]*schema.Schema, d *schema.ResourceData, apiResponse *serving.EndpointCoreConfigOutput) {
+// The API fills in sizing fields the config leaves unset, which would otherwise show as drift.
+func cleanEchoedSizing(s map[string]*schema.Schema, d *schema.ResourceData, apiResponse *serving.EndpointCoreConfigOutput) {
 	var config serving.CreateServingEndpoint
 	common.DataToStructPointer(d, s, &config)
 
@@ -240,27 +231,54 @@ func cleanWorkloadSize(s map[string]*schema.Schema, d *schema.ResourceData, apiR
 		return
 	}
 	for _, configModel := range config.Config.ServedModels {
-		if configModel.WorkloadSize != "" {
-			continue
-		}
 		for i, apiModel := range apiResponse.ServedModels {
-			if apiModel.Name == configModel.Name {
-				apiResponse.ServedModels[i].WorkloadSize = ""
-				break
+			if !sameServedModel(configModel, apiModel) {
+				continue
 			}
+			if configModel.WorkloadSize == "" {
+				apiResponse.ServedModels[i].WorkloadSize = ""
+			}
+			if configModel.MinProvisionedConcurrency == 0 && configModel.MaxProvisionedConcurrency == 0 {
+				apiResponse.ServedModels[i].MinProvisionedConcurrency = 0
+				apiResponse.ServedModels[i].MaxProvisionedConcurrency = 0
+			}
+			break
 		}
 	}
 	for _, configEntity := range config.Config.ServedEntities {
-		if configEntity.WorkloadSize != "" {
-			continue
-		}
 		for i, apiEntity := range apiResponse.ServedEntities {
-			if apiEntity.Name == configEntity.Name {
-				apiResponse.ServedEntities[i].WorkloadSize = ""
-				break
+			if !sameServedEntity(configEntity, apiEntity) {
+				continue
 			}
+			if configEntity.WorkloadSize == "" {
+				apiResponse.ServedEntities[i].WorkloadSize = ""
+			}
+			if configEntity.MinReplicas == 0 && configEntity.MaxReplicas == 0 {
+				apiResponse.ServedEntities[i].MinReplicas = 0
+				apiResponse.ServedEntities[i].MaxReplicas = 0
+			}
+			if configEntity.MinProvisionedConcurrency == 0 && configEntity.MaxProvisionedConcurrency == 0 {
+				apiResponse.ServedEntities[i].MinProvisionedConcurrency = 0
+				apiResponse.ServedEntities[i].MaxProvisionedConcurrency = 0
+			}
+			break
 		}
 	}
+}
+
+// The name is computed, so it is empty in the config read right after create.
+func sameServedModel(config serving.ServedModelInput, api serving.ServedModelOutput) bool {
+	if config.Name != "" {
+		return config.Name == api.Name
+	}
+	return config.ModelName == api.ModelName && config.ModelVersion == api.ModelVersion
+}
+
+func sameServedEntity(config serving.ServedEntityInput, api serving.ServedEntityOutput) bool {
+	if config.Name != "" {
+		return config.Name == api.Name
+	}
+	return config.EntityName == api.EntityName && config.EntityVersion == api.EntityVersion
 }
 
 // reorderByName is a generic helper that re-orders a slice of items from the API response
@@ -468,7 +486,7 @@ func ResourceModelServing() common.Resource {
 					endpoint.Config.ServedEntities = nil
 				}
 			}
-			cleanWorkloadSize(s, d, endpoint.Config)
+			cleanEchoedSizing(s, d, endpoint.Config)
 			preserveConfigOrder(s, d, endpoint.Config)
 
 			err = common.StructToData(*endpoint, s, d)

@@ -41,6 +41,10 @@ type SandboxInterface interface {
 
 	// Runs a command in the sandbox and blocks until it exits, returning the
 	// captured stdout, stderr and exit code in a single response.
+	//
+	// Captures the first 512 KiB of stdout and stderr independently, measured as
+	// raw bytes before UTF-8 conversion. Excess output is discarded and truncated
+	// is set without stopping the command. See execution_timeout for time limits.
 	ExecuteCommandSync(ctx context.Context, request ExecuteCommandSyncRequest) (*ExecuteCommandSyncResponse, error)
 
 	// Gets file or directory metadata. For a symbolic link, returns the link's own

@@ -794,11 +794,9 @@ type ExecuteCommandSyncRequest_SdkV2 struct {
 	// Extra environment variables for the command's process, merged over the
 	// sandbox's default environment.
 	Envs types.Map `tfsdk:"envs"`
-	// Maximum time to wait for the command to finish. When it elapses the
-	// command is terminated and the response carries status `TIMED_OUT`. The
-	// server applies a default when unset and clamps to an upper bound;
-	// negative or otherwise invalid durations are rejected with
-	// `INVALID_ARGUMENT`.
+	// Maximum time to wait for the command to finish; expiration returns
+	// TIMED_OUT. Zero, negative or invalid durations are rejected with
+	// INVALID_ARGUMENT.
 	ExecutionTimeout timetypes.GoDuration `tfsdk:"execution_timeout"`
 	// Resource name of the sandbox to run the command in, in the form
 	// `sandboxes/{sandbox_id}`. Bound from the URL path.
@@ -961,9 +959,7 @@ type ExecuteCommandSyncResponse_SdkV2 struct {
 	// Captured standard output as UTF-8 text. Invalid UTF-8 bytes are replaced
 	// with the Unicode replacement character (U+FFFD).
 	Stdout types.String `tfsdk:"stdout"`
-	// True when `stdout` / `stderr` were truncated because the captured output
-	// exceeded the server's per-response size cap. The dropped output is not
-	// included in this response and is not recoverable through this unary API.
+	// True when stdout or stderr exceeded its independent 512 KiB capture cap.
 	Truncated types.Bool `tfsdk:"truncated"`
 }
 

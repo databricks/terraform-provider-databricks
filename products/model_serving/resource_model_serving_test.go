@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 func TestModelServingCornerCases(t *testing.T) {
@@ -496,6 +497,198 @@ func TestModelServingReadEmptyConfig(t *testing.T) {
 		Read:     true,
 		ID:       "test-endpoint",
 	}.ApplyNoError(t)
+}
+
+func TestModelServingReadReplicaSizing(t *testing.T) {
+	echoedEntity := serving.ServedEntityOutput{
+		Name:                      "prod_model",
+		EntityName:                "ads1",
+		EntityVersion:             "2",
+		MinReplicas:               1,
+		MaxReplicas:               7,
+		MinProvisionedConcurrency: 4,
+		MaxProvisionedConcurrency: 28,
+	}
+	echoedWorkloadSizeEntity := echoedEntity
+	echoedWorkloadSizeEntity.WorkloadSize = "Small"
+	unnamedEchoedEntity := echoedEntity
+	unnamedEchoedEntity.Name = "ads1-2"
+	cases := []struct {
+		name   string
+		api    serving.EndpointCoreConfigOutput
+		config map[string]any
+		want   serving.EndpointCoreConfigInput
+	}{
+		{
+			name: "concurrency only drops echoed replicas",
+			api:  serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{echoedEntity}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"name":                        "prod_model",
+				"entity_name":                 "ads1",
+				"entity_version":              "2",
+				"min_provisioned_concurrency": 4,
+				"max_provisioned_concurrency": 28,
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:                      "prod_model",
+				EntityName:                "ads1",
+				EntityVersion:             "2",
+				MinProvisionedConcurrency: 4,
+				MaxProvisionedConcurrency: 28,
+			}}},
+		},
+		{
+			name: "replicas only drops echoed concurrency",
+			api:  serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{echoedEntity}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"name":           "prod_model",
+				"entity_name":    "ads1",
+				"entity_version": "2",
+				"min_replicas":   1,
+				"max_replicas":   7,
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:          "prod_model",
+				EntityName:    "ads1",
+				EntityVersion: "2",
+				MinReplicas:   1,
+				MaxReplicas:   7,
+			}}},
+		},
+		{
+			name: "both units kept",
+			api:  serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{echoedEntity}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"name":                        "prod_model",
+				"entity_name":                 "ads1",
+				"entity_version":              "2",
+				"min_replicas":                1,
+				"max_replicas":                7,
+				"min_provisioned_concurrency": 4,
+				"max_provisioned_concurrency": 28,
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:                      "prod_model",
+				EntityName:                "ads1",
+				EntityVersion:             "2",
+				MinReplicas:               1,
+				MaxReplicas:               7,
+				MinProvisionedConcurrency: 4,
+				MaxProvisionedConcurrency: 28,
+			}}},
+		},
+		{
+			name: "workload size drops echoed sizing",
+			api:  serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{echoedWorkloadSizeEntity}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"name":           "prod_model",
+				"entity_name":    "ads1",
+				"entity_version": "2",
+				"workload_size":  "Small",
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:          "prod_model",
+				EntityName:    "ads1",
+				EntityVersion: "2",
+				WorkloadSize:  "Small",
+			}}},
+		},
+		{
+			name: "unnamed entity drops echoed replicas",
+			api:  serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{unnamedEchoedEntity}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"entity_name":                 "ads1",
+				"entity_version":              "2",
+				"min_provisioned_concurrency": 4,
+				"max_provisioned_concurrency": 28,
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:                      "ads1-2",
+				EntityName:                "ads1",
+				EntityVersion:             "2",
+				MinProvisionedConcurrency: 4,
+				MaxProvisionedConcurrency: 28,
+			}}},
+		},
+		{
+			name: "unnamed entity drops echoed workload size",
+			api: serving.EndpointCoreConfigOutput{ServedEntities: []serving.ServedEntityOutput{{
+				Name:                      "ads1-2",
+				EntityName:                "ads1",
+				EntityVersion:             "2",
+				WorkloadSize:              "Small",
+				ScaleToZeroEnabled:        true,
+				MaxProvisionedConcurrency: 4,
+			}}},
+			config: map[string]any{"served_entities": []any{map[string]any{
+				"entity_name":           "ads1",
+				"entity_version":        "2",
+				"scale_to_zero_enabled": true,
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedEntities: []serving.ServedEntityInput{{
+				Name:               "ads1-2",
+				EntityName:         "ads1",
+				EntityVersion:      "2",
+				ScaleToZeroEnabled: true,
+			}}},
+		},
+		{
+			name: "unnamed model drops echoed concurrency",
+			api: serving.EndpointCoreConfigOutput{ServedModels: []serving.ServedModelOutput{{
+				Name:                      "ads1-2",
+				ModelName:                 "ads1",
+				ModelVersion:              "2",
+				WorkloadSize:              "Small",
+				ScaleToZeroEnabled:        true,
+				MinProvisionedConcurrency: 4,
+				MaxProvisionedConcurrency: 28,
+			}}},
+			config: map[string]any{"served_models": []any{map[string]any{
+				"model_name":    "ads1",
+				"model_version": "2",
+				"workload_size": "Small",
+			}}},
+			want: serving.EndpointCoreConfigInput{ServedModels: []serving.ServedModelInput{{
+				Name:               "ads1-2",
+				ModelName:          "ads1",
+				ModelVersion:       "2",
+				WorkloadSize:       "Small",
+				ScaleToZeroEnabled: true,
+			}}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := ResourceModelServing()
+			d, err := qa.ResourceFixture{
+				Fixtures: []qa.HTTPFixture{
+					{
+						Method:   http.MethodGet,
+						Resource: "/api/2.0/serving-endpoints/test-endpoint?",
+						Response: serving.ServingEndpointDetailed{
+							Id:   "test-endpoint",
+							Name: "test-endpoint",
+							State: &serving.EndpointState{
+								ConfigUpdate: serving.EndpointStateConfigUpdateNotUpdating,
+							},
+							Config: &tc.api,
+						},
+					},
+				},
+				Resource: r,
+				Read:     true,
+				ID:       "test-endpoint",
+				State: map[string]any{
+					"name":   "test-endpoint",
+					"config": []any{tc.config},
+				},
+			}.Apply(t)
+			require.NoError(t, err)
+			var got serving.CreateServingEndpoint
+			common.DataToStructPointer(d, r.Schema, &got)
+			assert.Equal(t, serving.CreateServingEndpoint{Name: "test-endpoint", Config: &tc.want}, got)
+		})
+	}
 }
 
 func TestModelServingRead_Error(t *testing.T) {

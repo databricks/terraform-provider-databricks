@@ -3,6 +3,7 @@
 package oauth2
 
 import (
+	"github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/marshal"
 )
 
@@ -66,8 +67,13 @@ type CreateCustomAppIntegrationOutput struct {
 	// for public apps. It is only returned in this response and cannot be
 	// retrieved later, so store it securely.
 	ClientSecret string `json:"client_secret,omitempty"`
+	// The expiration time of the client secret. If not present, the secret does
+	// not expire.
+	ClientSecretExpireTime *time.Time `json:"client_secret_expire_time,omitempty"`
 	// Unique integration id for the custom OAuth app
 	IntegrationId string `json:"integration_id,omitempty"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId int64 `json:"principal_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -301,6 +307,8 @@ type GetCustomAppIntegrationOutput struct {
 	IntegrationId string `json:"integration_id,omitempty"`
 	// The display name of the custom OAuth app
 	Name string `json:"name,omitempty"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId int64 `json:"principal_id,omitempty"`
 	// OAuth redirect URLs the application is allowed to use in the
 	// authorization flow.
 	RedirectUrls []string `json:"redirect_urls,omitempty"`

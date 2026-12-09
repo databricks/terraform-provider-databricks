@@ -284,9 +284,6 @@ The following attributes are exported:
 
 ### SawtoothWindow
 * `delay` (string) - Delay is not currently supported for Sawtooth windows
-* `step` (string) - How often the batch-computed part of the window refreshes. The served window covers between
-  window_duration - step and window_duration of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h,
-  12h or 24h, and window_duration must be more than twice the step. Defaults to 24h
 * `window_duration` (string) - The duration of the window. Must be positive and span more than twice the step (two days at
   the default 24h step) when set, so that both the batch (N-1 day) and stale-path (N-2 day)
   partial aggregates are well defined. The duration need not be a whole number of days (e.g. 3

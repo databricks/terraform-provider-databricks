@@ -23,6 +23,27 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Report runner resources before Go setup
+      if: runner.os == 'Linux'
+      continue-on-error: true
+      shell: bash
+      run: |
+        echo "::group::Runner resources before Go setup"
+        df -B1 -P / "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+        df -Pi / "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+        free -b
+        cat /proc/swaps
+        findmnt --bytes --output TARGET,SOURCE,FSTYPE,SIZE,USED,AVAIL
+        lsblk --bytes --paths --output NAME,PKNAME,TYPE,SIZE,FSTYPE,MOUNTPOINT
+        while read -r swap_path swap_type swap_details; do
+          if [[ "$swap_type" == "file" ]]; then
+            stat --format='swap_path=%n logical_bytes=%s allocated_blocks=%b block_bytes=%B device=%d modified=%y created=%w' -- "$swap_path"
+            findmnt --bytes --target "$swap_path" --output SOURCE,TARGET,FSTYPE,MAJ:MIN,SIZE,USED,AVAIL
+          fi
+        done < /proc/swaps
+        timeout 60s du -s -B1 /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache /usr/local/lib/android "$HOME/go/pkg/mod" "$HOME/.cache/go-build" || true
+        echo "::endgroup::"
+
     - name: Setup JFrog CLI with OIDC
       if: inputs.use-cache != 'true'
       uses: jfrog/setup-jfrog-cli@279b1f629f43dd5bc658d8361ac4802a7ef8d2d5 # v4.9.1

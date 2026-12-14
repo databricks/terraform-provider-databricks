@@ -41,8 +41,17 @@ runs:
             findmnt --bytes --target "$swap_path" --output SOURCE,TARGET,FSTYPE,MAJ:MIN,SIZE,USED,AVAIL
           fi
         done < /proc/swaps
-        timeout 60s du -s -B1 /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache /usr/local/lib/android "$HOME/go/pkg/mod" "$HOME/.cache/go-build" || true
+        timeout 60s du -s -B1 "$HOME/go/pkg/mod" "$HOME/.cache/go-build" /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache /usr/local/lib/android || true
         echo "::endgroup::"
+
+    - name: Reclaim unused development kits for Go setup
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        df -B1 -P / "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+        sudo -n rm -rf --one-file-system -- /usr/share/dotnet /usr/share/swift /usr/local/.ghcup
+        df -B1 -P / "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+        df -Pi / "$HOME" "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
 
     - name: Setup JFrog CLI with OIDC
       if: inputs.use-cache != 'true'

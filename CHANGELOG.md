@@ -1,5 +1,50 @@
 # Version changelog
 
+## Release v1.148.0 (2026-12-16)
+
+### Breaking Changes
+* `databricks_custom_app_integration`: `principal_id` is now a computed-only attribute and can no longer be set in HCL. v1.147.1 picked it up from the Databricks Go SDK as an optional argument, but the provider never sent it to the API, so setting it had no effect. Every plan after create tried to set it to `null`, and referencing it from another resource, such as `databricks_service_principal_secret`, failed at plan time with `Missing required argument`. Configurations that explicitly assigned `principal_id` must remove the assignment. The value is still available as `databricks_custom_app_integration.<name>.principal_id` after apply.
+
+  ```hcl
+  # Before (v1.147.1)
+  resource "databricks_custom_app_integration" "this" {
+    name          = "my-app"
+    confidential  = true
+    redirect_urls = ["https://example.com"]
+    scopes        = ["all-apis"]
+    principal_id  = 1234 # remove this line
+  }
+
+  # After
+  resource "databricks_custom_app_integration" "this" {
+    name          = "my-app"
+    confidential  = true
+    redirect_urls = ["https://example.com"]
+    scopes        = ["all-apis"]
+  }
+  ```
+
+  The resource also exports `client_secret_expire_time` for the secret generated on create. Use `principal_id` with `databricks_service_principal_secret` to issue client secrets with a bounded lifetime and rotate them.
+
+### New Features and Improvements
+* Support sharing by email in `databricks_recipient` with `authentication_type = "EMAIL"` and the `email`, `allowed_acceptance_types` and `allowed_data_recipient_global_metastore_ids` attributes. Creating an `EMAIL` recipient requires the account's OpenSharing By Email preview.
+* Add resource and data sources for `databricks_zero_ops_agent`.
+* Add resource and data source for `databricks_zero_ops_agent_notification_subscription`.
+* Add data sources for `databricks_lakewatch_content_library_rule`.
+
+### Bug Fixes
+* Fix `databricks_alert` dropping a `condition.threshold.value` of `double_value = 0` or `bool_value = false` on create and update, which left the alert without a threshold ([#4483](https://github.com/databricks/terraform-provider-databricks/issues/4483)).
+* Fix `databricks_cluster` uninstalling libraries that failed to install on a running cluster whenever the provider read the cluster, for example during `terraform plan` or when running the exporter. The cluster then removed those libraries at its next restart. The plan now shows a failed library as missing, and `terraform apply` uninstalls the library and installs it again. The apply fails if the library fails to install again. A running cluster doesn't retry every library type this way, for example wheels, so restart the cluster to retry those.
+* Fix `databricks_alert` dropping `notify_on_ok = false` on create, which created the alert with `notify_on_ok = true` and left a diff until the next apply.
+* Allow `workspace_consume` to be set together with `workspace_access` and `databricks_sql_access` in `databricks_entitlements`, `databricks_user`, `databricks_group` and `databricks_service_principal` ([#6352](https://github.com/databricks/terraform-provider-databricks/issues/6352)).
+* Fixed `databricks_external_location` ignoring an explicit `enable_file_events = false` when the workspace enabled file events by default. The change now plans an in-place update and sends the disable request, including after refresh or import ([#5967](https://github.com/databricks/terraform-provider-databricks/issues/5967), [#5745](https://github.com/databricks/terraform-provider-databricks/issues/5745)). Omitting `enable_file_events` still respects the server default.
+
+### Exporter
+* Fix the exporter dropping `databricks_postgres_database` resources when reading their CDF configurations or Data API fails, for example with HTTP 400 "Lakebase CDF APIs are not enabled". The database is now exported, and the skipped resources are logged with the actual error and listed in `ignored_resources.txt`. Errors that the exporter retries are still retried.
+* Fix the exporter dropping `databricks_postgres_role` resources that were created without an identity type, which are regular Postgres roles not backed by a Databricks identity. The API returns `IDENTITY_TYPE_UNSPECIFIED` for them. Such roles are now exported without `identity_type`, which creates the same role.
+* Export the `databricks_secret_uc` resources referenced by `databricks_connection` options, `databricks_sql_global_config` data access configuration (as `{{secrets/catalog.schema.secret}}`) and `databricks_lakewatch_alert_config` export destinations, and refer to them in the generated code.
+* Export the `databricks_connection` named in `secret_storage.connection_name` of a `databricks_schema` with external secret storage, and refer to it from the generated schema.
+
 ## Release v1.147.1 (2026-12-09)
 
 ### Bug Fixes

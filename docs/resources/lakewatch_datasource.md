@@ -84,7 +84,10 @@ The following arguments are supported:
 * `queue_url` (string, optional) - URL of a customer-managed Amazon SQS queue that receives file-arrival notifications. Set it
   to discover new files through the queue. If unset, new files are discovered through the
   file events of the source's Unity Catalog external location when it has them configured,
-  and by directory listing otherwise. Cannot be changed after creation
+  and by directory listing otherwise. A datasource that sets `update_mode` can't set this
+  field; one that reads content appended to files it has already ingested uses directory
+  listing, since appends raise no file events.
+  Cannot be changed after creation
 * `service_credentials` (string, optional) - Name of the Unity Catalog service credential to use
 
 ### CloudWatchLogsEnvelope
@@ -93,8 +96,27 @@ The following arguments are supported:
   A message that is any other JSON value is kept without the field. Must be set
   explicitly to `true` or `false`
 
+### CriblEnvelope
+* `input_format` (CriblEnvelopeInputFormat, required) - Format-specific configuration for `_raw`. Must be specified explicitly
+* `header_retention` (boolean, optional) - Whether to retain every field outside `_raw` under `data.lw_header`.
+  The event in `_raw` remains at the root. When retained, this header replaces
+  an existing `lw_header` field in that event. Must be set explicitly
+
+### CriblEnvelopeInputFormat
+* `csv` (CriblEnvelopeInputFormatCsv, optional) - `_raw` is a single CSV row with from_csv options
+* `json_object` (CriblEnvelopeInputFormatJsonObject, optional) - `_raw` is already a JSON object
+* `json_string` (CriblEnvelopeInputFormatJsonString, optional) - `_raw` is a string containing an encoded JSON object
+* `xml` (CriblEnvelopeInputFormatXml, optional) - `_raw` is a single XML event with XML-specific options
+
+### CriblEnvelopeInputFormatCsv
+* `options` (object, optional) - Parsing options supported by the from_csv function
+
+### CriblEnvelopeInputFormatXml
+* `options` (object, optional) - Auto Loader XML parsing options
+
 ### Envelope
 * `cloud_watch_logs` (CloudWatchLogsEnvelope, optional)
+* `cribl` (CriblEnvelope, optional)
 * `json_array` (JsonArrayEnvelope, optional)
 
 ### ExistingTable
@@ -115,9 +137,16 @@ The following arguments are supported:
   to the datasource's own schema. Cannot be changed. Reads return the value as
   supplied; the schema in use is reported in `effective_schema`
 
+### FileArrivalSchedule
+* `min_time_between_triggers` (string, required) - Minimum time since the trigger last fired before it starts another run, as a duration string
+  (e.g. `10m`). Must be at least `1m`
+* `wait_after_last_change` (string, optional) - How long no new files must arrive before a run starts, as a duration string (e.g. `5m`).
+  Each new file restarts the wait. Must be at least `1m` when set; unset means no wait
+
 ### JsonArrayEnvelope
-* `path` (string, required) - Name of the root-level key that holds the array of events, for example
-  `Records`. Nested paths are not supported
+* `path` (string, optional) - Name of the root-level key that holds the array of events, for example
+  `Records`. Leave empty or omit when the document itself is a JSON array.
+  Nested paths are not supported
 
 ### ParserRef
 * `id` (string, required) - Identifier of the parser. Stable across renames, unlike a parser name
@@ -141,6 +170,8 @@ The following arguments are supported:
 * `continuous` (boolean, optional) - Run continuously (sentinel — must be `true` when set in this branch)
 * `cron_expression` (string, optional) - Quartz cron expression
 * `enabled` (boolean, optional) - Whether the job is scheduled to run. Defaults to true
+* `file_arrival` (FileArrivalSchedule, optional) - Run when new files arrive at the datasource's location. Only datasource schedules accept
+  this timing
 
 ### TableName
 * `table_name` (string, required) - Unity Catalog table name
@@ -150,6 +181,10 @@ The following arguments are supported:
 ### UnityCatalogConnection
 * `connection_name` (string, required) - Name of the Unity Catalog connection to ingest through
 * `configuration` (object, optional) - Free-form key-value configuration for the managed ingestion pipeline
+* `ingest_historical_data` (boolean, optional) - Whether to ingest retained history, supported by `box_audit_logs` and
+  `crowdstrike_event_stream`. New datasources default to false and start at first ingestion;
+  true backfills retained events. Existing datasources without a stored choice keep the
+  connector's default. Cannot be changed after creation
 * `start_time` (string, optional) - Earliest source event time to ingest. Leave unset to start at creation time, with no
   history backfilled. Rejected if in the future, beyond the connector's history window, or
   for a connector without start-time support. Takes effect only at first start and cannot

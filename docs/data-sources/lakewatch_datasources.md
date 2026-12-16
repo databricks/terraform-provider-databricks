@@ -137,7 +137,10 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `queue_url` (string) - URL of a customer-managed Amazon SQS queue that receives file-arrival notifications. Set it
   to discover new files through the queue. If unset, new files are discovered through the
   file events of the source's Unity Catalog external location when it has them configured,
-  and by directory listing otherwise. Cannot be changed after creation
+  and by directory listing otherwise. A datasource that sets `update_mode` can't set this
+  field; one that reads content appended to files it has already ingested uses directory
+  listing, since appends raise no file events.
+  Cannot be changed after creation
 * `raw_table` (TableName) - Table that stores the raw data before parsers schematize it. Every Auto Loader datasource
   writes its raw rows to this table before any parser reads them. The table must be in the
   datasource's catalog and schema; an omitted `catalog_name` or `schema_name` defaults to
@@ -151,6 +154,28 @@ This data source exports a single attribute, `datasources`. It is a list of reso
   A message that is any other JSON value is kept without the field. Must be set
   explicitly to `true` or `false`
 
+### CriblEnvelope
+* `header_retention` (boolean) - Whether to retain every field outside `_raw` under `data.lw_header`.
+  The event in `_raw` remains at the root. When retained, this header replaces
+  an existing `lw_header` field in that event. Must be set explicitly
+* `input_format` (CriblEnvelopeInputFormat) - Format-specific configuration for `_raw`. Must be specified explicitly
+
+### CriblEnvelopeInputFormat
+* `csv` (CriblEnvelopeInputFormatCsv) - `_raw` is a single CSV row with from_csv options
+* `json_object` (CriblEnvelopeInputFormatJsonObject) - `_raw` is already a JSON object
+* `json_string` (CriblEnvelopeInputFormatJsonString) - `_raw` is a string containing an encoded JSON object
+* `xml` (CriblEnvelopeInputFormatXml) - `_raw` is a single XML event with XML-specific options
+
+### CriblEnvelopeInputFormatCsv
+* `options` (object) - Parsing options supported by the from_csv function
+
+### CriblEnvelopeInputFormatJsonObject
+
+### CriblEnvelopeInputFormatJsonString
+
+### CriblEnvelopeInputFormatXml
+* `options` (object) - Auto Loader XML parsing options
+
 ### DatasourceStatus
 * `ingestion_job` (ResourceStatus) - Status of the datasource's ingestion job
 * `ingestion_pipeline` (ResourceStatus) - Status of the managed ingestion pipeline. Populated only when `unity_catalog_connection`
@@ -158,6 +183,7 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 
 ### Envelope
 * `cloud_watch_logs` (CloudWatchLogsEnvelope)
+* `cribl` (CriblEnvelope)
 * `json_array` (JsonArrayEnvelope)
 
 ### ExistingTable
@@ -185,9 +211,16 @@ This data source exports a single attribute, `datasources`. It is a list of reso
   to the datasource's own schema. Cannot be changed. Reads return the value as
   supplied; the schema in use is reported in `effective_schema`
 
+### FileArrivalSchedule
+* `min_time_between_triggers` (string) - Minimum time since the trigger last fired before it starts another run, as a duration string
+  (e.g. `10m`). Must be at least `1m`
+* `wait_after_last_change` (string) - How long no new files must arrive before a run starts, as a duration string (e.g. `5m`).
+  Each new file restarts the wait. Must be at least `1m` when set; unset means no wait
+
 ### JsonArrayEnvelope
 * `path` (string) - Name of the root-level key that holds the array of events, for example
-  `Records`. Nested paths are not supported
+  `Records`. Leave empty or omit when the document itself is a JSON array.
+  Nested paths are not supported
 
 ### ParserRef
 * `effective_target_table` (TableName) - The table this parser's data is written to: `target_table` when supplied, otherwise the
@@ -230,6 +263,8 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `continuous` (boolean) - Run continuously (sentinel — must be `true` when set in this branch)
 * `cron_expression` (string) - Quartz cron expression
 * `enabled` (boolean) - Whether the job is scheduled to run. Defaults to true
+* `file_arrival` (FileArrivalSchedule) - Run when new files arrive at the datasource's location. Only datasource schedules accept
+  this timing
 
 ### TableName
 * `catalog_name` (string) - Name of the parent Unity Catalog catalog
@@ -243,6 +278,10 @@ This data source exports a single attribute, `datasources`. It is a list of reso
   `connection_name` through Unity Catalog; not accepted as input
 * `effective_start_time` (string) - The start time ingestion uses: the supplied `start_time`, or the creation time when it was
   omitted. Always populated
+* `ingest_historical_data` (boolean) - Whether to ingest retained history, supported by `box_audit_logs` and
+  `crowdstrike_event_stream`. New datasources default to false and start at first ingestion;
+  true backfills retained events. Existing datasources without a stored choice keep the
+  connector's default. Cannot be changed after creation
 * `start_time` (string) - Earliest source event time to ingest. Leave unset to start at creation time, with no
   history backfilled. Rejected if in the future, beyond the connector's history window, or
   for a connector without start-time support. Takes effect only at first start and cannot

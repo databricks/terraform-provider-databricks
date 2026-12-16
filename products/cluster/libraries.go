@@ -35,3 +35,21 @@ func GetLibrariesToInstallAndUninstall(cll []compute.Library, cls *compute.Clust
 	toUninstall.Sort()
 	return toInstall.Libraries, toUninstall.Libraries
 }
+
+// failedLibraries returns the libraries in configured that statuses reports as
+// failed, sorted. It returns the cluster's copy of each library, so that requests
+// for it address the library the cluster has.
+func failedLibraries(configured []compute.Library, statuses *compute.ClusterLibraryStatuses) []compute.Library {
+	inConfig := map[string]bool{}
+	for _, lib := range configured {
+		inConfig[lib.String()] = true
+	}
+	failed := compute.InstallLibraries{}
+	for _, status := range statuses.LibraryStatuses {
+		if status.Status == compute.LibraryInstallStatusFailed && inConfig[status.Library.String()] {
+			failed.Libraries = append(failed.Libraries, *status.Library)
+		}
+	}
+	failed.Sort()
+	return failed.Libraries
+}

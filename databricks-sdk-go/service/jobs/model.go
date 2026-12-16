@@ -603,7 +603,8 @@ type BaseRun struct {
 	CleanupDuration int64 `json:"cleanup_duration,omitempty"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance *ClusterInstance `json:"cluster_instance,omitempty"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -618,8 +619,7 @@ type BaseRun struct {
 	// Description of the run
 	Description string `json:"description,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -629,11 +629,10 @@ type BaseRun struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget PerformanceTarget `json:"effective_performance_target,omitempty"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -984,7 +983,8 @@ type ClusterInstance struct {
 	// The logs continue to be available after the run completes.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the cluster identifier is not
+	// returned.
 	ClusterId string `json:"cluster_id,omitempty"`
 	// The canonical identifier for the Spark context used by a run. This field
 	// is filled in once the run begins execution. This value can be used to
@@ -993,7 +993,8 @@ type ClusterInstance struct {
 	// to be available after the run has completed.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the Spark context identifier is not
+	// returned.
 	SparkContextId string `json:"spark_context_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1363,8 +1364,7 @@ type CreateJob struct {
 	// characters in UTF-8 encoding.
 	Description string `json:"description,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -1446,11 +1446,10 @@ type CreateJob struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget PerformanceTarget `json:"performance_target,omitempty"`
 	// The queue settings of the job.
 	Queue *QueueSettings `json:"queue,omitempty"`
@@ -1485,8 +1484,7 @@ type CreateJob struct {
 	Trigger *TriggerSettings `json:"trigger,omitempty"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers []TriggerConfiguration `json:"triggers,omitempty"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -2747,18 +2745,24 @@ func (f *JobCompletionTriggerConfigurationIfStatus) Type() string {
 	return "JobCompletionTriggerConfigurationIfStatus"
 }
 
-// An upstream job to monitor.
+// An upstream job to monitor by ID.
 type JobCompletionTriggerConfigurationMonitoredJob struct {
 	// The ID of the upstream job.
-	JobId string `json:"job_id"`
+	JobId string `json:"job_id,omitempty"`
 	// The ID of the workspace containing the upstream job. This can differ from
 	// the caller's workspace and downstream services enforce correct
 	// entitlements and CAN_VIEW permissions for the user + job combination.
 	WorkspaceId string `json:"workspace_id"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *JobCompletionTriggerConfigurationMonitoredJob) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s JobCompletionTriggerConfigurationMonitoredJob) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 // Contains the immutable set of upstream completions that triggered the run, in
@@ -3144,7 +3148,8 @@ func (s JobPermission) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
-// Permission level
+// Permission level. `CAN_EDIT` is supported only for jobs stored in folders.
+// The Submit Run API does not support `CAN_EDIT`.
 type JobPermissionLevel string
 
 const JobPermissionLevelCanEdit JobPermissionLevel = `CAN_EDIT`
@@ -3283,8 +3288,7 @@ type JobSettings struct {
 	// characters in UTF-8 encoding.
 	Description string `json:"description,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -3366,11 +3370,10 @@ type JobSettings struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget PerformanceTarget `json:"performance_target,omitempty"`
 	// The queue settings of the job.
 	Queue *QueueSettings `json:"queue,omitempty"`
@@ -3405,8 +3408,7 @@ type JobSettings struct {
 	Trigger *TriggerSettings `json:"trigger,omitempty"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers []TriggerConfiguration `json:"triggers,omitempty"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -4297,7 +4299,8 @@ type PowerBiTask struct {
 	PowerBiModel *PowerBiModel `json:"power_bi_model,omitempty"`
 	// Whether the model should be refreshed after the update
 	RefreshAfterUpdate bool `json:"refresh_after_update,omitempty"`
-	// The tables to be exported to Power BI
+	// The tables to publish to the semantic model, or, for a data refresh, the
+	// tables to refresh.
 	Tables []PowerBiTable `json:"tables,omitempty"`
 	// The SQL warehouse ID to use as the Power BI data source
 	WarehouseId string `json:"warehouse_id,omitempty"`
@@ -4469,11 +4472,10 @@ type RepairHistoryItem struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget PerformanceTarget `json:"effective_performance_target,omitempty"`
 	// The end time of this repair history item in epoch milliseconds
 	// (milliseconds since 1/1/1970 UTC).
@@ -4558,8 +4560,7 @@ type RepairRun struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands []string `json:"dbt_commands,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -4609,11 +4610,10 @@ type RepairRun struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget PerformanceTarget `json:"performance_target,omitempty"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams *PipelineParams `json:"pipeline_params,omitempty"`
@@ -4889,7 +4889,8 @@ type Run struct {
 	CleanupDuration int64 `json:"cleanup_duration,omitempty"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance *ClusterInstance `json:"cluster_instance,omitempty"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -4904,8 +4905,7 @@ type Run struct {
 	// Description of the run
 	Description string `json:"description,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -4915,11 +4915,10 @@ type Run struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget PerformanceTarget `json:"effective_performance_target,omitempty"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -5444,8 +5443,7 @@ type RunNow struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands []string `json:"dbt_commands,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -5513,11 +5511,10 @@ type RunNow struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget PerformanceTarget `json:"performance_target,omitempty"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams *PipelineParams `json:"pipeline_params,omitempty"`
@@ -5930,7 +5927,8 @@ type RunTask struct {
 	CleanupDuration int64 `json:"cleanup_duration,omitempty"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance *ClusterInstance `json:"cluster_instance,omitempty"`
 	// Task level compute configuration.
 	Compute *Compute `json:"compute,omitempty"`
@@ -5968,11 +5966,10 @@ type RunTask struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget PerformanceTarget `json:"effective_performance_target,omitempty"`
 	// An optional set of email addresses notified when the task run begins or
 	// completes. The default behavior is to not send any emails.
@@ -6937,8 +6934,7 @@ type SubmitRun struct {
 	// If not specified, the run will be not be attributed to any budget policy.
 	BudgetPolicyId string `json:"budget_policy_id,omitempty"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -6990,11 +6986,10 @@ type SubmitRun struct {
 	// performance target does not apply to tasks that run on Serverless GPU
 	// compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget PerformanceTarget `json:"performance_target,omitempty"`
 	// The queue settings of the one-time run.
 	Queue *QueueSettings `json:"queue,omitempty"`

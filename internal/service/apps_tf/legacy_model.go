@@ -1622,9 +1622,10 @@ func (m AppDeploymentArtifacts_SdkV2) Type(ctx context.Context) attr.Type {
 type AppDeploymentScanFinding_SdkV2 struct {
 	// The app-relative path of the file the finding was reported in.
 	FilePath types.String `tfsdk:"file_path"`
-	// The stable id of the finding (the last segment of `name`), derived from
-	// the rule, file, and line so the same issue keeps its triage status across
-	// re-scans.
+	// The stable ID of the finding (the last segment of `name`). Code and
+	// secret IDs are derived from the rule, file and line; dependency IDs use
+	// the rule, lockfile and full versioned package URL. A dependency version
+	// change creates a new finding and does not carry over triage.
 	FindingId types.String `tfsdk:"finding_id"`
 	// The line number the finding was reported at.
 	Line types.Int64 `tfsdk:"line"`
@@ -1635,8 +1636,8 @@ type AppDeploymentScanFinding_SdkV2 struct {
 	Name types.String `tfsdk:"name"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The scanner that produced the finding. Unset when the scanner is not
-	// recognized.
+	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
+	// only for code-analysis findings; unset for other categories.
 	ScannerType types.String `tfsdk:"scanner_type"`
 	// The severity reported by the scanner. Unset when the scanner did not
 	// report a recognized severity.
@@ -4703,9 +4704,9 @@ type AsyncUpdateAppRequest_SdkV2 struct {
 	// Comma-separated names of the `app` fields to update, such as
 	// `description` or `resources`. A field named in the mask but absent from
 	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`. Sent
-	// in the request body together with `app`. A `*` mask does not include
-	// `custom_domains`; name it to set or clear them. Apps in a space can only
-	// update `description` and `resources`.
+	// in the request body together with `app`. Name `custom_domains` explicitly
+	// to update it; a `*` mask excludes it. Apps in a space can update
+	// `description` and, when supported by the space, `resources`.
 	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
@@ -6876,8 +6877,8 @@ func (m *ListAppDeploymentsResponse_SdkV2) SetAppDeployments(ctx context.Context
 type ListAppsRequest_SdkV2 struct {
 	// Upper bound for items returned.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Opaque token from a previous response. Omit it to request the first page.
+	// If a token is rejected, restart the listing without it.
 	PageToken types.String `tfsdk:"-"`
 	// Filter apps by app space name. When specified, only apps belonging to
 	// this space are returned.
@@ -6933,9 +6934,10 @@ func (m ListAppsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A page of apps. ListApps does not return a total count.
 type ListAppsResponse_SdkV2 struct {
 	Apps types.List `tfsdk:"apps"`
-	// Pagination token to request the next page of apps.
+	// Opaque token to request the next page of apps.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 

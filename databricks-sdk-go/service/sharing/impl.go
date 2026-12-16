@@ -115,6 +115,20 @@ func (a *providersImpl) internalList(ctx context.Context, request ListProvidersR
 	return &listProvidersResponse, err
 }
 
+func (a *providersImpl) ListProviderShareAssetGlobalDistributionStatuses(ctx context.Context, request ListProviderShareAssetGlobalDistributionStatusesRequest) (*ListProviderShareAssetGlobalDistributionStatusesResponse, error) {
+	var listProviderShareAssetGlobalDistributionStatusesResponse ListProviderShareAssetGlobalDistributionStatusesResponse
+	path := fmt.Sprintf("/api/2.1/data-sharing/providers/%v/shares/%v/asset-global-distribution-statuses", request.ProviderName, request.ShareName)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listProviderShareAssetGlobalDistributionStatusesResponse)
+	return &listProviderShareAssetGlobalDistributionStatusesResponse, err
+}
+
 func (a *providersImpl) ListProviderShareAssets(ctx context.Context, request ListProviderShareAssetsRequest) (*ListProviderShareAssetsResponse, error) {
 	var listProviderShareAssetsResponse ListProviderShareAssetsResponse
 	path := fmt.Sprintf("/api/2.1/data-sharing/providers/%v/shares/%v", request.ProviderName, request.ShareName)
@@ -512,6 +526,34 @@ func (a *sharesImpl) Get(ctx context.Context, request GetShareRequest) (*ShareIn
 	return &shareInfo, err
 }
 
+func (a *sharesImpl) ListAssetGlobalDistributionStatuses(ctx context.Context, request ListAssetGlobalDistributionStatusesRequest) (*ListAssetGlobalDistributionStatusesResponse, error) {
+	var listAssetGlobalDistributionStatusesResponse ListAssetGlobalDistributionStatusesResponse
+	path := fmt.Sprintf("/api/2.1/data-sharing/shares/%v/asset-global-distribution-statuses", request.ShareName)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listAssetGlobalDistributionStatusesResponse)
+	return &listAssetGlobalDistributionStatusesResponse, err
+}
+
+func (a *sharesImpl) ListShareGlobalDistributionRegions(ctx context.Context, request ListShareGlobalDistributionRegionsRequest) (*ListShareGlobalDistributionRegionsResponse, error) {
+	var listShareGlobalDistributionRegionsResponse ListShareGlobalDistributionRegionsResponse
+	path := fmt.Sprintf("/api/2.1/data-sharing/shares/%v/global-distribution-regions", request.ShareName)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listShareGlobalDistributionRegionsResponse)
+	return &listShareGlobalDistributionRegionsResponse, err
+}
+
 // Gets an array of data object shares from the metastore. If the caller has the
 // USE_SHARE privilege on the metastore, all shares are returned. Otherwise,
 // only shares owned by the caller are returned. There is no guarantee of a
@@ -563,6 +605,21 @@ func (a *sharesImpl) internalListShares(ctx context.Context, request SharesListR
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listSharesResponse)
 	return &listSharesResponse, err
+}
+
+func (a *sharesImpl) RefreshGlobalDistribution(ctx context.Context, request RefreshShareGlobalDistributionRequest) (*RefreshShareGlobalDistributionResponse, error) {
+	var refreshShareGlobalDistributionResponse RefreshShareGlobalDistributionResponse
+	path := fmt.Sprintf("/api/2.1/unity-catalog/%v/refresh-global-distribution", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &refreshShareGlobalDistributionResponse)
+	return &refreshShareGlobalDistributionResponse, err
 }
 
 func (a *sharesImpl) SharePermissions(ctx context.Context, request SharePermissionsRequest) (*GetSharePermissionsResponse, error) {

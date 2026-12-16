@@ -1,0 +1,134 @@
+# API responses are inferred from the API model and the server code, not recorded.
+# A Content Library rule created outside Terraform can store empty strings, such as an empty
+# default catalog and schema. A configuration that leaves them out plans to change them to null,
+# and the update omits them. For a rule with a content_resource_id, the server rejects that update
+# as a change to the library SQL. A configuration that sets the empty strings plans no change.
+version: 1
+host_metadata:
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "import"
+    config: &config_without_empty_strings |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name        = "security"
+        schema_name         = "detections"
+        rule_name           = "installed_rule"
+        content_resource_id = "22222222-2222-4222-8222-222222222222"
+        severity            = "High"
+        fidelity            = "FIDELITY_HIGH"
+        batch    = { warehouse_id = "wh-1", sql = { query = "SELECT * FROM security.bronze.logins" } }
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    import:
+      resource: databricks_lakewatch_rule.this
+      id: "rules/55555555-5555-4555-8555-555555555555"
+      persist: true
+    calls:
+      - &get_rule
+        request:
+          method: "GET"
+          path: "/api/2.0/lakewatch/rules/55555555-5555-4555-8555-555555555555"
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              <<: &rule_fields
+                name: "rules/55555555-5555-4555-8555-555555555555"
+                catalog_name: "security"
+                schema_name: "detections"
+                rule_name: "installed_rule"
+                content_resource_id: "22222222-2222-4222-8222-222222222222"
+                severity: "High"
+                fidelity: "FIDELITY_HIGH"
+                schedule:
+                  at_least_every: "1h"
+                output:
+                  summary: "Failed login"
+              batch:
+                warehouse_id: "wh-1"
+                sql:
+                  default_catalog_name: ""
+                  default_schema_name: ""
+                  query: "SELECT * FROM security.bronze.logins"
+              rule_id: "55555555-5555-4555-8555-555555555555"
+              version: 1
+              etag: "etag-1"
+  - name: "plan_after_import"
+    plan_only: true
+    config: *config_without_empty_strings
+    calls:
+      - *get_rule
+    plan:
+      expect: non_empty
+      changes:
+        databricks_lakewatch_rule.this:
+          actions: [update]
+          before:
+            - path: ["batch", "sql", "default_schema_name"]
+              equals: ""
+          after:
+            - path: ["batch", "sql", "default_schema_name"]
+              equals: null
+  - name: "apply_without_empty_strings_is_rejected"
+    config: *config_without_empty_strings
+    expect_error: 'the SQL of a rule installed from the Content Library cannot\s+change; clone the rule to edit its SQL'
+    calls:
+      - *get_rule
+      - request:
+          method: "PATCH"
+          path: "/api/2.0/lakewatch/rules/55555555-5555-4555-8555-555555555555"
+          query:
+            update_mask: ["annotations,batch,category,deduplication,deduplication_time_window,description,fidelity,mitre,objective,output,references,rule_name,run_as_principal,runbook,schedule,severity,streaming,suppress_until_time,timerange"]
+          body:
+            json:
+              <<: *rule_fields
+              batch:
+                warehouse_id: "wh-1"
+                sql:
+                  query: "SELECT * FROM security.bronze.logins"
+        response:
+          status: 400
+          body:
+            json:
+              error_code: "INVALID_PARAMETER_VALUE"
+              message: "rule.source: the SQL of a rule installed from the Content Library cannot change; clone the rule to edit its SQL"
+  - name: "empty_strings_in_config_plan_no_change"
+    plan_only: true
+    config: |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name        = "security"
+        schema_name         = "detections"
+        rule_name           = "installed_rule"
+        content_resource_id = "22222222-2222-4222-8222-222222222222"
+        severity            = "High"
+        fidelity            = "FIDELITY_HIGH"
+        batch = {
+          warehouse_id = "wh-1"
+          sql = {
+            default_catalog_name = ""
+            default_schema_name  = ""
+            query                = "SELECT * FROM security.bronze.logins"
+          }
+        }
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    calls:
+      - *get_rule
+    plan:
+      expect: empty
+destroy:
+  calls:
+    - *get_rule
+    - request:
+        method: "DELETE"
+        path: "/api/2.0/lakewatch/rules/55555555-5555-4555-8555-555555555555"
+        body: null
+      response:
+        status: 200
+        body:
+          json: {}

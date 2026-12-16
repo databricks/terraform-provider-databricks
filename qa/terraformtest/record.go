@@ -2,6 +2,7 @@ package terraformtest
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -51,8 +52,58 @@ func (r recordingHTTP) StartStep(label string, _ []httpfixture.Call) error {
 
 func (r recordingHTTP) Verify() error { return r.capture.Verify() }
 
-func recordFile(t *testing.T, path, profileName string) {
+var errLinkedCheckpoint = errors.New("recording writes the checkpoint only as a regular file beside the journey")
+
+// A journey can be a symlink to its source file, as when the test runs from a
+// copy of the package. Replacing the link would update only the copy, so
+// recording reads and writes the file it points to. Other paths are unchanged.
+func recordingSourcePath(path string) (source string, linked bool, err error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return "", false, err
+	}
+	if info.Mode()&os.ModeSymlink == 0 {
+		return path, false, nil
+	}
+	source, err = filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", false, err
+	}
+	source, err = filepath.Abs(source)
+	if err != nil {
+		return "", false, err
+	}
+	// The checkpoint write follows links, so a linked checkpoint would land
+	// somewhere other than beside the source journey.
+	checkpoint := filepath.Join(filepath.Dir(source), recordedCheckpoint(source))
+	for _, target := range []string{filepath.Dir(checkpoint), checkpoint} {
+		if info, err := os.Lstat(target); err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return "", false, fmt.Errorf("%s is a symlink: %w", target, errLinkedCheckpoint)
+		}
+	}
+	return source, true, nil
+}
+
+// Replay of the copy reads the checkpoint beside the linked journey, so a
+// checkpoint the recording created must also be added to the copy.
+func checkpointBesideLink(link, source string) error {
+	relative := recordedCheckpoint(source)
+	if _, err := os.Stat(filepath.Join(filepath.Dir(link), relative)); err != nil {
+		return fmt.Errorf("recorded %s, but replay reads checkpoints beside %s, where it is missing; add it to the test's data files",
+			filepath.Join(filepath.Dir(source), relative), link)
+	}
+	return nil
+}
+
+func recordFile(t *testing.T, discovered, profileName string) {
 	t.Helper()
+	path, linked, err := recordingSourcePath(discovered)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if linked {
+		t.Logf("recording into %s", path)
+	}
 	original, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +123,11 @@ func recordFile(t *testing.T, path, profileName string) {
 		t.Fatal(err)
 	}
 	recordLoadedFile(t, path, original, definition, profile)
+	if linked && definition.InitialState != nil && !t.Failed() {
+		if err := checkpointBesideLink(discovered, path); err != nil {
+			t.Error(err)
+		}
+	}
 }
 
 // A live service cannot reproduce scripted wire behavior, and a refresh would

@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/service/catalog"
@@ -12,15 +13,15 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/dataquality"
 	"github.com/databricks/databricks-sdk-go/service/tags"
 	"github.com/databricks/databricks-sdk-go/service/vectorsearch"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+
 	"github.com/databricks/terraform-provider-databricks/catalog/uc"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/products/external_location"
 	"github.com/databricks/terraform-provider-databricks/products/grant"
 	rfa_access_request_destinations "github.com/databricks/terraform-provider-databricks/products/rfa_access_request_destinations"
 	"github.com/databricks/terraform-provider-databricks/products/storage_credential"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
-	"golang.org/x/exp/slices"
 )
 
 func listUcCatalogs(ic *importContext) error {
@@ -108,6 +109,19 @@ func importUcCatalog(ic *importContext, r *resource) error {
 	return nil
 }
 
+// emitUcSchemaDependencies emits the catalog of a schema and, for a schema with external
+// secret storage, the connection that holds its secrets.
+func (ic *importContext) emitUcSchemaDependencies(r *resource, catalogName string) {
+	// TODO: think if we need to emit upstream dependencies in case if we're going bottom-up
+	ic.Emit(&resource{
+		Resource: "databricks_catalog",
+		ID:       catalogName,
+	})
+	if connectionName, ok := r.Data.GetOk("secret_storage.0.connection_name"); ok {
+		ic.emitConnectionByName(connectionName.(string))
+	}
+}
+
 func importUcSchema(ic *importContext, r *resource) error {
 	schemaFullName := r.ID
 	catalogName := r.Data.Get("catalog_name").(string)
@@ -117,11 +131,7 @@ func importUcSchema(ic *importContext, r *resource) error {
 	if owner != "" && owner != ic.meUserName {
 		dependsOn = append(dependsOn, schemaGrantResource)
 	}
-	// TODO: think if we need to emit upstream dependencies in case if we're going bottom-up
-	ic.Emit(&resource{
-		Resource: "databricks_catalog",
-		ID:       catalogName,
-	})
+	ic.emitUcSchemaDependencies(r, catalogName)
 	if ic.isServiceInListing("uc-models") {
 		it := ic.workspaceClient.RegisteredModels.List(ic.Context,
 			catalog.ListRegisteredModelsRequest{
@@ -251,7 +261,63 @@ func importUcSchema(ic *importContext, r *resource) error {
 	return nil
 }
 
+// ucSecretReference returns a reference that replaces every `{{secrets/catalog.schema.secret}}`
+// token in the attribute at path (or in each value of a map attribute) with a reference to
+// the databricks_secret_uc resource.
+func ucSecretReference(path string) reference {
+	return reference{Path: path, Resource: "databricks_secret_uc", Match: "full_name",
+		ContinueMatch: true, MultiMatch: true, MatchType: MatchRegexp, Regexp: ucSecretReferenceRegex,
+		MultiMatchCaptureFunc: ucSecretNameCapture}
+}
+
+// ucSecretNameCapture looks up the secret by its lowercased name, the form in which
+// emitUcSecret emits it, because UC names are case-insensitive.
+func ucSecretNameCapture(value string, match []int) (start, end int, lookupValue string, ok bool) {
+	if len(match) < 4 || match[2] < 0 {
+		return 0, 0, "", false
+	}
+	return match[2], match[3], strings.ToLower(value[match[2]:match[3]]), true
+}
+
+// emitUcSecret emits the databricks_secret_uc with the given three-level name. UC names are
+// case-insensitive, so the name is lowercased to emit each secret only once.
+func (ic *importContext) emitUcSecret(fullName string) {
+	if ucSecretFullNameRegex.MatchString(fullName) {
+		ic.Emit(&resource{
+			Resource: "databricks_secret_uc",
+			ID:       strings.ToLower(fullName),
+		})
+	}
+}
+
+// emitUcSecretsFromString emits the databricks_secret_uc for every
+// `{{secrets/catalog.schema.secret}}` token in v.
+func (ic *importContext) emitUcSecretsFromString(v string) {
+	for _, m := range ucSecretReferenceRegex.FindAllStringSubmatch(v, -1) {
+		ic.emitUcSecret(m[1])
+	}
+}
+
+// emitUcSecretsFromMap emits the UC secrets referenced in the values of a map attribute.
+func (ic *importContext) emitUcSecretsFromMap(m any) {
+	values, ok := m.(map[string]any)
+	if !ok {
+		return
+	}
+	for _, v := range values {
+		if s, ok := v.(string); ok {
+			ic.emitUcSecretsFromString(s)
+		}
+	}
+}
+
 func importUcSecret(ic *importContext, r *resource) error {
+	// The secret may be emitted from a resource that refers to it, so emit its schema too.
+	if parts := strings.SplitN(r.ID, ".", 3); len(parts) == 3 {
+		schemaFullName := parts[0] + "." + parts[1]
+		ic.Emit(ic.ucSchemaOfSecret(parts[0], schemaFullName))
+		ic.addUcSchemaGrantsDependency(r, schemaFullName)
+	}
 	// The `value` field is input-only and not returned by the read API, so it's always
 	// generated as a variable reference (see the `value` entry in Depends). When the
 	// `-export-secrets` flag is set, we fetch the actual value and populate the variable;
@@ -272,6 +338,48 @@ func importUcSecret(ic *importContext, r *resource) error {
 		ic.addTfVar(varName, resp.EffectiveValue)
 	}
 	return nil
+}
+
+// ucSchemaOfSecret returns the schema to emit for a secret emitted from a resource that refers
+// to it. Like the schemas that importUcCatalog lists, it depends on the catalog grants when the
+// catalog is owned by someone else. A schema emitted first from the catalog listing is kept by
+// Emit, and it has the same dependency.
+func (ic *importContext) ucSchemaOfSecret(catalogName, schemaFullName string) *resource {
+	schemaResource := &resource{Resource: "databricks_schema", ID: schemaFullName}
+	if !ic.isServiceEnabled("uc-grants") || ic.meUserName == "" {
+		return schemaResource
+	}
+	catalogInfo, err := ic.workspaceClient.Catalogs.GetByName(ic.Context, catalogName)
+	if err != nil {
+		log.Printf("[WARN] Can't read the catalog %s: %s", catalogName, err.Error())
+		return schemaResource
+	}
+	if catalogInfo.Owner != "" && catalogInfo.Owner != ic.meUserName {
+		schemaResource.DependsOn = []*resource{{Resource: "databricks_grants", ID: "catalog/" + catalogName}}
+	}
+	return schemaResource
+}
+
+// addUcSchemaGrantsDependency makes r depend on the grants of its schema when the schema
+// is owned by someone else, as importUcSchema does for the objects it lists. A resource
+// emitted from a resource that refers to it doesn't get that dependency from the listing.
+func (ic *importContext) addUcSchemaGrantsDependency(r *resource, schemaFullName string) {
+	if !ic.isServiceEnabled("uc-grants") || ic.meUserName == "" {
+		return
+	}
+	for _, dr := range r.DependsOn {
+		if dr.Resource == "databricks_grants" && dr.ID == "schema/"+schemaFullName {
+			return
+		}
+	}
+	schemaInfo, err := ic.workspaceClient.Schemas.GetByFullName(ic.Context, schemaFullName)
+	if err != nil {
+		log.Printf("[WARN] Can't read the schema %s: %s", schemaFullName, err.Error())
+		return
+	}
+	if schemaInfo.Owner != "" && schemaInfo.Owner != ic.meUserName {
+		r.DependsOn = append(r.DependsOn, &resource{Resource: "databricks_grants", ID: "schema/" + schemaFullName})
+	}
 }
 
 func importUcVolume(ic *importContext, r *resource) error {

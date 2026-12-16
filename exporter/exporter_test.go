@@ -2570,6 +2570,65 @@ func TestImportingGlobalSqlConfig(t *testing.T) {
 		})
 }
 
+func TestImportingGlobalSqlConfigWithUcSecrets(t *testing.T) {
+	qa.HTTPFixturesApply(t,
+		[]qa.HTTPFixture{
+			meAdminFixture,
+			noCurrentMetastoreAttached,
+			allKnownWorkspaceConfsNoData,
+			emptyGlobalInitScripts,
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/sql/warehouses?",
+				Response: sdk_sql.ListWarehousesResponse{},
+			},
+			emptyWarehouseDefaultOverrides,
+			{
+				Method:       "GET",
+				Resource:     "/api/2.0/sql/config/warehouses",
+				ReuseRequest: true,
+				Response: sdk_sql.GetWorkspaceWarehouseConfigResponse{
+					DataAccessConfig: []sdk_sql.EndpointConfPair{
+						{Key: "spark.hadoop.fs.azure.account.key", Value: "{{secrets/main.default.storage_key}}"},
+						{Key: "spark.sql.ansi.enabled", Value: "true"},
+					},
+				},
+			},
+			{
+				Method:       "GET",
+				Resource:     "/api/2.1/unity-catalog/secrets/main.default.storage_key?",
+				ReuseRequest: true,
+				Response: sdk_uc.Secret{FullName: "main.default.storage_key", CatalogName: "main",
+					SchemaName: "default", Name: "storage_key"},
+			},
+		},
+		func(ctx context.Context, client *common.DatabricksClient) {
+			tmpDir := fmt.Sprintf("/tmp/tf-%s", qa.RandomName())
+			defer os.RemoveAll(tmpDir)
+
+			ic := newImportContext(client)
+			ic.noFormat = true
+			ic.Directory = tmpDir
+			ic.enableListing("wsconf")
+			ic.enableServices("wsconf,uc-secrets")
+
+			err := ic.Run()
+			assert.NoError(t, err)
+
+			content, err := os.ReadFile(tmpDir + "/wsconf.tf")
+			assert.NoError(t, err)
+			contentStr := normalizeWhitespace(string(content))
+			assert.Contains(t, contentStr,
+				`"spark.hadoop.fs.azure.account.key" = "{{secrets/${databricks_secret_uc.main_default_storage_key.full_name}}}"`)
+			assert.Contains(t, contentStr, `"spark.sql.ansi.enabled" = "true"`)
+
+			content, err = os.ReadFile(tmpDir + "/uc-secrets.tf")
+			assert.NoError(t, err)
+			assert.Contains(t, normalizeWhitespace(string(content)),
+				`resource "databricks_secret_uc" "main_default_storage_key"`)
+		})
+}
+
 func TestImportingNotebooksWorkspaceFilesWithFilter(t *testing.T) {
 	fileStatus := tf_workspace.ObjectStatus{
 		ObjectID:   123,

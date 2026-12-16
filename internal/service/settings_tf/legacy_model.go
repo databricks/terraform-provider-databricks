@@ -5734,8 +5734,9 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) SetOrigin(c
 	m.Origin = types.ListValueMust(t, vs)
 }
 
-// The origin of a private access request, identified by the endpoint through
-// which the request arrives.
+// A private access rule matches requests that arrive through a private
+// endpoint, or requests from the Databricks Slack App or Teams App that reach
+// the workspace through Databricks' own network.
 type CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2 struct {
 	// Matches requests arriving over any private connectivity, including
 	// registered endpoints and the workspace's Azure Private Link (ui-api)

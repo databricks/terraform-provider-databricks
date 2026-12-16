@@ -34,6 +34,11 @@ type ProvidersService interface {
 	// specific ordering of the elements in the array.
 	List(ctx context.Context, request ListProvidersRequest) (*ListProvidersResponse, error)
 
+	// Lists the global distribution status of every table and view in a share
+	// the caller receives, as copied to the caller's metastore region. Requires
+	// the same privileges as GetProvider.
+	ListProviderShareAssetGlobalDistributionStatuses(ctx context.Context, request ListProviderShareAssetGlobalDistributionStatusesRequest) (*ListProviderShareAssetGlobalDistributionStatusesResponse, error)
+
 	// Get arrays of assets associated with a specified provider's share. The
 	// caller is the recipient of the share.
 	ListProviderShareAssets(ctx context.Context, request ListProviderShareAssetsRequest) (*ListProviderShareAssetsResponse, error)
@@ -229,11 +234,23 @@ type SharesService interface {
 	// USE_SHARE privilege on the metastore or be the owner of the share.
 	Get(ctx context.Context, request GetShareRequest) (*ShareInfo, error)
 
+	// Lists the global distribution status of every asset in a share for one
+	// region. Requires the same privileges as GetShare.
+	ListAssetGlobalDistributionStatuses(ctx context.Context, request ListAssetGlobalDistributionStatusesRequest) (*ListAssetGlobalDistributionStatusesResponse, error)
+
+	// Lists the regions a share is distributed to. Requires the same privileges
+	// as GetShare.
+	ListShareGlobalDistributionRegions(ctx context.Context, request ListShareGlobalDistributionRegionsRequest) (*ListShareGlobalDistributionRegionsResponse, error)
+
 	// Gets an array of data object shares from the metastore. If the caller has
 	// the USE_SHARE privilege on the metastore, all shares are returned.
 	// Otherwise, only shares owned by the caller are returned. There is no
 	// guarantee of a specific ordering of the elements in the array.
 	ListShares(ctx context.Context, request SharesListRequest) (*ListSharesResponse, error)
+
+	// Starts an on-demand Global Distribution refresh for a share. Returns once
+	// the refresh is accepted, without waiting for it to finish.
+	RefreshGlobalDistribution(ctx context.Context, request RefreshShareGlobalDistributionRequest) (*RefreshShareGlobalDistributionResponse, error)
 
 	// Gets the permissions for a data share from the metastore. The caller must
 	// have the USE_SHARE privilege on the metastore or be the owner of the

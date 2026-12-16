@@ -3,20 +3,19 @@ package exporter
 import (
 	"fmt"
 	"log"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
 	"github.com/databricks/terraform-provider-databricks/products/directory"
 	"github.com/databricks/terraform-provider-databricks/products/notebook"
 	"github.com/databricks/terraform-provider-databricks/products/workspace_file"
 	"github.com/databricks/terraform-provider-databricks/workspace"
-
-	"golang.org/x/exp/slices"
-
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 func isSupportedWorkspaceObject(obj workspace.ObjectStatus) bool {

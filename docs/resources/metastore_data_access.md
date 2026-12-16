@@ -9,6 +9,8 @@ subcategory: "Unity Catalog"
 
 Optionally, each [databricks_metastore](metastore.md) can have a default [databricks_storage_credential](storage_credential.md) defined as `databricks_metastore_data_access`. This will be used by Unity Catalog to access data in the root storage location if defined.
 
+~> A default data access configuration (`is_default = true`) is the metastore's root credential, and Databricks refuses to delete it unless the delete is forced. Set `force_destroy = true` when you create it if you plan to destroy it with Terraform. The resource can't be updated in place, so changing `force_destroy` on an existing resource replaces it, and the delete in that replacement still uses the old value and fails.
+
 ## Example Usage
 
 For AWS
@@ -60,6 +62,7 @@ resource "databricks_metastore_data_access" "this" {
 The arguments are the same as of [databricks_storage_credential](storage_credential.md). Additionally
 
 * `is_default` -  whether to set this credential as the default for the metastore. In practice, this should always be true.
+* `force_destroy` - (Optional) Delete the data access configuration regardless of its dependencies. Required to destroy a default data access configuration (`is_default = true`). Change forces creation of a new resource.
 * `api` - (Optional) Specifies whether to use account-level or workspace-level API. Valid values are `account` and `workspace`. When not set, the API level is inferred from the provider host.
 * `provider_config` - (Optional) Configure the provider for management through account provider. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.

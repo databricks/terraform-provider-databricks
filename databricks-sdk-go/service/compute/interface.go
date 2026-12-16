@@ -150,8 +150,8 @@ type ClustersService interface {
 	Events(ctx context.Context, request GetEvents) (*GetEventsResponse, error)
 
 	// Retrieves the information for a cluster given its identifier. Clusters
-	// can be described while they are running, or up to 60 days after they are
-	// terminated.
+	// can be described while they are running, or up to 30 days after they are
+	// terminated. Pinned clusters can be described indefinitely.
 	Get(ctx context.Context, request GetClusterRequest) (*ClusterDetails, error)
 
 	// Gets the permission levels that a user can have on an object.

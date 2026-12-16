@@ -12,8 +12,8 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on:
-      group: databricks-deco-testing-runner-group
-      labels: ubuntu-latest-deco
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
     permissions:
       # required for all workflows
       security-events: write

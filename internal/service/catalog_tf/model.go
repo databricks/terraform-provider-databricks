@@ -1873,7 +1873,8 @@ func (m *AccountsUpdateStorageCredentialResponse) SetCredentialInfo(ctx context.
 }
 
 type ArtifactAllowlistInfo struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers types.List `tfsdk:"artifact_matchers"`
 	// Time at which this artifact allowlist was set, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
@@ -2003,9 +2004,13 @@ func (m *ArtifactAllowlistInfo) SetArtifactMatchers(ctx context.Context, v []Art
 }
 
 type ArtifactMatcher struct {
-	// The artifact path or maven coordinate
+	// The artifact to allow, at most 1044 characters. For INIT_SCRIPT and
+	// LIBRARY_JAR, use a cloud storage URI with an s3, abfss or gs scheme, such
+	// as s3://bucket/init-scripts/. For LIBRARY_MAVEN, use a Maven coordinate
+	// in the form groupId, groupId:artifactId or groupId:artifactId:version.
 	Artifact types.String `tfsdk:"artifact"`
-	// The pattern matching type of the artifact
+	// The pattern matching type of the artifact. Only PREFIX_MATCH is
+	// supported, which allows any artifact that starts with the artifact value.
 	MatchType types.String `tfsdk:"match_type"`
 }
 
@@ -6815,7 +6820,7 @@ type CreateFunction struct {
 	// function.
 	RoutineDefinition types.String `tfsdk:"routine_definition"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies types.Object `tfsdk:"routine_dependencies"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName types.String `tfsdk:"schema_name"`
@@ -7432,7 +7437,7 @@ type CreateMetastoreAssignment struct {
 	DefaultCatalogName types.String `tfsdk:"default_catalog_name"`
 	// The unique ID of the metastore.
 	MetastoreId types.String `tfsdk:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace to assign the metastore to.
 	WorkspaceId types.Int64 `tfsdk:"-"`
 }
 
@@ -10706,7 +10711,8 @@ func (m DeleteAccountStorageCredentialRequest) Type(ctx context.Context) attr.Ty
 }
 
 type DeleteAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias types.String `tfsdk:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName types.String `tfsdk:"-"`
@@ -16963,7 +16969,7 @@ type FunctionInfo struct {
 	// function.
 	RoutineDefinition types.String `tfsdk:"routine_definition"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies types.Object `tfsdk:"routine_dependencies"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName types.String `tfsdk:"schema_name"`
@@ -20136,6 +20142,13 @@ func (m GetMetastoreRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetMetastoreSummaryResponse struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported.
+	CleanRoomSecureConnectEnablement types.String `tfsdk:"clean_room_secure_connect_enablement"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud types.String `tfsdk:"cloud"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -20151,6 +20164,12 @@ type GetMetastoreSummaryResponse struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds types.Int64 `tfsdk:"delta_sharing_recipient_token_lifetime_in_seconds"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope types.String `tfsdk:"delta_sharing_scope"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported.
+	DeltaSharingSecureConnectEnablement types.String `tfsdk:"delta_sharing_secure_connect_enablement"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled types.Bool `tfsdk:"external_access_enabled"`
@@ -20187,6 +20206,7 @@ func (to *GetMetastoreSummaryResponse) SyncFieldsDuringRead(ctx context.Context,
 }
 
 func (m GetMetastoreSummaryResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["clean_room_secure_connect_enablement"] = attrs["clean_room_secure_connect_enablement"].SetComputed()
 	attrs["cloud"] = attrs["cloud"].SetOptional()
 	attrs["created_at"] = attrs["created_at"].SetOptional()
 	attrs["created_by"] = attrs["created_by"].SetOptional()
@@ -20194,6 +20214,7 @@ func (m GetMetastoreSummaryResponse) ApplySchemaCustomizations(attrs map[string]
 	attrs["delta_sharing_organization_name"] = attrs["delta_sharing_organization_name"].SetOptional()
 	attrs["delta_sharing_recipient_token_lifetime_in_seconds"] = attrs["delta_sharing_recipient_token_lifetime_in_seconds"].SetOptional()
 	attrs["delta_sharing_scope"] = attrs["delta_sharing_scope"].SetOptional()
+	attrs["delta_sharing_secure_connect_enablement"] = attrs["delta_sharing_secure_connect_enablement"].SetComputed()
 	attrs["external_access_enabled"] = attrs["external_access_enabled"].SetOptional()
 	attrs["global_metastore_id"] = attrs["global_metastore_id"].SetOptional()
 	attrs["metastore_id"] = attrs["metastore_id"].SetOptional()
@@ -20228,13 +20249,15 @@ func (m GetMetastoreSummaryResponse) ToObjectValue(ctx context.Context) basetype
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"cloud":                           m.Cloud,
-			"created_at":                      m.CreatedAt,
-			"created_by":                      m.CreatedBy,
-			"default_data_access_config_id":   m.DefaultDataAccessConfigId,
-			"delta_sharing_organization_name": m.DeltaSharingOrganizationName,
+			"clean_room_secure_connect_enablement": m.CleanRoomSecureConnectEnablement,
+			"cloud":                                m.Cloud,
+			"created_at":                           m.CreatedAt,
+			"created_by":                           m.CreatedBy,
+			"default_data_access_config_id":        m.DefaultDataAccessConfigId,
+			"delta_sharing_organization_name":      m.DeltaSharingOrganizationName,
 			"delta_sharing_recipient_token_lifetime_in_seconds": m.DeltaSharingRecipientTokenLifetimeInSeconds,
 			"delta_sharing_scope":                               m.DeltaSharingScope,
+			"delta_sharing_secure_connect_enablement":           m.DeltaSharingSecureConnectEnablement,
 			"external_access_enabled":                           m.ExternalAccessEnabled,
 			"global_metastore_id":                               m.GlobalMetastoreId,
 			"metastore_id":                                      m.MetastoreId,
@@ -20254,13 +20277,15 @@ func (m GetMetastoreSummaryResponse) ToObjectValue(ctx context.Context) basetype
 func (m GetMetastoreSummaryResponse) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"cloud":                           types.StringType,
-			"created_at":                      types.Int64Type,
-			"created_by":                      types.StringType,
-			"default_data_access_config_id":   types.StringType,
-			"delta_sharing_organization_name": types.StringType,
+			"clean_room_secure_connect_enablement": types.StringType,
+			"cloud":                                types.StringType,
+			"created_at":                           types.Int64Type,
+			"created_by":                           types.StringType,
+			"default_data_access_config_id":        types.StringType,
+			"delta_sharing_organization_name":      types.StringType,
 			"delta_sharing_recipient_token_lifetime_in_seconds": types.Int64Type,
 			"delta_sharing_scope":                               types.StringType,
+			"delta_sharing_secure_connect_enablement":           types.StringType,
 			"external_access_enabled":                           types.BoolType,
 			"global_metastore_id":                               types.StringType,
 			"metastore_id":                                      types.StringType,
@@ -20724,10 +20749,11 @@ type GetQuotaRequest struct {
 	// Full name of the parent resource. Provide the metastore ID if the parent
 	// is a metastore.
 	ParentFullName types.String `tfsdk:"-"`
-	// Securable type of the quota parent.
+	// Securable type of the quota parent, in lowercase, such as schema or
+	// metastore.
 	ParentSecurableType types.String `tfsdk:"-"`
-	// Name of the quota. Follows the pattern of the quota type, with "-quota"
-	// added as a suffix.
+	// Name of the quota: the lowercase securable type followed by "-quota",
+	// such as table-quota or schema-quota.
 	QuotaName types.String `tfsdk:"-"`
 }
 
@@ -25100,7 +25126,8 @@ func (m *ListPrivilegeAssignmentsResponse) SetPrivilegeAssignments(ctx context.C
 }
 
 type ListQuotasRequest struct {
-	// The number of quotas to return.
+	// The maximum number of quotas to return in one page. Defaults to 100 when
+	// not set, and the server caps the page size at 500.
 	MaxResults types.Int64 `tfsdk:"-"`
 	// Opaque token for the next page of results.
 	PageToken types.String `tfsdk:"-"`
@@ -27940,6 +27967,14 @@ func (m MetastoreAssignment) Type(ctx context.Context) attr.Type {
 }
 
 type MetastoreInfo struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement types.String `tfsdk:"clean_room_secure_connect_enablement"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud types.String `tfsdk:"cloud"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -27955,6 +27990,14 @@ type MetastoreInfo struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds types.Int64 `tfsdk:"delta_sharing_recipient_token_lifetime_in_seconds"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope types.String `tfsdk:"delta_sharing_scope"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement types.String `tfsdk:"delta_sharing_secure_connect_enablement"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled types.Bool `tfsdk:"external_access_enabled"`
@@ -27991,6 +28034,7 @@ func (to *MetastoreInfo) SyncFieldsDuringRead(ctx context.Context, from Metastor
 }
 
 func (m MetastoreInfo) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["clean_room_secure_connect_enablement"] = attrs["clean_room_secure_connect_enablement"].SetOptional()
 	attrs["cloud"] = attrs["cloud"].SetOptional()
 	attrs["created_at"] = attrs["created_at"].SetOptional()
 	attrs["created_by"] = attrs["created_by"].SetOptional()
@@ -27998,6 +28042,7 @@ func (m MetastoreInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["delta_sharing_organization_name"] = attrs["delta_sharing_organization_name"].SetOptional()
 	attrs["delta_sharing_recipient_token_lifetime_in_seconds"] = attrs["delta_sharing_recipient_token_lifetime_in_seconds"].SetOptional()
 	attrs["delta_sharing_scope"] = attrs["delta_sharing_scope"].SetOptional()
+	attrs["delta_sharing_secure_connect_enablement"] = attrs["delta_sharing_secure_connect_enablement"].SetOptional()
 	attrs["external_access_enabled"] = attrs["external_access_enabled"].SetOptional()
 	attrs["global_metastore_id"] = attrs["global_metastore_id"].SetOptional()
 	attrs["metastore_id"] = attrs["metastore_id"].SetOptional()
@@ -28032,13 +28077,15 @@ func (m MetastoreInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"cloud":                           m.Cloud,
-			"created_at":                      m.CreatedAt,
-			"created_by":                      m.CreatedBy,
-			"default_data_access_config_id":   m.DefaultDataAccessConfigId,
-			"delta_sharing_organization_name": m.DeltaSharingOrganizationName,
+			"clean_room_secure_connect_enablement": m.CleanRoomSecureConnectEnablement,
+			"cloud":                                m.Cloud,
+			"created_at":                           m.CreatedAt,
+			"created_by":                           m.CreatedBy,
+			"default_data_access_config_id":        m.DefaultDataAccessConfigId,
+			"delta_sharing_organization_name":      m.DeltaSharingOrganizationName,
 			"delta_sharing_recipient_token_lifetime_in_seconds": m.DeltaSharingRecipientTokenLifetimeInSeconds,
 			"delta_sharing_scope":                               m.DeltaSharingScope,
+			"delta_sharing_secure_connect_enablement":           m.DeltaSharingSecureConnectEnablement,
 			"external_access_enabled":                           m.ExternalAccessEnabled,
 			"global_metastore_id":                               m.GlobalMetastoreId,
 			"metastore_id":                                      m.MetastoreId,
@@ -28058,13 +28105,15 @@ func (m MetastoreInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 func (m MetastoreInfo) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"cloud":                           types.StringType,
-			"created_at":                      types.Int64Type,
-			"created_by":                      types.StringType,
-			"default_data_access_config_id":   types.StringType,
-			"delta_sharing_organization_name": types.StringType,
+			"clean_room_secure_connect_enablement": types.StringType,
+			"cloud":                                types.StringType,
+			"created_at":                           types.Int64Type,
+			"created_by":                           types.StringType,
+			"default_data_access_config_id":        types.StringType,
+			"delta_sharing_organization_name":      types.StringType,
 			"delta_sharing_recipient_token_lifetime_in_seconds": types.Int64Type,
 			"delta_sharing_scope":                               types.StringType,
+			"delta_sharing_secure_connect_enablement":           types.StringType,
 			"external_access_enabled":                           types.BoolType,
 			"global_metastore_id":                               types.StringType,
 			"metastore_id":                                      types.StringType,
@@ -36610,19 +36659,22 @@ func (m *ProvisioningStatus) SetInitialPipelineSyncProgress(ctx context.Context,
 	m.InitialPipelineSyncProgress = vs
 }
 
+// A usage count and limit for one resource quota, identified by its parent and
+// its quota name.
 type QuotaInfo struct {
-	// The timestamp that indicates when the quota count was last updated.
+	// The time, in epoch milliseconds, when the quota count was last updated.
 	LastRefreshedAt types.Int64 `tfsdk:"last_refreshed_at"`
 	// Name of the parent resource. Returns metastore ID if the parent is a
 	// metastore.
 	ParentFullName types.String `tfsdk:"parent_full_name"`
 	// The quota parent securable type.
 	ParentSecurableType types.String `tfsdk:"parent_securable_type"`
-	// The current usage of the resource quota.
+	// The number of resources counted against the quota. The count is refreshed
+	// asynchronously, so it can lag behind recent changes.
 	QuotaCount types.Int64 `tfsdk:"quota_count"`
-	// The current limit of the resource quota.
+	// The maximum number of resources allowed under the quota.
 	QuotaLimit types.Int64 `tfsdk:"quota_limit"`
-	// The name of the quota.
+	// The name of the quota: the lowercase securable type followed by "-quota".
 	QuotaName types.String `tfsdk:"quota_name"`
 }
 
@@ -39605,7 +39657,8 @@ func (m ServiceOptionsExternal) Type(ctx context.Context) attr.Type {
 }
 
 type SetArtifactAllowlist struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers types.List `tfsdk:"artifact_matchers"`
 	// The artifact type of the allowlist.
 	ArtifactType types.String `tfsdk:"-"`
@@ -39728,11 +39781,13 @@ func (m *SetArtifactAllowlist) SetArtifactMatchers(ctx context.Context, v []Arti
 }
 
 type SetRegisteredModelAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias types.String `tfsdk:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName types.String `tfsdk:"-"`
-	// The version number of the model version to which the alias points
+	// The version number of the model version that the alias points to. It must
+	// be at least 1.
 	VersionNum types.Int64 `tfsdk:"version_num"`
 }
 
@@ -42260,9 +42315,9 @@ func (m *TriggeredUpdateStatus) SetTriggeredUpdateProgress(ctx context.Context, 
 }
 
 type UnassignRequest struct {
-	// Query for the ID of the metastore to delete.
+	// The ID of the metastore to unassign from the workspace.
 	MetastoreId types.String `tfsdk:"-"`
-	// A workspace ID.
+	// The ID of the workspace to unassign from its metastore.
 	WorkspaceId types.Int64 `tfsdk:"-"`
 }
 
@@ -42503,6 +42558,14 @@ func (m *UpdateAccessRequestDestinationsRequest) SetAccessRequestDestinations(ct
 }
 
 type UpdateAccountsMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement types.String `tfsdk:"clean_room_secure_connect_enablement"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName types.String `tfsdk:"delta_sharing_organization_name"`
@@ -42510,6 +42573,14 @@ type UpdateAccountsMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds types.Int64 `tfsdk:"delta_sharing_recipient_token_lifetime_in_seconds"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope types.String `tfsdk:"delta_sharing_scope"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement types.String `tfsdk:"delta_sharing_secure_connect_enablement"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled types.Bool `tfsdk:"external_access_enabled"`
@@ -42529,9 +42600,11 @@ func (to *UpdateAccountsMetastore) SyncFieldsDuringRead(ctx context.Context, fro
 }
 
 func (m UpdateAccountsMetastore) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["clean_room_secure_connect_enablement"] = attrs["clean_room_secure_connect_enablement"].SetOptional()
 	attrs["delta_sharing_organization_name"] = attrs["delta_sharing_organization_name"].SetOptional()
 	attrs["delta_sharing_recipient_token_lifetime_in_seconds"] = attrs["delta_sharing_recipient_token_lifetime_in_seconds"].SetOptional()
 	attrs["delta_sharing_scope"] = attrs["delta_sharing_scope"].SetOptional()
+	attrs["delta_sharing_secure_connect_enablement"] = attrs["delta_sharing_secure_connect_enablement"].SetOptional()
 	attrs["external_access_enabled"] = attrs["external_access_enabled"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["privilege_model_version"] = attrs["privilege_model_version"].SetOptional()
@@ -42558,9 +42631,11 @@ func (m UpdateAccountsMetastore) ToObjectValue(ctx context.Context) basetypes.Ob
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"clean_room_secure_connect_enablement":              m.CleanRoomSecureConnectEnablement,
 			"delta_sharing_organization_name":                   m.DeltaSharingOrganizationName,
 			"delta_sharing_recipient_token_lifetime_in_seconds": m.DeltaSharingRecipientTokenLifetimeInSeconds,
 			"delta_sharing_scope":                               m.DeltaSharingScope,
+			"delta_sharing_secure_connect_enablement":           m.DeltaSharingSecureConnectEnablement,
 			"external_access_enabled":                           m.ExternalAccessEnabled,
 			"owner":                                             m.Owner,
 			"privilege_model_version":                           m.PrivilegeModelVersion,
@@ -42572,9 +42647,11 @@ func (m UpdateAccountsMetastore) ToObjectValue(ctx context.Context) basetypes.Ob
 func (m UpdateAccountsMetastore) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"clean_room_secure_connect_enablement":              types.StringType,
 			"delta_sharing_organization_name":                   types.StringType,
 			"delta_sharing_recipient_token_lifetime_in_seconds": types.Int64Type,
 			"delta_sharing_scope":                               types.StringType,
+			"delta_sharing_secure_connect_enablement":           types.StringType,
 			"external_access_enabled":                           types.BoolType,
 			"owner":                                             types.StringType,
 			"privilege_model_version":                           types.StringType,
@@ -44509,6 +44586,14 @@ func (m *UpdateMcpServiceRequest) SetMcpService(ctx context.Context, v McpServic
 }
 
 type UpdateMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement types.String `tfsdk:"clean_room_secure_connect_enablement"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName types.String `tfsdk:"delta_sharing_organization_name"`
@@ -44516,6 +44601,14 @@ type UpdateMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds types.Int64 `tfsdk:"delta_sharing_recipient_token_lifetime_in_seconds"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope types.String `tfsdk:"delta_sharing_scope"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement types.String `tfsdk:"delta_sharing_secure_connect_enablement"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled types.Bool `tfsdk:"external_access_enabled"`
@@ -44539,9 +44632,11 @@ func (to *UpdateMetastore) SyncFieldsDuringRead(ctx context.Context, from Update
 }
 
 func (m UpdateMetastore) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["clean_room_secure_connect_enablement"] = attrs["clean_room_secure_connect_enablement"].SetOptional()
 	attrs["delta_sharing_organization_name"] = attrs["delta_sharing_organization_name"].SetOptional()
 	attrs["delta_sharing_recipient_token_lifetime_in_seconds"] = attrs["delta_sharing_recipient_token_lifetime_in_seconds"].SetOptional()
 	attrs["delta_sharing_scope"] = attrs["delta_sharing_scope"].SetOptional()
+	attrs["delta_sharing_secure_connect_enablement"] = attrs["delta_sharing_secure_connect_enablement"].SetOptional()
 	attrs["external_access_enabled"] = attrs["external_access_enabled"].SetOptional()
 	attrs["new_name"] = attrs["new_name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
@@ -44570,9 +44665,11 @@ func (m UpdateMetastore) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"clean_room_secure_connect_enablement":              m.CleanRoomSecureConnectEnablement,
 			"delta_sharing_organization_name":                   m.DeltaSharingOrganizationName,
 			"delta_sharing_recipient_token_lifetime_in_seconds": m.DeltaSharingRecipientTokenLifetimeInSeconds,
 			"delta_sharing_scope":                               m.DeltaSharingScope,
+			"delta_sharing_secure_connect_enablement":           m.DeltaSharingSecureConnectEnablement,
 			"external_access_enabled":                           m.ExternalAccessEnabled,
 			"id":                                                m.Id,
 			"new_name":                                          m.NewName,
@@ -44586,9 +44683,11 @@ func (m UpdateMetastore) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 func (m UpdateMetastore) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"clean_room_secure_connect_enablement":              types.StringType,
 			"delta_sharing_organization_name":                   types.StringType,
 			"delta_sharing_recipient_token_lifetime_in_seconds": types.Int64Type,
 			"delta_sharing_scope":                               types.StringType,
+			"delta_sharing_secure_connect_enablement":           types.StringType,
 			"external_access_enabled":                           types.BoolType,
 			"id":                                                types.StringType,
 			"new_name":                                          types.StringType,
@@ -44604,9 +44703,9 @@ type UpdateMetastoreAssignment struct {
 	// deprecated. Please use "Default Namespace API" to configure the default
 	// catalog for a Databricks workspace.
 	DefaultCatalogName types.String `tfsdk:"default_catalog_name"`
-	// The unique ID of the metastore.
+	// The unique ID of the metastore. Omit it to keep the current metastore.
 	MetastoreId types.String `tfsdk:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace whose metastore assignment is being updated.
 	WorkspaceId types.Int64 `tfsdk:"-"`
 }
 
@@ -44693,7 +44792,11 @@ type UpdateModelProviderServiceRequest struct {
 	// provider type is immutable. A `config` or `config.provider` replacement
 	// that carries no authentication material preserves the existing
 	// authentication binding; input-only plaintext does not need to be read
-	// back and re-sent.
+	// back and re-sent for metadata-only updates. When destination credential
+	// re-entry enforcement is enabled, changing the destination while retaining
+	// an owned bearer Connection requires explicitly re-entering the credential
+	// in the provider configuration. Re-entering the same credential is
+	// allowed.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

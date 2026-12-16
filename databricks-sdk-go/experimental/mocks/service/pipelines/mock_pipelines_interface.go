@@ -986,6 +986,133 @@ func (_c *MockPipelinesInterface_GetUpdateByPipelineIdAndUpdateId_Call) RunAndRe
 	return _c
 }
 
+// ListGraphElements provides a mock function for the type MockPipelinesInterface
+func (_mock *MockPipelinesInterface) ListGraphElements(ctx context.Context, request pipelines.ListGraphElementsRequest) listing.Iterator[pipelines.GraphElement] {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListGraphElements")
+	}
+
+	var r0 listing.Iterator[pipelines.GraphElement]
+	if returnFunc, ok := ret.Get(0).(func(context.Context, pipelines.ListGraphElementsRequest) listing.Iterator[pipelines.GraphElement]); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(listing.Iterator[pipelines.GraphElement])
+		}
+	}
+	return r0
+}
+
+// MockPipelinesInterface_ListGraphElements_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListGraphElements'
+type MockPipelinesInterface_ListGraphElements_Call struct {
+	*mock.Call
+}
+
+// ListGraphElements is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request pipelines.ListGraphElementsRequest
+func (_e *MockPipelinesInterface_Expecter) ListGraphElements(ctx any, request any) *MockPipelinesInterface_ListGraphElements_Call {
+	return &MockPipelinesInterface_ListGraphElements_Call{Call: _e.mock.On("ListGraphElements", ctx, request)}
+}
+
+func (_c *MockPipelinesInterface_ListGraphElements_Call) Run(run func(ctx context.Context, request pipelines.ListGraphElementsRequest)) *MockPipelinesInterface_ListGraphElements_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 pipelines.ListGraphElementsRequest
+		if args[1] != nil {
+			arg1 = args[1].(pipelines.ListGraphElementsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPipelinesInterface_ListGraphElements_Call) Return(iterator listing.Iterator[pipelines.GraphElement]) *MockPipelinesInterface_ListGraphElements_Call {
+	_c.Call.Return(iterator)
+	return _c
+}
+
+func (_c *MockPipelinesInterface_ListGraphElements_Call) RunAndReturn(run func(ctx context.Context, request pipelines.ListGraphElementsRequest) listing.Iterator[pipelines.GraphElement]) *MockPipelinesInterface_ListGraphElements_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListGraphElementsAll provides a mock function for the type MockPipelinesInterface
+func (_mock *MockPipelinesInterface) ListGraphElementsAll(ctx context.Context, request pipelines.ListGraphElementsRequest) ([]pipelines.GraphElement, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListGraphElementsAll")
+	}
+
+	var r0 []pipelines.GraphElement
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, pipelines.ListGraphElementsRequest) ([]pipelines.GraphElement, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, pipelines.ListGraphElementsRequest) []pipelines.GraphElement); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]pipelines.GraphElement)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, pipelines.ListGraphElementsRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockPipelinesInterface_ListGraphElementsAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListGraphElementsAll'
+type MockPipelinesInterface_ListGraphElementsAll_Call struct {
+	*mock.Call
+}
+
+// ListGraphElementsAll is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request pipelines.ListGraphElementsRequest
+func (_e *MockPipelinesInterface_Expecter) ListGraphElementsAll(ctx any, request any) *MockPipelinesInterface_ListGraphElementsAll_Call {
+	return &MockPipelinesInterface_ListGraphElementsAll_Call{Call: _e.mock.On("ListGraphElementsAll", ctx, request)}
+}
+
+func (_c *MockPipelinesInterface_ListGraphElementsAll_Call) Run(run func(ctx context.Context, request pipelines.ListGraphElementsRequest)) *MockPipelinesInterface_ListGraphElementsAll_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 pipelines.ListGraphElementsRequest
+		if args[1] != nil {
+			arg1 = args[1].(pipelines.ListGraphElementsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPipelinesInterface_ListGraphElementsAll_Call) Return(graphElements []pipelines.GraphElement, err error) *MockPipelinesInterface_ListGraphElementsAll_Call {
+	_c.Call.Return(graphElements, err)
+	return _c
+}
+
+func (_c *MockPipelinesInterface_ListGraphElementsAll_Call) RunAndReturn(run func(ctx context.Context, request pipelines.ListGraphElementsRequest) ([]pipelines.GraphElement, error)) *MockPipelinesInterface_ListGraphElementsAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListPipelineEvents provides a mock function for the type MockPipelinesInterface
 func (_mock *MockPipelinesInterface) ListPipelineEvents(ctx context.Context, request pipelines.ListPipelineEventsRequest) listing.Iterator[pipelines.PipelineEvent] {
 	ret := _mock.Called(ctx, request)

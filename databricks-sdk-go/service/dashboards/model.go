@@ -19,9 +19,14 @@ type AuthorizationDetails struct {
 	ResourceLegacyAclPath string `json:"resource_legacy_acl_path,omitempty"`
 	// The resource name to which the authorization rule applies. This field is
 	// specific to the `workspace_rule_set` constraint. Format:
-	// `workspaces/{workspace_id}` for a workspace-level rule, or
-	// `workspaces/{workspace_id}/dashboards/{dashboard_id}` for a rule on a
-	// dashboard.
+	// `workspaces/{workspace_id}` for a workspace-level rule,
+	// `workspaces/{workspace_id}/dashboards/{dashboard_id}` or
+	// `workspaces/{workspace_id}/dashboards/{tree_node_id}` for a rule on a
+	// dashboard, or
+	// `workspaces/{workspace_id}/inference-endpoints/{endpoint_id}` for a rule
+	// on a serving endpoint. The dashboard's access check uses the
+	// `{tree_node_id}` form. Pass the entries returned by
+	// `GetPublishedDashboardTokenInfo` rather than building them.
 	ResourceName string `json:"resource_name,omitempty"`
 	// The type of authorization downscoping policy. A `workspace_rule_set`
 	// policy defines access rules for a specific workspace resource.
@@ -2387,10 +2392,19 @@ func (s *RevertDashboardResponse) UnmarshalJSON(b []byte) error {
 //
 // [Manage scheduled dashboard updates and subscriptions]: https://docs.databricks.com/dashboards/share/schedule-subscribe
 type Schedule struct {
+	// The configuration for the files attached to the dashboard snapshot
+	// notification. It controls the underlying data of dashboard widgets that
+	// are attached as data files and which pages are included in the attached
+	// PDF. If not specified, only the first dashboard page is included in the
+	// attached PDF, and no tabular data files are attached.
+	Attachment *ScheduleAttachment `json:"attachment,omitempty"`
 	// A timestamp indicating when the schedule was created.
 	CreateTime string `json:"create_time,omitempty"`
 	// The cron expression and time zone that define when the schedule runs.
 	CronSchedule CronSchedule `json:"cron_schedule"`
+	// Allows users to specify a custom subject line on the email sent to
+	// subscribers.
+	CustomSubject string `json:"custom_subject,omitempty"`
 	// UUID identifying the dashboard to which the schedule belongs.
 	DashboardId string `json:"dashboard_id,omitempty"`
 	// The name of the schedule, as shown in the dashboard's list of schedules.
@@ -2399,6 +2413,10 @@ type Schedule struct {
 	// on updates to ensure that the schedule has not been modified since the
 	// last read, and can be optionally provided on delete.
 	Etag string `json:"etag,omitempty"`
+	// Dashboard filter values applied during schedule execution. Each entry
+	// targets a filter widget by `page_id` and `widget_id`. The limit is
+	// server-configured.
+	Filters []ScheduleFilter `json:"filters,omitempty"`
 	// Whether the schedule is paused. A paused schedule keeps its configuration
 	// and subscribers, but the dashboard is not refreshed and no notifications
 	// are sent until the schedule is unpaused.
@@ -2420,6 +2438,204 @@ func (s *Schedule) UnmarshalJSON(b []byte) error {
 }
 
 func (s Schedule) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The configuration for the files attached to the dashboard snapshot
+// notification sent to subscribers. `data_attachment` describes the underlying
+// data of dashboard widgets attached as data files, and `page_attachment`
+// describes which dashboard pages are included in the attached PDF.
+type ScheduleAttachment struct {
+	// The configuration for the underlying data of dashboard widgets attached
+	// as tabular data files. If not specified, no tabular data is attached.
+	DataAttachment *ScheduleAttachmentDataAttachment `json:"data_attachment,omitempty"`
+	// The selection of dashboard pages included in the attached PDF. If not
+	// specified, only the first page is included.
+	PageAttachment *ScheduleAttachmentPageAttachment `json:"page_attachment,omitempty"`
+}
+
+func (s *ScheduleAttachment) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// The configuration for the tabular data files attached to the dashboard
+// snapshot. `widgets` lists the widgets whose data is exported and
+// `file_format` is the output format.
+type ScheduleAttachmentDataAttachment struct {
+	// The file format of the exported tabular data files. Required: one of
+	// `FILE_FORMAT_CSV`, `FILE_FORMAT_TSV`, or `FILE_FORMAT_EXCEL`.
+	FileFormat ScheduleAttachmentDataAttachmentFileFormat `json:"file_format"`
+	// When true, the dashboard filter values applied when the schedule runs are
+	// included alongside the tabular data as an additional attached file.
+	IncludeAppliedFilters bool `json:"include_applied_filters,omitempty"`
+	// The widgets whose underlying data is exported. At least one widget must
+	// be referenced unless `include_applied_filters` is true. The number of
+	// widgets per schedule is limited to 5 by default, across all pages. This
+	// limit is configurable on the server. Requests that exceed the configured
+	// limit are rejected.
+	Widgets []ScheduleAttachmentDataAttachmentWidget `json:"widgets,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ScheduleAttachmentDataAttachment) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ScheduleAttachmentDataAttachment) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The output format of an exported tabular data file. Must be set to a value
+// other than `FILE_FORMAT_UNSPECIFIED`.
+type ScheduleAttachmentDataAttachmentFileFormat string
+
+const ScheduleAttachmentDataAttachmentFileFormatFileFormatCsv ScheduleAttachmentDataAttachmentFileFormat = `FILE_FORMAT_CSV`
+
+const ScheduleAttachmentDataAttachmentFileFormatFileFormatExcel ScheduleAttachmentDataAttachmentFileFormat = `FILE_FORMAT_EXCEL`
+
+const ScheduleAttachmentDataAttachmentFileFormatFileFormatTsv ScheduleAttachmentDataAttachmentFileFormat = `FILE_FORMAT_TSV`
+
+// String representation for [fmt.Print]
+func (f *ScheduleAttachmentDataAttachmentFileFormat) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ScheduleAttachmentDataAttachmentFileFormat) Set(v string) error {
+	switch v {
+	case `FILE_FORMAT_CSV`, `FILE_FORMAT_EXCEL`, `FILE_FORMAT_TSV`:
+		*f = ScheduleAttachmentDataAttachmentFileFormat(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "FILE_FORMAT_CSV", "FILE_FORMAT_EXCEL", "FILE_FORMAT_TSV"`, v)
+	}
+}
+
+// Values returns all possible values for ScheduleAttachmentDataAttachmentFileFormat.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ScheduleAttachmentDataAttachmentFileFormat) Values() []ScheduleAttachmentDataAttachmentFileFormat {
+	return []ScheduleAttachmentDataAttachmentFileFormat{
+		ScheduleAttachmentDataAttachmentFileFormatFileFormatCsv,
+		ScheduleAttachmentDataAttachmentFileFormatFileFormatExcel,
+		ScheduleAttachmentDataAttachmentFileFormatFileFormatTsv,
+	}
+}
+
+// Type always returns ScheduleAttachmentDataAttachmentFileFormat to satisfy [pflag.Value] interface
+func (f *ScheduleAttachmentDataAttachmentFileFormat) Type() string {
+	return "ScheduleAttachmentDataAttachmentFileFormat"
+}
+
+// Identifies the dashboard widget whose data is attached.
+type ScheduleAttachmentDataAttachmentWidget struct {
+	// The URL identifier of the page containing the widget. This is the value
+	// of the `name` field of the corresponding entry under `pages` in the
+	// serialized dashboard definition.
+	PageId string `json:"page_id"`
+	// The URL identifier of the widget. This is the value of the `name` field
+	// of the corresponding widget under that page's `layout` in the serialized
+	// dashboard definition.
+	WidgetId string `json:"widget_id"`
+}
+
+func (s *ScheduleAttachmentDataAttachmentWidget) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// The selection of dashboard pages included in the attached PDF.
+// `page_selection` chooses between all pages, the first page only, or an
+// explicit subset listed in `page_ids`.
+type ScheduleAttachmentPageAttachment struct {
+	// The identifiers of the pages to include in the PDF. Required and
+	// non-empty when `page_selection` is `PAGE_SELECTION_SUBSET`, and must be
+	// empty otherwise. Each value is the identifier of a page in the
+	// dashboard's serialized definition returned by the Get dashboard API
+	// (`serialized_dashboard`): the value of the `name` field of an entry under
+	// `pages`. At most 15 IDs, the same limit as the dashboard UI. Create and
+	// Update reject a longer list, including one returned by Get for a schedule
+	// saved outside this API.
+	PageIds []string `json:"page_ids,omitempty"`
+	// How the attached pages are selected. When set to `PAGE_SELECTION_SUBSET`,
+	// the pages to include are listed in `page_ids`. If not set, only the first
+	// page is attached.
+	PageSelection ScheduleAttachmentPageAttachmentPageSelection `json:"page_selection,omitempty"`
+}
+
+func (s *ScheduleAttachmentPageAttachment) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Determines which dashboard pages are attached to the notification.
+type ScheduleAttachmentPageAttachmentPageSelection string
+
+const ScheduleAttachmentPageAttachmentPageSelectionPageSelectionAll ScheduleAttachmentPageAttachmentPageSelection = `PAGE_SELECTION_ALL`
+
+const ScheduleAttachmentPageAttachmentPageSelectionPageSelectionSubset ScheduleAttachmentPageAttachmentPageSelection = `PAGE_SELECTION_SUBSET`
+
+// String representation for [fmt.Print]
+func (f *ScheduleAttachmentPageAttachmentPageSelection) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ScheduleAttachmentPageAttachmentPageSelection) Set(v string) error {
+	switch v {
+	case `PAGE_SELECTION_ALL`, `PAGE_SELECTION_SUBSET`:
+		*f = ScheduleAttachmentPageAttachmentPageSelection(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "PAGE_SELECTION_ALL", "PAGE_SELECTION_SUBSET"`, v)
+	}
+}
+
+// Values returns all possible values for ScheduleAttachmentPageAttachmentPageSelection.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ScheduleAttachmentPageAttachmentPageSelection) Values() []ScheduleAttachmentPageAttachmentPageSelection {
+	return []ScheduleAttachmentPageAttachmentPageSelection{
+		ScheduleAttachmentPageAttachmentPageSelectionPageSelectionAll,
+		ScheduleAttachmentPageAttachmentPageSelectionPageSelectionSubset,
+	}
+}
+
+// Type always returns ScheduleAttachmentPageAttachmentPageSelection to satisfy [pflag.Value] interface
+func (f *ScheduleAttachmentPageAttachmentPageSelection) Type() string {
+	return "ScheduleAttachmentPageAttachmentPageSelection"
+}
+
+// A value applied to one filter widget on the dashboard when the schedule runs.
+type ScheduleFilter struct {
+	// When true, the filter excludes the given values instead of including
+	// them.
+	IsExclude bool `json:"is_exclude,omitempty"`
+	// The URL identifier of the page containing the filter widget. This is the
+	// value of the `name` field of the corresponding entry under `pages` in the
+	// serialized dashboard definition.
+	PageId string `json:"page_id"`
+	// The filter value. The format depends on the filter type: - For text and
+	// single-select filters, provide a single value (e.g. `"value"`). - For
+	// date and datetime filters, provide the value in ISO 8601 format (e.g.
+	// `"2000-01-01T00:00:00"`). - For multi-select filters, provide a JSON
+	// array of values (e.g. `"[\"value1\",\"value2\"]"`). - For range and date
+	// range filters, provide a JSON object with `start` and `end` (e.g.
+	// `"{\"start\":\"1\",\"end\":\"10\"}"`). To select the empty string,
+	// include `""` in a JSON array (e.g. `"[\"\"]"`).
+	Value string `json:"value,omitempty"`
+	// The URL identifier of the filter widget. This is the value of the `name`
+	// field of the corresponding widget under that page's `layout` in the
+	// serialized dashboard definition.
+	WidgetId string `json:"widget_id"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ScheduleFilter) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ScheduleFilter) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 

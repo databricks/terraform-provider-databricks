@@ -292,6 +292,12 @@ This data source exports a single attribute, `features`. It is a list of resourc
 
 ### SawtoothWindow
 * `delay` (string) - Delay is not currently supported for Sawtooth windows
+* `effective_step_duration` (string) - The step in use, resolved when the feature was created. Always populated on read. Features
+  created before this field existed report their step_duration, or 24 hours when that is unset
+* `step_duration` (string) - How often the batch-computed part of the window refreshes. The served window covers between
+  window_duration - step_duration and window_duration of data. Must be one of 1h, 2h, 3h, 4h,
+  6h, 8h, 12h or 24h, and window_duration must be more than twice the step. Defaults to 24h
+* `step_policy` (string) - How the step is chosen. The value is returned exactly as it was sent at creation. Possible values are: `AUTO`
 * `window_duration` (string) - The duration of the window. Must be positive and span more than twice the step (two days at
   the default 24h step) when set, so that both the batch (N-1 day) and stale-path (N-2 day)
   partial aggregates are well defined. The duration need not be a whole number of days (e.g. 3

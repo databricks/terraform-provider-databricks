@@ -312,11 +312,13 @@ type ClustersInterface interface {
 	EventsAll(ctx context.Context, request GetEvents) ([]ClusterEvent, error)
 
 	// Retrieves the information for a cluster given its identifier. Clusters can be
-	// described while they are running, or up to 60 days after they are terminated.
+	// described while they are running, or up to 30 days after they are terminated.
+	// Pinned clusters can be described indefinitely.
 	Get(ctx context.Context, request GetClusterRequest) (*ClusterDetails, error)
 
 	// Retrieves the information for a cluster given its identifier. Clusters can be
-	// described while they are running, or up to 60 days after they are terminated.
+	// described while they are running, or up to 30 days after they are terminated.
+	// Pinned clusters can be described indefinitely.
 	GetByClusterId(ctx context.Context, clusterId string) (*ClusterDetails, error)
 
 	// Gets the permission levels that a user can have on an object.
@@ -820,7 +822,8 @@ func (a *ClustersAPI) EditAndWait(ctx context.Context, editCluster EditCluster, 
 }
 
 // Retrieves the information for a cluster given its identifier. Clusters can be
-// described while they are running, or up to 60 days after they are terminated.
+// described while they are running, or up to 30 days after they are terminated.
+// Pinned clusters can be described indefinitely.
 func (a *ClustersAPI) GetByClusterId(ctx context.Context, clusterId string) (*ClusterDetails, error) {
 	return a.clustersImpl.Get(ctx, GetClusterRequest{
 		ClusterId: clusterId,

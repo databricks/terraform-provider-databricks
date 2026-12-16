@@ -61,6 +61,12 @@ type DisasterRecoveryService interface {
 	// List stable URLs for an account.
 	ListStableUrls(ctx context.Context, request ListStableUrlsRequest) (*ListStableUrlsResponse, error)
 
+	// Adds the asset types that new failover groups get by default and this one
+	// doesn't have yet. Types it already has are kept, and opt-in types such as
+	// pipelines are not added. New types are copied to the secondary before the
+	// group can fail over again. The group must be ACTIVE.
+	RefreshAssetReplicationConfig(ctx context.Context, request RefreshAssetReplicationConfigRequest) (*RefreshAssetReplicationConfigResponse, error)
+
 	// Update a failover group. Only the fields named in update_mask change. You
 	// can turn workspace asset replication on or off, attach or detach a stable
 	// URL, and change the Unity Catalog catalogs and location mappings; the

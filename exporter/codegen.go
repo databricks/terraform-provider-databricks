@@ -723,7 +723,6 @@ func (ic *importContext) extractFieldsForGeneration(imp importable, path []strin
 func (ic *importContext) generateDependsOnAttribute(res *resource, body *hclwrite.Body, wrapper ResourceDataWrapper) {
 	notIgnoredResources := []*resource{}
 	for _, dr := range res.DependsOn {
-		dr := dr
 		if dr.Data == nil && dr.DataWrapper == nil {
 			tdr := ic.Scope.FindById(dr.Resource, dr.ID)
 			if tdr == nil {
@@ -973,7 +972,6 @@ func (ic *importContext) dataToHcl(imp importable, path []string,
 	if len(path) == 0 && len(res.DependsOn) > 0 {
 		notIgnoredResources := []*resource{}
 		for _, dr := range res.DependsOn {
-			dr := dr
 			if dr.Data == nil {
 				tdr := ic.Scope.FindById(dr.Resource, dr.ID)
 				if tdr == nil {
@@ -1560,8 +1558,6 @@ func (ic *importContext) generateAndWriteResources(sh *os.File) {
 	}
 	// start writers for specific services
 	for service, ch := range resourceWriters {
-		service := service
-		ch := ch
 		generatedFile := fmt.Sprintf("%s/%s.tf", ic.Directory, service)
 		log.Printf("[DEBUG] starting writer for service %s", service)
 		writersWaitGroup.Add(1)
@@ -1999,7 +1995,6 @@ func (ic *importContext) findDeletedResources() {
 	// generate IDs of current objects
 	currentObjs := map[string]struct{}{}
 	for _, obj := range ic.allWorkspaceObjects {
-		obj := obj
 		if !isSupportedWorkspaceObject(obj) {
 			continue
 		}
@@ -2008,7 +2003,6 @@ func (ic *importContext) findDeletedResources() {
 	}
 	// Loop through previous objects, and if it's missing from the current list, add it to deleted, including permission
 	for _, obj := range ic.oldWorkspaceObjects {
-		obj := obj
 		if !isSupportedWorkspaceObject(obj) {
 			continue
 		}

@@ -7166,6 +7166,18 @@ func (s RunTag) MarshalJSON() ([]byte, error) {
 type SawtoothWindow struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay *duration.Duration `json:"delay,omitempty"`
+	// The step in use, resolved when the feature was created. Always populated
+	// on read. Features created before this field existed report their
+	// step_duration, or 24 hours when that is unset.
+	EffectiveStepDuration *duration.Duration `json:"effective_step_duration,omitempty"`
+	// How often the batch-computed part of the window refreshes. The served
+	// window covers between window_duration - step_duration and window_duration
+	// of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and
+	// window_duration must be more than twice the step. Defaults to 24h.
+	StepDuration *duration.Duration `json:"step_duration,omitempty"`
+	// How the step is chosen. The value is returned exactly as it was sent at
+	// creation.
+	StepPolicy SawtoothWindowStepPolicy `json:"step_policy,omitempty"`
 	// The duration of the window. Must be positive and span more than twice the
 	// step (two days at the default 24h step) when set, so that both the batch
 	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
@@ -7183,6 +7195,41 @@ func (s *SawtoothWindow) UnmarshalJSON(b []byte) error {
 
 func (s SawtoothWindow) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Controls how the sawtooth window's refresh step is selected.
+type SawtoothWindowStepPolicy string
+
+const SawtoothWindowStepPolicyAuto SawtoothWindowStepPolicy = `AUTO`
+
+// String representation for [fmt.Print]
+func (f *SawtoothWindowStepPolicy) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SawtoothWindowStepPolicy) Set(v string) error {
+	switch v {
+	case `AUTO`:
+		*f = SawtoothWindowStepPolicy(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "AUTO"`, v)
+	}
+}
+
+// Values returns all possible values for SawtoothWindowStepPolicy.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SawtoothWindowStepPolicy) Values() []SawtoothWindowStepPolicy {
+	return []SawtoothWindowStepPolicy{
+		SawtoothWindowStepPolicyAuto,
+	}
+}
+
+// Type always returns SawtoothWindowStepPolicy to satisfy [pflag.Value] interface
+func (f *SawtoothWindowStepPolicy) Type() string {
+	return "SawtoothWindowStepPolicy"
 }
 
 // Scalar data types for request-time field definitions. Only flat (non-nested)
@@ -8266,6 +8313,12 @@ type StreamingMode struct {
 	// The desired data freshness for feature materialization, expressed as a
 	// duration string (e.g. "1 minute").
 	FreshnessTarget string `json:"freshness_target,omitempty"`
+	// Maximum rows per second written to the online store by this feature's
+	// streaming flow. Unset means no cap. Rolling-window and sawtooth-window
+	// aggregation features support it on their streaming leg; column-selection
+	// features do not. Materialized features which are computed together use
+	// the smallest value set among them.
+	MaxRowsPerSecond int `json:"max_rows_per_second,omitempty"`
 	// The type of streaming mode used by the materialization pipeline.
 	Mode StreamingModeStreamingModeType `json:"mode,omitempty"`
 	// Number of shuffle partitions for streaming materialization of this
@@ -8808,8 +8861,10 @@ type UpdateMaterializationSetRequest struct {
 	// The desired state of the materialization set. `materialization_set_id`
 	// identifies the set.
 	//
-	// A request that changes pause settings must request the same `paused`
-	// value for all retained members with a cron schedule or table trigger.
+	// A request that changes pause settings must leave the same effective
+	// `paused` value for all retained eligible batch members with a cron
+	// schedule or table trigger. Streaming and sawtooth materializations retain
+	// their existing pause settings.
 	MaterializationSet MaterializationSet `json:"materialization_set"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId string `json:"-" url:"-"`
@@ -8820,17 +8875,32 @@ type UpdateMaterializationSetRequest struct {
 	// independently.
 	RequestId string `json:"-" url:"request_id,omitempty"`
 	// The fields to update, relative to the materialization set. Supported
-	// values are `materialized_features` and `*`.
+	// values are `materialized_features`, `*`, and the pause-only paths
+	// `materialized_features.*.cron_schedule_trigger.paused` and
+	// `materialized_features.*.table_trigger.paused`.
 	//
 	// The `materialized_features` mask updates retained members and deletes
 	// omitted materialized features. The `*` mask selects all fields of the set
 	// and follows the same membership rules. Adding members is not supported.
 	//
-	// To change pause settings without changing membership, include every
-	// member of the set. An omitted `paused` is reset to `false`.
+	// Broad masks support changing pause and notifications together. Include
+	// every member to preserve membership. An omitted `paused` is reset to
+	// `false`.
 	//
-	// Fields outside the mask are unchanged. Trigger types and settings other
-	// than `paused` must remain unchanged.
+	// Pause-only paths may be combined with each other, but cannot be mixed
+	// with `materialized_features` or `*`, whose omitted-member semantics
+	// differ. Each supplied member identifies an existing member by feature
+	// name, online store name (for online destinations), and streaming mode.
+	// Supply its matching cron or table trigger with `paused`; other settings
+	// need not be supplied and are ignored. The wildcard addresses supplied
+	// members, not array positions. Omitted members are unchanged, never
+	// deleted. Adding members or changing trigger types is not supported. A
+	// selected, omitted `paused` means `false`. Eligible automatic batch
+	// members must have a uniform pause value. Streaming and sawtooth members
+	// are unchanged by pause updates.
+	//
+	// Fields outside the mask are unchanged. With broad masks, trigger types
+	// and settings other than `paused` must remain unchanged in the request.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 
 	ForceSendFields []string `json:"-" url:"-"`

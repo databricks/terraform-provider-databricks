@@ -679,9 +679,17 @@ func (s *GetIdentityVisibilityFilterRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+type GetMeProxyRequest struct {
+	// The Me resource name: me.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetMeProxyRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 type GetMeRequest struct {
-	// The Me resource name. Use accounts/{account_id}/me on an account host or
-	// me on a workspace host.
+	// The Me resource name: accounts/{account_id}/me.
 	Name string `json:"-" url:"-"`
 }
 
@@ -689,11 +697,18 @@ func (s *GetMeRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+type GetMeTransitiveParentGroupProxyRequest struct {
+	// The parent group name: me/transitive-parent-groups/{group_id}.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetMeTransitiveParentGroupProxyRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 type GetMeTransitiveParentGroupRequest struct {
-	// The parent group name. Use
-	// accounts/{account_id}/me/transitive-parent-groups/{group_id} on an
-	// account host or me/transitive-parent-groups/{group_id} on a workspace
-	// host.
+	// The parent group name:
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id}.
 	Name string `json:"-" url:"-"`
 }
 
@@ -1096,6 +1111,27 @@ func (s ListIdentityVisibilityFiltersResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+type ListMeTransitiveParentGroupsProxyRequest struct {
+	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
+	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Cursor from a prior page. Use it with the same parent and request context
+	// to continue the listing; the page size may change between requests.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+	// The parent Me view: me.
+	Parent string `json:"-" url:"-"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListMeTransitiveParentGroupsProxyRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListMeTransitiveParentGroupsProxyRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 type ListMeTransitiveParentGroupsRequest struct {
 	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
 	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
@@ -1103,8 +1139,7 @@ type ListMeTransitiveParentGroupsRequest struct {
 	// Cursor from a prior page. Use it with the same parent and request context
 	// to continue the listing; the page size may change between requests.
 	PageToken string `json:"-" url:"page_token,omitempty"`
-	// The parent Me view. Use accounts/{account_id}/me on an account host or me
-	// on a workspace host.
+	// The parent Me view: accounts/{account_id}/me.
 	Parent string `json:"-" url:"-"`
 
 	ForceSendFields []string `json:"-" url:"-"`

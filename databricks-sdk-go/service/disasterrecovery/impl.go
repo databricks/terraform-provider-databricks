@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/client"
 	"github.com/databricks/databricks-sdk-go/listing"
 	"github.com/databricks/databricks-sdk-go/useragent"
-	"golang.org/x/exp/slices"
 )
 
 // unexported type that holds implementations of just DisasterRecovery API methods
@@ -204,6 +204,18 @@ func (a *disasterRecoveryImpl) internalListStableUrls(ctx context.Context, reque
 
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listStableUrlsResponse)
 	return &listStableUrlsResponse, err
+}
+
+func (a *disasterRecoveryImpl) RefreshAssetReplicationConfig(ctx context.Context, request RefreshAssetReplicationConfigRequest) (*RefreshAssetReplicationConfigResponse, error) {
+	var refreshAssetReplicationConfigResponse RefreshAssetReplicationConfigResponse
+	path := fmt.Sprintf("/api/disaster-recovery/v1/%v/refreshAssetReplicationConfig", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &refreshAssetReplicationConfigResponse)
+	return &refreshAssetReplicationConfigResponse, err
 }
 
 func (a *disasterRecoveryImpl) UpdateFailoverGroup(ctx context.Context, request UpdateFailoverGroupRequest) (*FailoverGroup, error) {

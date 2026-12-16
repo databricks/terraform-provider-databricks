@@ -315,9 +315,10 @@ func (f *AppDeploymentMode) Type() string {
 type AppDeploymentScanFinding struct {
 	// The app-relative path of the file the finding was reported in.
 	FilePath string `json:"file_path,omitempty"`
-	// The stable id of the finding (the last segment of `name`), derived from
-	// the rule, file, and line so the same issue keeps its triage status across
-	// re-scans.
+	// The stable ID of the finding (the last segment of `name`). Code and
+	// secret IDs are derived from the rule, file and line; dependency IDs use
+	// the rule, lockfile and full versioned package URL. A dependency version
+	// change creates a new finding and does not carry over triage.
 	FindingId string `json:"finding_id,omitempty"`
 	// The line number the finding was reported at.
 	Line int `json:"line,omitempty"`
@@ -328,8 +329,8 @@ type AppDeploymentScanFinding struct {
 	Name string `json:"name"`
 	// The scanner rule that produced the finding.
 	RuleId string `json:"rule_id,omitempty"`
-	// The scanner that produced the finding. Unset when the scanner is not
-	// recognized.
+	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
+	// only for code-analysis findings; unset for other categories.
 	ScannerType ScanFindingScannerType `json:"scanner_type,omitempty"`
 	// The severity reported by the scanner. Unset when the scanner did not
 	// report a recognized severity.
@@ -1813,9 +1814,9 @@ type AsyncUpdateAppRequest struct {
 	// Comma-separated names of the `app` fields to update, such as
 	// `description` or `resources`. A field named in the mask but absent from
 	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`. Sent
-	// in the request body together with `app`. A `*` mask does not include
-	// `custom_domains`; name it to set or clear them. Apps in a space can only
-	// update `description` and `resources`.
+	// in the request body together with `app`. Name `custom_domains` explicitly
+	// to update it; a `*` mask excludes it. Apps in a space can update
+	// `description` and, when supported by the space, `resources`.
 	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
@@ -2604,8 +2605,8 @@ func (s ListAppDeploymentsResponse) MarshalJSON() ([]byte, error) {
 type ListAppsRequest struct {
 	// Upper bound for items returned.
 	PageSize int `json:"-" url:"page_size,omitempty"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Opaque token from a previous response. Omit it to request the first page.
+	// If a token is rejected, restart the listing without it.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 	// Filter apps by app space name. When specified, only apps belonging to
 	// this space are returned.
@@ -2622,9 +2623,10 @@ func (s ListAppsRequest) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// A page of apps. ListApps does not return a total count.
 type ListAppsResponse struct {
 	Apps []App `json:"apps,omitempty"`
-	// Pagination token to request the next page of apps.
+	// Opaque token to request the next page of apps.
 	NextPageToken string `json:"next_page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

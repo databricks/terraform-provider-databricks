@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/databricks/databricks-sdk-go/common/types/duration"
 	"github.com/databricks/databricks-sdk-go/common/types/fieldmask"
 	"github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/marshal"
@@ -312,6 +313,11 @@ type Endpoint struct {
 	EndpointStatus *EndpointStatus `json:"endpoint_status,omitempty"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType EndpointType `json:"endpoint_type"`
+	// Guidance for this endpoint: the guidance types that can apply to it and
+	// when Target QPS was last changed. Returned by `GetEndpoint` and
+	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
+	// unset otherwise.
+	Guidance *EndpointGuidance `json:"guidance,omitempty"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id string `json:"id,omitempty"`
 	// Number of indexes on the endpoint
@@ -324,8 +330,9 @@ type Endpoint struct {
 	// server composes it from `parent` and `endpoint_id` and ignores any value
 	// supplied in the request body.
 	Name string `json:"name,omitempty"`
-	// The client-supplied desired number of replicas for the endpoint, applied
-	// at create/update time. Mutually exclusive with `target_qps`.
+	// Deprecated: use `target_qps` to size the endpoint by query throughput
+	// instead. The client-supplied desired number of replicas for the endpoint,
+	// applied at create/update time. Mutually exclusive with `target_qps`.
 	ReplicaCount int `json:"replica_count,omitempty"`
 	// Scaling information for the endpoint
 	ScalingInfo *EndpointScalingInfo `json:"scaling_info,omitempty"`
@@ -351,6 +358,102 @@ func (s *Endpoint) UnmarshalJSON(b []byte) error {
 
 func (s Endpoint) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Guidance that applies to an AI Search endpoint.
+type EndpointGuidance struct {
+	// Guidance types that can apply to this endpoint's type. Empty for Storage
+	// Optimized endpoints. When the endpoint's Target QPS can't be read, the
+	// Target QPS types (`TARGET_QPS_NOT_SET`, `RAISE_TARGET_QPS`,
+	// `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out.
+	ApplicableTypes []GuidanceType `json:"applicable_types,omitempty"`
+	// When Target QPS was last changed. Unset when it has never been changed or
+	// the time is not available.
+	TargetQpsUpdateTime *time.Time `json:"target_qps_update_time,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EndpointGuidance) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EndpointGuidance) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// An endpoint metric, optionally narrowed by labels or a percentile.
+type EndpointMetric struct {
+	// Labels that restrict the metric to matching series and split it by their
+	// values. Endpoint-level metrics, such as `EndpointHealthStatus`, and peak
+	// metrics accept no labels.
+	Labels []EndpointMetricLabel `json:"labels,omitempty"`
+	// Metric name, such as `IndexRequestCount` or `IndexRequestLatency`. An
+	// unknown name fails the request with an error that lists the available
+	// names. Not every metric is available on every endpoint; requesting one
+	// that isn't fails the request.
+	Name string `json:"name"`
+	// Percentile, required for the latency metrics `IndexRequestLatency` and
+	// `IndexRequestPhaseLatency`. One of 0.5, 0.75, 0.9, 0.95, or 0.99.
+	Percentile float64 `json:"percentile,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EndpointMetric) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EndpointMetric) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A label that narrows and splits an endpoint metric.
+type EndpointMetricLabel struct {
+	// Label name, such as `index_name`, `request_path`, `query_type` or
+	// `response_code`. Supported labels depend on the metric.
+	Name string `json:"name"`
+	// In a request, an RE2 regular expression the label value must fully match.
+	// The label also splits the result by its values, so `.+` returns one
+	// series per value. `operation` and `reason` accept only `.+`, `.*`, or
+	// their values joined by `|`, such as `UPDATE|DELETE`. In a response, the
+	// label value of the series.
+	Value string `json:"value"`
+}
+
+func (s *EndpointMetricLabel) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// One data point of an endpoint metric series.
+type EndpointMetricPoint struct {
+	// Time of the data point.
+	SampleTime *time.Time `json:"sample_time,omitempty"`
+	// Value of the metric at `sample_time`.
+	Value float64 `json:"value,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EndpointMetricPoint) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EndpointMetricPoint) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One time series of an endpoint metric.
+type EndpointMetricSeries struct {
+	// The metric this series was computed for, with the label values that
+	// identify the series.
+	Metric *EndpointMetric `json:"metric,omitempty"`
+	// Data points of the series, in time order.
+	Points []EndpointMetricPoint `json:"points,omitempty"`
+}
+
+func (s *EndpointMetricSeries) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
 }
 
 // Scaling information for a Standard endpoint: the current scaling state, the
@@ -667,6 +770,65 @@ type GetIndexRequest struct {
 
 func (s *GetIndexRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// Type of guidance that can apply to an endpoint.
+type GuidanceType string
+
+const GuidanceTypeEducation GuidanceType = `EDUCATION`
+
+const GuidanceTypeEmbeddingBottleneck GuidanceType = `EMBEDDING_BOTTLENECK`
+
+const GuidanceTypeExpensiveQueryShape GuidanceType = `EXPENSIVE_QUERY_SHAPE`
+
+const GuidanceTypeNearTargetQps GuidanceType = `NEAR_TARGET_QPS`
+
+const GuidanceTypePatAuth GuidanceType = `PAT_AUTH`
+
+const GuidanceTypeRaiseTargetQps GuidanceType = `RAISE_TARGET_QPS`
+
+const GuidanceTypeReduceTargetQps GuidanceType = `REDUCE_TARGET_QPS`
+
+const GuidanceTypeTargetQpsNotSet GuidanceType = `TARGET_QPS_NOT_SET`
+
+const GuidanceTypeWorkspaceRouteLimit GuidanceType = `WORKSPACE_ROUTE_LIMIT`
+
+// String representation for [fmt.Print]
+func (f *GuidanceType) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *GuidanceType) Set(v string) error {
+	switch v {
+	case `EDUCATION`, `EMBEDDING_BOTTLENECK`, `EXPENSIVE_QUERY_SHAPE`, `NEAR_TARGET_QPS`, `PAT_AUTH`, `RAISE_TARGET_QPS`, `REDUCE_TARGET_QPS`, `TARGET_QPS_NOT_SET`, `WORKSPACE_ROUTE_LIMIT`:
+		*f = GuidanceType(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "EDUCATION", "EMBEDDING_BOTTLENECK", "EXPENSIVE_QUERY_SHAPE", "NEAR_TARGET_QPS", "PAT_AUTH", "RAISE_TARGET_QPS", "REDUCE_TARGET_QPS", "TARGET_QPS_NOT_SET", "WORKSPACE_ROUTE_LIMIT"`, v)
+	}
+}
+
+// Values returns all possible values for GuidanceType.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *GuidanceType) Values() []GuidanceType {
+	return []GuidanceType{
+		GuidanceTypeEducation,
+		GuidanceTypeEmbeddingBottleneck,
+		GuidanceTypeExpensiveQueryShape,
+		GuidanceTypeNearTargetQps,
+		GuidanceTypePatAuth,
+		GuidanceTypeRaiseTargetQps,
+		GuidanceTypeReduceTargetQps,
+		GuidanceTypeTargetQpsNotSet,
+		GuidanceTypeWorkspaceRouteLimit,
+	}
+}
+
+// Type always returns GuidanceType to satisfy [pflag.Value] interface
+func (f *GuidanceType) Type() string {
+	return "GuidanceType"
 }
 
 // An AI Search index — a searchable collection of vectors and metadata hosted
@@ -1008,6 +1170,66 @@ func (s *ListIndexesResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListIndexesResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Request to read the metrics of an AI Search endpoint over a time range.
+type MetricsEndpointRequest struct {
+	// End of the time range, rounded down to the minute. Defaults to the
+	// current time. Must be later than `start_time`.
+	EndTime *time.Time `json:"end_time,omitempty"`
+	// Requested interval between data points, in whole seconds. Defaults to 60
+	// seconds, which is also the minimum. The server may return a finer or
+	// coarser interval, such as one point per hour for peak metrics; read the
+	// interval from the returned points.
+	Granularity *duration.Duration `json:"granularity,omitempty"`
+	// Metrics to read. Must not be empty. Each entry names a metric and
+	// optionally narrows it with labels or a percentile.
+	Metrics []EndpointMetric `json:"metrics"`
+	// Full resource name of the endpoint. Format:
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
+	Name string `json:"-" url:"-"`
+	// Maximum number of series to return in one page. Must not be negative.
+	// Defaults to 100; values above 1000 are reduced to 1000.
+	PageSize int `json:"page_size,omitempty"`
+	// Page token from a previous response. If not provided, returns the first
+	// page. All other request fields except `page_size` must match the request
+	// that returned the token. Later pages keep the end time of the first page,
+	// so a read without `end_time` covers one time range across pages.
+	PageToken string `json:"page_token,omitempty"`
+	// Start of the time range, rounded down to the minute. Must be within the
+	// last 169 hours.
+	StartTime time.Time `json:"start_time"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *MetricsEndpointRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s MetricsEndpointRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The metric series read for an AI Search endpoint over the requested time
+// range.
+type MetricsEndpointResponse struct {
+	// A token that can be used to get the next page of results. Empty when
+	// there are no more results.
+	NextPageToken string `json:"next_page_token,omitempty"`
+	// One series for each requested metric and each combination of label values
+	// it was split by.
+	Series []EndpointMetricSeries `json:"series,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *MetricsEndpointResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s MetricsEndpointResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -1439,8 +1661,9 @@ type UpdateEndpointRequest struct {
 	Name string `json:"-" url:"-"`
 	// Comma-separated list of `Endpoint` fields to update. The updatable fields
 	// are `budget_policy_id`, `usage_policy_id`, `custom_tags`,
-	// `replica_count`, and `target_qps`. The server rejects nested paths and
-	// unknown fields.
+	// `replica_count`, and `target_qps`. `target_qps` cannot be updated
+	// together with `replica_count` or with `throughput_info` that requests
+	// replicas. The server rejects nested paths and unknown fields.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 }
 

@@ -292,6 +292,37 @@ func importLakewatchDatasource(ic *importContext, r *resource) error {
 
 // importLakewatchFolderConfig emits the schema registered as the default folder for
 // datasource & rule configurations.
+// lakewatchAlertExportSecretFields lists the attributes of databricks_lakewatch_alert_config
+// that hold the three-level name of a UC secret used by an alert export destination.
+var lakewatchAlertExportSecretFields = func() []string {
+	var fields []string
+	for _, config := range []string{"security_alert_export_config", "system_alert_export_config"} {
+		fields = append(fields,
+			config+".jira.api_token_uc_secret",
+			config+".service_now.client_secret_uc_secret",
+			config+".tines.webhook_secret_uc_secret")
+	}
+	return fields
+}()
+
+func lakewatchAlertExportSecretReferences() []reference {
+	refs := make([]reference, 0, len(lakewatchAlertExportSecretFields))
+	for _, field := range lakewatchAlertExportSecretFields {
+		refs = append(refs, reference{Path: field, Resource: "databricks_secret_uc", Match: "full_name",
+			MatchType: MatchCaseInsensitive})
+	}
+	return refs
+}
+
+func importLakewatchAlertConfig(ic *importContext, r *resource) error {
+	for _, field := range lakewatchAlertExportSecretFields {
+		if name, ok := r.DataWrapper.Get(field).(string); ok {
+			ic.emitUcSecret(name)
+		}
+	}
+	return nil
+}
+
 func importLakewatchFolderConfig(ic *importContext, r *resource) error {
 	if folder, ok := r.DataWrapper.Get("default_folder").(string); ok {
 		ic.emitLakewatchSchema(lakewatchConfigCatalogName(r.ID), folder)

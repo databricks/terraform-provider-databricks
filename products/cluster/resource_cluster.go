@@ -370,6 +370,13 @@ func resourceClusterUpdate(ctx context.Context, d *schema.ResourceData, c *commo
 	var clusterLibraries tfclusters.LibraryWithAlias
 	common.DataToStructPointer(d, tfclusters.ClusterSchema, &clusterLibraries)
 	libsToInstall, libsToUninstall := GetLibrariesToInstallAndUninstall(clusterLibraries.Libraries, libsClusterStatus)
+	// Install failed libraries again. An install request leaves the status of a
+	// library on the cluster unchanged unless the library is marked for uninstall,
+	// so uninstall them first. A running cluster doesn't retry every library type,
+	// and UpdateAndWait then reports the library as failed again.
+	failedLibs := failedLibraries(clusterLibraries.Libraries, libsClusterStatus)
+	libsToUninstall = append(libsToUninstall, failedLibs...)
+	libsToInstall = append(libsToInstall, failedLibs...)
 
 	clusterInfo, err = clusters.GetByClusterId(ctx, clusterId)
 	if err != nil {

@@ -7071,7 +7071,9 @@ type PtServedModel_SdkV2 struct {
 	// specified for other entities, it defaults to entity_name-entity_version.
 	Name types.String `tfsdk:"name"`
 	// The number of model units to be provisioned. Dedicated inference requires
-	// positive fixed capacity and does not support scale-to-zero.
+	// positive capacity and does not support scale-to-zero. It is the fixed
+	// capacity, or the minimum capacity when max_provisioned_model_units is
+	// set.
 	ProvisionedModelUnits types.Int64 `tfsdk:"provisioned_model_units"`
 	// Commitment term to purchase for this served entity; its presence marks
 	// the entity as reserved (vs on-demand) PT. Valid on create and on update
@@ -9026,7 +9028,8 @@ type ServedEntityInput_SdkV2 struct {
 	// resources.
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
@@ -9036,7 +9039,8 @@ type ServedEntityInput_SdkV2 struct {
 	// provisioned concurrency is also set, it must match.
 	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
@@ -9055,18 +9059,17 @@ type ServedEntityInput_SdkV2 struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits types.Int64 `tfsdk:"provisioned_model_units"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled types.Bool `tfsdk:"scale_to_zero_enabled"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize types.String `tfsdk:"workload_size"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -9311,7 +9314,8 @@ type ServedEntityOutput_SdkV2 struct {
 	// resources.
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
@@ -9321,7 +9325,8 @@ type ServedEntityOutput_SdkV2 struct {
 	// provisioned concurrency is also set, it must match.
 	MaxReplicas types.Int64 `tfsdk:"max_replicas"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
@@ -9340,20 +9345,19 @@ type ServedEntityOutput_SdkV2 struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits types.Int64 `tfsdk:"provisioned_model_units"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled types.Bool `tfsdk:"scale_to_zero_enabled"`
 	// Information corresponding to the state of the served entity.
 	State types.List `tfsdk:"state"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize types.String `tfsdk:"workload_size"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -9850,12 +9854,14 @@ type ServedModelInput_SdkV2 struct {
 	// resources.
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput types.Int64 `tfsdk:"max_provisioned_throughput"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput types.Int64 `tfsdk:"min_provisioned_throughput"`
@@ -9875,18 +9881,17 @@ type ServedModelInput_SdkV2 struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits types.Int64 `tfsdk:"provisioned_model_units"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled types.Bool `tfsdk:"scale_to_zero_enabled"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize types.String `tfsdk:"workload_size"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -10054,10 +10059,12 @@ type ServedModelOutput_SdkV2 struct {
 	// resources.
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency types.Int64 `tfsdk:"max_provisioned_concurrency"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency types.Int64 `tfsdk:"min_provisioned_concurrency"`
 	// The name of the model in Databricks Model Registry to be served or, if
 	// the model resides in Unity Catalog, the full name of the model in the
@@ -10075,20 +10082,19 @@ type ServedModelOutput_SdkV2 struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits types.Int64 `tfsdk:"provisioned_model_units"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled types.Bool `tfsdk:"scale_to_zero_enabled"`
 	// Information corresponding to the state of the served entity.
 	State types.List `tfsdk:"state"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize types.String `tfsdk:"workload_size"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this

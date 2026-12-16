@@ -31390,6 +31390,18 @@ func (m RunTag_SdkV2) Type(ctx context.Context) attr.Type {
 type SawtoothWindow_SdkV2 struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay timetypes.GoDuration `tfsdk:"delay"`
+	// The step in use, resolved when the feature was created. Always populated
+	// on read. Features created before this field existed report their
+	// step_duration, or 24 hours when that is unset.
+	EffectiveStepDuration timetypes.GoDuration `tfsdk:"effective_step_duration"`
+	// How often the batch-computed part of the window refreshes. The served
+	// window covers between window_duration - step_duration and window_duration
+	// of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and
+	// window_duration must be more than twice the step. Defaults to 24h.
+	StepDuration timetypes.GoDuration `tfsdk:"step_duration"`
+	// How the step is chosen. The value is returned exactly as it was sent at
+	// creation.
+	StepPolicy types.String `tfsdk:"step_policy"`
 	// The duration of the window. Must be positive and span more than twice the
 	// step (two days at the default 24h step) when set, so that both the batch
 	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
@@ -31407,6 +31419,9 @@ func (to *SawtoothWindow_SdkV2) SyncFieldsDuringRead(ctx context.Context, from S
 
 func (m SawtoothWindow_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["delay"] = attrs["delay"].SetOptional()
+	attrs["effective_step_duration"] = attrs["effective_step_duration"].SetComputed()
+	attrs["step_duration"] = attrs["step_duration"].SetOptional()
+	attrs["step_policy"] = attrs["step_policy"].SetOptional()
 	attrs["window_duration"] = attrs["window_duration"].SetOptional()
 
 	return attrs
@@ -31430,8 +31445,11 @@ func (m SawtoothWindow_SdkV2) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"delay":           m.Delay,
-			"window_duration": m.WindowDuration,
+			"delay":                   m.Delay,
+			"effective_step_duration": m.EffectiveStepDuration,
+			"step_duration":           m.StepDuration,
+			"step_policy":             m.StepPolicy,
+			"window_duration":         m.WindowDuration,
 		})
 }
 
@@ -31439,8 +31457,11 @@ func (m SawtoothWindow_SdkV2) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m SawtoothWindow_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"delay":           timetypes.GoDuration{}.Type(ctx),
-			"window_duration": timetypes.GoDuration{}.Type(ctx),
+			"delay":                   timetypes.GoDuration{}.Type(ctx),
+			"effective_step_duration": timetypes.GoDuration{}.Type(ctx),
+			"step_duration":           timetypes.GoDuration{}.Type(ctx),
+			"step_policy":             types.StringType,
+			"window_duration":         timetypes.GoDuration{}.Type(ctx),
 		},
 	}
 }
@@ -36085,6 +36106,12 @@ type StreamingMode_SdkV2 struct {
 	// The desired data freshness for feature materialization, expressed as a
 	// duration string (e.g. "1 minute").
 	FreshnessTarget types.String `tfsdk:"freshness_target"`
+	// Maximum rows per second written to the online store by this feature's
+	// streaming flow. Unset means no cap. Rolling-window and sawtooth-window
+	// aggregation features support it on their streaming leg; column-selection
+	// features do not. Materialized features which are computed together use
+	// the smallest value set among them.
+	MaxRowsPerSecond types.Int64 `tfsdk:"max_rows_per_second"`
 	// The type of streaming mode used by the materialization pipeline.
 	Mode types.String `tfsdk:"mode"`
 	// Number of shuffle partitions for streaming materialization of this
@@ -36102,6 +36129,7 @@ func (to *StreamingMode_SdkV2) SyncFieldsDuringRead(ctx context.Context, from St
 
 func (m StreamingMode_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["freshness_target"] = attrs["freshness_target"].SetOptional()
+	attrs["max_rows_per_second"] = attrs["max_rows_per_second"].SetOptional()
 	attrs["mode"] = attrs["mode"].SetOptional()
 	attrs["shuffle_partitions"] = attrs["shuffle_partitions"].SetOptional()
 
@@ -36126,9 +36154,10 @@ func (m StreamingMode_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"freshness_target":   m.FreshnessTarget,
-			"mode":               m.Mode,
-			"shuffle_partitions": m.ShufflePartitions,
+			"freshness_target":    m.FreshnessTarget,
+			"max_rows_per_second": m.MaxRowsPerSecond,
+			"mode":                m.Mode,
+			"shuffle_partitions":  m.ShufflePartitions,
 		})
 }
 
@@ -36136,9 +36165,10 @@ func (m StreamingMode_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 func (m StreamingMode_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"freshness_target":   types.StringType,
-			"mode":               types.StringType,
-			"shuffle_partitions": types.Int64Type,
+			"freshness_target":    types.StringType,
+			"max_rows_per_second": types.Int64Type,
+			"mode":                types.StringType,
+			"shuffle_partitions":  types.Int64Type,
 		},
 	}
 }
@@ -38067,8 +38097,10 @@ type UpdateMaterializationSetRequest_SdkV2 struct {
 	// The desired state of the materialization set. `materialization_set_id`
 	// identifies the set.
 	//
-	// A request that changes pause settings must request the same `paused`
-	// value for all retained members with a cron schedule or table trigger.
+	// A request that changes pause settings must leave the same effective
+	// `paused` value for all retained eligible batch members with a cron
+	// schedule or table trigger. Streaming and sawtooth materializations retain
+	// their existing pause settings.
 	MaterializationSet types.List `tfsdk:"materialization_set"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId types.String `tfsdk:"-"`
@@ -38079,17 +38111,32 @@ type UpdateMaterializationSetRequest_SdkV2 struct {
 	// independently.
 	RequestId types.String `tfsdk:"-"`
 	// The fields to update, relative to the materialization set. Supported
-	// values are `materialized_features` and `*`.
+	// values are `materialized_features`, `*`, and the pause-only paths
+	// `materialized_features.*.cron_schedule_trigger.paused` and
+	// `materialized_features.*.table_trigger.paused`.
 	//
 	// The `materialized_features` mask updates retained members and deletes
 	// omitted materialized features. The `*` mask selects all fields of the set
 	// and follows the same membership rules. Adding members is not supported.
 	//
-	// To change pause settings without changing membership, include every
-	// member of the set. An omitted `paused` is reset to `false`.
+	// Broad masks support changing pause and notifications together. Include
+	// every member to preserve membership. An omitted `paused` is reset to
+	// `false`.
 	//
-	// Fields outside the mask are unchanged. Trigger types and settings other
-	// than `paused` must remain unchanged.
+	// Pause-only paths may be combined with each other, but cannot be mixed
+	// with `materialized_features` or `*`, whose omitted-member semantics
+	// differ. Each supplied member identifies an existing member by feature
+	// name, online store name (for online destinations), and streaming mode.
+	// Supply its matching cron or table trigger with `paused`; other settings
+	// need not be supplied and are ignored. The wildcard addresses supplied
+	// members, not array positions. Omitted members are unchanged, never
+	// deleted. Adding members or changing trigger types is not supported. A
+	// selected, omitted `paused` means `false`. Eligible automatic batch
+	// members must have a uniform pause value. Streaming and sawtooth members
+	// are unchanged by pause updates.
+	//
+	// Fields outside the mask are unchanged. With broad masks, trigger types
+	// and settings other than `paused` must remain unchanged in the request.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

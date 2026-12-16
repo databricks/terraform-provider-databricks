@@ -829,14 +829,11 @@ type Deployment struct {
 	// Git provenance of the deployment's source, derived from the latest
 	// version.
 	GitInfo types.Object `tfsdk:"git_info"`
-	// The workspace path of the existing folder where the deployment is
-	// initially created. Must be absolute and canonical, with single
-	// separators, no `.` or `..` segments, and no trailing slash unless the
-	// path is `/`. It may contain at most 24 path segments, excluding an
-	// optional leading `/Workspace` segment. The complete path may contain up
-	// to 1,024 characters, and each segment may contain up to 511 characters.
-	// This field is input only and is not returned in create, get, or list
-	// responses.
+	// Absolute path of the existing parent folder. Repeated slashes collapse
+	// and a trailing slash is removed except for `/`. `.` and `..` segments are
+	// invalid. At most 24 segments are allowed, excluding a leading
+	// `/Workspace`. The limit is 1,024 characters total and 511 per segment.
+	// This is input only.
 	InitialParentPath types.String `tfsdk:"initial_parent_path"`
 	// The version_id of the most recent version that completed successfully.
 	// Unset until a version has completed successfully. Unlike last_version_id,
@@ -857,7 +854,8 @@ type Deployment struct {
 	// name). Empty if authoritative deployment metadata does not identify a
 	// modifier or the principal cannot be resolved.
 	UpdatedBy types.String `tfsdk:"updated_by"`
-	// Workspace location of the deployment.
+	// Workspace location of the deployment. Repeated slashes in absolute paths
+	// are collapsed, and a trailing slash is removed except for `/`.
 	WorkspaceInfo types.Object `tfsdk:"workspace_info"`
 }
 

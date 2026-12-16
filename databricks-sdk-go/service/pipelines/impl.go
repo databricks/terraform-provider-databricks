@@ -130,6 +130,65 @@ func (a *pipelinesImpl) GetUpdate(ctx context.Context, request GetUpdateRequest)
 	return &getUpdateResponse, err
 }
 
+// Lists the elements of a completed pipeline update's graph (datasets, sinks
+// and flows) with the data dependencies between them.
+//
+// Error messages for these cases start with a stable reason token: -
+// GRAPH_NOT_READY (NOT_FOUND): the update has not finished or its graph is
+// still being written. Retry later. - NO_GRAPH (NOT_FOUND): the update finished
+// without recording a graph. Retrying does not help. REQUEST_LIMIT_EXCEEDED
+// means the caller exceeded its rate limit.
+func (a *pipelinesImpl) ListGraphElements(ctx context.Context, request ListGraphElementsRequest) listing.Iterator[GraphElement] {
+
+	getNextPage := func(ctx context.Context, req ListGraphElementsRequest) (*ListGraphElementsResponse, error) {
+		ctx = useragent.InContext(ctx, "sdk-feature", "pagination")
+		return a.internalListGraphElements(ctx, req)
+	}
+	getItems := func(resp *ListGraphElementsResponse) []GraphElement {
+		return resp.GraphElements
+	}
+	getNextReq := func(resp *ListGraphElementsResponse) *ListGraphElementsRequest {
+		if resp.NextPageToken == "" {
+			return nil
+		}
+		request.PageToken = resp.NextPageToken
+		return &request
+	}
+	iterator := listing.NewIterator(
+		&request,
+		getNextPage,
+		getItems,
+		getNextReq)
+	return iterator
+}
+
+// Lists the elements of a completed pipeline update's graph (datasets, sinks
+// and flows) with the data dependencies between them.
+//
+// Error messages for these cases start with a stable reason token: -
+// GRAPH_NOT_READY (NOT_FOUND): the update has not finished or its graph is
+// still being written. Retry later. - NO_GRAPH (NOT_FOUND): the update finished
+// without recording a graph. Retrying does not help. REQUEST_LIMIT_EXCEEDED
+// means the caller exceeded its rate limit.
+func (a *pipelinesImpl) ListGraphElementsAll(ctx context.Context, request ListGraphElementsRequest) ([]GraphElement, error) {
+	iterator := a.ListGraphElements(ctx, request)
+	return listing.ToSlice[GraphElement](ctx, iterator)
+}
+
+func (a *pipelinesImpl) internalListGraphElements(ctx context.Context, request ListGraphElementsRequest) (*ListGraphElementsResponse, error) {
+	var listGraphElementsResponse ListGraphElementsResponse
+	path := fmt.Sprintf("/api/2.0/pipelines/%v/updates/%v/graph/elements", request.PipelineId, request.UpdateId)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listGraphElementsResponse)
+	return &listGraphElementsResponse, err
+}
+
 // Retrieves events for a pipeline.
 func (a *pipelinesImpl) ListPipelineEvents(ctx context.Context, request ListPipelineEventsRequest) listing.Iterator[PipelineEvent] {
 

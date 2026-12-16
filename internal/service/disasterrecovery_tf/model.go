@@ -1427,6 +1427,156 @@ func (m LocationMappingEntry) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Request to add the default asset types that a failover group doesn't have
+// yet.
+type RefreshAssetReplicationConfigRequest struct {
+	// The fully qualified resource name of the failover group to refresh.
+	// Format: accounts/{account_id}/failover-groups/{failover_group_id}.
+	Name types.String `tfsdk:"-"`
+	// When true, checks the request without applying the change.
+	ValidateOnly types.Bool `tfsdk:"validate_only"`
+}
+
+func (to *RefreshAssetReplicationConfigRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshAssetReplicationConfigRequest) {
+}
+
+func (to *RefreshAssetReplicationConfigRequest) SyncFieldsDuringRead(ctx context.Context, from RefreshAssetReplicationConfigRequest) {
+}
+
+func (m RefreshAssetReplicationConfigRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["validate_only"] = attrs["validate_only"].SetOptional()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshAssetReplicationConfigRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshAssetReplicationConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshAssetReplicationConfigRequest
+// only implements ToObjectValue() and Type().
+func (m RefreshAssetReplicationConfigRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":          m.Name,
+			"validate_only": m.ValidateOnly,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshAssetReplicationConfigRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name":          types.StringType,
+			"validate_only": types.BoolType,
+		},
+	}
+}
+
+// The result of RefreshAssetReplicationConfig.
+type RefreshAssetReplicationConfigResponse struct {
+	// The failover group after the call. With validate_only, the group as it is
+	// now.
+	FailoverGroup types.Object `tfsdk:"failover_group"`
+}
+
+func (to *RefreshAssetReplicationConfigResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshAssetReplicationConfigResponse) {
+	if !from.FailoverGroup.IsNull() && !from.FailoverGroup.IsUnknown() {
+		if toFailoverGroup, ok := to.GetFailoverGroup(ctx); ok {
+			if fromFailoverGroup, ok := from.GetFailoverGroup(ctx); ok {
+				// Recursively sync the fields of FailoverGroup
+				toFailoverGroup.SyncFieldsDuringCreateOrUpdate(ctx, fromFailoverGroup)
+				to.SetFailoverGroup(ctx, toFailoverGroup)
+			}
+		}
+	}
+}
+
+func (to *RefreshAssetReplicationConfigResponse) SyncFieldsDuringRead(ctx context.Context, from RefreshAssetReplicationConfigResponse) {
+	if !from.FailoverGroup.IsNull() && !from.FailoverGroup.IsUnknown() {
+		if toFailoverGroup, ok := to.GetFailoverGroup(ctx); ok {
+			if fromFailoverGroup, ok := from.GetFailoverGroup(ctx); ok {
+				toFailoverGroup.SyncFieldsDuringRead(ctx, fromFailoverGroup)
+				to.SetFailoverGroup(ctx, toFailoverGroup)
+			}
+		}
+	}
+}
+
+func (m RefreshAssetReplicationConfigResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["failover_group"] = attrs["failover_group"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshAssetReplicationConfigResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshAssetReplicationConfigResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"failover_group": reflect.TypeFor[FailoverGroup](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshAssetReplicationConfigResponse
+// only implements ToObjectValue() and Type().
+func (m RefreshAssetReplicationConfigResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"failover_group": m.FailoverGroup,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshAssetReplicationConfigResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"failover_group": FailoverGroup{}.Type(ctx),
+		},
+	}
+}
+
+// GetFailoverGroup returns the value of the FailoverGroup field in RefreshAssetReplicationConfigResponse as
+// a FailoverGroup value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RefreshAssetReplicationConfigResponse) GetFailoverGroup(ctx context.Context) (FailoverGroup, bool) {
+	var e FailoverGroup
+	if m.FailoverGroup.IsNull() || m.FailoverGroup.IsUnknown() {
+		return e, false
+	}
+	var v FailoverGroup
+	d := m.FailoverGroup.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFailoverGroup sets the value of the FailoverGroup field in RefreshAssetReplicationConfigResponse.
+func (m *RefreshAssetReplicationConfigResponse) SetFailoverGroup(ctx context.Context, v FailoverGroup) {
+	vs := v.ToObjectValue(ctx)
+	m.FailoverGroup = vs
+}
+
 // A stable URL provides a failover-aware endpoint for accessing a workspace.
 // Its lifecycle is independent of any failover group.
 type StableUrl struct {

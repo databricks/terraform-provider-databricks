@@ -4477,6 +4477,26 @@ func (s *UpdateSnapshotScheduleRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+type UpdateSyncedTableRequest struct {
+	// The full resource name of the synced table, where (catalog, schema,
+	// table) are the Unity Catalog names of the synced table.
+	//
+	// Format: "synced_tables/{catalog}.{schema}.{table}".
+	//
+	// For the corresponding source table in Unity Catalog, look for the
+	// "source_table_full_name" attribute.
+	Name string `json:"-" url:"-"`
+
+	SyncedTable SyncedTable `json:"synced_table"`
+	// The list of fields to update. Updatable paths include
+	// spec.accelerated_sync and *.
+	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
+}
+
+func (s *UpdateSyncedTableRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // Take a snapshot once per week, on the configured day at the configured hour.
 type WeeklySchedule struct {
 	// The day of the week on which to take the snapshot.

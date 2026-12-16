@@ -137,6 +137,11 @@ type Endpoint struct {
 	EndpointStatus types.Object `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
+	// Guidance for this endpoint: the guidance types that can apply to it and
+	// when Target QPS was last changed. Returned by `GetEndpoint` and
+	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
+	// unset otherwise.
+	Guidance types.Object `tfsdk:"guidance"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
@@ -152,8 +157,9 @@ type Endpoint struct {
 	// The Workspace where this Endpoint will be created. Format:
 	// `workspaces/{workspace_id}`
 	Parent types.String `tfsdk:"parent"`
-	// The client-supplied desired number of replicas for the endpoint, applied
-	// at create/update time. Mutually exclusive with `target_qps`.
+	// Deprecated: use `target_qps` to size the endpoint by query throughput
+	// instead. The client-supplied desired number of replicas for the endpoint,
+	// applied at create/update time. Mutually exclusive with `target_qps`.
 	ReplicaCount types.Int64 `tfsdk:"replica_count"`
 	// Scaling information for the endpoint
 	ScalingInfo types.Object `tfsdk:"scaling_info"`
@@ -183,6 +189,7 @@ func (m Endpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.T
 	return map[string]reflect.Type{
 		"custom_tags":     reflect.TypeFor[aisearch_tf.CustomTag](),
 		"endpoint_status": reflect.TypeFor[aisearch_tf.EndpointStatus](),
+		"guidance":        reflect.TypeFor[aisearch_tf.EndpointGuidance](),
 		"scaling_info":    reflect.TypeFor[aisearch_tf.EndpointScalingInfo](),
 		"throughput_info": reflect.TypeFor[aisearch_tf.EndpointThroughputInfo](),
 		"provider_config": reflect.TypeFor[ProviderConfig](),
@@ -206,6 +213,7 @@ func (m Endpoint) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"endpoint_id":                m.EndpointId,
 			"endpoint_status":            m.EndpointStatus,
 			"endpoint_type":              m.EndpointType,
+			"guidance":                   m.Guidance,
 			"id":                         m.Id,
 			"index_count":                m.IndexCount,
 			"last_updated_user":          m.LastUpdatedUser,
@@ -237,6 +245,7 @@ func (m Endpoint) Type(ctx context.Context) attr.Type {
 			"endpoint_id":                types.StringType,
 			"endpoint_status":            aisearch_tf.EndpointStatus{}.Type(ctx),
 			"endpoint_type":              types.StringType,
+			"guidance":                   aisearch_tf.EndpointGuidance{}.Type(ctx),
 			"id":                         types.StringType,
 			"index_count":                types.Int64Type,
 			"last_updated_user":          types.StringType,
@@ -286,6 +295,15 @@ func (to *Endpoint) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from End
 				// Recursively sync the fields of EndpointStatus
 				toEndpointStatus.SyncFieldsDuringCreateOrUpdate(ctx, fromEndpointStatus)
 				to.SetEndpointStatus(ctx, toEndpointStatus)
+			}
+		}
+	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				// Recursively sync the fields of Guidance
+				toGuidance.SyncFieldsDuringCreateOrUpdate(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
 			}
 		}
 	}
@@ -347,6 +365,14 @@ func (to *Endpoint) SyncFieldsDuringRead(ctx context.Context, from Endpoint) {
 			}
 		}
 	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				toGuidance.SyncFieldsDuringRead(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
+			}
+		}
+	}
 	if !from.Parent.IsUnknown() {
 		to.Parent = from.Parent
 	}
@@ -379,6 +405,7 @@ func (m Endpoint) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 	attrs["endpoint_status"] = attrs["endpoint_status"].SetComputed()
 	attrs["endpoint_type"] = attrs["endpoint_type"].SetRequired()
 	attrs["endpoint_type"] = attrs["endpoint_type"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["guidance"] = attrs["guidance"].SetComputed()
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["index_count"] = attrs["index_count"].SetComputed()
 	attrs["last_updated_user"] = attrs["last_updated_user"].SetComputed()
@@ -454,6 +481,31 @@ func (m *Endpoint) GetEndpointStatus(ctx context.Context) (aisearch_tf.EndpointS
 func (m *Endpoint) SetEndpointStatus(ctx context.Context, v aisearch_tf.EndpointStatus) {
 	vs := v.ToObjectValue(ctx)
 	m.EndpointStatus = vs
+}
+
+// GetGuidance returns the value of the Guidance field in Endpoint as
+// a aisearch_tf.EndpointGuidance value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Endpoint) GetGuidance(ctx context.Context) (aisearch_tf.EndpointGuidance, bool) {
+	var e aisearch_tf.EndpointGuidance
+	if m.Guidance.IsNull() || m.Guidance.IsUnknown() {
+		return e, false
+	}
+	var v aisearch_tf.EndpointGuidance
+	d := m.Guidance.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetGuidance sets the value of the Guidance field in Endpoint.
+func (m *Endpoint) SetGuidance(ctx context.Context, v aisearch_tf.EndpointGuidance) {
+	vs := v.ToObjectValue(ctx)
+	m.Guidance = vs
 }
 
 // GetScalingInfo returns the value of the ScalingInfo field in Endpoint as

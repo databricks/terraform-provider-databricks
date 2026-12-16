@@ -163,6 +163,10 @@ To install libraries, one must specify each library in a separate configuration 
 
 -> Please consider using [databricks_library](library.md) resource for a more flexible setup.
 
+~> Once a cluster's configuration has at least one `library` block, the resource manages all libraries on that cluster. `terraform apply` uninstalls every library on the cluster that isn't listed in a `library` block, including libraries installed through the UI, the API or [databricks_library](library.md) resources. The apply that adds the first `library` block also uninstalls them, even though its plan shows only the added block. Removing the last `library` block uninstalls all libraries from the cluster. While the configuration has no `library` blocks, the resource doesn't read, install or uninstall any libraries. Don't use `library` blocks and `databricks_library` resources for the same cluster.
+
+If a library fails to install on a running cluster, `terraform plan` shows it as missing. `terraform apply` then uninstalls the library and installs it again, and fails if the library fails to install again. A running cluster doesn't retry every library type this way, for example wheels. Restarting the cluster retries all of its libraries.
+
 Installing JAR artifacts on a cluster. Location can be a workspace file, Unity Catalog volume or cloud object storage location (s3, ADLS, ...)
 
 ```hcl
@@ -555,6 +559,8 @@ The resource cluster can be imported using cluster id.
 ```bash
 terraform import databricks_cluster.this <cluster-id>
 ```
+
+-> Import doesn't read the libraries installed on the cluster, so neither the imported state nor the configuration that `terraform plan -generate-config-out` writes has `library` blocks. [databricks_library](library.md#import) can't be imported either. To manage these libraries with Terraform, add a [library](#library-configuration-block) block for each of them to the cluster's configuration.
 
 ## Related Resources
 

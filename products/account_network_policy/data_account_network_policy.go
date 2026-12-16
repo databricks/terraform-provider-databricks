@@ -35,6 +35,8 @@ type AccountNetworkPolicyDataSource struct {
 type AccountNetworkPolicyData struct {
 	// The associated account ID for this Network Policy object.
 	AccountId types.String `tfsdk:"account_id"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy types.Object `tfsdk:"cross_workspace_policy"`
 	// The network policies applying for egress traffic.
 	Egress types.Object `tfsdk:"egress"`
 	// The network policies applying for ingress traffic.
@@ -56,9 +58,10 @@ type AccountNetworkPolicyData struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccountNetworkPolicyData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeFor[settings_tf.NetworkPolicyEgress](),
-		"ingress":         reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
-		"ingress_dry_run": reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
+		"cross_workspace_policy": reflect.TypeFor[settings_tf.CrossWorkspacePolicy](),
+		"egress":                 reflect.TypeFor[settings_tf.NetworkPolicyEgress](),
+		"ingress":                reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
+		"ingress_dry_run":        reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
 	}
 }
 
@@ -72,11 +75,12 @@ func (m AccountNetworkPolicyData) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"account_id":        m.AccountId,
-			"egress":            m.Egress,
-			"ingress":           m.Ingress,
-			"ingress_dry_run":   m.IngressDryRun,
-			"network_policy_id": m.NetworkPolicyId,
+			"account_id":             m.AccountId,
+			"cross_workspace_policy": m.CrossWorkspacePolicy,
+			"egress":                 m.Egress,
+			"ingress":                m.Ingress,
+			"ingress_dry_run":        m.IngressDryRun,
+			"network_policy_id":      m.NetworkPolicyId,
 		},
 	)
 }
@@ -86,17 +90,19 @@ func (m AccountNetworkPolicyData) ToObjectValue(ctx context.Context) basetypes.O
 func (m AccountNetworkPolicyData) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"account_id":        types.StringType,
-			"egress":            settings_tf.NetworkPolicyEgress{}.Type(ctx),
-			"ingress":           settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"ingress_dry_run":   settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"network_policy_id": types.StringType,
+			"account_id":             types.StringType,
+			"cross_workspace_policy": settings_tf.CrossWorkspacePolicy{}.Type(ctx),
+			"egress":                 settings_tf.NetworkPolicyEgress{}.Type(ctx),
+			"ingress":                settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"ingress_dry_run":        settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"network_policy_id":      types.StringType,
 		},
 	}
 }
 
 func (m AccountNetworkPolicyData) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["account_id"] = attrs["account_id"].SetComputed()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].SetComputed()
 	attrs["egress"] = attrs["egress"].SetComputed()
 	attrs["ingress"] = attrs["ingress"].SetComputed()
 	attrs["ingress_dry_run"] = attrs["ingress_dry_run"].SetComputed()

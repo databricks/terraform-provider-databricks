@@ -32,6 +32,8 @@ type entitlementScenario struct {
 	create        bool
 	initialValues map[string]bool
 	values        map[string]bool
+	// patchValues are the entitlement values that the PATCH request sends, in order.
+	patchValues []string
 }
 
 type entitlementEntity struct {
@@ -45,16 +47,21 @@ var entitlementScenarios = []entitlementScenario{
 	{
 		name:   "add_to_empty",
 		values: allEntitlementValues(true),
+		patchValues: []string{
+			"allow-cluster-create", "allow-instance-pool-create", "databricks-sql-access", "workspace-access",
+		},
 	},
 	{
 		name:          "remove_existing",
 		initialValues: allEntitlementValues(true),
 		values:        allEntitlementValues(false),
+		patchValues:   []string{""},
 	},
 	{
-		name:   "set_explicitly_to_false",
-		create: true,
-		values: allEntitlementValues(false),
+		name:        "set_explicitly_to_false",
+		create:      true,
+		values:      allEntitlementValues(false),
+		patchValues: []string{""},
 	},
 	{
 		name:   "some_true_some_false",
@@ -65,6 +72,47 @@ var entitlementScenarios = []entitlementScenario{
 			"databricks_sql_access":      true,
 			"workspace_access":           true,
 		},
+		patchValues: []string{"databricks-sql-access", "workspace-access"},
+	},
+	{
+		name:        "workspace_consume_only",
+		create:      true,
+		values:      map[string]bool{"workspace_consume": true},
+		patchValues: []string{"workspace-consume"},
+	},
+	{
+		name:        "workspace_access_only",
+		create:      true,
+		values:      map[string]bool{"workspace_access": true},
+		patchValues: []string{"workspace-access"},
+	},
+	{
+		name:        "databricks_sql_access_only",
+		create:      true,
+		values:      map[string]bool{"databricks_sql_access": true},
+		patchValues: []string{"databricks-sql-access"},
+	},
+	{
+		name:        "workspace_consume_and_workspace_access",
+		create:      true,
+		values:      map[string]bool{"workspace_consume": true, "workspace_access": true},
+		patchValues: []string{"workspace-access", "workspace-consume"},
+	},
+	{
+		name:        "workspace_consume_and_databricks_sql_access",
+		create:      true,
+		values:      map[string]bool{"workspace_consume": true, "databricks_sql_access": true},
+		patchValues: []string{"databricks-sql-access", "workspace-consume"},
+	},
+	{
+		name:   "workspace_consume_workspace_access_and_databricks_sql_access",
+		create: true,
+		values: map[string]bool{
+			"workspace_consume":     true,
+			"workspace_access":      true,
+			"databricks_sql_access": true,
+		},
+		patchValues: []string{"databricks-sql-access", "workspace-access", "workspace-consume"},
 	},
 }
 
@@ -98,15 +146,10 @@ func allEntitlementValues(value bool) map[string]bool {
 	}
 }
 
-func entitlementComplexValues(values map[string]bool) []scim.ComplexValue {
+func complexValues(values []string) []scim.ComplexValue {
 	result := make([]scim.ComplexValue, 0, len(values))
-	for _, entitlement := range possibleEntitlements {
-		if values[entitlementMapping[entitlement]] {
-			result = append(result, scim.ComplexValue{Value: entitlement})
-		}
-	}
-	if len(result) == 0 {
-		return []scim.ComplexValue{{Value: ""}}
+	for _, value := range values {
+		result = append(result, scim.ComplexValue{Value: value})
 	}
 	return result
 }
@@ -135,9 +178,9 @@ func TestResourceEntitlementsLifecycleScenarios(t *testing.T) {
 	for _, scenario := range entitlementScenarios {
 		for _, entity := range entitlementEntities {
 			t.Run(scenario.name+"/"+entity.name, func(t *testing.T) {
-				remoteEntitlements := entitlementComplexValues(scenario.values)
-				if len(remoteEntitlements) == 1 && remoteEntitlements[0].Value == "" {
-					remoteEntitlements = nil
+				var remoteEntitlements []scim.ComplexValue
+				if scenario.patchValues[0] != "" {
+					remoteEntitlements = complexValues(scenario.patchValues)
 				}
 				fixture := qa.ResourceFixture{
 					Fixtures: []qa.HTTPFixture{
@@ -145,7 +188,7 @@ func TestResourceEntitlementsLifecycleScenarios(t *testing.T) {
 							Method:   "PATCH",
 							Resource: entity.endpoint,
 							ExpectedRequest: scim.PatchRequestComplexValue([]scim.PatchOperation{{
-								Op: "replace", Path: "entitlements", Value: entitlementComplexValues(scenario.values),
+								Op: "replace", Path: "entitlements", Value: complexValues(scenario.patchValues),
 							}}),
 							Response: map[string]any{"id": "abc"},
 						},
@@ -168,7 +211,7 @@ func TestResourceEntitlementsLifecycleScenarios(t *testing.T) {
 					fixture.ID = entity.idPrefix + "/abc"
 				}
 				expected := map[string]any{"id": entity.idPrefix + "/abc"}
-				for field := range allEntitlementValues(false) {
+				for _, field := range entitlementMapping {
 					expected[field] = scenario.values[field]
 				}
 				fixture.ApplyAndExpectData(t, expected)

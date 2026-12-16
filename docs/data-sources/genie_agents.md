@@ -2,7 +2,9 @@
 subcategory: "AI/BI"
 ---
 # databricks_genie_agents Data Source
-[![Private Preview](https://img.shields.io/badge/Release_Stage-Private_Preview-blueviolet)](https://docs.databricks.com/aws/en/release-notes/release-types)
+[![GA](https://img.shields.io/badge/Release_Stage-GA-green)](https://docs.databricks.com/aws/en/release-notes/release-types)
+
+[API Documentation](https://docs.databricks.com/api/workspace/genieagents)
 
 Lists the Genie Agents in the workspace. Use this data source to enumerate existing Genie Agents — for example, to discover their resource names or drive other resources from the collection. Genie Agents created from an integration (for example, from a dashboard) are not listed.
 

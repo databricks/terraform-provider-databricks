@@ -97,7 +97,7 @@ func (pf providerFixture) rawConfigSDKv2() map[string]any {
 	// SDKv2 expects list attributes as []interface{}, not []string.
 	// Go doesn't allow direct conversion between slice types, so we copy element by element.
 	if len(pf.scopes) > 0 {
-		scopesInterface := make([]interface{}, len(pf.scopes))
+		scopesInterface := make([]any, len(pf.scopes))
 		for i, s := range pf.scopes {
 			scopesInterface[i] = s
 		}

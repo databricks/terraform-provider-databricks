@@ -493,6 +493,74 @@ func (_c *MockProvidersInterface_ListAll_Call) RunAndReturn(run func(ctx context
 	return _c
 }
 
+// ListProviderShareAssetGlobalDistributionStatuses provides a mock function for the type MockProvidersInterface
+func (_mock *MockProvidersInterface) ListProviderShareAssetGlobalDistributionStatuses(ctx context.Context, request sharing.ListProviderShareAssetGlobalDistributionStatusesRequest) (*sharing.ListProviderShareAssetGlobalDistributionStatusesResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListProviderShareAssetGlobalDistributionStatuses")
+	}
+
+	var r0 *sharing.ListProviderShareAssetGlobalDistributionStatusesResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListProviderShareAssetGlobalDistributionStatusesRequest) (*sharing.ListProviderShareAssetGlobalDistributionStatusesResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListProviderShareAssetGlobalDistributionStatusesRequest) *sharing.ListProviderShareAssetGlobalDistributionStatusesResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sharing.ListProviderShareAssetGlobalDistributionStatusesResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, sharing.ListProviderShareAssetGlobalDistributionStatusesRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListProviderShareAssetGlobalDistributionStatuses'
+type MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call struct {
+	*mock.Call
+}
+
+// ListProviderShareAssetGlobalDistributionStatuses is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request sharing.ListProviderShareAssetGlobalDistributionStatusesRequest
+func (_e *MockProvidersInterface_Expecter) ListProviderShareAssetGlobalDistributionStatuses(ctx any, request any) *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call {
+	return &MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call{Call: _e.mock.On("ListProviderShareAssetGlobalDistributionStatuses", ctx, request)}
+}
+
+func (_c *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call) Run(run func(ctx context.Context, request sharing.ListProviderShareAssetGlobalDistributionStatusesRequest)) *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sharing.ListProviderShareAssetGlobalDistributionStatusesRequest
+		if args[1] != nil {
+			arg1 = args[1].(sharing.ListProviderShareAssetGlobalDistributionStatusesRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call) Return(listProviderShareAssetGlobalDistributionStatusesResponse *sharing.ListProviderShareAssetGlobalDistributionStatusesResponse, err error) *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call {
+	_c.Call.Return(listProviderShareAssetGlobalDistributionStatusesResponse, err)
+	return _c
+}
+
+func (_c *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call) RunAndReturn(run func(ctx context.Context, request sharing.ListProviderShareAssetGlobalDistributionStatusesRequest) (*sharing.ListProviderShareAssetGlobalDistributionStatusesResponse, error)) *MockProvidersInterface_ListProviderShareAssetGlobalDistributionStatuses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListProviderShareAssets provides a mock function for the type MockProvidersInterface
 func (_mock *MockProvidersInterface) ListProviderShareAssets(ctx context.Context, request sharing.ListProviderShareAssetsRequest) (*sharing.ListProviderShareAssetsResponse, error) {
 	ret := _mock.Called(ctx, request)

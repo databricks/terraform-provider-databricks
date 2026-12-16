@@ -17,7 +17,7 @@ func TestMapToInterfaceDefault(t *testing.T) {
 }
 
 func TestMapToInterfaceValue(t *testing.T) {
-	element := map[string]interface{}{
+	element := map[string]any{
 		"key": "3",
 	}
 	executeBasicMarshalTest(t,

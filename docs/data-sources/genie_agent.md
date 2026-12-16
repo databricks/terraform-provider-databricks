@@ -2,7 +2,9 @@
 subcategory: "AI/BI"
 ---
 # databricks_genie_agent Data Source
-[![Private Preview](https://img.shields.io/badge/Release_Stage-Private_Preview-blueviolet)](https://docs.databricks.com/aws/en/release-notes/release-types)
+[![GA](https://img.shields.io/badge/Release_Stage-GA-green)](https://docs.databricks.com/aws/en/release-notes/release-types)
+
+[API Documentation](https://docs.databricks.com/api/workspace/genieagents)
 
 Retrieves a single Genie Agent by its resource name. Use this data source to reference an existing Genie Agent — for example, to read its configuration or wire its identifier into other resources — without managing its lifecycle.
 

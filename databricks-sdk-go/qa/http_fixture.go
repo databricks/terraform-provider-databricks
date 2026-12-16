@@ -20,9 +20,9 @@ import (
 type HTTPFixture struct {
 	Method          string
 	Resource        string
-	Response        interface{}
+	Response        any
 	Status          int
-	ExpectedRequest interface{}
+	ExpectedRequest any
 	ReuseRequest    bool
 	MatchAny        bool
 }
@@ -110,7 +110,7 @@ func (fixtures HTTPFixtures) Config(t *testing.T) (*config.Config, *httptest.Ser
 			}
 		}
 		if !found {
-			receivedRequest := map[string]interface{}{}
+			receivedRequest := map[string]any{}
 			buf := new(bytes.Buffer)
 			_, err := buf.ReadFrom(req.Body)
 			assert.NoError(t, err, err)

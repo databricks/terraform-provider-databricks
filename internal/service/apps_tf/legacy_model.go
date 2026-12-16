@@ -1622,9 +1622,10 @@ func (m AppDeploymentArtifacts_SdkV2) Type(ctx context.Context) attr.Type {
 type AppDeploymentScanFinding_SdkV2 struct {
 	// The app-relative path of the file the finding was reported in.
 	FilePath types.String `tfsdk:"file_path"`
-	// The stable id of the finding (the last segment of `name`), derived from
-	// the rule, file, and line so the same issue keeps its triage status across
-	// re-scans.
+	// The stable ID of the finding (the last segment of `name`). Code and
+	// secret IDs are derived from the rule, file and line; dependency IDs use
+	// the rule, lockfile and full versioned package URL. A dependency version
+	// change creates a new finding and does not carry over triage.
 	FindingId types.String `tfsdk:"finding_id"`
 	// The line number the finding was reported at.
 	Line types.Int64 `tfsdk:"line"`
@@ -1635,8 +1636,8 @@ type AppDeploymentScanFinding_SdkV2 struct {
 	Name types.String `tfsdk:"name"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The scanner that produced the finding. Unset when the scanner is not
-	// recognized.
+	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
+	// only for code-analysis findings; unset for other categories.
 	ScannerType types.String `tfsdk:"scanner_type"`
 	// The severity reported by the scanner. Unset when the scanner did not
 	// report a recognized severity.
@@ -4703,9 +4704,9 @@ type AsyncUpdateAppRequest_SdkV2 struct {
 	// Comma-separated names of the `app` fields to update, such as
 	// `description` or `resources`. A field named in the mask but absent from
 	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`. Sent
-	// in the request body together with `app`. A `*` mask does not include
-	// `custom_domains`; name it to set or clear them. Apps in a space can only
-	// update `description` and `resources`.
+	// in the request body together with `app`. Name `custom_domains` explicitly
+	// to update it; a `*` mask excludes it. Apps in a space can update
+	// `description` and, when supported by the space, `resources`.
 	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
@@ -6876,8 +6877,8 @@ func (m *ListAppDeploymentsResponse_SdkV2) SetAppDeployments(ctx context.Context
 type ListAppsRequest_SdkV2 struct {
 	// Upper bound for items returned.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Opaque token from a previous response. Omit it to request the first page.
+	// If a token is rejected, restart the listing without it.
 	PageToken types.String `tfsdk:"-"`
 	// Filter apps by app space name. When specified, only apps belonging to
 	// this space are returned.
@@ -6933,9 +6934,10 @@ func (m ListAppsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A page of apps. ListApps does not return a total count.
 type ListAppsResponse_SdkV2 struct {
 	Apps types.List `tfsdk:"apps"`
-	// Pagination token to request the next page of apps.
+	// Opaque token to request the next page of apps.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -7522,6 +7524,59 @@ func (m *Operation_SdkV2) SetError(ctx context.Context, v DatabricksServiceExcep
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
 	m.Error = types.ListValueMust(t, vs)
+}
+
+type RollbackAppDeploymentRequest_SdkV2 struct {
+	// The id of the succeeded deployment to roll back to.
+	DeploymentId types.String `tfsdk:"deployment_id"`
+	// The name of the app to roll back.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *RollbackAppDeploymentRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RollbackAppDeploymentRequest_SdkV2) {
+}
+
+func (to *RollbackAppDeploymentRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from RollbackAppDeploymentRequest_SdkV2) {
+}
+
+func (m RollbackAppDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["deployment_id"] = attrs["deployment_id"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RollbackAppDeploymentRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RollbackAppDeploymentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RollbackAppDeploymentRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m RollbackAppDeploymentRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"deployment_id": m.DeploymentId,
+			"name":          m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RollbackAppDeploymentRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"deployment_id": types.StringType,
+			"name":          types.StringType,
+		},
+	}
 }
 
 // An app space groups Databricks apps and shares configuration across them.

@@ -418,7 +418,7 @@ func TestImportMwsPrivateAccessSettings(t *testing.T) {
 			d := mws_private_access_settings.ResourceMwsPrivateAccessSettings().ToResource().TestResourceData()
 			d.SetId(testAccountID + "/pas-1")
 			d.Set("private_access_settings_id", "pas-1")
-			d.Set("allowed_vpc_endpoint_ids", []interface{}{"vpce-1", "vpce-2"})
+			d.Set("allowed_vpc_endpoint_ids", []any{"vpce-1", "vpce-2"})
 
 			r := &resource{
 				ID:       testAccountID + "/pas-1",
@@ -563,10 +563,10 @@ func TestImportMwsNetworks(t *testing.T) {
 			d.SetId(testAccountID + "/network-1")
 
 			// Set VPC endpoints
-			vpcEndpoints := []interface{}{
-				map[string]interface{}{
-					"dataplane_relay": []interface{}{"vpce-relay-1", "vpce-relay-2"},
-					"rest_api":        []interface{}{"vpce-api-1"},
+			vpcEndpoints := []any{
+				map[string]any{
+					"dataplane_relay": []any{"vpce-relay-1", "vpce-relay-2"},
+					"rest_api":        []any{"vpce-api-1"},
 				},
 			}
 			d.Set("vpc_endpoints", vpcEndpoints)

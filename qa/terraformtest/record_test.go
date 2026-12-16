@@ -177,17 +177,24 @@ func TestReplaceRecordingIsAtomicAndRefusesConcurrentEdits(t *testing.T) {
 	require.Len(t, entries, 1)
 }
 
-func recorderSubprocess(t *testing.T, directory, profile string) (string, error) {
+func recorderSubprocess(t *testing.T, directory, profile string, env ...string) (string, error) {
+	t.Helper()
+	return recorderCommand(t, directory, profile, "^TestDirectoryRunnerHelper$/^One$", env...)
+}
+
+// env entries override the defaults, since exec uses the last value of a key.
+func recorderCommand(t *testing.T, directory, profile, filter string, env ...string) (string, error) {
 	t.Helper()
 	executable, err := os.Executable()
 	require.NoError(t, err)
-	cmd := exec.Command(executable, "-test.v", "-test.run=^TestDirectoryRunnerHelper$/^One$")
+	cmd := exec.Command(executable, "-test.v", "-test.run="+filter)
 	cmd.Env = append(os.Environ(), "TERRAFORMTEST_DISCOVERY_DIRECTORY="+directory, recorderProfileEnv+"="+profile)
 	// Simulate a developer invocation inside CI. The selected profile points
 	// only to this test's local peer; production entry points still reject CI.
 	for _, name := range []string{"CI", "GITHUB_ACTIONS", "TF_BUILD", "BUILDKITE", "JENKINS_URL"} {
 		cmd.Env = append(cmd.Env, name+"=")
 	}
+	cmd.Env = append(cmd.Env, env...)
 	output, err := cmd.CombinedOutput()
 	return strings.TrimSpace(string(output)), err
 }

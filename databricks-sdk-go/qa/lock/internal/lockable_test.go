@@ -12,7 +12,7 @@ func TestGenerateBlobName(t *testing.T) {
 
 	cases := []struct {
 		name string
-		in   interface{}
+		in   any
 		want string
 	}{
 		{
@@ -47,7 +47,7 @@ func TestGenerateBlobName_Panic(t *testing.T) {
 	}
 	cases := []struct {
 		name string
-		in   interface{}
+		in   any
 	}{
 		{
 			name: "unsupported type",

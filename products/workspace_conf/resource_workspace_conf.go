@@ -214,6 +214,36 @@ func SafeSetStatus(ctx context.Context, w *databricks.WorkspaceClient, removed m
 	return err
 }
 
+func readWorkspaceConf(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
+	config := d.Get("custom_config").(map[string]any)
+	log.Printf("[DEBUG] Config available in state: %v", config)
+	w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
+	if err != nil {
+		return err
+	}
+	var keys []string
+	for k := range config {
+		keys = append(keys, k)
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	remote, err := SafeGetStatus(ctx, w, keys)
+	if err != nil {
+		return err
+	}
+	// Unlike most resources, store the server's value even when it differs
+	// from config only in spelling, such as "TRue" stored as "true". Delete
+	// and key removal pick each key's reset value from state ("false" for
+	// booleans, "" otherwise), and keys the server stores as booleans
+	// reject "", so a boolean key must be stored as the server spells it.
+	for k, v := range remote {
+		config[k] = v
+	}
+	log.Printf("[DEBUG] Setting new config to state: %v", config)
+	return d.Set("custom_config", config)
+}
+
 // ResourceWorkspaceConf maintains workspace configuration for specified keys
 func ResourceWorkspaceConf() common.Resource {
 	s := map[string]*schema.Schema{
@@ -230,30 +260,7 @@ func ResourceWorkspaceConf() common.Resource {
 		},
 		Create: applyWorkspaceConf,
 		Update: updateWorkspaceConf,
-		Read: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
-			config := d.Get("custom_config").(map[string]any)
-			log.Printf("[DEBUG] Config available in state: %v", config)
-			w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
-			if err != nil {
-				return err
-			}
-			var keys []string
-			for k := range config {
-				keys = append(keys, k)
-			}
-			if len(keys) == 0 {
-				return nil
-			}
-			remote, err := SafeGetStatus(ctx, w, keys)
-			if err != nil {
-				return err
-			}
-			for k, v := range remote {
-				config[k] = v
-			}
-			log.Printf("[DEBUG] Setting new config to state: %v", config)
-			return d.Set("custom_config", config)
-		},
+		Read:   readWorkspaceConf,
 		Delete: deleteWorkspaceConf,
 		Schema: s,
 	}

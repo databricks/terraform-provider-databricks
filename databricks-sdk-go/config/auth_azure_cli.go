@@ -160,7 +160,7 @@ func (ts *azureCliTokenSource) Token(ctx context.Context) (*oauth2.Token, error)
 	logger.Infof(ctx, "Refreshed OAuth token for %s%s from Azure CLI, which expires on %s",
 		ts.resource, tenantIdDebug, it.ExpiresOn)
 
-	var extra map[string]interface{}
+	var extra map[string]any
 	err = json.Unmarshal(tokenBytes, &extra)
 	if err != nil {
 		return nil, fmt.Errorf("cannot unmarshal extra: %w", err)

@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"maps"
 	"os"
+	"slices"
 	"sort"
 	"sync"
 	"testing"
@@ -36,12 +38,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/exp/maps"
 )
 
 func importContextForTest() *importContext {
 	p := sdkv2.DatabricksProvider()
-	supportedResources := maps.Keys(resourcesMap)
+	supportedResources := slices.Collect(maps.Keys(resourcesMap))
 
 	// Initialize Plugin Framework provider for tests
 	ctx := context.Background()

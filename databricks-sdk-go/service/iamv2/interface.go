@@ -525,6 +525,14 @@ type WorkspaceIamV2Service interface {
 	// Databricks ID.
 	GetGroupProxy(ctx context.Context, request GetGroupProxyRequest) (*Group, error)
 
+	// Gets the principal's identity in the current workspace.
+	GetMeProxy(ctx context.Context, request GetMeProxyRequest) (*Me, error)
+
+	// Gets one direct or inherited parent group of the principal in the current
+	// workspace. Returns a NOT_FOUND error if the group is not a direct or
+	// inherited parent group.
+	GetMeTransitiveParentGroupProxy(ctx context.Context, request GetMeTransitiveParentGroupProxyRequest) (*MeTransitiveParentGroup, error)
+
 	// Gets a service principal in the account that contains this workspace by
 	// its Databricks ID.
 	GetServicePrincipalProxy(ctx context.Context, request GetServicePrincipalProxyRequest) (*ServicePrincipal, error)
@@ -570,6 +578,10 @@ type WorkspaceIamV2Service interface {
 	// Databricks ID. Groups in your identity provider that haven't been added
 	// to Databricks aren't included.
 	ListGroupsProxy(ctx context.Context, request ListGroupsProxyRequest) (*ListGroupsResponse, error)
+
+	// Lists direct and inherited parent groups for the principal in the current
+	// workspace.
+	ListMeTransitiveParentGroupsProxy(ctx context.Context, request ListMeTransitiveParentGroupsProxyRequest) (*ListMeTransitiveParentGroupsResponse, error)
 
 	// Lists the service principals in the account that contains this workspace,
 	// sorted by Databricks ID. Service principals in your identity provider

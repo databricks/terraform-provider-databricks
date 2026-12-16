@@ -2,13 +2,16 @@ package recipient
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"regexp"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/service/sharing"
-	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+
+	"github.com/databricks/terraform-provider-databricks/common"
 )
 
 func recepientPropertiesSuppressDiff(k, old, new string, d *schema.ResourceData) bool {
@@ -26,10 +29,68 @@ type RecipientSchemaStruct struct {
 	common.Namespace
 }
 
+// validateRecipientInviteFields fails the plan for invite settings that don't match the
+// authentication type. The API ignores the allowlists on other recipients, which would leave them in
+// state looking applied. It rejects the other combinations only at create, and each forces
+// replacement, so Terraform would delete an existing recipient before the create fails.
+func validateRecipientInviteFields(d *schema.ResourceDiff) error {
+	if !d.NewValueKnown("authentication_type") {
+		return nil
+	}
+	isEmail := d.Get("authentication_type") == string(sharing.AuthenticationTypeEmail)
+	if _, ok := d.GetOk("email"); isEmail && !ok && d.NewValueKnown("email") {
+		return fmt.Errorf("email is required when authentication_type is EMAIL")
+	}
+	for _, path := range []string{"email", "allowed_acceptance_types", "allowed_data_recipient_global_metastore_ids"} {
+		if _, ok := d.GetOk(path); ok && !isEmail {
+			return fmt.Errorf("%s is only supported when authentication_type is EMAIL", path)
+		}
+	}
+	if _, ok := d.GetOk("data_recipient_global_metastore_id"); ok && isEmail {
+		return fmt.Errorf("data_recipient_global_metastore_id is not supported when authentication_type is EMAIL; use allowed_data_recipient_global_metastore_ids")
+	}
+	// An empty allowed_acceptance_types allows TOKEN. The API accepts an IP list added in place without
+	// TOKEN acceptance, where it has no effect and makes a later replacement fail, so this check doesn't
+	// wait for a replacement.
+	acceptanceTypes, restricted := d.GetOk("allowed_acceptance_types")
+	if _, ok := d.GetOk("ip_access_list"); ok && isEmail && restricted && d.NewValueKnown("allowed_acceptance_types") &&
+		!acceptanceTypes.(*schema.Set).Contains(string(sharing.AuthenticationTypeToken)) {
+		return fmt.Errorf("ip_access_list is only supported when allowed_acceptance_types allows TOKEN")
+	}
+	return nil
+}
+
+// customizeInviteFieldsSchema sets how the plan treats an email recipient's invite settings.
+func customizeInviteFieldsSchema(s map[string]*schema.Schema) {
+	// The API can't change an email recipient's invite settings after creation. It compares
+	// emails case-insensitively and the allowlists are sets, so neither a case change nor a
+	// reorder replaces the recipient.
+	common.CustomizeSchemaPath(s, "email").SetForceNew().SetCustomSuppressDiff(common.EqualFoldDiffSuppress)
+	for _, path := range []string{"allowed_acceptance_types", "allowed_data_recipient_global_metastore_ids"} {
+		common.CustomizeSchemaPath(s, path).SetForceNew().SetSliceSet()
+	}
+	// The API drops unknown acceptance types, and an empty list allows both, so a typo would allow
+	// every type.
+	common.MustSchemaPath(s, "allowed_acceptance_types").Elem.(*schema.Schema).ValidateFunc =
+		validation.StringInSlice([]string{"TOKEN", "DATABRICKS"}, false)
+	// The API stores the metastore UUID in lower case, so an upper-case one would differ from the
+	// state on every plan and replace the recipient.
+	common.MustSchemaPath(s, "allowed_data_recipient_global_metastore_ids").Elem.(*schema.Schema).ValidateFunc =
+		validation.StringMatch(regexp.MustCompile(`(^|:)[^:A-Z]*$`), "the metastore UUID must be lower case")
+}
+
+func customizeRecipientDiff(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
+	if err := validateRecipientInviteFields(d); err != nil {
+		return err
+	}
+	return common.NamespaceCustomizeDiffNoForceNew(ctx, d, c)
+}
+
 func ResourceRecipient() common.Resource {
 	recipientSchema := common.StructToSchema(RecipientSchemaStruct{}, func(s map[string]*schema.Schema) map[string]*schema.Schema {
 		common.CustomizeSchemaPath(s, "authentication_type").SetForceNew().SetRequired().SetValidateFunc(
-			validation.StringInSlice([]string{"TOKEN", "DATABRICKS"}, false))
+			validation.StringInSlice([]string{"TOKEN", "DATABRICKS", "EMAIL"}, false))
+		customizeInviteFieldsSchema(s)
 		common.CustomizeSchemaPath(s, "sharing_code").SetSuppressDiff().SetForceNew().SetSensitive()
 		common.CustomizeSchemaPath(s, "name").SetForceNew().SetRequired().SetCustomSuppressDiff(common.EqualFoldDiffSuppress)
 		common.CustomizeSchemaPath(s, "owner").SetSuppressDiff()
@@ -53,10 +114,8 @@ func ResourceRecipient() common.Resource {
 		return s
 	})
 	return common.Resource{
-		Schema: recipientSchema,
-		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
-			return common.NamespaceCustomizeDiffNoForceNew(ctx, d, c)
-		},
+		Schema:        recipientSchema,
+		CustomizeDiff: customizeRecipientDiff,
 		Create: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
 			if err != nil {

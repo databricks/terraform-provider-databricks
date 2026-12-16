@@ -7,13 +7,13 @@ import (
 	"log"
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/service/catalog"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
-	"golang.org/x/exp/slices"
 
 	"github.com/databricks/terraform-provider-databricks/catalog/uc"
 	"github.com/databricks/terraform-provider-databricks/common"

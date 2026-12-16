@@ -551,7 +551,7 @@ func (ti *SqlTableInfo) applySql(sqlQuery string) error {
 func columnChangesCustomizeDiff(d *schema.ResourceDiff, newTable *SqlTableInfo) error {
 	// Using plain type casting for oldCols because DiffToStructPointer does not support old value in the diff.
 	old, _ := d.GetChange("column")
-	oldCols := old.([]interface{})
+	oldCols := old.([]any)
 	newColumnInfos := newTable.ColumnInfos
 
 	if len(oldCols) == len(newColumnInfos) {
@@ -597,9 +597,9 @@ func assertNoColumnTypeChange(name string, oldType string, newType string) error
 	return nil
 }
 
-func assertNoColumnTypeDiff(oldCols []interface{}, newColumnInfos []SqlColumnInfo) error {
+func assertNoColumnTypeDiff(oldCols []any, newColumnInfos []SqlColumnInfo) error {
 	for i, oldCol := range oldCols {
-		oldColMap := oldCol.(map[string]interface{})
+		oldColMap := oldCol.(map[string]any)
 		if err := assertNoColumnTypeChange(oldColMap["name"].(string), oldColMap["type"].(string), newColumnInfos[i].Type); err != nil {
 			return err
 		}
@@ -611,14 +611,14 @@ func assertNoColumnTypeDiff(oldCols []interface{}, newColumnInfos []SqlColumnInf
 }
 
 // This function will throw if column addition or removal is happening together with column info field values.
-func assertNoColumnMembershipAndFieldValueUpdate(oldCols []interface{}, newColumnInfos []SqlColumnInfo) error {
+func assertNoColumnMembershipAndFieldValueUpdate(oldCols []any, newColumnInfos []SqlColumnInfo) error {
 	newColsNameToMap := make(map[string]SqlColumnInfo)
 	for _, newCol := range newColumnInfos {
 		newColsNameToMap[newCol.Name] = newCol
 	}
 	// Walk the old columns in order so that the error names the first changed column on every plan.
 	for _, oldCol := range oldCols {
-		oldColMap := oldCol.(map[string]interface{})
+		oldColMap := oldCol.(map[string]any)
 		name := oldColMap["name"].(string)
 		newCol, exists := newColsNameToMap[name]
 		if !exists {

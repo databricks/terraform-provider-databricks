@@ -1,6 +1,6 @@
 # schema-classifier
 
-Classifies deltas between two `terraform providers schema -json` dumps as **breaking** or **non-breaking** and exits non-zero on any breaking change. Invoked by `scripts/diff-schema.sh` after the existing `jd` JSON diff.
+Classifies deltas between two `terraform providers schema -json` dumps as **breaking** or **non-breaking**. Its `text` and `markdown` reports exit non-zero on any breaking change, and `scripts/diff-schema.sh` runs it after the existing `jd` JSON diff. Its `json` output lists every change entry for tools that render their own view of the diff, such as release notes, and doesn't gate.
 
 ## Scope
 
@@ -10,10 +10,11 @@ The classifier looks **only** at what Terraform Core sees in the JSON schema dum
 
 Every rule below is encoded in `classify.go` and pinned by a unit test in `classify_test.go`. The rationale column says why we landed on the verdict.
 
-### Breaking — these make the classifier exit non-zero
+### Breaking: these make the `text` and `markdown` reports exit non-zero
 
 | Rule | Path-level signal | Rationale |
 |---|---|---|
+| `ProviderRemoved` | A provider disappears from the dump | Treated as breaking to be safe: every resource and data source of the provider disappears from the dump with it |
 | `ResourceRemoved` / `DataSourceRemoved` | A resource or data source disappears from the dump | Configs referencing it fail to plan |
 | `AttributeRemoved` | An attribute disappears from a resource / data source / nested block | Configs setting it fail with `Unsupported argument` |
 | `RequiredAttributeAdded` | A new attribute appears with `required: true` | Existing configs that don't set it fail with `Missing required argument` |
@@ -33,6 +34,7 @@ Every rule below is encoded in `classify.go` and pinned by a unit test in `class
 
 | Rule | Path-level signal | Rationale |
 |---|---|---|
+| `ProviderAdded` | A new provider appears in the dump | Pure addition |
 | `ResourceAdded` / `DataSourceAdded` | A new resource or data source appears | Pure addition |
 | `OptionalAttributeAdded` | A new attribute appears with `optional: true` | Pure addition |
 | `ComputedAttributeAdded` | A new attribute appears as computed-only | Pure addition; user can't set it |
@@ -42,7 +44,7 @@ Every rule below is encoded in `classify.go` and pinned by a unit test in `class
 | `BlockTypeAdded` | A new nested block with `min_items=0` (or unset) | Pure addition |
 | `MaxItemsRelaxed` | A block's `max_items` increased or was removed | Strictly looser |
 | `MinItemsDecreased` | A block's `min_items` decreased | Strictly looser |
-| _Description-only changes_ | `description` / `description_kind` / `deprecated` toggles | Cosmetic / advisory only |
+| _Description-only changes_ | `description` / `description_kind` / `deprecated` toggles | Cosmetic / advisory only. The classifier emits no change entry for them |
 
 ### What we do not detect (by design — out of scope)
 
@@ -68,10 +70,95 @@ Or run the binary against pre-dumped schemas:
 
 ```sh
 go build -mod=mod -o /tmp/schema-classifier ./scripts/schema-classifier
-/tmp/schema-classifier --base BASE.json --head HEAD.json [--format text|markdown] [--allow-breaking]
+/tmp/schema-classifier --base BASE.json --head HEAD.json [--format text|markdown|json] [--allow-breaking]
 ```
 
-Exit codes: `0` = no breaking changes (or `--allow-breaking` set); `1` = breaking change(s) detected; `2` = invocation error.
+Exit codes for `text` and `markdown`:
+
+- `0`: no breaking changes, or `--allow-breaking` is set.
+- `1`: breaking change(s) detected.
+- `2`: invocation error, such as a missing flag or an input that is not a provider schema dump.
+
+`json` exits `0` on any diff, breaking changes included, and `2` on an invocation error.
+
+Both inputs must be `terraform providers schema -json` dumps. The classifier rejects an input with exit `2` when:
+
+- it has no `format_version`, such as `null` or `{}`.
+- its `format_version` is not `1.x`, the only dump format the classifier reads.
+- a provider in `provider_schemas` is `null`.
+- it has no providers and has a top-level key other than `format_version` and `provider_schemas`, as a `terraform show -json` plan or state does.
+
+A dump with no providers, such as `{"format_version":"1.0"}`, is still valid. The `terraform show -json` output of an empty state looks the same, so the classifier can't reject it. Without these checks, `null`, `{}` or a plan would read as a schema with no providers. As `--head`, such an input would make the report list every base provider as removed.
+
+## JSON output
+
+`--format json` prints one JSON object with every change entry, breaking and non-breaking, sorted by `path`. The `text` and `markdown` reports list the same entries, but grouped with the breaking ones first. Nothing is filtered or grouped, so a consumer decides which entries to show and how to word them. Downstream tools decode this output, so treat its shape as a contract: add fields rather than rename or remove them, and add a row below for each new `kind`.
+
+```json
+{
+  "changes": [
+    {
+      "kind": "OptionalAttributeAdded",
+      "severity": "non-breaking",
+      "provider": "registry.terraform.io/databricks/databricks",
+      "artifact_kind": "resource",
+      "artifact": "databricks_widget",
+      "element": "attribute",
+      "attribute_path": "spec.max_workers",
+      "path": "registry.terraform.io/databricks/databricks.resource.databricks_widget.block_types.spec.attributes.max_workers",
+      "message": "New optional attribute \"max_workers\" added"
+    }
+  ]
+}
+```
+
+An empty diff prints an empty `changes` list, never `null`. Every field is always present and is a string:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `kind` | one of the kinds below | The rule that matched |
+| `severity` | `breaking`, `non-breaking` | Whether the change breaks existing configurations, as the kind table says |
+| `provider` | a provider source address | The provider the change belongs to |
+| `artifact_kind` | `provider`, `resource`, `data_source` | The schema the change is in: the provider's own configuration schema (or the whole provider, for `ProviderAdded` and `ProviderRemoved`), a resource, or a data source |
+| `artifact` | a type name, such as `databricks_widget` | The resource or data source type name. For `artifact_kind` `provider`, the provider source address |
+| `element` | `artifact`, `attribute`, `block` | What changed: the artifact itself (added or removed), an attribute, or a nested block |
+| `attribute_path` | a dotted path, such as `spec.max_workers` | The attribute or block inside the artifact, joining the names of the enclosing blocks and nested attributes. Empty when `element` is `artifact` |
+| `path` | a dotted path | The change's full location, as the `text` and `markdown` reports print it. It identifies the change for display and sorting, but it is not a path through the dump's JSON: it writes `resource` for `resource_schemas.<name>.block`, for example. Use the fields above to locate the change |
+| `message` | free text | A one-line description of the change for people. Don't parse it |
+
+Each kind always has the same `severity`. Most kinds also have one `element`, but the last five can have either, so read `element` from the entry rather than infer it from `kind`:
+
+| `kind` | `severity` | `element` |
+|---|---|---|
+| `ProviderAdded` | `non-breaking` | `artifact` |
+| `ProviderRemoved` | `breaking` | `artifact` |
+| `ResourceAdded` | `non-breaking` | `artifact` |
+| `ResourceRemoved` | `breaking` | `artifact` |
+| `DataSourceAdded` | `non-breaking` | `artifact` |
+| `DataSourceRemoved` | `breaking` | `artifact` |
+| `OptionalAttributeAdded` | `non-breaking` | `attribute` |
+| `ComputedAttributeAdded` | `non-breaking` | `attribute` |
+| `RequiredAttributeAdded` | `breaking` | `attribute` |
+| `AttributeRemoved` | `breaking` | `attribute` |
+| `TypeChanged` | `breaking` | `attribute` |
+| `OptionalToRequired` | `breaking` | `attribute` |
+| `ComputedOnlyToRequired` | `breaking` | `attribute` |
+| `RequiredToOptional` | `non-breaking` | `attribute` |
+| `ComputedAdded` | `non-breaking` | `attribute` |
+| `ComputedRemoved` | `breaking` | `attribute` |
+| `BecameComputedOnly` | `breaking` | `attribute` |
+| `SensitiveAdded` | `non-breaking` | `attribute` |
+| `SensitiveRemoved` | `breaking` | `attribute` |
+| `BlockTypeAdded` | `non-breaking` | `block` |
+| `RequiredBlockTypeAdded` | `breaking` | `block` |
+| `BlockTypeRemoved` | `breaking` | `block` |
+| `NestingModeChanged` | `breaking` | `attribute` or `block` |
+| `MinItemsIncreased` | `breaking` | `attribute` or `block` |
+| `MinItemsDecreased` | `non-breaking` | `attribute` or `block` |
+| `MaxItemsRelaxed` | `non-breaking` | `attribute` or `block` |
+| `MaxItemsDecreased` | `breaking` | `attribute` or `block` |
+
+The last five kinds apply to a nested block or to a Plugin Framework attribute with a `nested_type`, and `element` tells them apart. The four item-limit kinds appear for a `nested_type` attribute only when the dump records its `min_items` or `max_items`, which Plugin Framework dumps may leave out. One schema delta can produce more than one entry with the same `path`, such as `TypeChanged` and `OptionalToRequired` for the same attribute. Description and deprecation changes produce no entry.
 
 ## Maintaining the taxonomy
 
@@ -79,6 +166,6 @@ When changing rules, update three things in lockstep:
 
 1. The classifier in `classify.go` (the rule itself).
 2. A passing test row in `classify_test.go` (so the verdict is pinned).
-3. The matching row in this README.
+3. The matching rows in this README: the rule taxonomy and the JSON kind table.
 
 The test file is the executable source of truth; this README is the human-readable spec.

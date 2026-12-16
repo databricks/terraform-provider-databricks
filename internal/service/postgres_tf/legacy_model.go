@@ -14663,6 +14663,119 @@ func (m *UpdateSnapshotScheduleRequest_SdkV2) SetSnapshotSchedule(ctx context.Co
 	m.SnapshotSchedule = types.ListValueMust(t, vs)
 }
 
+type UpdateSyncedTableRequest_SdkV2 struct {
+	// The full resource name of the synced table, where (catalog, schema,
+	// table) are the Unity Catalog names of the synced table.
+	//
+	// Format: "synced_tables/{catalog}.{schema}.{table}".
+	//
+	// For the corresponding source table in Unity Catalog, look for the
+	// "source_table_full_name" attribute.
+	Name types.String `tfsdk:"-"`
+
+	SyncedTable types.List `tfsdk:"synced_table"`
+	// The list of fields to update. Updatable paths include
+	// spec.accelerated_sync and *.
+	UpdateMask types.String `tfsdk:"-"`
+}
+
+func (to *UpdateSyncedTableRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateSyncedTableRequest_SdkV2) {
+	if !from.SyncedTable.IsNull() && !from.SyncedTable.IsUnknown() {
+		if toSyncedTable, ok := to.GetSyncedTable(ctx); ok {
+			if fromSyncedTable, ok := from.GetSyncedTable(ctx); ok {
+				// Recursively sync the fields of SyncedTable
+				toSyncedTable.SyncFieldsDuringCreateOrUpdate(ctx, fromSyncedTable)
+				to.SetSyncedTable(ctx, toSyncedTable)
+			}
+		}
+	}
+}
+
+func (to *UpdateSyncedTableRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from UpdateSyncedTableRequest_SdkV2) {
+	if !from.SyncedTable.IsNull() && !from.SyncedTable.IsUnknown() {
+		if toSyncedTable, ok := to.GetSyncedTable(ctx); ok {
+			if fromSyncedTable, ok := from.GetSyncedTable(ctx); ok {
+				toSyncedTable.SyncFieldsDuringRead(ctx, fromSyncedTable)
+				to.SetSyncedTable(ctx, toSyncedTable)
+			}
+		}
+	}
+}
+
+func (m UpdateSyncedTableRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["synced_table"] = attrs["synced_table"].SetRequired()
+	attrs["synced_table"] = attrs["synced_table"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["name"] = attrs["name"].SetRequired()
+	attrs["update_mask"] = attrs["update_mask"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in UpdateSyncedTableRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m UpdateSyncedTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"synced_table": reflect.TypeFor[SyncedTable_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, UpdateSyncedTableRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m UpdateSyncedTableRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":         m.Name,
+			"synced_table": m.SyncedTable,
+			"update_mask":  m.UpdateMask,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m UpdateSyncedTableRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+			"synced_table": basetypes.ListType{
+				ElemType: SyncedTable_SdkV2{}.Type(ctx),
+			},
+			"update_mask": types.StringType,
+		},
+	}
+}
+
+// GetSyncedTable returns the value of the SyncedTable field in UpdateSyncedTableRequest_SdkV2 as
+// a SyncedTable_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateSyncedTableRequest_SdkV2) GetSyncedTable(ctx context.Context) (SyncedTable_SdkV2, bool) {
+	var e SyncedTable_SdkV2
+	if m.SyncedTable.IsNull() || m.SyncedTable.IsUnknown() {
+		return e, false
+	}
+	var v []SyncedTable_SdkV2
+	d := m.SyncedTable.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSyncedTable sets the value of the SyncedTable field in UpdateSyncedTableRequest_SdkV2.
+func (m *UpdateSyncedTableRequest_SdkV2) SetSyncedTable(ctx context.Context, v SyncedTable_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["synced_table"]
+	m.SyncedTable = types.ListValueMust(t, vs)
+}
+
 // Take a snapshot once per week, on the configured day at the configured hour.
 type WeeklySchedule_SdkV2 struct {
 	// The day of the week on which to take the snapshot.

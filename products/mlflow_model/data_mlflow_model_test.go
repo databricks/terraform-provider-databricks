@@ -40,14 +40,14 @@ func TestDataSourceModel(t *testing.T) {
 		Resource:    DataSourceModel(),
 		ID:          ".",
 		HCL:         fmt.Sprintf(`name = "%s"`, modelName),
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"name":             modelName,
 		"user_id":          "me@databricks.com",
 		"description":      "Staging model",
-		"latest_versions":  []interface{}{},
+		"latest_versions":  []any{},
 		"id":               "1",
 		"permission_level": "CAN_MANAGE",
-		"tags":             []interface{}{},
+		"tags":             []any{},
 	})
 }
 

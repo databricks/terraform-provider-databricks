@@ -2,10 +2,10 @@ package marshal
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"golang.org/x/exp/slices"
 )
 
 type customStruct struct {
@@ -22,11 +22,11 @@ type customStruct struct {
 	PBool  *bool    `json:"pbool,omitempty"`
 
 	// Other types and structs
-	Slice      []int                    `json:"slice,omitempty"`
-	Interface  interface{}              `json:"interface,omitempty"`
-	BasicMap   map[string]string        `json:"basicmap,omitempty"`
-	MapToArray map[string][]interface{} `json:"maptoarray,omitempty"`
-	MapToInt   map[string]interface{}   `json:"maptoint,omitempty"`
+	Slice      []int             `json:"slice,omitempty"`
+	Interface  any               `json:"interface,omitempty"`
+	BasicMap   map[string]string `json:"basicmap,omitempty"`
+	MapToArray map[string][]any  `json:"maptoarray,omitempty"`
+	MapToInt   map[string]any    `json:"maptoint,omitempty"`
 
 	ChildFS   structFS   `json:"childfs,omitempty"`
 	ChildNoFS structNoFS `json:"childnofs,omitempty"`
@@ -127,8 +127,8 @@ func compareSlices(t *testing.T, s1 []string, s2 []string) {
 }
 
 func compareJSON(t *testing.T, json1 string, json2 string) {
-	var i1 interface{}
-	var i2 interface{}
+	var i1 any
+	var i2 any
 	err := json.Unmarshal([]byte(json1), &i1)
 	assert.NoError(t, err, "error while unmarshalling")
 	err = json.Unmarshal([]byte(json2), &i2)

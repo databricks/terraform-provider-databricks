@@ -5,14 +5,87 @@ package sharing
 import (
 	"fmt"
 
+	"github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/marshal"
 	"github.com/databricks/databricks-sdk-go/service/catalog"
 )
+
+// Where a shared asset stands in Global Distribution for a region.
+type AssetGlobalDistributionState string
+
+const AssetGlobalDistributionStateNothingToReplicate AssetGlobalDistributionState = `NOTHING_TO_REPLICATE`
+
+const AssetGlobalDistributionStateReplicated AssetGlobalDistributionState = `REPLICATED`
+
+// String representation for [fmt.Print]
+func (f *AssetGlobalDistributionState) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *AssetGlobalDistributionState) Set(v string) error {
+	switch v {
+	case `NOTHING_TO_REPLICATE`, `REPLICATED`:
+		*f = AssetGlobalDistributionState(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "NOTHING_TO_REPLICATE", "REPLICATED"`, v)
+	}
+}
+
+// Values returns all possible values for AssetGlobalDistributionState.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *AssetGlobalDistributionState) Values() []AssetGlobalDistributionState {
+	return []AssetGlobalDistributionState{
+		AssetGlobalDistributionStateNothingToReplicate,
+		AssetGlobalDistributionStateReplicated,
+	}
+}
+
+// Type always returns AssetGlobalDistributionState to satisfy [pflag.Value] interface
+func (f *AssetGlobalDistributionState) Type() string {
+	return "AssetGlobalDistributionState"
+}
+
+// Global distribution freshness of one shared asset in one region.
+type AssetGlobalDistributionStatus struct {
+	// Type of the shared asset, for example "TABLE" or "VIEW".
+	DataObjectType SharedDataObjectDataObjectType `json:"data_object_type,omitempty"`
+	// Completion time of the last successful copy to the region; unset if the
+	// asset has never been fully copied there. For a view, the oldest
+	// last_replicated_time among its base tables, and unset if any base table
+	// has never been copied or the view reads no tables. The view's base tables
+	// are copied independently, so this is a lower bound rather than a
+	// consistent snapshot.
+	LastReplicatedTime *time.Time `json:"last_replicated_time,omitempty"`
+	// Delta version of the table copy in the region after the last successful
+	// copy. Set only for tables; unset for views and other assets without a
+	// Delta version.
+	ReplicaTableVersion int64 `json:"replica_table_version,omitempty"`
+	// The name the asset is shared as within the share, for example
+	// "schema.table".
+	SharedAs string `json:"shared_as,omitempty"`
+	// Where the asset stands in Global Distribution for the region.
+	State AssetGlobalDistributionState `json:"state,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *AssetGlobalDistributionStatus) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s AssetGlobalDistributionStatus) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
 
 // The delta sharing authentication type.
 type AuthenticationType string
 
 const AuthenticationTypeDatabricks AuthenticationType = `DATABRICKS`
+
+const AuthenticationTypeEmail AuthenticationType = `EMAIL`
 
 const AuthenticationTypeOauthClientCredentials AuthenticationType = `OAUTH_CLIENT_CREDENTIALS`
 
@@ -28,11 +101,11 @@ func (f *AuthenticationType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *AuthenticationType) Set(v string) error {
 	switch v {
-	case `DATABRICKS`, `OAUTH_CLIENT_CREDENTIALS`, `OIDC_FEDERATION`, `TOKEN`:
+	case `DATABRICKS`, `EMAIL`, `OAUTH_CLIENT_CREDENTIALS`, `OIDC_FEDERATION`, `TOKEN`:
 		*f = AuthenticationType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "DATABRICKS", "OAUTH_CLIENT_CREDENTIALS", "OIDC_FEDERATION", "TOKEN"`, v)
+		return fmt.Errorf(`value "%s" is not one of "DATABRICKS", "EMAIL", "OAUTH_CLIENT_CREDENTIALS", "OIDC_FEDERATION", "TOKEN"`, v)
 	}
 }
 
@@ -42,6 +115,7 @@ func (f *AuthenticationType) Set(v string) error {
 func (f *AuthenticationType) Values() []AuthenticationType {
 	return []AuthenticationType{
 		AuthenticationTypeDatabricks,
+		AuthenticationTypeEmail,
 		AuthenticationTypeOauthClientCredentials,
 		AuthenticationTypeOidcFederation,
 		AuthenticationTypeToken,
@@ -186,6 +260,17 @@ func (s CreateProvider) MarshalJSON() ([]byte, error) {
 }
 
 type CreateRecipient struct {
+	// Authentication types the invitee may choose from when activating. Each
+	// value must be **TOKEN** or **DATABRICKS**. Empty allows both. This field
+	// is only present when the __authentication_type__ is **EMAIL**.
+	AllowedAcceptanceTypes []AuthenticationType `json:"allowed_acceptance_types,omitempty"`
+	// Optional allowlist of the data recipient's global metastore IDs permitted
+	// to accept the invite with the DATABRICKS acceptance type. Each ID is of
+	// the form __cloud__:__region__:__metastore-uuid__. Empty means any
+	// metastore is allowed. It has no effect when __allowed_acceptance_types__
+	// doesn't allow **DATABRICKS**. This field is only present when the
+	// __authentication_type__ is **EMAIL**.
+	AllowedDataRecipientGlobalMetastoreIds []string `json:"allowed_data_recipient_global_metastore_ids,omitempty"`
 	// Authentication type that the recipient uses to access shared data. The
 	// type is set when the recipient is created and cannot be changed
 	// afterwards.
@@ -197,6 +282,9 @@ type CreateRecipient struct {
 	// **DATABRICKS**. The identifier is of format
 	// __cloud__:__region__:__metastore-uuid__.
 	DataRecipientGlobalMetastoreId string `json:"data_recipient_global_metastore_id,omitempty"`
+	// The invited email address. Required when the __authentication_type__ is
+	// **EMAIL**, and only present for those recipients.
+	Email string `json:"email,omitempty"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime int64 `json:"expiration_time,omitempty"`
 	// Unique identifier of the recipient.
@@ -219,6 +307,16 @@ type CreateRecipient struct {
 	// properties. To add and remove properties, one would need to perform a
 	// read-modify-write.
 	PropertiesKvpairs *SecurablePropertiesKvPairs `json:"properties_kvpairs,omitempty"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement SecureConnectEnablementEnum `json:"secure_connect_enablement,omitempty"`
 	// The one-time sharing code provided by the data recipient. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	SharingCode string `json:"sharing_code,omitempty"`
@@ -392,6 +490,44 @@ func (s *DeltaSharingTableDependency) UnmarshalJSON(b []byte) error {
 
 func (s DeltaSharingTableDependency) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Possible effective enablement states for SecureConnect on a provider.
+type EffectiveSecureConnectEnablementEnum string
+
+const EffectiveSecureConnectEnablementEnumDisabled EffectiveSecureConnectEnablementEnum = `DISABLED`
+
+const EffectiveSecureConnectEnablementEnumEnabled EffectiveSecureConnectEnablementEnum = `ENABLED`
+
+// String representation for [fmt.Print]
+func (f *EffectiveSecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *EffectiveSecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `DISABLED`, `ENABLED`:
+		*f = EffectiveSecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "DISABLED", "ENABLED"`, v)
+	}
+}
+
+// Values returns all possible values for EffectiveSecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *EffectiveSecureConnectEnablementEnum) Values() []EffectiveSecureConnectEnablementEnum {
+	return []EffectiveSecureConnectEnablementEnum{
+		EffectiveSecureConnectEnablementEnumDisabled,
+		EffectiveSecureConnectEnablementEnumEnabled,
+	}
+}
+
+// Type always returns EffectiveSecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *EffectiveSecureConnectEnablementEnum) Type() string {
+	return "EffectiveSecureConnectEnablementEnum"
 }
 
 type FederationPolicy struct {
@@ -651,6 +787,54 @@ func (s *IpAccessList) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+type ListAssetGlobalDistributionStatusesRequest struct {
+	// Cloud of the global distribution region: one of "aws", "azure", or "gcp".
+	// Case-insensitive.
+	Cloud string `json:"-" url:"cloud"`
+	// Maximum number of statuses to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+	// Cloud region the share is distributed to, for example "us-west-2".
+	// Case-insensitive.
+	Region string `json:"-" url:"region"`
+	// Name of the share.
+	ShareName string `json:"-" url:"-"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListAssetGlobalDistributionStatusesRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListAssetGlobalDistributionStatusesRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One page of asset global distribution statuses.
+type ListAssetGlobalDistributionStatusesResponse struct {
+	// One status per asset in the share, ordered by shared_as then
+	// data_object_type. Assets not yet copied to the region have no
+	// last_replicated_time; a page may be short even with a token.
+	AssetGlobalDistributionStatuses []AssetGlobalDistributionStatus `json:"asset_global_distribution_statuses,omitempty"`
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken string `json:"next_page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListAssetGlobalDistributionStatusesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListAssetGlobalDistributionStatusesResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 type ListFederationPoliciesRequest struct {
 	MaxResults int `json:"-" url:"max_results,omitempty"`
 
@@ -683,6 +867,61 @@ func (s *ListFederationPoliciesResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListFederationPoliciesResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+type ListProviderShareAssetGlobalDistributionStatusesRequest struct {
+	// Maximum number of statuses to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+	// Name of the provider that shares the share.
+	ProviderName string `json:"-" url:"-"`
+	// Name of the share.
+	ShareName string `json:"-" url:"-"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListProviderShareAssetGlobalDistributionStatusesRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListProviderShareAssetGlobalDistributionStatusesRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One page of asset global distribution statuses for a received share.
+type ListProviderShareAssetGlobalDistributionStatusesResponse struct {
+	// One status per table or view in the share that has been copied to the
+	// caller's region or has nothing to copy, ordered by shared_as then
+	// data_object_type. Assets not yet copied are omitted, so a page may be
+	// short or empty even with a token. Empty when the share isn't globally
+	// distributed to the region.
+	AssetGlobalDistributionStatuses []ProviderShareAssetGlobalDistributionStatus `json:"asset_global_distribution_statuses,omitempty"`
+	// Whether the share is globally distributed to the caller's region. True
+	// means every status on this page is conclusive, so assets missing from
+	// asset_global_distribution_statuses haven't been copied yet; false means
+	// the share isn't distributed there. Unset when nothing can be concluded:
+	// the provider couldn't say whether the share is distributed, its copy in
+	// the region is still being provisioned, an asset has no id to look up, or
+	// some view statuses couldn't be determined, so a missing asset may still
+	// be copied.
+	GlobalDistributionEnabled bool `json:"global_distribution_enabled,omitempty"`
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken string `json:"next_page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListProviderShareAssetGlobalDistributionStatusesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListProviderShareAssetGlobalDistributionStatusesResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -817,6 +1056,11 @@ type ListRecipientsRequest struct {
 	MaxResults int `json:"-" url:"max_results,omitempty"`
 	// Opaque pagination token to go to next page based on previous query.
 	PageToken string `json:"-" url:"page_token,omitempty"`
+	// If set, the response is scoped to the child recipients of the named
+	// parent recipient. Child recipients are otherwise hidden from the default
+	// list response. Only applicable to email recipient parents — non-email
+	// recipients have no children to scope to.
+	ParentRecipientName string `json:"-" url:"parent_recipient_name,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -845,6 +1089,47 @@ func (s *ListRecipientsResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListRecipientsResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+type ListShareGlobalDistributionRegionsRequest struct {
+	// Maximum number of regions to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+	// Name of the share.
+	ShareName string `json:"-" url:"-"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListShareGlobalDistributionRegionsRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListShareGlobalDistributionRegionsRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One page of ready regions a share is distributed to.
+type ListShareGlobalDistributionRegionsResponse struct {
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken string `json:"next_page_token,omitempty"`
+	// Ready regions the share is distributed to, sorted by cloud then region. A
+	// region still being set up is not listed.
+	ShareGlobalDistributionRegions []ShareGlobalDistributionRegion `json:"share_global_distribution_regions,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListShareGlobalDistributionRegionsResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListShareGlobalDistributionRegionsResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -972,15 +1257,16 @@ type PartitionValue struct {
 	// The name of the partition column.
 	Name string `json:"name,omitempty"`
 	// The operator to apply for the value. **EQUAL** matches the partition
-	// value exactly; **LIKE** matches it against a SQL `LIKE` pattern.
+	// value exactly; **LIKE** matches it against a SQL `LIKE` pattern; **IN**
+	// matches any of `in_values`.
 	Op PartitionValueOp `json:"op,omitempty"`
 	// The key of a Delta Sharing recipient's property. For example
-	// "databricks-account-id". When this field is set, field `value` can not be
-	// set.
+	// "databricks-account-id". When this field is set, fields `value` and
+	// `in_values` can not be set.
 	RecipientPropertyKey string `json:"recipient_property_key,omitempty"`
-	// The value of the partition column. When this value is not set, it means
-	// `null` value. When this field is set, field `recipient_property_key` can
-	// not be set.
+	// The value of the partition column. For **EQUAL** and **LIKE**, an unset
+	// value means `null`. When this field is set, fields
+	// `recipient_property_key` and `in_values` can not be set.
 	Value string `json:"value,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1248,6 +1534,12 @@ type ProviderInfo struct {
 	// present when the __authentication_type__ is **DATABRICKS**. The
 	// identifier is of format __cloud__:__region__:__metastore-uuid__.
 	DataProviderGlobalMetastoreId string `json:"data_provider_global_metastore_id,omitempty"`
+	// Provider-level SecureConnect status for this recipient, from the last
+	// asynchronous computation of the provider's settings. Share- and
+	// table-level settings are not reflected. May lag provider-side changes.
+	// Set only for Databricks-to-Databricks providers, and unset until first
+	// computed.
+	EffectiveSecureConnectEnablement EffectiveSecureConnectEnablementEnum `json:"effective_secure_connect_enablement,omitempty"`
 	// UUID of the provider's UC metastore. This field is only present when the
 	// __authentication_type__ is **DATABRICKS**.
 	MetastoreId string `json:"metastore_id,omitempty"`
@@ -1295,6 +1587,33 @@ func (s ProviderShare) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// Global distribution freshness of one received asset in the caller's metastore
+// region.
+type ProviderShareAssetGlobalDistributionStatus struct {
+	// Type of the shared asset, for example "TABLE" or "VIEW".
+	DataObjectType SharedDataObjectDataObjectType `json:"data_object_type,omitempty"`
+	// Completion time of the last successful copy to the region; unset for a
+	// view that reads no tables. For a view, the oldest last_replicated_time
+	// among its base tables, which are copied independently, so this is a lower
+	// bound rather than a consistent snapshot.
+	LastReplicatedTime *time.Time `json:"last_replicated_time,omitempty"`
+	// The name the asset is shared as within the share, for example
+	// "schema.table".
+	SharedAs string `json:"shared_as,omitempty"`
+	// Where the asset stands in Global Distribution for the caller's region.
+	State AssetGlobalDistributionState `json:"state,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ProviderShareAssetGlobalDistributionStatus) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ProviderShareAssetGlobalDistributionStatus) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // A recipient is the party that a provider shares data with through Delta
 // Sharing. A recipient with the **DATABRICKS** authentication type is
 // identified by the global metastore ID of its Unity Catalog metastore
@@ -1311,6 +1630,17 @@ type RecipientInfo struct {
 	// Full activation url to retrieve the access token. It will be empty if the
 	// token is already retrieved.
 	ActivationUrl string `json:"activation_url,omitempty"`
+	// Authentication types the invitee may choose from when activating. Each
+	// value must be **TOKEN** or **DATABRICKS**. Empty allows both. This field
+	// is only present when the __authentication_type__ is **EMAIL**.
+	AllowedAcceptanceTypes []AuthenticationType `json:"allowed_acceptance_types,omitempty"`
+	// Optional allowlist of the data recipient's global metastore IDs permitted
+	// to accept the invite with the DATABRICKS acceptance type. Each ID is of
+	// the form __cloud__:__region__:__metastore-uuid__. Empty means any
+	// metastore is allowed. It has no effect when __allowed_acceptance_types__
+	// doesn't allow **DATABRICKS**. This field is only present when the
+	// __authentication_type__ is **EMAIL**.
+	AllowedDataRecipientGlobalMetastoreIds []string `json:"allowed_data_recipient_global_metastore_ids,omitempty"`
 	// Authentication type that the recipient uses to access shared data. The
 	// type is set when the recipient is created and cannot be changed
 	// afterwards.
@@ -1329,6 +1659,9 @@ type RecipientInfo struct {
 	// **DATABRICKS**. The identifier is of format
 	// __cloud__:__region__:__metastore-uuid__.
 	DataRecipientGlobalMetastoreId string `json:"data_recipient_global_metastore_id,omitempty"`
+	// The invited email address. Required when the __authentication_type__ is
+	// **EMAIL**, and only present for those recipients.
+	Email string `json:"email,omitempty"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime int64 `json:"expiration_time,omitempty"`
 	// Unique identifier of the recipient.
@@ -1357,6 +1690,16 @@ type RecipientInfo struct {
 	// Cloud region of the recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	Region string `json:"region,omitempty"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement SecureConnectEnablementEnum `json:"secure_connect_enablement,omitempty"`
 	// The one-time sharing code provided by the data recipient. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	SharingCode string `json:"sharing_code,omitempty"`
@@ -1423,6 +1766,35 @@ func (s *RecipientTokenInfo) UnmarshalJSON(b []byte) error {
 }
 
 func (s RecipientTokenInfo) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Requests an on-demand Global Distribution refresh for a share the caller can
+// update. Returns after acceptance without waiting for the refresh to finish.
+// Rate limited per share.
+type RefreshShareGlobalDistributionRequest struct {
+	// The resource name of the share, in the format shares/{share_name}.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *RefreshShareGlobalDistributionRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Acknowledges submission of an asynchronous Global Distribution refresh.
+type RefreshShareGlobalDistributionResponse struct {
+	// Whether the refresh was accepted. The refresh runs asynchronously in the
+	// background; this response carries no per-region or per-table result.
+	Accepted bool `json:"accepted,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *RefreshShareGlobalDistributionResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s RefreshShareGlobalDistributionResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -1499,6 +1871,44 @@ func (s *SecurablePropertiesKvPairs) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Possible enablement states for SecureConnect on a recipient.
+type SecureConnectEnablementEnum string
+
+const SecureConnectEnablementEnumDisabled SecureConnectEnablementEnum = `DISABLED`
+
+const SecureConnectEnablementEnumEnabled SecureConnectEnablementEnum = `ENABLED`
+
+// String representation for [fmt.Print]
+func (f *SecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `DISABLED`, `ENABLED`:
+		*f = SecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "DISABLED", "ENABLED"`, v)
+	}
+}
+
+// Values returns all possible values for SecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SecureConnectEnablementEnum) Values() []SecureConnectEnablementEnum {
+	return []SecureConnectEnablementEnum{
+		SecureConnectEnablementEnumDisabled,
+		SecureConnectEnablementEnumEnabled,
+	}
+}
+
+// Type always returns SecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *SecureConnectEnablementEnum) Type() string {
+	return "SecureConnectEnablementEnum"
+}
+
 type Share struct {
 	Id string `json:"id,omitempty"`
 
@@ -1512,6 +1922,24 @@ func (s *Share) UnmarshalJSON(b []byte) error {
 }
 
 func (s Share) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One cloud region the share is distributed to.
+type ShareGlobalDistributionRegion struct {
+	// Cloud of the region, for example "aws".
+	Cloud string `json:"cloud,omitempty"`
+	// Cloud region, for example "us-west-2".
+	Region string `json:"region,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ShareGlobalDistributionRegion) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ShareGlobalDistributionRegion) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -2095,6 +2523,16 @@ type UpdateRecipient struct {
 	// properties. To add and remove properties, one would need to perform a
 	// read-modify-write.
 	PropertiesKvpairs *SecurablePropertiesKvPairs `json:"properties_kvpairs,omitempty"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement SecureConnectEnablementEnum `json:"secure_connect_enablement,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }

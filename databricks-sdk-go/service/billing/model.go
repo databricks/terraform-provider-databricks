@@ -86,8 +86,10 @@ type AlertConfiguration struct {
 	// state. The number is evaluated based on `quantity_type`. A decimal number
 	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold string `json:"quantity_threshold,omitempty"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType AlertConfigurationQuantityType `json:"quantity_type,omitempty"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.
@@ -652,8 +654,10 @@ type CreateBudgetConfigurationBudgetAlertConfigurations struct {
 	// state. The number is evaluated based on `quantity_type`. A decimal number
 	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold string `json:"quantity_threshold,omitempty"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType AlertConfigurationQuantityType `json:"quantity_type,omitempty"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.

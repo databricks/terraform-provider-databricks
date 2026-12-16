@@ -111,7 +111,7 @@ func TestQueryReadEnhancedSecurityMonitoringSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("enhanced_security_monitoring_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("enhanced_security_monitoring_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
 }
 
@@ -163,7 +163,7 @@ func TestQueryUpdateEnhancedSecurityMonitoringSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("enhanced_security_monitoring_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("enhanced_security_monitoring_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
 }
 
@@ -236,7 +236,7 @@ func TestQueryUpdateEnhancedSecurityMonitoringSettingWithConflict(t *testing.T) 
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag3", d.Get("etag").(string))
-	res := d.Get("enhanced_security_monitoring_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("enhanced_security_monitoring_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
 }
 

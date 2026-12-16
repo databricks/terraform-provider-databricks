@@ -168,7 +168,7 @@ type UpdateCatalogConfigRequest struct {
 	// Resource name in the format: catalogs/{catalog_name}/config.
 	Name string `json:"-" url:"-"`
 	// Comma-separated list of the fields of catalog_config to update, for
-	// example `included_schemas` or `auto_tag_configs`.
+	// example `included_schemas`, `auto_tag_configs`, or `mode`.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 }
 

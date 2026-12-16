@@ -4,13 +4,15 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/databricks/databricks-sdk-go"
 	"github.com/databricks/databricks-sdk-go/service/sql"
-	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+
+	"github.com/databricks/terraform-provider-databricks/common"
 )
 
 // ClusterSizes for SQL endpoints
@@ -41,6 +43,23 @@ func getSqlWarehouse(ctx context.Context, w *databricks.WorkspaceClient, id stri
 	switch warehouse.WarehouseType {
 	case "REALTIME", "REYDEN":
 		warehouse.WarehouseType = "REALTIME"
+		// The SDK records which fields GET returned, including explicit false and zero.
+		// Supply the provider's fixed Real-Time defaults only for omitted fields.
+		if !slices.Contains(se.ForceSendFields, "EnablePhoton") {
+			warehouse.EnablePhoton = true
+		}
+		if !slices.Contains(se.ForceSendFields, "EnableServerlessCompute") {
+			warehouse.EnableServerlessCompute = true
+		}
+		if !slices.Contains(se.ForceSendFields, "MinNumClusters") {
+			warehouse.MinNumClusters = 1
+		}
+		if !slices.Contains(se.ForceSendFields, "MaxNumClusters") {
+			warehouse.MaxNumClusters = 1
+		}
+		if !slices.Contains(se.ForceSendFields, "SpotInstancePolicy") {
+			warehouse.SpotInstancePolicy = sql.SpotInstancePolicyCostOptimized
+		}
 	}
 	return &warehouse, nil
 }

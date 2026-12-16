@@ -187,7 +187,7 @@ func ConfigureDatabricksClient(ctx context.Context, d *schema.ResourceData, conf
 		if value, ok := d.GetOk(attr.Name); ok {
 			// SDKv2's GetOk returns []interface{} for lists, but the SDK expects []string.
 			if attr.Kind == reflect.Slice {
-				rawList, ok := value.([]interface{})
+				rawList, ok := value.([]any)
 				if !ok {
 					return nil, diag.Errorf("unexpected type for attribute %s: expected []interface{}, got %T", attr.Name, value)
 				}

@@ -27,7 +27,7 @@ func TestDataSourceModels(t *testing.T) {
 		NonWritable: true,
 		Resource:    DataSourceModels(),
 		ID:          ".",
-	}.ApplyAndExpectData(t, map[string]interface{}{
-		"names": []interface{}{"model-01", "model-02"},
+	}.ApplyAndExpectData(t, map[string]any{
+		"names": []any{"model-01", "model-02"},
 	})
 }

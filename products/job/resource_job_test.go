@@ -2406,7 +2406,7 @@ func TestResourceJobRead(t *testing.T) {
 	assert.NoError(t, err)
 
 	assert.Equal(t, "Featurizer", d.Get("name"))
-	libraries := d.Get("library").([]interface{})
+	libraries := d.Get("library").([]any)
 	assert.Len(t, libraries, 2)
 	allDbfsLibs := []string{}
 	for _, lib := range libraries {

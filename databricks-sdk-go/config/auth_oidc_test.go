@@ -70,7 +70,7 @@ func TestGithubOIDC_Scopes(t *testing.T) {
 						t.Errorf("scope: got %q, want %q", got, tt.want)
 					}
 					w.Header().Set("Content-Type", "application/json")
-					json.NewEncoder(w).Encode(map[string]interface{}{
+					json.NewEncoder(w).Encode(map[string]any{
 						"token_type":   "Bearer",
 						"access_token": "databricks-access-token",
 						"expires_in":   3600,

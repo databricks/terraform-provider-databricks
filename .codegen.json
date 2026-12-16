@@ -19,6 +19,8 @@
             "**/*.md",
             "**/go.{mod,sum}",
             "**/testdata/**",
+            "products/model_serving/replay/testdata_compute_type/**",
+            "products/model_serving/replay/testdata_without_compute_type/**",
             "**/test-data/**",
             "**/native_testdata/**",
             "docs/**",

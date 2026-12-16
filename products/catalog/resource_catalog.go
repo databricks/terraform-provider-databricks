@@ -232,8 +232,8 @@ func ResourceCatalog() common.Resource {
 			// other changes to the options field will result in an error.
 			if d.HasChange("options") {
 				old, new := d.GetChange("options")
-				oldMap := old.(map[string]interface{})
-				newMap := new.(map[string]interface{})
+				oldMap := old.(map[string]any)
+				newMap := new.(map[string]any)
 				delete(oldMap, "authorized_paths")
 				delete(newMap, "authorized_paths")
 				// If any attribute other than `authorized_paths` is removed, the resource should be recreated.

@@ -140,8 +140,8 @@ func TestTableUpdate(t *testing.T) {
 			{
 				Method:   "PATCH",
 				Resource: "/api/2.1/unity-catalog/tables/main.foo.bar",
-				ExpectedRequest: map[string]interface{}{
-					"columns": map[string]interface{}{
+				ExpectedRequest: map[string]any{
+					"columns": map[string]any{
 						"comment":            "",
 						"name":               "id",
 						"nullable":           true,
@@ -227,8 +227,8 @@ func TestManagedTableUpdate(t *testing.T) {
 			{
 				Method:   "PATCH",
 				Resource: "/api/2.1/unity-catalog/tables/main.foo.bar",
-				ExpectedRequest: map[string]interface{}{
-					"columns": map[string]interface{}{
+				ExpectedRequest: map[string]any{
+					"columns": map[string]any{
 						"comment":            "",
 						"name":               "id",
 						"nullable":           true,

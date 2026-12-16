@@ -580,13 +580,13 @@ func testGetApiLevelFromDiff(t *testing.T, apiValue string) string {
 	var captured string
 	r := &schema.Resource{
 		Schema: testSchema,
-		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta any) error {
 			captured = GetApiLevelFromDiff(d)
 			return nil
 		},
 	}
 
-	rawConfig := map[string]interface{}{"name": "test"}
+	rawConfig := map[string]any{"name": "test"}
 	if apiValue != "" {
 		rawConfig["api"] = apiValue
 	}

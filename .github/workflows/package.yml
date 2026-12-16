@@ -23,8 +23,8 @@ permissions:
 jobs:
   package:
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
     timeout-minutes: 30
     steps:
       - name: Validate release inputs
@@ -78,7 +78,6 @@ jobs:
           # Point native go commands (invoked by goreleaser) at the local
           # module cache so they don't try to reach the network.
           echo "GOPROXY=file://$(go env GOMODCACHE)/cache/download" >> "$GITHUB_ENV"
-          echo "GONOSUMCHECK=*" >> "$GITHUB_ENV"
           echo "GONOSUMDB=*" >> "$GITHUB_ENV"
 
       - name: Import GPG key

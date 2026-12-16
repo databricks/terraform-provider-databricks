@@ -7,10 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"maps"
 	"os"
 	"os/exec"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,10 +24,14 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
+	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	sdkv2diag "github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"golang.org/x/exp/maps"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
@@ -35,12 +40,6 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/sdkv2"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/databricks/terraform-provider-databricks/workspace"
-
-	"github.com/hashicorp/terraform-plugin-framework/provider"
-	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
-	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 /** High level overview of importer design:
@@ -340,7 +339,7 @@ func newImportContext(c *common.DatabricksClient) *importContext {
 
 	defaultHanlerChannelSize := getEnvAsInt("EXPORTER_DEFAULT_HANDLER_CHANNEL_SIZE", defaultChannelSize*3)
 
-	supportedResources := maps.Keys(resourcesMap)
+	supportedResources := slices.Collect(maps.Keys(resourcesMap))
 
 	// Initialize Plugin Framework provider
 	pfProvider, pfResources, pfSchemas := initializePluginFrameworkProvider(ctx)
@@ -456,7 +455,7 @@ func (ic *importContext) Run() error {
 	}
 
 	log.Printf("[INFO] Importing %s module into %s directory Databricks resources of %s services. Listing %s",
-		ic.Module, ic.Directory, maps.Keys(ic.services), maps.Keys(ic.listing))
+		ic.Module, ic.Directory, slices.Collect(maps.Keys(ic.services)), slices.Collect(maps.Keys(ic.listing)))
 
 	ic.notebooksFormat = strings.ToUpper(ic.notebooksFormat)
 	_, supportedFormat := fileExtensionFormatMapping[ic.notebooksFormat]
@@ -672,8 +671,7 @@ provider "databricks" {
 	if ignored, err := os.Create(ignoredResourcesFileName); err == nil {
 		defer ignored.Close()
 		ic.ignoredResourcesMutex.Lock()
-		keys := maps.Keys(ic.ignoredResources)
-		sort.Strings(keys)
+		keys := slices.Sorted(maps.Keys(ic.ignoredResources))
 		for _, s := range keys {
 			ignored.WriteString(s + "\n")
 		}

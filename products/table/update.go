@@ -3,10 +3,11 @@ package table
 import (
 	"context"
 	"path"
+	"slices"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"golang.org/x/exp/slices"
 )
 
 // UpdateFunctionFactory returns a resource update function that patches pathPrefix/<id> with the

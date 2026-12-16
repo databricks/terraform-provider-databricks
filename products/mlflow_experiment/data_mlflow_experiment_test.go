@@ -31,14 +31,14 @@ func TestDataSourceExperimentById(t *testing.T) {
 		Resource:    DataSourceExperiment(),
 		ID:          "_",
 		HCL:         fmt.Sprintf(`experiment_id = "%s"`, "1234567890"),
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"artifact_location": "dbfs:/databricks/mlflow-tracking/1234567890",
 		"creation_time":     0,
 		"experiment_id":     "1234567890",
 		"last_update_time":  0,
 		"lifecycle_stage":   "active",
 		"name":              "/Users/databricks/my-experiment",
-		"tags":              []interface{}{},
+		"tags":              []any{},
 	})
 }
 
@@ -84,14 +84,14 @@ func TestDataSourceExperimentByName(t *testing.T) {
 		Resource:    DataSourceExperiment(),
 		ID:          ".",
 		HCL:         fmt.Sprintf(`name = "%s"`, experimentName),
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"artifact_location": "dbfs:/databricks/mlflow-tracking/1234567890",
 		"creation_time":     0,
 		"experiment_id":     "1234567890",
 		"last_update_time":  0,
 		"lifecycle_stage":   "active",
 		"name":              experimentName,
-		"tags":              []interface{}{},
+		"tags":              []any{},
 	})
 }
 

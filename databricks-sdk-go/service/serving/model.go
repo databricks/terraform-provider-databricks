@@ -1668,7 +1668,9 @@ type PtServedModel struct {
 	// specified for other entities, it defaults to entity_name-entity_version.
 	Name string `json:"name,omitempty"`
 	// The number of model units to be provisioned. Dedicated inference requires
-	// positive fixed capacity and does not support scale-to-zero.
+	// positive capacity and does not support scale-to-zero. It is the fixed
+	// capacity, or the minimum capacity when max_provisioned_model_units is
+	// set.
 	ProvisionedModelUnits int64 `json:"provisioned_model_units"`
 	// Commitment term to purchase for this served entity; its presence marks
 	// the entity as reserved (vs on-demand) PT. Valid on create and on update
@@ -2055,7 +2057,8 @@ type ServedEntityInput struct {
 	// resources.
 	InstanceProfileArn string `json:"instance_profile_arn,omitempty"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput int `json:"max_provisioned_throughput,omitempty"`
@@ -2065,7 +2068,8 @@ type ServedEntityInput struct {
 	// provisioned concurrency is also set, it must match.
 	MaxReplicas int `json:"max_replicas,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput int `json:"min_provisioned_throughput,omitempty"`
@@ -2084,18 +2088,17 @@ type ServedEntityInput struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits int64 `json:"provisioned_model_units,omitempty"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled bool `json:"scale_to_zero_enabled,omitempty"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize string `json:"workload_size,omitempty"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -2160,7 +2163,8 @@ type ServedEntityOutput struct {
 	// resources.
 	InstanceProfileArn string `json:"instance_profile_arn,omitempty"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput int `json:"max_provisioned_throughput,omitempty"`
@@ -2170,7 +2174,8 @@ type ServedEntityOutput struct {
 	// provisioned concurrency is also set, it must match.
 	MaxReplicas int `json:"max_replicas,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput int `json:"min_provisioned_throughput,omitempty"`
@@ -2189,20 +2194,19 @@ type ServedEntityOutput struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits int64 `json:"provisioned_model_units,omitempty"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled bool `json:"scale_to_zero_enabled,omitempty"`
 	// Information corresponding to the state of the served entity.
 	State *ServedModelState `json:"state,omitempty"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize string `json:"workload_size,omitempty"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -2273,12 +2277,14 @@ type ServedModelInput struct {
 	// resources.
 	InstanceProfileArn string `json:"instance_profile_arn,omitempty"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The maximum tokens per second that the endpoint can scale up to.
 	MaxProvisionedThroughput int `json:"max_provisioned_throughput,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The minimum tokens per second that the endpoint can scale down to.
 	MinProvisionedThroughput int `json:"min_provisioned_throughput,omitempty"`
@@ -2298,18 +2304,17 @@ type ServedModelInput struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits int64 `json:"provisioned_model_units,omitempty"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled bool `json:"scale_to_zero_enabled"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize string `json:"workload_size,omitempty"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this
@@ -2413,10 +2418,12 @@ type ServedModelOutput struct {
 	// resources.
 	InstanceProfileArn string `json:"instance_profile_arn,omitempty"`
 	// The maximum provisioned concurrency that the endpoint can scale up to. Do
-	// not use if workload_size is specified.
+	// not use if workload_size is specified. For GPU workloads, use
+	// max_replicas instead.
 	MaxProvisionedConcurrency int `json:"max_provisioned_concurrency,omitempty"`
 	// The minimum provisioned concurrency that the endpoint can scale down to.
-	// Do not use if workload_size is specified.
+	// Do not use if workload_size is specified. For GPU workloads, use
+	// min_replicas instead.
 	MinProvisionedConcurrency int `json:"min_provisioned_concurrency,omitempty"`
 	// The name of the model in Databricks Model Registry to be served or, if
 	// the model resides in Unity Catalog, the full name of the model in the
@@ -2434,20 +2441,19 @@ type ServedModelOutput struct {
 	// The number of model units provisioned.
 	ProvisionedModelUnits int64 `json:"provisioned_model_units,omitempty"`
 	// Whether the compute resources for the served entity should scale down to
-	// zero.
+	// zero. When enabled, the minimum provisioned concurrency or replicas must
+	// be 0 or unset.
 	ScaleToZeroEnabled bool `json:"scale_to_zero_enabled,omitempty"`
 	// Information corresponding to the state of the served entity.
 	State *ServedModelState `json:"state,omitempty"`
-	// The workload size of the served entity. The workload size corresponds to
-	// a range of provisioned concurrency that the compute autoscales between. A
-	// single unit of provisioned concurrency can process one request at a time.
-	// Valid workload sizes are "Small" (4 - 4 provisioned concurrency),
-	// "Medium" (8 - 16 provisioned concurrency), and "Large" (16 - 64
-	// provisioned concurrency). Additional custom workload sizes can also be
-	// used when available in the workspace. If scale-to-zero is enabled, the
-	// lower bound of the provisioned concurrency for each workload size is 0.
-	// Do not use if min_provisioned_concurrency and max_provisioned_concurrency
-	// are specified.
+	// The workload size of the served entity, which sets the range the compute
+	// autoscales between. CPU sizes are in provisioned concurrency, where one
+	// unit processes one request at a time: "Small" (4 - 4), "Medium" (8 - 16)
+	// and "Large" (16 - 64). GPU sizes are in replicas: typically "Small" (1),
+	// "Medium" (1 - 4) and "Large" (4 - 8). Additional custom workload sizes
+	// can also be used when available in the workspace. If scale-to-zero is
+	// enabled, the lower bound is 0. Do not use with provisioned concurrency or
+	// replicas.
 	WorkloadSize string `json:"workload_size,omitempty"`
 	// The workload type of the served entity. The workload type selects which
 	// type of compute to use in the endpoint. The default value for this

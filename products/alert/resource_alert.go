@@ -7,6 +7,7 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/sql"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -14,6 +15,40 @@ import (
 type AlertSchemaStruct struct {
 	sql.Alert
 	common.Namespace
+}
+
+// forceSendZeroThresholdValue keeps a configured `double_value = 0` or `bool_value = false`
+// in the request, because the Go SDK omits zero values unless they are force-sent.
+func forceSendZeroThresholdValue(d *schema.ResourceData, condition *sql.AlertCondition) {
+	if condition == nil || condition.Threshold == nil || condition.Threshold.Value == nil {
+		return
+	}
+	// Read the whole value block first: a path into an absent block yields an unknown value, not null.
+	path := cty.GetAttrPath("condition").IndexInt(0).GetAttr("threshold").IndexInt(0).GetAttr("value").IndexInt(0)
+	block, diags := d.GetRawConfigAt(path)
+	if diags.HasError() || !block.IsKnown() || block.IsNull() {
+		return
+	}
+	value := condition.Threshold.Value
+	// With lifecycle ignore_changes the request holds the planned value, which can differ from the raw
+	// config, so force-send only when both hold the same zero and no other field of the oneof is set.
+	if value.DoubleValue != 0 || value.BoolValue || value.StringValue != "" {
+		return
+	}
+	if v := block.GetAttr("double_value"); v.IsKnown() && !v.IsNull() && v.Type() == cty.Number && v.AsBigFloat().Sign() == 0 {
+		value.ForceSendFields = append(value.ForceSendFields, "DoubleValue")
+	} else if v := block.GetAttr("bool_value"); v.IsKnown() && !v.IsNull() && v.Type() == cty.Bool && v.False() {
+		value.ForceSendFields = append(value.ForceSendFields, "BoolValue")
+	}
+}
+
+// forceSendCreateZeroValues keeps configured zero values in the create request. The schema defaults
+// notify_on_ok to true, so a false value is always configured, and the Go SDK omits it unless force-sent.
+func forceSendCreateZeroValues(d *schema.ResourceData, a *sql.CreateAlertRequestAlert) {
+	forceSendZeroThresholdValue(d, a.Condition)
+	if !a.NotifyOnOk {
+		a.ForceSendFields = append(a.ForceSendFields, "NotifyOnOk")
+	}
 }
 
 func ResourceAlert() common.Resource {
@@ -65,6 +100,7 @@ func ResourceAlert() common.Resource {
 			}
 			var a sql.CreateAlertRequestAlert
 			common.DataToStructPointer(d, s, &a)
+			forceSendCreateZeroValues(d, &a)
 			apiAlert, err := w.Alerts.Create(ctx, sql.CreateAlertRequest{
 				AutoResolveDisplayName: false,
 				Alert:                  &a,
@@ -117,6 +153,7 @@ func ResourceAlert() common.Resource {
 				a.ForceSendFields = append(a.ForceSendFields, "NotifyOnOk")
 			}
 			common.DataToStructPointer(d, s, &a)
+			forceSendZeroThresholdValue(d, a.Condition)
 			_, err = w.Alerts.Update(ctx, sql.UpdateAlertRequest{
 				Alert:                  &a,
 				Id:                     d.Id(),

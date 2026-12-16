@@ -3,9 +3,8 @@ package marshal
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
-
-	"golang.org/x/exp/maps"
 )
 
 const forceSendFieldName = "ForceSendFields"

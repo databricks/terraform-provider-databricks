@@ -137,6 +137,11 @@ type Endpoint struct {
 	EndpointStatus types.Object `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
+	// Guidance for this endpoint: the guidance types that can apply to it and
+	// when Target QPS was last changed. Returned by `GetEndpoint` and
+	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
+	// unset otherwise.
+	Guidance types.Object `tfsdk:"guidance"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
@@ -152,8 +157,9 @@ type Endpoint struct {
 	// The Workspace where this Endpoint will be created. Format:
 	// `workspaces/{workspace_id}`
 	Parent types.String `tfsdk:"parent"`
-	// The client-supplied desired number of replicas for the endpoint, applied
-	// at create/update time. Mutually exclusive with `target_qps`.
+	// Deprecated: use `target_qps` to size the endpoint by query throughput
+	// instead. The client-supplied desired number of replicas for the endpoint,
+	// applied at create/update time. Mutually exclusive with `target_qps`.
 	ReplicaCount types.Int64 `tfsdk:"replica_count"`
 	// Scaling information for the endpoint
 	ScalingInfo types.Object `tfsdk:"scaling_info"`
@@ -168,7 +174,12 @@ type Endpoint struct {
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// ID of the usage policy to apply to the endpoint. The server treats it as
 	// the same setting as `budget_policy_id`, so set only one of the two.
-	UsagePolicyId  types.String `tfsdk:"usage_policy_id"`
+	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
+	// Advisory warnings about the endpoint's indexes that can limit its query
+	// throughput, covering only the indexes the caller can access. Returned
+	// only by `GetEndpoint`, and only for a Standard endpoint with a Target QPS
+	// set. Can be empty.
+	Warnings       types.List   `tfsdk:"warnings"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
 
@@ -183,8 +194,10 @@ func (m Endpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.T
 	return map[string]reflect.Type{
 		"custom_tags":     reflect.TypeFor[aisearch_tf.CustomTag](),
 		"endpoint_status": reflect.TypeFor[aisearch_tf.EndpointStatus](),
+		"guidance":        reflect.TypeFor[aisearch_tf.EndpointGuidance](),
 		"scaling_info":    reflect.TypeFor[aisearch_tf.EndpointScalingInfo](),
 		"throughput_info": reflect.TypeFor[aisearch_tf.EndpointThroughputInfo](),
+		"warnings":        reflect.TypeFor[aisearch_tf.EndpointWarning](),
 		"provider_config": reflect.TypeFor[ProviderConfig](),
 	}
 }
@@ -206,6 +219,7 @@ func (m Endpoint) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"endpoint_id":                m.EndpointId,
 			"endpoint_status":            m.EndpointStatus,
 			"endpoint_type":              m.EndpointType,
+			"guidance":                   m.Guidance,
 			"id":                         m.Id,
 			"index_count":                m.IndexCount,
 			"last_updated_user":          m.LastUpdatedUser,
@@ -217,6 +231,7 @@ func (m Endpoint) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"throughput_info":            m.ThroughputInfo,
 			"update_time":                m.UpdateTime,
 			"usage_policy_id":            m.UsagePolicyId,
+			"warnings":                   m.Warnings,
 
 			"provider_config": m.ProviderConfig,
 		},
@@ -237,6 +252,7 @@ func (m Endpoint) Type(ctx context.Context) attr.Type {
 			"endpoint_id":                types.StringType,
 			"endpoint_status":            aisearch_tf.EndpointStatus{}.Type(ctx),
 			"endpoint_type":              types.StringType,
+			"guidance":                   aisearch_tf.EndpointGuidance{}.Type(ctx),
 			"id":                         types.StringType,
 			"index_count":                types.Int64Type,
 			"last_updated_user":          types.StringType,
@@ -248,6 +264,9 @@ func (m Endpoint) Type(ctx context.Context) attr.Type {
 			"throughput_info":            aisearch_tf.EndpointThroughputInfo{}.Type(ctx),
 			"update_time":                timetypes.RFC3339{}.Type(ctx),
 			"usage_policy_id":            types.StringType,
+			"warnings": basetypes.ListType{
+				ElemType: aisearch_tf.EndpointWarning{}.Type(ctx),
+			},
 
 			"provider_config": ProviderConfig{}.Type(ctx),
 		},
@@ -289,6 +308,15 @@ func (to *Endpoint) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from End
 			}
 		}
 	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				// Recursively sync the fields of Guidance
+				toGuidance.SyncFieldsDuringCreateOrUpdate(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
+			}
+		}
+	}
 	if !from.Parent.IsUnknown() {
 		to.Parent = from.Parent
 	}
@@ -307,6 +335,25 @@ func (to *Endpoint) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from End
 				// Recursively sync the fields of ThroughputInfo
 				toThroughputInfo.SyncFieldsDuringCreateOrUpdate(ctx, fromThroughputInfo)
 				to.SetThroughputInfo(ctx, toThroughputInfo)
+			}
+		}
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() && to.Warnings.IsNull() && len(from.Warnings.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Warnings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Warnings = from.Warnings
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() {
+		if toWarnings, ok := to.GetWarnings(ctx); ok {
+			if fromWarnings, ok := from.GetWarnings(ctx); ok {
+				// Recursively sync the fields of each Warnings element by position.
+				for i := range toWarnings {
+					if i < len(fromWarnings) {
+						toWarnings[i].SyncFieldsDuringCreateOrUpdate(ctx, fromWarnings[i])
+					}
+				}
+				to.SetWarnings(ctx, toWarnings)
 			}
 		}
 	}
@@ -347,6 +394,14 @@ func (to *Endpoint) SyncFieldsDuringRead(ctx context.Context, from Endpoint) {
 			}
 		}
 	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				toGuidance.SyncFieldsDuringRead(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
+			}
+		}
+	}
 	if !from.Parent.IsUnknown() {
 		to.Parent = from.Parent
 	}
@@ -366,6 +421,24 @@ func (to *Endpoint) SyncFieldsDuringRead(ctx context.Context, from Endpoint) {
 			}
 		}
 	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() && to.Warnings.IsNull() && len(from.Warnings.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Warnings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Warnings = from.Warnings
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() {
+		if toWarnings, ok := to.GetWarnings(ctx); ok {
+			if fromWarnings, ok := from.GetWarnings(ctx); ok {
+				for i := range toWarnings {
+					if i < len(fromWarnings) {
+						toWarnings[i].SyncFieldsDuringRead(ctx, fromWarnings[i])
+					}
+				}
+				to.SetWarnings(ctx, toWarnings)
+			}
+		}
+	}
 	to.ProviderConfig = from.ProviderConfig
 
 }
@@ -379,6 +452,7 @@ func (m Endpoint) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 	attrs["endpoint_status"] = attrs["endpoint_status"].SetComputed()
 	attrs["endpoint_type"] = attrs["endpoint_type"].SetRequired()
 	attrs["endpoint_type"] = attrs["endpoint_type"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["guidance"] = attrs["guidance"].SetComputed()
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["index_count"] = attrs["index_count"].SetComputed()
 	attrs["last_updated_user"] = attrs["last_updated_user"].SetComputed()
@@ -389,6 +463,7 @@ func (m Endpoint) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 	attrs["throughput_info"] = attrs["throughput_info"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
+	attrs["warnings"] = attrs["warnings"].SetComputed()
 	attrs["endpoint_id"] = attrs["endpoint_id"].SetComputed()
 	attrs["endpoint_id"] = attrs["endpoint_id"].SetOptional()
 	attrs["endpoint_id"] = attrs["endpoint_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
@@ -456,6 +531,31 @@ func (m *Endpoint) SetEndpointStatus(ctx context.Context, v aisearch_tf.Endpoint
 	m.EndpointStatus = vs
 }
 
+// GetGuidance returns the value of the Guidance field in Endpoint as
+// a aisearch_tf.EndpointGuidance value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Endpoint) GetGuidance(ctx context.Context) (aisearch_tf.EndpointGuidance, bool) {
+	var e aisearch_tf.EndpointGuidance
+	if m.Guidance.IsNull() || m.Guidance.IsUnknown() {
+		return e, false
+	}
+	var v aisearch_tf.EndpointGuidance
+	d := m.Guidance.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetGuidance sets the value of the Guidance field in Endpoint.
+func (m *Endpoint) SetGuidance(ctx context.Context, v aisearch_tf.EndpointGuidance) {
+	vs := v.ToObjectValue(ctx)
+	m.Guidance = vs
+}
+
 // GetScalingInfo returns the value of the ScalingInfo field in Endpoint as
 // a aisearch_tf.EndpointScalingInfo value.
 // If the field is unknown or null, the boolean return value is false.
@@ -504,6 +604,32 @@ func (m *Endpoint) GetThroughputInfo(ctx context.Context) (aisearch_tf.EndpointT
 func (m *Endpoint) SetThroughputInfo(ctx context.Context, v aisearch_tf.EndpointThroughputInfo) {
 	vs := v.ToObjectValue(ctx)
 	m.ThroughputInfo = vs
+}
+
+// GetWarnings returns the value of the Warnings field in Endpoint as
+// a slice of aisearch_tf.EndpointWarning values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Endpoint) GetWarnings(ctx context.Context) ([]aisearch_tf.EndpointWarning, bool) {
+	if m.Warnings.IsNull() || m.Warnings.IsUnknown() {
+		return nil, false
+	}
+	var v []aisearch_tf.EndpointWarning
+	d := m.Warnings.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWarnings sets the value of the Warnings field in Endpoint.
+func (m *Endpoint) SetWarnings(ctx context.Context, v []aisearch_tf.EndpointWarning) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["warnings"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Warnings = types.ListValueMust(t, vs)
 }
 
 func (r *EndpointResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {

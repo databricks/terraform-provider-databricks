@@ -677,7 +677,7 @@ func (JobSettingsResource) MaxDepthForTypes() map[string]int {
 // List all jobs matching the name. If name is empty, returns all jobs
 func (a JobsAPI) ListByName(name string, expandTasks bool) ([]Job, error) {
 	jobs := []Job{}
-	params := map[string]interface{}{
+	params := map[string]any{
 		"limit":        25,
 		"expand_tasks": expandTasks,
 	}

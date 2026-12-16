@@ -115,8 +115,8 @@ func TestConnectionsCreate(t *testing.T) {
 	assert.Equal(t, "testConnectionName", d.Get("name"))
 	assert.Equal(t, "testConnectionType", d.Get("connection_type"))
 	assert.Equal(t, "This is a test comment.", d.Get("comment"))
-	assert.Equal(t, map[string]interface{}{"host": "test.com"}, d.Get("options"))
-	assert.Equal(t, map[string]interface{}{"purpose": "testing"}, d.Get("properties"))
+	assert.Equal(t, map[string]any{"host": "test.com"}, d.Get("options"))
+	assert.Equal(t, map[string]any{"purpose": "testing"}, d.Get("properties"))
 }
 
 func TestConnectionsCreate_BuiltinHms(t *testing.T) {
@@ -247,7 +247,7 @@ func TestConnectionsRead(t *testing.T) {
 	assert.Equal(t, "testConnectionName", d.Get("name"))
 	assert.Equal(t, "testConnectionType", d.Get("connection_type"))
 	assert.Equal(t, "This is a test comment.", d.Get("comment"))
-	assert.Equal(t, map[string]interface{}{"host": "test.com", "password": "{{secrets/main.default.new_password}}"}, d.Get("options"))
+	assert.Equal(t, map[string]any{"host": "test.com", "password": "{{secrets/main.default.new_password}}"}, d.Get("options"))
 }
 
 func TestConnectionRead_Error(t *testing.T) {
@@ -724,7 +724,7 @@ func TestConnectionsCreate_WriteOnlyOptions(t *testing.T) {
 		},
 	}.Apply(t)
 	assert.NoError(t, err)
-	assert.Equal(t, map[string]interface{}{"host": "test.com"}, d.Get("options"))
+	assert.Equal(t, map[string]any{"host": "test.com"}, d.Get("options"))
 	assert.Equal(t, 1, d.Get("options_wo_version"))
 }
 
@@ -768,7 +768,7 @@ func TestConnectionsUpdate_WriteOnlyOptionsVersionChange(t *testing.T) {
 		},
 	}.Apply(t)
 	assert.NoError(t, err)
-	assert.Equal(t, map[string]interface{}{"host": "test.com"}, d.Get("options"))
+	assert.Equal(t, map[string]any{"host": "test.com"}, d.Get("options"))
 	assert.Equal(t, 2, d.Get("options_wo_version"))
 }
 

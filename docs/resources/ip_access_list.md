@@ -52,7 +52,21 @@ In addition to all arguments above, the following attributes are exported:
 
 ## Import
 
-The databricks_ip_access_list can be imported using id:
+The databricks_ip_access_list can be imported using its list ID.
+
+To find the list ID, list the workspace's IP access lists and take the `list_id` of the entry whose `label` matches the list you want to import. With the [Databricks CLI](https://docs.databricks.com/dev-tools/cli/index.html):
+
+```bash
+databricks ip-access-lists list -o json | jq -r '.[] | select(.label == "allow_in") | .list_id'
+```
+
+Or call the [IP Access Lists API](https://docs.databricks.com/api/workspace/ipaccesslists/list) directly, here through the CLI's authenticated `api` command:
+
+```bash
+databricks api get /api/2.0/ip-access-lists | jq -r '.ip_access_lists[] | select(.label == "allow_in") | .list_id'
+```
+
+Then import the list using that ID:
 
 ```hcl
 import {

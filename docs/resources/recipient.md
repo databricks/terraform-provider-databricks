@@ -66,6 +66,32 @@ resource "databricks_recipient" "db2db" {
 }
 ```
 
+### Sharing by email
+
+Setting `authentication_type` to `EMAIL` invites a recipient by email address. When you grant the recipient
+access to a share, Databricks emails the invitee an activation link. The invitee chooses how to accept, from the
+methods listed in `allowed_acceptance_types`: `TOKEN` downloads a credential file, and `DATABRICKS` makes the
+share available in one of the invitee's own Unity Catalog metastores.
+
+If the account hasn't enabled the OpenSharing By Email preview, creating an `EMAIL` recipient fails with
+`Email recipients are not enabled`.
+
+Changing `email`, `allowed_acceptance_types` or `allowed_data_recipient_global_metastore_ids` replaces the
+recipient. Databricks deletes the old recipient with its share grants and accepted invitations, and emails the
+invitee again when you grant the new recipient a share. When you import a recipient created in the Databricks UI,
+copy its `allowed_acceptance_types` into the configuration: an empty set and a set of both types are different
+values to Terraform.
+
+```hcl
+resource "databricks_recipient" "partner" {
+  name                     = "partner-recipient"
+  comment                  = "made by terraform"
+  authentication_type      = "EMAIL"
+  email                    = "data-team@partner.example.com"
+  allowed_acceptance_types = ["DATABRICKS"]
+}
+```
+
 ## Argument Reference
 
 The following arguments are required:
@@ -74,8 +100,11 @@ The following arguments are required:
 * `comment` - (Optional) Description about the recipient.
 * `sharing_code` - (Optional) The one-time sharing code provided by the data recipient.
 * `owner` - (Optional) Username/groupname/sp application_id of the recipient owner.
-* `authentication_type` - (Optional) The delta sharing authentication type. Valid values are `TOKEN` and `DATABRICKS`.
-* `data_recipient_global_metastore_id` - Required when `authentication_type` is `DATABRICKS`.
+* `authentication_type` - (Optional) The delta sharing authentication type. Valid values are `TOKEN`, `DATABRICKS` and `EMAIL`.
+* `data_recipient_global_metastore_id` - Required when `authentication_type` is `DATABRICKS`. Not valid for `EMAIL` recipients, which use `allowed_data_recipient_global_metastore_ids` instead.
+* `email` - Required when `authentication_type` is `EMAIL`, and only valid then. The email address to invite. The invitee must sign in to Databricks with this address to accept as `DATABRICKS`. A change other than letter case forces creation of a new resource.
+* `allowed_acceptance_types` - (Optional) Only valid when `authentication_type` is `EMAIL`. The set of methods the invitee can accept with: `TOKEN`, `DATABRICKS`, or both. Leave it empty to allow both. Change forces creation of a new resource.
+* `allowed_data_recipient_global_metastore_ids` - (Optional) Only valid when `authentication_type` is `EMAIL`. The set of global metastore IDs, in the format `<cloud>:<region>:<guid>` with a lower-case `<guid>`, that the invitee can accept the invite in with `DATABRICKS`. Leave it empty to allow any metastore. Change forces creation of a new resource.
 * `ip_access_list` - (Optional) Recipient IP access list.
 * `properties_kvpairs` - (Optional) Recipient properties - object consisting of following fields:
   * `properties` (Required) a map of string key-value pairs with recipient's properties.  Properties with name starting with `databricks.` are reserved.
@@ -84,7 +113,7 @@ The following arguments are required:
 
 ### Ip Access List Argument
 
-Only one `ip_access_list` block is allowed in a recipient. It conflicts with authentication type `DATABRICKS`.
+Only one `ip_access_list` block is allowed in a recipient. It conflicts with authentication type `DATABRICKS`. For `EMAIL` recipients, it applies to `TOKEN` acceptance, so `allowed_acceptance_types` must allow `TOKEN`.
 
 ```hcl
 ip_access_list {

@@ -1,6 +1,6 @@
 module main
 
-go 1.25.0
+go 1.26.0
 
 replace github.com/databricks/databricks-sdk-go v0.0.0 => ../..
 

@@ -104,7 +104,7 @@ The resource supports the following arguments:
 * `git_source` - (Optional) Specifies the a Git repository for task source code. See [git_source Configuration Block](#git_source-configuration-block) below.
 * `parameter` - (Optional) Specifies job parameter for the job. See [parameter Configuration Block](#parameter-configuration-block)
 * `timeout_seconds` - (Optional) (Integer) An optional timeout applied to each run of this job. The default behavior is to have no timeout.
-* `min_retry_interval_millis` - (Optional) (Integer) An optional minimal interval in milliseconds between the start of the failed run and the subsequent retry run. The default behavior is that unsuccessful runs are immediately retried.
+* `min_retry_interval_millis` - (Optional, Deprecated) (Integer) Use `min_retry_interval_millis` in the [task Configuration Block](#task-configuration-block) instead. Retries are configured per task, and the job-level argument is applied only with the deprecated [single-task syntax](#single-task-syntax-deprecated). A job defined with `task` blocks ignores it.
 * `max_concurrent_runs` - (Optional) (Integer) An optional maximum allowed number of concurrent runs of the job. Defaults to *1*.
 * `email_notifications` - (Optional) (List) An optional set of email addresses notified when runs of this job begins, completes or fails. The default behavior is to not send any emails. This field is a block and is [documented below](#email_notifications-configuration-block).
 * `webhook_notifications` - (Optional) (List) An optional set of system destinations (for example, webhook destinations or Slack) to be notified when runs of this job begins, completes or fails. The default behavior is to not send any notifications. This field is a block and is [documented below](#webhook_notifications-configuration-block).
@@ -412,6 +412,73 @@ resource "databricks_job" "this" {
   * `is_pinned` - isn't supported
   * `workload_type` - isn't supported
 
+### Single-node job clusters
+
+A [single node cluster](https://docs.databricks.com/clusters/single-node.html) runs on the driver alone, without workers. It suits small, non-distributed workloads. A `new_cluster` block in a `task` or `job_cluster` block can describe a single-node cluster in either of these ways:
+
+* Set `is_single_node = true` and `kind = "CLASSIC_PREVIEW"`. Databricks then sets the single-node `custom_tags`, `spark_conf` and `num_workers` itself, as for [databricks_cluster](cluster.md).
+* Set `num_workers = 0` together with the single-node `spark_conf` and `custom_tags` shown below. The provider sends `num_workers` whenever the `new_cluster` block has no `autoscale` block, so a value of `0` reaches the API.
+
+```hcl
+data "databricks_node_type" "smallest" {
+  local_disk = true
+}
+
+data "databricks_spark_version" "latest_lts" {
+  long_term_support = true
+}
+
+resource "databricks_job" "single_node" {
+  name = "Single-node job"
+
+  job_cluster {
+    job_cluster_key = "single_node"
+    new_cluster {
+      spark_version  = data.databricks_spark_version.latest_lts.id
+      node_type_id   = data.databricks_node_type.smallest.id
+      is_single_node = true
+      kind           = "CLASSIC_PREVIEW"
+    }
+  }
+
+  job_cluster {
+    job_cluster_key = "single_node_spark_conf"
+    new_cluster {
+      spark_version = data.databricks_spark_version.latest_lts.id
+      node_type_id  = data.databricks_node_type.smallest.id
+      num_workers   = 0
+
+      spark_conf = {
+        "spark.databricks.cluster.profile" = "singleNode"
+        "spark.master"                     = "local[*]"
+      }
+
+      custom_tags = {
+        "ResourceClass" = "SingleNode"
+      }
+    }
+  }
+
+  task {
+    task_key        = "a"
+    job_cluster_key = "single_node"
+
+    notebook_task {
+      notebook_path = databricks_notebook.this.path
+    }
+  }
+
+  task {
+    task_key        = "b"
+    job_cluster_key = "single_node_spark_conf"
+
+    notebook_task {
+      notebook_path = databricks_notebook.this.path
+    }
+  }
+}
+```
+
 ### schedule Configuration Block
 
 * `quartz_cron_expression` - (Required) A [Cron expression using Quartz syntax](http://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html) that describes the schedule for a job. This field is required.
@@ -523,12 +590,31 @@ The following parameter is only available on task level.
 
 ### health Configuration Block
 
-This block describes health conditions for a given job or an individual task. It consists of the following attributes:
+This block describes health conditions for a given job or an individual task. It consists of the following blocks:
 
-* `rules` - (List) list of rules that are represented as objects with the following attributes:
+* `rules` - (Required) A block that defines one health rule. Repeat the `rules` block to define more than one rule. `rules` is a nested block, not an argument, so write `rules { ... }` rather than `rules = [ ... ]`. Each `rules` block has the following arguments:
   * `metric` - (Required) string specifying the metric to check, like `RUN_DURATION_SECONDS`, `STREAMING_BACKLOG_FILES`, etc. - check the [Jobs REST API documentation](https://docs.databricks.com/api/workspace/jobs/create#health-rules-metric) for the full list of supported metrics.
   * `op` - (Required) string specifying the operation used to evaluate the given metric. The only supported operation is `GREATER_THAN`.
   * `value` - (Required) integer value used to compare to the given metric.
+
+The following example notifies the given address when a run takes longer than one hour:
+
+```hcl
+resource "databricks_job" "this" {
+  # ...
+  health {
+    rules {
+      metric = "RUN_DURATION_SECONDS"
+      op     = "GREATER_THAN"
+      value  = 3600
+    }
+  }
+
+  email_notifications {
+    on_duration_warning_threshold_exceeded = ["user@example.com"]
+  }
+}
+```
 
 ### tags Configuration Map
 

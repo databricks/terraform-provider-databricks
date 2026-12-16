@@ -340,8 +340,8 @@ type AiExtractRequest struct {
 	// fields list their values in "labels" (e.g. {"currency": {"type": "enum",
 	// "labels": ["USD", "EUR"]}}). Primitive and enum fields are nullable by
 	// default. Accepts up to 256 fields, 12 levels of nesting, and 500 enum
-	// values. Supported field types are string, integer, number, boolean, and
-	// enum.
+	// values. Supported field types are string, integer, number, boolean, enum,
+	// object (fields in "properties"), and array (element schema in "items").
 	Schema json.RawMessage `json:"schema"`
 }
 

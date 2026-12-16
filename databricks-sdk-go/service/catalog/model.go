@@ -259,7 +259,8 @@ func (s *AccountsUpdateStorageCredentialResponse) UnmarshalJSON(b []byte) error 
 }
 
 type ArtifactAllowlistInfo struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers []ArtifactMatcher `json:"artifact_matchers,omitempty"`
 	// Time at which this artifact allowlist was set, in epoch milliseconds.
 	CreatedAt int64 `json:"created_at,omitempty"`
@@ -280,9 +281,13 @@ func (s ArtifactAllowlistInfo) MarshalJSON() ([]byte, error) {
 }
 
 type ArtifactMatcher struct {
-	// The artifact path or maven coordinate
+	// The artifact to allow, at most 1044 characters. For INIT_SCRIPT and
+	// LIBRARY_JAR, use a cloud storage URI with an s3, abfss or gs scheme, such
+	// as s3://bucket/init-scripts/. For LIBRARY_MAVEN, use a Maven coordinate
+	// in the form groupId, groupId:artifactId or groupId:artifactId:version.
 	Artifact string `json:"artifact"`
-	// The pattern matching type of the artifact
+	// The pattern matching type of the artifact. Only PREFIX_MATCH is
+	// supported, which allows any artifact that starts with the artifact value.
 	MatchType MatchType `json:"match_type"`
 }
 
@@ -838,6 +843,43 @@ func (f *CatalogType) Values() []CatalogType {
 // Type always returns CatalogType to satisfy [pflag.Value] interface
 func (f *CatalogType) Type() string {
 	return "CatalogType"
+}
+
+type CleanRoomSecureConnectEnablementEnum string
+
+const CleanRoomSecureConnectEnablementEnumDisabled CleanRoomSecureConnectEnablementEnum = `DISABLED`
+
+const CleanRoomSecureConnectEnablementEnumEnabled CleanRoomSecureConnectEnablementEnum = `ENABLED`
+
+// String representation for [fmt.Print]
+func (f *CleanRoomSecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *CleanRoomSecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `DISABLED`, `ENABLED`:
+		*f = CleanRoomSecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "DISABLED", "ENABLED"`, v)
+	}
+}
+
+// Values returns all possible values for CleanRoomSecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *CleanRoomSecureConnectEnablementEnum) Values() []CleanRoomSecureConnectEnablementEnum {
+	return []CleanRoomSecureConnectEnablementEnum{
+		CleanRoomSecureConnectEnablementEnumDisabled,
+		CleanRoomSecureConnectEnablementEnumEnabled,
+	}
+}
+
+// Type always returns CleanRoomSecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *CleanRoomSecureConnectEnablementEnum) Type() string {
+	return "CleanRoomSecureConnectEnablementEnum"
 }
 
 // The Cloudflare API token configuration. Read more at
@@ -1669,7 +1711,7 @@ type CreateFunction struct {
 	// function.
 	RoutineDefinition string `json:"routine_definition"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies *DependencyList `json:"routine_dependencies,omitempty"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName string `json:"schema_name"`
@@ -1908,7 +1950,7 @@ type CreateMetastoreAssignment struct {
 	DefaultCatalogName string `json:"default_catalog_name"`
 	// The unique ID of the metastore.
 	MetastoreId string `json:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace to assign the metastore to.
 	WorkspaceId int64 `json:"-" url:"-"`
 }
 
@@ -2733,7 +2775,8 @@ func (s DeleteAccountStorageCredentialRequest) MarshalJSON() ([]byte, error) {
 }
 
 type DeleteAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias string `json:"-" url:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName string `json:"-" url:"-"`
@@ -3202,6 +3245,43 @@ func (f *DeltaSharingScopeEnum) Values() []DeltaSharingScopeEnum {
 // Type always returns DeltaSharingScopeEnum to satisfy [pflag.Value] interface
 func (f *DeltaSharingScopeEnum) Type() string {
 	return "DeltaSharingScopeEnum"
+}
+
+type DeltaSharingSecureConnectEnablementEnum string
+
+const DeltaSharingSecureConnectEnablementEnumNewRecipientsEnabled DeltaSharingSecureConnectEnablementEnum = `NEW_RECIPIENTS_ENABLED`
+
+const DeltaSharingSecureConnectEnablementEnumPerRecipientEnablement DeltaSharingSecureConnectEnablementEnum = `PER_RECIPIENT_ENABLEMENT`
+
+// String representation for [fmt.Print]
+func (f *DeltaSharingSecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *DeltaSharingSecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `NEW_RECIPIENTS_ENABLED`, `PER_RECIPIENT_ENABLEMENT`:
+		*f = DeltaSharingSecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "NEW_RECIPIENTS_ENABLED", "PER_RECIPIENT_ENABLEMENT"`, v)
+	}
+}
+
+// Values returns all possible values for DeltaSharingSecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *DeltaSharingSecureConnectEnablementEnum) Values() []DeltaSharingSecureConnectEnablementEnum {
+	return []DeltaSharingSecureConnectEnablementEnum{
+		DeltaSharingSecureConnectEnablementEnumNewRecipientsEnabled,
+		DeltaSharingSecureConnectEnablementEnumPerRecipientEnablement,
+	}
+}
+
+// Type always returns DeltaSharingSecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *DeltaSharingSecureConnectEnablementEnum) Type() string {
+	return "DeltaSharingSecureConnectEnablementEnum"
 }
 
 type DenyOptions struct {
@@ -4160,7 +4240,7 @@ type FunctionInfo struct {
 	// function.
 	RoutineDefinition string `json:"routine_definition,omitempty"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies *DependencyList `json:"routine_dependencies,omitempty"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName string `json:"schema_name,omitempty"`
@@ -5009,6 +5089,13 @@ func (s *GetMetastoreRequest) UnmarshalJSON(b []byte) error {
 }
 
 type GetMetastoreSummaryResponse struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud string `json:"cloud,omitempty"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -5024,6 +5111,12 @@ type GetMetastoreSummaryResponse struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -5164,10 +5257,11 @@ type GetQuotaRequest struct {
 	// Full name of the parent resource. Provide the metastore ID if the parent
 	// is a metastore.
 	ParentFullName string `json:"-" url:"-"`
-	// Securable type of the quota parent.
+	// Securable type of the quota parent, in lowercase, such as schema or
+	// metastore.
 	ParentSecurableType string `json:"-" url:"-"`
-	// Name of the quota. Follows the pattern of the quota type, with "-quota"
-	// added as a suffix.
+	// Name of the quota: the lowercase securable type followed by "-quota",
+	// such as table-quota or schema-quota.
 	QuotaName string `json:"-" url:"-"`
 }
 
@@ -6371,7 +6465,8 @@ func (s ListPrivilegeAssignmentsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListQuotasRequest struct {
-	// The number of quotas to return.
+	// The maximum number of quotas to return in one page. Defaults to 100 when
+	// not set, and the server caps the page size at 500.
 	MaxResults int `json:"-" url:"max_results,omitempty"`
 	// Opaque token for the next page of results.
 	PageToken string `json:"-" url:"page_token,omitempty"`
@@ -7080,6 +7175,14 @@ func (s MetastoreAssignment) MarshalJSON() ([]byte, error) {
 }
 
 type MetastoreInfo struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud string `json:"cloud,omitempty"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -7095,6 +7198,14 @@ type MetastoreInfo struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -9617,19 +9728,22 @@ func (s *ProvisioningStatus) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// A usage count and limit for one resource quota, identified by its parent and
+// its quota name.
 type QuotaInfo struct {
-	// The timestamp that indicates when the quota count was last updated.
+	// The time, in epoch milliseconds, when the quota count was last updated.
 	LastRefreshedAt int64 `json:"last_refreshed_at,omitempty"`
 	// Name of the parent resource. Returns metastore ID if the parent is a
 	// metastore.
 	ParentFullName string `json:"parent_full_name,omitempty"`
 	// The quota parent securable type.
 	ParentSecurableType SecurableType `json:"parent_securable_type,omitempty"`
-	// The current usage of the resource quota.
+	// The number of resources counted against the quota. The count is refreshed
+	// asynchronously, so it can lag behind recent changes.
 	QuotaCount int `json:"quota_count,omitempty"`
-	// The current limit of the resource quota.
+	// The maximum number of resources allowed under the quota.
 	QuotaLimit int `json:"quota_limit,omitempty"`
-	// The name of the quota.
+	// The name of the quota: the lowercase securable type followed by "-quota".
 	QuotaName string `json:"quota_name,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -10986,7 +11100,8 @@ func (f *ServiceOptionsStreamMode) Type() string {
 }
 
 type SetArtifactAllowlist struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers []ArtifactMatcher `json:"artifact_matchers"`
 	// The artifact type of the allowlist.
 	ArtifactType ArtifactType `json:"-" url:"-"`
@@ -11009,11 +11124,13 @@ func (s SetArtifactAllowlist) MarshalJSON() ([]byte, error) {
 }
 
 type SetRegisteredModelAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias string `json:"-" url:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName string `json:"-" url:"-"`
-	// The version number of the model version to which the alias points
+	// The version number of the model version that the alias points to. It must
+	// be at least 1.
 	VersionNum int `json:"version_num"`
 }
 
@@ -11801,9 +11918,9 @@ func (s TriggeredUpdateStatus) MarshalJSON() ([]byte, error) {
 }
 
 type UnassignRequest struct {
-	// Query for the ID of the metastore to delete.
+	// The ID of the metastore to unassign from the workspace.
 	MetastoreId string `json:"-" url:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace to unassign from its metastore.
 	WorkspaceId int64 `json:"-" url:"-"`
 }
 
@@ -11836,6 +11953,14 @@ func (s *UpdateAccessRequestDestinationsRequest) UnmarshalJSON(b []byte) error {
 }
 
 type UpdateAccountsMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName string `json:"delta_sharing_organization_name,omitempty"`
@@ -11843,6 +11968,14 @@ type UpdateAccountsMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -12205,6 +12338,14 @@ func (s UpdateMcpServiceRequest) MarshalJSON() ([]byte, error) {
 }
 
 type UpdateMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName string `json:"delta_sharing_organization_name,omitempty"`
@@ -12212,6 +12353,14 @@ type UpdateMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -12243,9 +12392,9 @@ type UpdateMetastoreAssignment struct {
 	// deprecated. Please use "Default Namespace API" to configure the default
 	// catalog for a Databricks workspace.
 	DefaultCatalogName string `json:"default_catalog_name,omitempty"`
-	// The unique ID of the metastore.
+	// The unique ID of the metastore. Omit it to keep the current metastore.
 	MetastoreId string `json:"metastore_id,omitempty"`
-	// A workspace ID.
+	// The ID of the workspace whose metastore assignment is being updated.
 	WorkspaceId int64 `json:"-" url:"-"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -12293,7 +12442,11 @@ type UpdateModelProviderServiceRequest struct {
 	// provider type is immutable. A `config` or `config.provider` replacement
 	// that carries no authentication material preserves the existing
 	// authentication binding; input-only plaintext does not need to be read
-	// back and re-sent.
+	// back and re-sent for metadata-only updates. When destination credential
+	// re-entry enforcement is enabled, changing the destination while retaining
+	// an owned bearer Connection requires explicitly re-entering the credential
+	// in the provider configuration. Re-entering the same credential is
+	// allowed.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 
 	ForceSendFields []string `json:"-" url:"-"`

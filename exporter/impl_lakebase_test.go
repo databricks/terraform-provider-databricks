@@ -1,14 +1,20 @@
 package exporter
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/databricks/databricks-sdk-go/apierr"
 	sdkduration "github.com/databricks/databricks-sdk-go/common/types/duration"
 	sdktime "github.com/databricks/databricks-sdk-go/common/types/time"
+	"github.com/databricks/databricks-sdk-go/experimental/mocks"
 	"github.com/databricks/databricks-sdk-go/service/catalog"
 	"github.com/databricks/databricks-sdk-go/service/database"
 	"github.com/databricks/databricks-sdk-go/service/iam"
@@ -18,6 +24,7 @@ import (
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 // emptyPostgresProjectsFixture is a reusable fixture for listing Postgres projects (empty list).
@@ -75,14 +82,14 @@ type postgresNameWrapper struct {
 	id   string
 }
 
-func (w *postgresNameWrapper) GetOk(key string) (interface{}, bool) {
+func (w *postgresNameWrapper) GetOk(key string) (any, bool) {
 	if key == "name" {
 		return w.name, w.name != ""
 	}
 	return nil, false
 }
 
-func (w *postgresNameWrapper) Get(key string) interface{} {
+func (w *postgresNameWrapper) Get(key string) any {
 	if key == "name" {
 		return w.name
 	}
@@ -93,13 +100,13 @@ func (w *postgresNameWrapper) Id() string { return w.id }
 
 func (w *postgresNameWrapper) SetId(string) {}
 
-func (w *postgresNameWrapper) Set(string, interface{}) error { return nil }
+func (w *postgresNameWrapper) Set(string, any) error { return nil }
 
 func (w *postgresNameWrapper) GetSchema() SchemaWrapper { return nil }
 
 func (w *postgresNameWrapper) IsPluginFramework() bool { return true }
 
-func (w *postgresNameWrapper) GetTypedStruct(context.Context, interface{}) error { return nil }
+func (w *postgresNameWrapper) GetTypedStruct(context.Context, any) error { return nil }
 
 func TestPostgresResourceNameFromPath(t *testing.T) {
 	tests := []struct {
@@ -228,6 +235,307 @@ func TestPostgresBranchImport(t *testing.T) {
 		assert.NoError(t, err)
 		assert.True(t, ic.testEmits["databricks_postgres_endpoint[<unknown>] (id: projects/my-app/branches/main/endpoints/primary)"])
 	})
+}
+
+func postgresAPIError(status int, message string) error {
+	return &apierr.APIError{StatusCode: status, Message: message}
+}
+
+// An error for a child resource of a database, such as CDF configurations when Lakebase CDF
+// isn't enabled, must not fail the import of the database, or the database is dropped from the
+// export. The skipped child resources are recorded as ignored. Errors that the exporter retries
+// are returned, so that the retry can succeed.
+func TestPostgresDatabaseImportChildErrors(t *testing.T) {
+	const databaseName = "projects/my-app/branches/main/databases/app-db"
+	cdfConfigID := "databricks_postgres_cdf_config[<unknown>] (id: " + databaseName + "/cdf-configs/public)"
+	dataApiID := "databricks_postgres_data_api[<unknown>] (id: " + databaseName + "/data-api)"
+	cdfConfigs := []postgres.CdfConfig{{Name: databaseName + "/cdf-configs/public"}}
+	skippedCdf := "databricks_postgres_cdf_config of " + databaseName + ": "
+	skippedDataApi := "databricks_postgres_data_api of " + databaseName + ": "
+	tests := []struct {
+		name        string
+		cdfErr      error
+		dataApiErr  error
+		wantErr     bool
+		wantEmitted []string
+		wantIgnored string
+	}{
+		{"CDF APIs not enabled", postgresAPIError(400, "Lakebase CDF APIs are not enabled"), nil, false, []string{dataApiID}, skippedCdf + "Lakebase CDF APIs are not enabled"},
+		{"CDF not implemented", postgresAPIError(501, "not implemented"), nil, false, []string{dataApiID}, skippedCdf + "not implemented"},
+		{"CDF permission denied", postgresAPIError(403, "not allowed"), nil, false, []string{dataApiID}, skippedCdf + "not allowed"},
+		{"CDF other bad request", postgresAPIError(400, "a config references a dropped schema"), nil, false, []string{dataApiID}, skippedCdf + "a config references a dropped schema"},
+		{"CDF not found", postgresAPIError(404, "not found"), nil, false, []string{dataApiID}, skippedCdf + "not found"},
+		{"CDF conflict", postgresAPIError(409, "conflict"), nil, false, []string{dataApiID}, skippedCdf + "conflict"},
+		{"CDF server error", postgresAPIError(500, "boom"), nil, false, []string{dataApiID}, skippedCdf + "boom"},
+		{"Data API not enabled", nil, postgresAPIError(400, "Data API is not enabled"), false, []string{cdfConfigID}, skippedDataApi + "Data API is not enabled"},
+		{"Data API permission denied", nil, postgresAPIError(403, "not allowed"), false, []string{cdfConfigID}, skippedDataApi + "not allowed"},
+		{"Data API server error", nil, postgresAPIError(500, "boom"), false, []string{cdfConfigID}, skippedDataApi + "boom"},
+		{"Data API not configured is not an error", nil, postgresAPIError(404, "not found"), false, []string{cdfConfigID}, ""},
+		{"retryable CDF error is returned", postgresAPIError(400, "Error handling request: temporary failure"), nil, true, nil, ""},
+		{"retryable Data API error is returned", nil, postgresAPIError(500, "Operation timed out"), true, nil, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+				api := mw.GetMockPostgresAPI()
+				if tt.cdfErr != nil {
+					api.EXPECT().ListCdfConfigsAll(mock.Anything, postgres.ListCdfConfigsRequest{Parent: databaseName}).
+						Return(nil, tt.cdfErr)
+				} else {
+					api.EXPECT().ListCdfConfigsAll(mock.Anything, postgres.ListCdfConfigsRequest{Parent: databaseName}).
+						Return(cdfConfigs, nil)
+				}
+				if tt.wantErr && tt.cdfErr != nil {
+					return // the import stops at the retryable CDF error
+				}
+				var dataApi *postgres.DataApi
+				if tt.dataApiErr == nil {
+					dataApi = &postgres.DataApi{Name: databaseName + "/data-api"}
+				}
+				api.EXPECT().GetDataApi(mock.Anything, postgres.GetDataApiRequest{Name: databaseName + "/data-api"}).
+					Return(dataApi, tt.dataApiErr)
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				ic := importContextForTestWithClient(ctx, client)
+				ic.enableServices("lakebase")
+				ic.testEmits = make(map[string]bool)
+
+				r := &resource{
+					Resource:    "databricks_postgres_database",
+					ID:          databaseName,
+					DataWrapper: &postgresNameWrapper{name: databaseName, id: databaseName},
+				}
+				err := resourcesMap["databricks_postgres_database"].Import(ic, r)
+				if tt.wantErr {
+					// The retryable error is returned as is, so that runWithRetries recognizes it.
+					wantErr := tt.cdfErr
+					if wantErr == nil {
+						wantErr = tt.dataApiErr
+					}
+					assert.Equal(t, wantErr, err)
+					return
+				}
+				assert.NoError(t, err)
+				wantEmits := map[string]bool{}
+				for _, id := range tt.wantEmitted {
+					wantEmits[id] = true
+				}
+				assert.Equal(t, wantEmits, ic.testEmits)
+				wantIgnored := map[string]struct{}{}
+				if tt.wantIgnored != "" {
+					wantIgnored[tt.wantIgnored] = struct{}{}
+				}
+				assert.Equal(t, wantIgnored, ic.ignoredResources)
+			})
+		})
+	}
+}
+
+// The exporter retries "Error handling request" failures, even when they come back as HTTP 400.
+// They must not be mistaken for a feature that isn't enabled, or the CDF configurations that the
+// next attempt returns would be missing from the export.
+func TestPostgresDatabaseImportRetriesTransientBadRequest(t *testing.T) {
+	const databaseName = "projects/my-app/branches/main/databases/app-db"
+	qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+		api := mw.GetMockPostgresAPI()
+		request := postgres.ListCdfConfigsRequest{Parent: databaseName}
+		api.EXPECT().ListCdfConfigsAll(mock.Anything, request).
+			Return(nil, postgresAPIError(400, "Error handling request: temporary failure")).Once()
+		api.EXPECT().ListCdfConfigsAll(mock.Anything, request).
+			Return([]postgres.CdfConfig{{Name: databaseName + "/cdf-configs/public"}}, nil).Once()
+		api.EXPECT().GetDataApi(mock.Anything, postgres.GetDataApiRequest{Name: databaseName + "/data-api"}).
+			Return(nil, postgresAPIError(404, "not found")).Once()
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		ic := importContextForTestWithClient(ctx, client)
+		ic.enableServices("lakebase")
+		ic.testEmits = make(map[string]bool)
+
+		r := &resource{
+			Resource:    "databricks_postgres_database",
+			ID:          databaseName,
+			DataWrapper: &postgresNameWrapper{name: databaseName, id: databaseName},
+		}
+		err := runWithRetries(func() error {
+			return resourcesMap["databricks_postgres_database"].Import(ic, r)
+		}, "importing "+databaseName)
+		assert.NoError(t, err)
+		assert.True(t, ic.testEmits["databricks_postgres_cdf_config[<unknown>] (id: "+databaseName+"/cdf-configs/public)"],
+			"expected the CDF configuration to be emitted by the retry, got %v", ic.testEmits)
+		assert.Empty(t, ic.ignoredResources)
+	})
+}
+
+const (
+	testPostgresProjectName = "projects/my-app"
+	testPostgresBranchName  = testPostgresProjectName + "/branches/main"
+)
+
+// mockPostgresBranchExport expects the SDK calls of a lakebase export of a workspace with one
+// project, projects/my-app, whose only branch, main, has the given databases and roles. Reading
+// each database and role, and listing their child resources, is left to the caller.
+func mockPostgresBranchExport(mw *mocks.MockWorkspaceClient, databases []postgres.Database, roles []postgres.Role) {
+	mw.GetMockCurrentUserAPI().EXPECT().Me(mock.Anything, iam.MeRequest{ExcludedAttributes: "entitlements"}).
+		Return(&iam.User{Groups: []iam.ComplexValue{{Display: "admins"}}}, nil)
+	mw.GetMockMetastoresAPI().EXPECT().Summary(mock.Anything).
+		Return(nil, &apierr.APIError{ErrorCode: "NOT_FOUND", StatusCode: 404, Message: "nope"})
+	mw.GetMockCatalogsAPI().EXPECT().ListAll(mock.Anything, catalog.ListCatalogsRequest{}).
+		Return([]catalog.CatalogInfo{}, nil)
+	mw.GetMockDatabaseAPI().EXPECT().ListDatabaseInstancesAll(mock.Anything, database.ListDatabaseInstancesRequest{}).
+		Return([]database.DatabaseInstance{}, nil)
+	api := mw.GetMockPostgresAPI()
+	api.EXPECT().ListProjectsAll(mock.Anything, postgres.ListProjectsRequest{}).
+		Return([]postgres.Project{{Name: testPostgresProjectName}}, nil)
+	api.EXPECT().GetProject(mock.Anything, postgres.GetProjectRequest{Name: testPostgresProjectName}).
+		Return(&postgres.Project{Name: testPostgresProjectName, Status: &postgres.ProjectStatus{DisplayName: "My Project", PgVersion: 17}}, nil)
+	api.EXPECT().ListBranchesAll(mock.Anything, postgres.ListBranchesRequest{Parent: testPostgresProjectName}).
+		Return([]postgres.Branch{{Name: testPostgresBranchName, Parent: testPostgresProjectName}}, nil)
+	api.EXPECT().GetBranch(mock.Anything, postgres.GetBranchRequest{Name: testPostgresBranchName}).
+		Return(&postgres.Branch{Name: testPostgresBranchName, Parent: testPostgresProjectName, Status: &postgres.BranchStatus{BranchId: "main"}}, nil)
+	api.EXPECT().ListEndpointsAll(mock.Anything, postgres.ListEndpointsRequest{Parent: testPostgresBranchName}).
+		Return([]postgres.Endpoint{}, nil)
+	api.EXPECT().ListDatabasesAll(mock.Anything, postgres.ListDatabasesRequest{Parent: testPostgresBranchName}).
+		Return(databases, nil)
+	api.EXPECT().ListRolesAll(mock.Anything, postgres.ListRolesRequest{Parent: testPostgresBranchName}).
+		Return(roles, nil)
+}
+
+// runPostgresExport runs a lakebase export into a temporary directory, and returns the content of
+// the generated lakebase.tf and the directory, which is removed when the test ends.
+func runPostgresExport(t *testing.T, ctx context.Context, client *common.DatabricksClient) (string, string) {
+	tmpDir := t.TempDir()
+	ic := newImportContext(client)
+	ic.Context = ctx
+	ic.noFormat = true
+	ic.Directory = tmpDir
+	ic.enableListing("lakebase")
+	ic.enableServices("lakebase")
+	assert.NoError(t, ic.Run())
+	content, err := os.ReadFile(tmpDir + "/lakebase.tf")
+	assert.NoError(t, err)
+	return normalizeWhitespace(string(content)), tmpDir
+}
+
+// The whole export of a workspace without Lakebase CDF: the database must be in the generated
+// code, and the skipped CDF configurations must be recorded in ignored_resources.txt.
+func TestPostgresDatabaseExportWithoutCdf(t *testing.T) {
+	const databaseName = testPostgresBranchName + "/databases/app-db"
+	qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+		mockPostgresBranchExport(mw, []postgres.Database{{Name: databaseName, Parent: testPostgresBranchName}}, []postgres.Role{})
+		api := mw.GetMockPostgresAPI()
+		api.EXPECT().GetDatabase(mock.Anything, postgres.GetDatabaseRequest{Name: databaseName}).
+			Return(&postgres.Database{
+				Name:   databaseName,
+				Parent: testPostgresBranchName,
+				Status: &postgres.DatabaseDatabaseStatus{DatabaseId: "app-db", PostgresDatabase: "app_db"},
+			}, nil)
+		api.EXPECT().ListCdfConfigsAll(mock.Anything, postgres.ListCdfConfigsRequest{Parent: databaseName}).
+			Return(nil, &apierr.APIError{ErrorCode: "BAD_REQUEST", StatusCode: 400, Message: "Lakebase CDF APIs are not enabled"})
+		api.EXPECT().GetDataApi(mock.Anything, postgres.GetDataApiRequest{Name: databaseName + "/data-api"}).
+			Return(nil, &apierr.APIError{ErrorCode: "NOT_FOUND", StatusCode: 404, Message: "not found"})
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		var logs bytes.Buffer
+		log.SetOutput(&logs)
+		defer log.SetOutput(os.Stderr)
+		contentStr, tmpDir := runPostgresExport(t, ctx, client)
+		assert.Contains(t, logs.String(), "[WARN] Can't read databricks_postgres_cdf_config resources of "+databaseName+
+			", they aren't exported: Lakebase CDF APIs are not enabled")
+
+		assert.Contains(t, contentStr, `resource "databricks_postgres_database" "my_app_main_app_db"`)
+		assert.Contains(t, contentStr, `postgres_database = "app_db"`)
+		assert.NotContains(t, contentStr, "databricks_postgres_cdf_config")
+
+		ignored, err := os.ReadFile(tmpDir + "/ignored_resources.txt")
+		assert.NoError(t, err)
+		assert.Equal(t, "databricks_postgres_cdf_config of "+databaseName+": Lakebase CDF APIs are not enabled\n", string(ignored))
+	})
+}
+
+// The API returns IDENTITY_TYPE_UNSPECIFIED for a role created without an identity type, a
+// regular Postgres role that isn't backed by a Databricks identity. The Go SDK doesn't have the
+// value. Such a role must still be exported, without identity_type, while a known
+// identity type is kept.
+func TestPostgresRoleExportIdentityType(t *testing.T) {
+	const roleName = testPostgresBranchName + "/roles/app-owner"
+	const passwordRole = `resource "databricks_postgres_role" "my_app_main_app_owner" {
+ spec = {
+ auth_method = "PG_PASSWORD_SCRAM_SHA_256"
+ postgres_role = "app_owner"
+ }
+ role_id = "app-owner"
+ parent = databricks_postgres_branch.my_app_main.name
+}`
+	tests := []struct {
+		name     string
+		spec     *postgres.RoleRoleSpec
+		status   *postgres.RoleRoleStatus
+		wantRole string
+	}{
+		{
+			name: "unspecified in status",
+			status: &postgres.RoleRoleStatus{
+				RoleId:       "app-owner",
+				PostgresRole: "app_owner",
+				IdentityType: "IDENTITY_TYPE_UNSPECIFIED",
+				AuthMethod:   postgres.RoleAuthMethodPgPasswordScramSha256,
+			},
+			wantRole: passwordRole,
+		},
+		{
+			name: "unspecified in spec and status",
+			spec: &postgres.RoleRoleSpec{
+				PostgresRole: "app_owner",
+				IdentityType: "IDENTITY_TYPE_UNSPECIFIED",
+				AuthMethod:   postgres.RoleAuthMethodPgPasswordScramSha256,
+			},
+			status: &postgres.RoleRoleStatus{
+				RoleId:       "app-owner",
+				PostgresRole: "app_owner",
+				IdentityType: "IDENTITY_TYPE_UNSPECIFIED",
+				AuthMethod:   postgres.RoleAuthMethodPgPasswordScramSha256,
+			},
+			wantRole: passwordRole,
+		},
+		{
+			name: "known identity type is kept",
+			status: &postgres.RoleRoleStatus{
+				RoleId:       "app-owner",
+				PostgresRole: "someone@example.com",
+				IdentityType: postgres.RoleIdentityTypeUser,
+				AuthMethod:   postgres.RoleAuthMethodLakebaseOauthV1,
+			},
+			wantRole: `resource "databricks_postgres_role" "my_app_main_app_owner" {
+ spec = {
+ auth_method = "LAKEBASE_OAUTH_V1"
+ identity_type = "USER"
+ postgres_role = "someone@example.com"
+ }
+ role_id = "app-owner"
+ parent = databricks_postgres_branch.my_app_main.name
+}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+				mockPostgresBranchExport(mw, []postgres.Database{}, []postgres.Role{{Name: roleName, Parent: testPostgresBranchName}})
+				mw.GetMockPostgresAPI().EXPECT().GetRole(mock.Anything, postgres.GetRoleRequest{Name: roleName}).
+					Return(&postgres.Role{Name: roleName, Parent: testPostgresBranchName, Spec: tt.spec, Status: tt.status}, nil)
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				contentStr, _ := runPostgresExport(t, ctx, client)
+				start := strings.Index(contentStr, `resource "databricks_postgres_role"`)
+				if !assert.GreaterOrEqual(t, start, 0, "no databricks_postgres_role in %s", contentStr) {
+					return
+				}
+				roleBlock := contentStr[start:]
+				roleBlock = roleBlock[:strings.Index(roleBlock, "\n}")+2]
+				// The order of the attributes in spec changes from run to run.
+				wantLines := strings.Split(tt.wantRole, "\n")
+				gotLines := strings.Split(roleBlock, "\n")
+				slices.Sort(wantLines)
+				slices.Sort(gotLines)
+				assert.Equal(t, wantLines, gotLines)
+			})
+		})
+	}
 }
 
 func TestPostgresProjectExport(t *testing.T) {

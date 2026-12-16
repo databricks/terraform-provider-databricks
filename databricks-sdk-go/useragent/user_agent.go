@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/version"
@@ -128,7 +129,9 @@ func (d data) With(key, value string) data {
 			return d
 		}
 	}
-	return append(d, info{key, value})
+	// Clip so append always copies: contexts derived from one parent share its slice, and
+	// appending into spare capacity would race and leak entries between them.
+	return append(slices.Clip(d), info{key, value})
 }
 
 func (d data) String() string {

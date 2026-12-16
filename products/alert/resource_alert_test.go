@@ -253,3 +253,165 @@ func TestAlertUpdate(t *testing.T) {
 		"owner_user_name": "user@domain.com",
 	})
 }
+
+func TestAlertZeroThresholdValueIsSent(t *testing.T) {
+	cases := []struct {
+		name      string
+		threshold string
+		expected  *sql.AlertConditionThreshold
+	}{
+		{
+			name:      "double_value = 0",
+			threshold: "threshold {\n      value {\n        double_value = 0\n      }\n    }",
+			expected: &sql.AlertConditionThreshold{Value: &sql.AlertOperandValue{
+				ForceSendFields: []string{"DoubleValue"},
+			}},
+		},
+		{
+			name:      "bool_value = false",
+			threshold: "threshold {\n      value {\n        bool_value = false\n      }\n    }",
+			expected: &sql.AlertConditionThreshold{Value: &sql.AlertOperandValue{
+				ForceSendFields: []string{"BoolValue"},
+			}},
+		},
+		{
+			name: "no threshold",
+		},
+	}
+	for _, tc := range cases {
+		hcl := `query_id = "123456"
+  display_name = "TF new alert"
+  condition {
+    op = "IS_NULL"
+    operand {
+      column {
+        name = "value"
+      }
+    }
+    ` + tc.threshold + `
+  }`
+		condition := &sql.AlertCondition{
+			Op:        "IS_NULL",
+			Operand:   &sql.AlertConditionOperand{Column: &sql.AlertOperandColumn{Name: "value"}},
+			Threshold: tc.expected,
+		}
+		response := &sql.Alert{
+			Id:          "7890",
+			QueryId:     "123456",
+			DisplayName: "TF new alert",
+			Condition:   condition,
+			NotifyOnOk:  true,
+		}
+		expectedState := map[string]any{"id": "7890", "condition.0.op": "IS_NULL"}
+		t.Run("create with "+tc.name, func(t *testing.T) {
+			qa.ResourceFixture{
+				MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+					e := w.GetMockAlertsAPI().EXPECT()
+					e.Create(mock.Anything, sql.CreateAlertRequest{
+						Alert: &sql.CreateAlertRequestAlert{
+							QueryId:     "123456",
+							DisplayName: "TF new alert",
+							NotifyOnOk:  true,
+							Condition:   condition,
+						},
+						ForceSendFields: []string{"AutoResolveDisplayName"},
+					}).Return(response, nil)
+					e.GetById(mock.Anything, "7890").Return(response, nil)
+				},
+				Resource: ResourceAlert(),
+				Create:   true,
+				HCL:      hcl,
+			}.ApplyAndExpectData(t, expectedState)
+		})
+		t.Run("update with "+tc.name, func(t *testing.T) {
+			qa.ResourceFixture{
+				MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+					e := w.GetMockAlertsAPI().EXPECT()
+					e.Update(mock.Anything, sql.UpdateAlertRequest{
+						Id:         "7890",
+						UpdateMask: "display_name,query_id,seconds_to_retrigger,condition,custom_body,custom_subject",
+						Alert: &sql.UpdateAlertRequestAlert{
+							QueryId:     "123456",
+							DisplayName: "TF new alert",
+							NotifyOnOk:  true,
+							Condition:   condition,
+						},
+						ForceSendFields: []string{"AutoResolveDisplayName"},
+					}).Return(response, nil)
+					e.GetById(mock.Anything, "7890").Return(response, nil)
+				},
+				Resource: ResourceAlert(),
+				Update:   true,
+				ID:       "7890",
+				InstanceState: map[string]string{
+					"id":           "7890",
+					"query_id":     "123456",
+					"display_name": "TF old alert",
+					"notify_on_ok": "true",
+				},
+				HCL: hcl,
+			}.ApplyAndExpectData(t, expectedState)
+		})
+	}
+}
+
+func TestAlertCreateSendsNotifyOnOk(t *testing.T) {
+	cases := []struct {
+		name            string
+		hcl             string
+		notifyOnOk      bool
+		forceSendFields []string
+	}{
+		{name: "unset", notifyOnOk: true},
+		{name: "true", hcl: "notify_on_ok = true", notifyOnOk: true},
+		{name: "false", hcl: "notify_on_ok = false", forceSendFields: []string{"NotifyOnOk"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			response := &sql.Alert{
+				Id:          "7890",
+				QueryId:     "123456",
+				DisplayName: "TF new alert",
+				Condition:   alertResponse.Condition,
+				NotifyOnOk:  tc.notifyOnOk,
+			}
+			qa.ResourceFixture{
+				MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+					e := w.GetMockAlertsAPI().EXPECT()
+					e.Create(mock.Anything, sql.CreateAlertRequest{
+						Alert: &sql.CreateAlertRequestAlert{
+							QueryId:         "123456",
+							DisplayName:     "TF new alert",
+							NotifyOnOk:      tc.notifyOnOk,
+							Condition:       createAlertRequest.Alert.Condition,
+							ForceSendFields: tc.forceSendFields,
+						},
+						ForceSendFields: []string{"AutoResolveDisplayName"},
+					}).Return(response, nil)
+					e.GetById(mock.Anything, "7890").Return(response, nil)
+				},
+				Resource: ResourceAlert(),
+				Create:   true,
+				HCL: `query_id = "123456"
+  display_name = "TF new alert"
+  ` + tc.hcl + `
+  condition {
+    op = "GREATER_THAN"
+    operand {
+      column {
+        name = "value"
+      }
+    }
+    threshold {
+      value {
+        double_value = 42
+      }
+    }
+  }`,
+			}.ApplyAndExpectData(t, map[string]any{
+				"id":           "7890",
+				"notify_on_ok": tc.notifyOnOk,
+			})
+		})
+	}
+}

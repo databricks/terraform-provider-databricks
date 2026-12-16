@@ -21,12 +21,12 @@ func newDataSourceData(id string, attrs map[string]any) *dataSourceData {
 	return &dataSourceData{id: id, attrs: attrs}
 }
 
-func (d *dataSourceData) GetOk(key string) (interface{}, bool) {
+func (d *dataSourceData) GetOk(key string) (any, bool) {
 	v, ok := d.attrs[key]
 	return v, ok
 }
 
-func (d *dataSourceData) Get(key string) interface{} {
+func (d *dataSourceData) Get(key string) any {
 	return d.attrs[key]
 }
 
@@ -38,7 +38,7 @@ func (d *dataSourceData) SetId(id string) {
 	d.id = id
 }
 
-func (d *dataSourceData) Set(key string, value interface{}) error {
+func (d *dataSourceData) Set(key string, value any) error {
 	d.attrs[key] = value
 	return nil
 }
@@ -56,7 +56,7 @@ func (d *dataSourceData) IsPluginFramework() bool {
 	return true
 }
 
-func (d *dataSourceData) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (d *dataSourceData) GetTypedStruct(ctx context.Context, target any) error {
 	return fmt.Errorf("typed struct isn't supported for data source %s", d.id)
 }
 

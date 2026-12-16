@@ -820,6 +820,74 @@ func (_c *MockLakewatchInterface_GetCommonConfig_Call) RunAndReturn(run func(ctx
 	return _c
 }
 
+// GetContentLibraryRule provides a mock function for the type MockLakewatchInterface
+func (_mock *MockLakewatchInterface) GetContentLibraryRule(ctx context.Context, request lakewatch.GetContentLibraryRuleRequest) (*lakewatch.ContentLibraryRule, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetContentLibraryRule")
+	}
+
+	var r0 *lakewatch.ContentLibraryRule
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, lakewatch.GetContentLibraryRuleRequest) (*lakewatch.ContentLibraryRule, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, lakewatch.GetContentLibraryRuleRequest) *lakewatch.ContentLibraryRule); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*lakewatch.ContentLibraryRule)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, lakewatch.GetContentLibraryRuleRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockLakewatchInterface_GetContentLibraryRule_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetContentLibraryRule'
+type MockLakewatchInterface_GetContentLibraryRule_Call struct {
+	*mock.Call
+}
+
+// GetContentLibraryRule is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request lakewatch.GetContentLibraryRuleRequest
+func (_e *MockLakewatchInterface_Expecter) GetContentLibraryRule(ctx any, request any) *MockLakewatchInterface_GetContentLibraryRule_Call {
+	return &MockLakewatchInterface_GetContentLibraryRule_Call{Call: _e.mock.On("GetContentLibraryRule", ctx, request)}
+}
+
+func (_c *MockLakewatchInterface_GetContentLibraryRule_Call) Run(run func(ctx context.Context, request lakewatch.GetContentLibraryRuleRequest)) *MockLakewatchInterface_GetContentLibraryRule_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 lakewatch.GetContentLibraryRuleRequest
+		if args[1] != nil {
+			arg1 = args[1].(lakewatch.GetContentLibraryRuleRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLakewatchInterface_GetContentLibraryRule_Call) Return(contentLibraryRule *lakewatch.ContentLibraryRule, err error) *MockLakewatchInterface_GetContentLibraryRule_Call {
+	_c.Call.Return(contentLibraryRule, err)
+	return _c
+}
+
+func (_c *MockLakewatchInterface_GetContentLibraryRule_Call) RunAndReturn(run func(ctx context.Context, request lakewatch.GetContentLibraryRuleRequest) (*lakewatch.ContentLibraryRule, error)) *MockLakewatchInterface_GetContentLibraryRule_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetDatasource provides a mock function for the type MockLakewatchInterface
 func (_mock *MockLakewatchInterface) GetDatasource(ctx context.Context, request lakewatch.GetDatasourceRequest) (*lakewatch.Datasource, error) {
 	ret := _mock.Called(ctx, request)
@@ -1478,6 +1546,133 @@ func (_c *MockLakewatchInterface_ListBuiltinParsersAll_Call) Return(builtinParse
 }
 
 func (_c *MockLakewatchInterface_ListBuiltinParsersAll_Call) RunAndReturn(run func(ctx context.Context, request lakewatch.ListBuiltinParsersRequest) ([]lakewatch.BuiltinParser, error)) *MockLakewatchInterface_ListBuiltinParsersAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListContentLibraryRules provides a mock function for the type MockLakewatchInterface
+func (_mock *MockLakewatchInterface) ListContentLibraryRules(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest) listing.Iterator[lakewatch.ContentLibraryRule] {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListContentLibraryRules")
+	}
+
+	var r0 listing.Iterator[lakewatch.ContentLibraryRule]
+	if returnFunc, ok := ret.Get(0).(func(context.Context, lakewatch.ListContentLibraryRulesRequest) listing.Iterator[lakewatch.ContentLibraryRule]); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(listing.Iterator[lakewatch.ContentLibraryRule])
+		}
+	}
+	return r0
+}
+
+// MockLakewatchInterface_ListContentLibraryRules_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListContentLibraryRules'
+type MockLakewatchInterface_ListContentLibraryRules_Call struct {
+	*mock.Call
+}
+
+// ListContentLibraryRules is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request lakewatch.ListContentLibraryRulesRequest
+func (_e *MockLakewatchInterface_Expecter) ListContentLibraryRules(ctx any, request any) *MockLakewatchInterface_ListContentLibraryRules_Call {
+	return &MockLakewatchInterface_ListContentLibraryRules_Call{Call: _e.mock.On("ListContentLibraryRules", ctx, request)}
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRules_Call) Run(run func(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest)) *MockLakewatchInterface_ListContentLibraryRules_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 lakewatch.ListContentLibraryRulesRequest
+		if args[1] != nil {
+			arg1 = args[1].(lakewatch.ListContentLibraryRulesRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRules_Call) Return(iterator listing.Iterator[lakewatch.ContentLibraryRule]) *MockLakewatchInterface_ListContentLibraryRules_Call {
+	_c.Call.Return(iterator)
+	return _c
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRules_Call) RunAndReturn(run func(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest) listing.Iterator[lakewatch.ContentLibraryRule]) *MockLakewatchInterface_ListContentLibraryRules_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListContentLibraryRulesAll provides a mock function for the type MockLakewatchInterface
+func (_mock *MockLakewatchInterface) ListContentLibraryRulesAll(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest) ([]lakewatch.ContentLibraryRule, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListContentLibraryRulesAll")
+	}
+
+	var r0 []lakewatch.ContentLibraryRule
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, lakewatch.ListContentLibraryRulesRequest) ([]lakewatch.ContentLibraryRule, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, lakewatch.ListContentLibraryRulesRequest) []lakewatch.ContentLibraryRule); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]lakewatch.ContentLibraryRule)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, lakewatch.ListContentLibraryRulesRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockLakewatchInterface_ListContentLibraryRulesAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListContentLibraryRulesAll'
+type MockLakewatchInterface_ListContentLibraryRulesAll_Call struct {
+	*mock.Call
+}
+
+// ListContentLibraryRulesAll is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request lakewatch.ListContentLibraryRulesRequest
+func (_e *MockLakewatchInterface_Expecter) ListContentLibraryRulesAll(ctx any, request any) *MockLakewatchInterface_ListContentLibraryRulesAll_Call {
+	return &MockLakewatchInterface_ListContentLibraryRulesAll_Call{Call: _e.mock.On("ListContentLibraryRulesAll", ctx, request)}
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRulesAll_Call) Run(run func(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest)) *MockLakewatchInterface_ListContentLibraryRulesAll_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 lakewatch.ListContentLibraryRulesRequest
+		if args[1] != nil {
+			arg1 = args[1].(lakewatch.ListContentLibraryRulesRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRulesAll_Call) Return(contentLibraryRules []lakewatch.ContentLibraryRule, err error) *MockLakewatchInterface_ListContentLibraryRulesAll_Call {
+	_c.Call.Return(contentLibraryRules, err)
+	return _c
+}
+
+func (_c *MockLakewatchInterface_ListContentLibraryRulesAll_Call) RunAndReturn(run func(ctx context.Context, request lakewatch.ListContentLibraryRulesRequest) ([]lakewatch.ContentLibraryRule, error)) *MockLakewatchInterface_ListContentLibraryRulesAll_Call {
 	_c.Call.Return(run)
 	return _c
 }

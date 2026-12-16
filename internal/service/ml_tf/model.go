@@ -1509,6 +1509,112 @@ func (m AvgFunction) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Backfill state of a range of output dates.
+type BackfillDateRangeStatus struct {
+	// Output dates, not source data. Unlike in a request, an unset start or end
+	// means that side is unbounded.
+	DateRange types.Object `tfsdk:"date_range"`
+	// For PENDING and CANCELLED ranges, the earliest phase that still has
+	// pending work; for FAILED, the phase it failed in. Unset for SUCCEEDED.
+	Phase types.String `tfsdk:"phase"`
+	// Backfill state of these dates: PENDING (not finished yet, including in
+	// progress), SUCCEEDED, FAILED or CANCELLED. Ranges never use RUNNING.
+	State types.String `tfsdk:"state"`
+}
+
+func (to *BackfillDateRangeStatus) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from BackfillDateRangeStatus) {
+	if !from.DateRange.IsNull() && !from.DateRange.IsUnknown() {
+		if toDateRange, ok := to.GetDateRange(ctx); ok {
+			if fromDateRange, ok := from.GetDateRange(ctx); ok {
+				// Recursively sync the fields of DateRange
+				toDateRange.SyncFieldsDuringCreateOrUpdate(ctx, fromDateRange)
+				to.SetDateRange(ctx, toDateRange)
+			}
+		}
+	}
+}
+
+func (to *BackfillDateRangeStatus) SyncFieldsDuringRead(ctx context.Context, from BackfillDateRangeStatus) {
+	if !from.DateRange.IsNull() && !from.DateRange.IsUnknown() {
+		if toDateRange, ok := to.GetDateRange(ctx); ok {
+			if fromDateRange, ok := from.GetDateRange(ctx); ok {
+				toDateRange.SyncFieldsDuringRead(ctx, fromDateRange)
+				to.SetDateRange(ctx, toDateRange)
+			}
+		}
+	}
+}
+
+func (m BackfillDateRangeStatus) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["date_range"] = attrs["date_range"].SetComputed()
+	attrs["phase"] = attrs["phase"].SetComputed()
+	attrs["state"] = attrs["state"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in BackfillDateRangeStatus.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m BackfillDateRangeStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"date_range": reflect.TypeFor[BackfillRange](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, BackfillDateRangeStatus
+// only implements ToObjectValue() and Type().
+func (m BackfillDateRangeStatus) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"date_range": m.DateRange,
+			"phase":      m.Phase,
+			"state":      m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m BackfillDateRangeStatus) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"date_range": BackfillRange{}.Type(ctx),
+			"phase":      types.StringType,
+			"state":      types.StringType,
+		},
+	}
+}
+
+// GetDateRange returns the value of the DateRange field in BackfillDateRangeStatus as
+// a BackfillRange value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *BackfillDateRangeStatus) GetDateRange(ctx context.Context) (BackfillRange, bool) {
+	var e BackfillRange
+	if m.DateRange.IsNull() || m.DateRange.IsUnknown() {
+		return e, false
+	}
+	var v BackfillRange
+	d := m.DateRange.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDateRange sets the value of the DateRange field in BackfillDateRangeStatus.
+func (m *BackfillDateRangeStatus) SetDateRange(ctx context.Context, v BackfillRange) {
+	vs := v.ToObjectValue(ctx)
+	m.DateRange = vs
+}
+
 type BackfillFeaturesRequest struct {
 	// Time ranges of source data to backfill. Ranges must not overlap.
 	BackfillRanges types.List `tfsdk:"backfill_ranges"`
@@ -1763,8 +1869,32 @@ type BackfillOperationMetadata struct {
 	// combined into one. The backfill stops at the most recent materialized
 	// values, so a range may extend past the values that it recomputed.
 	BackfillRanges types.List `tfsdk:"backfill_ranges"`
+	// Estimated completion time of offline feature computation. Unset before
+	// any progress is made, after offline computation finishes, once the
+	// backfill ends, or when feature_statuses is empty or the total amount of
+	// work is unknown.
+	EstimatedEndTime timetypes.RFC3339 `tfsdk:"estimated_end_time"`
 	// Full names of the features targeted by the backfill.
 	FeatureFullNames types.List `tfsdk:"feature_full_names"`
+	// One entry per requested feature (feature_full_names). Empty when no
+	// requested feature has offline output (e.g. a column-selection-only
+	// backfill).
+	FeatureStatuses types.List `tfsdk:"feature_statuses"`
+	// When the backfill last recorded progress. Unset before the first progress
+	// report or when feature_statuses is empty.
+	LastProgressTime timetypes.RFC3339 `tfsdk:"last_progress_time"`
+	// Rows written to offline tables so far, summed over all offline table
+	// writes. Unset until an offline write succeeds or when feature_statuses is
+	// empty.
+	OfflineRowsWritten types.Int64 `tfsdk:"offline_rows_written"`
+	// Overall completion percentage across all features, from 0 to 100: 0
+	// before it starts, 100 once SUCCEEDED, and the share finished once FAILED
+	// or CANCELLED. Unset when feature_statuses is empty or the total amount of
+	// work is unknown.
+	PercentComplete types.Float64 `tfsdk:"percent_complete"`
+	// The phase the backfill is in now. Unset when the backfill isn't running
+	// or when feature_statuses is empty.
+	Phase types.String `tfsdk:"phase"`
 	// Current state of the backfill.
 	State types.String `tfsdk:"state"`
 }
@@ -1795,6 +1925,25 @@ func (to *BackfillOperationMetadata) SyncFieldsDuringCreateOrUpdate(ctx context.
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FeatureFullNames = from.FeatureFullNames
 	}
+	if !from.FeatureStatuses.IsNull() && !from.FeatureStatuses.IsUnknown() && to.FeatureStatuses.IsNull() && len(from.FeatureStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FeatureStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FeatureStatuses = from.FeatureStatuses
+	}
+	if !from.FeatureStatuses.IsNull() && !from.FeatureStatuses.IsUnknown() {
+		if toFeatureStatuses, ok := to.GetFeatureStatuses(ctx); ok {
+			if fromFeatureStatuses, ok := from.GetFeatureStatuses(ctx); ok {
+				// Recursively sync the fields of each FeatureStatuses element by position.
+				for i := range toFeatureStatuses {
+					if i < len(fromFeatureStatuses) {
+						toFeatureStatuses[i].SyncFieldsDuringCreateOrUpdate(ctx, fromFeatureStatuses[i])
+					}
+				}
+				to.SetFeatureStatuses(ctx, toFeatureStatuses)
+			}
+		}
+	}
 }
 
 func (to *BackfillOperationMetadata) SyncFieldsDuringRead(ctx context.Context, from BackfillOperationMetadata) {
@@ -1822,11 +1971,35 @@ func (to *BackfillOperationMetadata) SyncFieldsDuringRead(ctx context.Context, f
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FeatureFullNames = from.FeatureFullNames
 	}
+	if !from.FeatureStatuses.IsNull() && !from.FeatureStatuses.IsUnknown() && to.FeatureStatuses.IsNull() && len(from.FeatureStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FeatureStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FeatureStatuses = from.FeatureStatuses
+	}
+	if !from.FeatureStatuses.IsNull() && !from.FeatureStatuses.IsUnknown() {
+		if toFeatureStatuses, ok := to.GetFeatureStatuses(ctx); ok {
+			if fromFeatureStatuses, ok := from.GetFeatureStatuses(ctx); ok {
+				for i := range toFeatureStatuses {
+					if i < len(fromFeatureStatuses) {
+						toFeatureStatuses[i].SyncFieldsDuringRead(ctx, fromFeatureStatuses[i])
+					}
+				}
+				to.SetFeatureStatuses(ctx, toFeatureStatuses)
+			}
+		}
+	}
 }
 
 func (m BackfillOperationMetadata) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["backfill_ranges"] = attrs["backfill_ranges"].SetComputed()
+	attrs["estimated_end_time"] = attrs["estimated_end_time"].SetComputed()
 	attrs["feature_full_names"] = attrs["feature_full_names"].SetComputed()
+	attrs["feature_statuses"] = attrs["feature_statuses"].SetComputed()
+	attrs["last_progress_time"] = attrs["last_progress_time"].SetComputed()
+	attrs["offline_rows_written"] = attrs["offline_rows_written"].SetComputed()
+	attrs["percent_complete"] = attrs["percent_complete"].SetComputed()
+	attrs["phase"] = attrs["phase"].SetComputed()
 	attrs["state"] = attrs["state"].SetComputed()
 
 	return attrs
@@ -1843,6 +2016,7 @@ func (m BackfillOperationMetadata) GetComplexFieldTypes(ctx context.Context) map
 	return map[string]reflect.Type{
 		"backfill_ranges":    reflect.TypeFor[BackfillRange](),
 		"feature_full_names": reflect.TypeFor[types.String](),
+		"feature_statuses":   reflect.TypeFor[FeatureBackfillStatus](),
 	}
 }
 
@@ -1853,9 +2027,15 @@ func (m BackfillOperationMetadata) ToObjectValue(ctx context.Context) basetypes.
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"backfill_ranges":    m.BackfillRanges,
-			"feature_full_names": m.FeatureFullNames,
-			"state":              m.State,
+			"backfill_ranges":      m.BackfillRanges,
+			"estimated_end_time":   m.EstimatedEndTime,
+			"feature_full_names":   m.FeatureFullNames,
+			"feature_statuses":     m.FeatureStatuses,
+			"last_progress_time":   m.LastProgressTime,
+			"offline_rows_written": m.OfflineRowsWritten,
+			"percent_complete":     m.PercentComplete,
+			"phase":                m.Phase,
+			"state":                m.State,
 		})
 }
 
@@ -1866,10 +2046,18 @@ func (m BackfillOperationMetadata) Type(ctx context.Context) attr.Type {
 			"backfill_ranges": basetypes.ListType{
 				ElemType: BackfillRange{}.Type(ctx),
 			},
+			"estimated_end_time": timetypes.RFC3339{}.Type(ctx),
 			"feature_full_names": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"state": types.StringType,
+			"feature_statuses": basetypes.ListType{
+				ElemType: FeatureBackfillStatus{}.Type(ctx),
+			},
+			"last_progress_time":   timetypes.RFC3339{}.Type(ctx),
+			"offline_rows_written": types.Int64Type,
+			"percent_complete":     types.Float64Type,
+			"phase":                types.StringType,
+			"state":                types.StringType,
 		},
 	}
 }
@@ -1924,6 +2112,32 @@ func (m *BackfillOperationMetadata) SetFeatureFullNames(ctx context.Context, v [
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feature_full_names"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.FeatureFullNames = types.ListValueMust(t, vs)
+}
+
+// GetFeatureStatuses returns the value of the FeatureStatuses field in BackfillOperationMetadata as
+// a slice of FeatureBackfillStatus values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *BackfillOperationMetadata) GetFeatureStatuses(ctx context.Context) ([]FeatureBackfillStatus, bool) {
+	if m.FeatureStatuses.IsNull() || m.FeatureStatuses.IsUnknown() {
+		return nil, false
+	}
+	var v []FeatureBackfillStatus
+	d := m.FeatureStatuses.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFeatureStatuses sets the value of the FeatureStatuses field in BackfillOperationMetadata.
+func (m *BackfillOperationMetadata) SetFeatureStatuses(ctx context.Context, v []FeatureBackfillStatus) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feature_statuses"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.FeatureStatuses = types.ListValueMust(t, vs)
 }
 
 // A time range of source data for a backfill. The range is aligned outward to
@@ -11146,6 +11360,130 @@ func (m *Feature) GetTimeseriesColumn(ctx context.Context) (TimeseriesColumn, bo
 func (m *Feature) SetTimeseriesColumn(ctx context.Context, v TimeseriesColumn) {
 	vs := v.ToObjectValue(ctx)
 	m.TimeseriesColumn = vs
+}
+
+// Backfill status of one requested feature.
+type FeatureBackfillStatus struct {
+	// Status of each output date range, covering each requested range plus one
+	// window after its end; adjacent ranges with the same state and phase are
+	// merged. Failed ranges appear while the backfill is still running and turn
+	// SUCCEEDED if a retry succeeds; empty for column-selection features.
+	DateStatuses types.List `tfsdk:"date_statuses"`
+	// Full name of the feature.
+	FeatureFullName types.String `tfsdk:"feature_full_name"`
+}
+
+func (to *FeatureBackfillStatus) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from FeatureBackfillStatus) {
+	if !from.DateStatuses.IsNull() && !from.DateStatuses.IsUnknown() && to.DateStatuses.IsNull() && len(from.DateStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DateStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DateStatuses = from.DateStatuses
+	}
+	if !from.DateStatuses.IsNull() && !from.DateStatuses.IsUnknown() {
+		if toDateStatuses, ok := to.GetDateStatuses(ctx); ok {
+			if fromDateStatuses, ok := from.GetDateStatuses(ctx); ok {
+				// Recursively sync the fields of each DateStatuses element by position.
+				for i := range toDateStatuses {
+					if i < len(fromDateStatuses) {
+						toDateStatuses[i].SyncFieldsDuringCreateOrUpdate(ctx, fromDateStatuses[i])
+					}
+				}
+				to.SetDateStatuses(ctx, toDateStatuses)
+			}
+		}
+	}
+}
+
+func (to *FeatureBackfillStatus) SyncFieldsDuringRead(ctx context.Context, from FeatureBackfillStatus) {
+	if !from.DateStatuses.IsNull() && !from.DateStatuses.IsUnknown() && to.DateStatuses.IsNull() && len(from.DateStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DateStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DateStatuses = from.DateStatuses
+	}
+	if !from.DateStatuses.IsNull() && !from.DateStatuses.IsUnknown() {
+		if toDateStatuses, ok := to.GetDateStatuses(ctx); ok {
+			if fromDateStatuses, ok := from.GetDateStatuses(ctx); ok {
+				for i := range toDateStatuses {
+					if i < len(fromDateStatuses) {
+						toDateStatuses[i].SyncFieldsDuringRead(ctx, fromDateStatuses[i])
+					}
+				}
+				to.SetDateStatuses(ctx, toDateStatuses)
+			}
+		}
+	}
+}
+
+func (m FeatureBackfillStatus) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["date_statuses"] = attrs["date_statuses"].SetComputed()
+	attrs["feature_full_name"] = attrs["feature_full_name"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in FeatureBackfillStatus.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m FeatureBackfillStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"date_statuses": reflect.TypeFor[BackfillDateRangeStatus](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, FeatureBackfillStatus
+// only implements ToObjectValue() and Type().
+func (m FeatureBackfillStatus) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"date_statuses":     m.DateStatuses,
+			"feature_full_name": m.FeatureFullName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m FeatureBackfillStatus) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"date_statuses": basetypes.ListType{
+				ElemType: BackfillDateRangeStatus{}.Type(ctx),
+			},
+			"feature_full_name": types.StringType,
+		},
+	}
+}
+
+// GetDateStatuses returns the value of the DateStatuses field in FeatureBackfillStatus as
+// a slice of BackfillDateRangeStatus values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *FeatureBackfillStatus) GetDateStatuses(ctx context.Context) ([]BackfillDateRangeStatus, bool) {
+	if m.DateStatuses.IsNull() || m.DateStatuses.IsUnknown() {
+		return nil, false
+	}
+	var v []BackfillDateRangeStatus
+	d := m.DateStatuses.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDateStatuses sets the value of the DateStatuses field in FeatureBackfillStatus.
+func (m *FeatureBackfillStatus) SetDateStatuses(ctx context.Context, v []BackfillDateRangeStatus) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_statuses"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DateStatuses = types.ListValueMust(t, vs)
 }
 
 // A Python UDF that computes a feature.
@@ -30866,6 +31204,23 @@ func (m RunTag) Type(ctx context.Context) attr.Type {
 type SawtoothWindow struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay timetypes.GoDuration `tfsdk:"delay"`
+	// The step in use, resolved when the feature was created. Always populated
+	// on read. Features created before this field existed report their
+	// step_duration, or 24 hours when that is unset.
+	EffectiveStepDuration timetypes.GoDuration `tfsdk:"effective_step_duration"`
+	// When serving switches to a step's batch value, relative to the start of
+	// that step; before then it serves the previous step's. Resolved from
+	// effective_step_duration on every read: 18 hours for a 24-hour step.
+	// Training sets use it to match serving.
+	RefreshCutoffOffset timetypes.GoDuration `tfsdk:"refresh_cutoff_offset"`
+	// How often the batch-computed part of the window refreshes. The served
+	// window covers between window_duration - step_duration and window_duration
+	// of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and
+	// window_duration must be more than twice the step. Defaults to 24h.
+	StepDuration timetypes.GoDuration `tfsdk:"step_duration"`
+	// How the step is chosen. The value is returned exactly as it was sent at
+	// creation.
+	StepPolicy types.String `tfsdk:"step_policy"`
 	// The duration of the window. Must be positive and span more than twice the
 	// step (two days at the default 24h step) when set, so that both the batch
 	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
@@ -30883,6 +31238,10 @@ func (to *SawtoothWindow) SyncFieldsDuringRead(ctx context.Context, from Sawtoot
 
 func (m SawtoothWindow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["delay"] = attrs["delay"].SetOptional()
+	attrs["effective_step_duration"] = attrs["effective_step_duration"].SetComputed()
+	attrs["refresh_cutoff_offset"] = attrs["refresh_cutoff_offset"].SetComputed()
+	attrs["step_duration"] = attrs["step_duration"].SetOptional()
+	attrs["step_policy"] = attrs["step_policy"].SetOptional()
 	attrs["window_duration"] = attrs["window_duration"].SetOptional()
 
 	return attrs
@@ -30906,8 +31265,12 @@ func (m SawtoothWindow) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"delay":           m.Delay,
-			"window_duration": m.WindowDuration,
+			"delay":                   m.Delay,
+			"effective_step_duration": m.EffectiveStepDuration,
+			"refresh_cutoff_offset":   m.RefreshCutoffOffset,
+			"step_duration":           m.StepDuration,
+			"step_policy":             m.StepPolicy,
+			"window_duration":         m.WindowDuration,
 		})
 }
 
@@ -30915,8 +31278,12 @@ func (m SawtoothWindow) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 func (m SawtoothWindow) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"delay":           timetypes.GoDuration{}.Type(ctx),
-			"window_duration": timetypes.GoDuration{}.Type(ctx),
+			"delay":                   timetypes.GoDuration{}.Type(ctx),
+			"effective_step_duration": timetypes.GoDuration{}.Type(ctx),
+			"refresh_cutoff_offset":   timetypes.GoDuration{}.Type(ctx),
+			"step_duration":           timetypes.GoDuration{}.Type(ctx),
+			"step_policy":             types.StringType,
+			"window_duration":         timetypes.GoDuration{}.Type(ctx),
 		},
 	}
 }
@@ -35493,6 +35860,12 @@ type StreamingMode struct {
 	// The desired data freshness for feature materialization, expressed as a
 	// duration string (e.g. "1 minute").
 	FreshnessTarget types.String `tfsdk:"freshness_target"`
+	// Maximum rows per second written to the online store by this feature's
+	// streaming flow. Unset means no cap. Rolling-window and sawtooth-window
+	// aggregation features support it on their streaming leg; column-selection
+	// features do not. Materialized features which are computed together use
+	// the smallest value set among them.
+	MaxRowsPerSecond types.Int64 `tfsdk:"max_rows_per_second"`
 	// The type of streaming mode used by the materialization pipeline.
 	Mode types.String `tfsdk:"mode"`
 	// Number of shuffle partitions for streaming materialization of this
@@ -35510,6 +35883,7 @@ func (to *StreamingMode) SyncFieldsDuringRead(ctx context.Context, from Streamin
 
 func (m StreamingMode) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["freshness_target"] = attrs["freshness_target"].SetOptional()
+	attrs["max_rows_per_second"] = attrs["max_rows_per_second"].SetOptional()
 	attrs["mode"] = attrs["mode"].SetOptional()
 	attrs["shuffle_partitions"] = attrs["shuffle_partitions"].SetOptional()
 
@@ -35534,9 +35908,10 @@ func (m StreamingMode) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"freshness_target":   m.FreshnessTarget,
-			"mode":               m.Mode,
-			"shuffle_partitions": m.ShufflePartitions,
+			"freshness_target":    m.FreshnessTarget,
+			"max_rows_per_second": m.MaxRowsPerSecond,
+			"mode":                m.Mode,
+			"shuffle_partitions":  m.ShufflePartitions,
 		})
 }
 
@@ -35544,9 +35919,10 @@ func (m StreamingMode) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 func (m StreamingMode) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"freshness_target":   types.StringType,
-			"mode":               types.StringType,
-			"shuffle_partitions": types.Int64Type,
+			"freshness_target":    types.StringType,
+			"max_rows_per_second": types.Int64Type,
+			"mode":                types.StringType,
+			"shuffle_partitions":  types.Int64Type,
 		},
 	}
 }
@@ -37431,8 +37807,10 @@ type UpdateMaterializationSetRequest struct {
 	// The desired state of the materialization set. `materialization_set_id`
 	// identifies the set.
 	//
-	// A request that changes pause settings must request the same `paused`
-	// value for all retained members with a cron schedule or table trigger.
+	// A request that changes pause settings must leave the same effective
+	// `paused` value for all retained eligible batch members with a cron
+	// schedule or table trigger. Streaming and sawtooth materializations retain
+	// their existing pause settings.
 	MaterializationSet types.Object `tfsdk:"materialization_set"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId types.String `tfsdk:"-"`
@@ -37443,17 +37821,32 @@ type UpdateMaterializationSetRequest struct {
 	// independently.
 	RequestId types.String `tfsdk:"-"`
 	// The fields to update, relative to the materialization set. Supported
-	// values are `materialized_features` and `*`.
+	// values are `materialized_features`, `*`, and the pause-only paths
+	// `materialized_features.*.cron_schedule_trigger.paused` and
+	// `materialized_features.*.table_trigger.paused`.
 	//
 	// The `materialized_features` mask updates retained members and deletes
 	// omitted materialized features. The `*` mask selects all fields of the set
 	// and follows the same membership rules. Adding members is not supported.
 	//
-	// To change pause settings without changing membership, include every
-	// member of the set. An omitted `paused` is reset to `false`.
+	// Broad masks support changing pause and notifications together. Include
+	// every member to preserve membership. An omitted `paused` is reset to
+	// `false`.
 	//
-	// Fields outside the mask are unchanged. Trigger types and settings other
-	// than `paused` must remain unchanged.
+	// Pause-only paths may be combined with each other, but cannot be mixed
+	// with `materialized_features` or `*`, whose omitted-member semantics
+	// differ. Each supplied member identifies an existing member by feature
+	// name, online store name (for online destinations), and streaming mode.
+	// Supply its matching cron or table trigger with `paused`; other settings
+	// need not be supplied and are ignored. The wildcard addresses supplied
+	// members, not array positions. Omitted members are unchanged, never
+	// deleted. Adding members or changing trigger types is not supported. A
+	// selected, omitted `paused` means `false`. Eligible automatic batch
+	// members must have a uniform pause value. Streaming and sawtooth members
+	// are unchanged by pause updates.
+	//
+	// Fields outside the mask are unchanged. With broad masks, trigger types
+	// and settings other than `paused` must remain unchanged in the request.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

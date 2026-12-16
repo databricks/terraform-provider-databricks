@@ -49,6 +49,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/tags"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/vectorsearch"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/workspace"
+	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/workspacefilesv2"
+	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/zeroops"
 	"github.com/stretchr/testify/mock"
 )
 
@@ -207,8 +209,10 @@ func NewMockWorkspaceClient(t interface {
 			WorkspaceBindings:                   catalog.NewMockWorkspaceBindingsInterface(t),
 			WorkspaceConf:                       settings.NewMockWorkspaceConfInterface(t),
 			WorkspaceEntityTagAssignments:       tags.NewMockWorkspaceEntityTagAssignmentsInterface(t),
+			WorkspaceFilesV2:                    workspacefilesv2.NewMockWorkspaceFilesV2Interface(t),
 			WorkspaceIamV2:                      iamv2.NewMockWorkspaceIamV2Interface(t),
 			WorkspaceSettingsV2:                 settingsv2.NewMockWorkspaceSettingsV2Interface(t),
+			ZeroOps:                             zeroops.NewMockZeroOpsInterface(t),
 			Groups:                              iam.NewMockGroupsInterface(t),
 			ServicePrincipals:                   iam.NewMockServicePrincipalsInterface(t),
 			Users:                               iam.NewMockUsersInterface(t),
@@ -1524,6 +1528,14 @@ func (m *MockWorkspaceClient) GetMockWorkspaceEntityTagAssignmentsAPI() *tags.Mo
 	return api
 }
 
+func (m *MockWorkspaceClient) GetMockWorkspaceFilesV2API() *workspacefilesv2.MockWorkspaceFilesV2Interface {
+	api, ok := m.WorkspaceClient.WorkspaceFilesV2.(*workspacefilesv2.MockWorkspaceFilesV2Interface)
+	if !ok {
+		panic(fmt.Sprintf("expected WorkspaceFilesV2 to be *workspacefilesv2.MockWorkspaceFilesV2Interface, actual was %T", m.WorkspaceClient.WorkspaceFilesV2))
+	}
+	return api
+}
+
 func (m *MockWorkspaceClient) GetMockWorkspaceIamV2API() *iamv2.MockWorkspaceIamV2Interface {
 	api, ok := m.WorkspaceClient.WorkspaceIamV2.(*iamv2.MockWorkspaceIamV2Interface)
 	if !ok {
@@ -1536,6 +1548,14 @@ func (m *MockWorkspaceClient) GetMockWorkspaceSettingsV2API() *settingsv2.MockWo
 	api, ok := m.WorkspaceClient.WorkspaceSettingsV2.(*settingsv2.MockWorkspaceSettingsV2Interface)
 	if !ok {
 		panic(fmt.Sprintf("expected WorkspaceSettingsV2 to be *settingsv2.MockWorkspaceSettingsV2Interface, actual was %T", m.WorkspaceClient.WorkspaceSettingsV2))
+	}
+	return api
+}
+
+func (m *MockWorkspaceClient) GetMockZeroOpsAPI() *zeroops.MockZeroOpsInterface {
+	api, ok := m.WorkspaceClient.ZeroOps.(*zeroops.MockZeroOpsInterface)
+	if !ok {
+		panic(fmt.Sprintf("expected ZeroOps to be *zeroops.MockZeroOpsInterface, actual was %T", m.WorkspaceClient.ZeroOps))
 	}
 	return api
 }

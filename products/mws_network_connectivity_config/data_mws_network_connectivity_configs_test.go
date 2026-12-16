@@ -80,7 +80,7 @@ func TestDataSourceMwsNetworkConnectivityConfigs_All(t *testing.T) {
 		Resource:    DataSourceMwsNetworkConnectivityConfigs(),
 		ID:          "_",
 	}.ApplyAndExpectData(t, map[string]any{
-		"names": []interface{}{"def", "ghi"},
+		"names": []any{"def", "ghi"},
 	})
 }
 
@@ -127,7 +127,7 @@ func TestDataSourceMwsNetworkConnectivityConfigs_Filter(t *testing.T) {
         region = "%s"
         `, getTestNccs()[0].Region),
 	}.ApplyAndExpectData(t, map[string]any{
-		"names": []interface{}{"def"},
+		"names": []any{"def"},
 	})
 }
 

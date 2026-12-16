@@ -13,7 +13,7 @@ type ProvidersAPI struct {
 	context context.Context
 }
 
-func NewProvidersAPI(ctx context.Context, m interface{}) ProvidersAPI {
+func NewProvidersAPI(ctx context.Context, m any) ProvidersAPI {
 	return ProvidersAPI{m.(*common.DatabricksClient), ctx}
 }
 

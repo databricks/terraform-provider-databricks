@@ -1905,11 +1905,11 @@ func TestAccessControlHashFunction(t *testing.T) {
 
 	// Test case 1: Elements with only populated fields should hash the same
 	// as elements with explicit empty fields
-	elem1 := map[string]interface{}{
+	elem1 := map[string]any{
 		"group_name":       "RSDB_Databricks_TSR_Residential_RW",
 		"permission_level": "CAN_USE",
 	}
-	elem2 := map[string]interface{}{
+	elem2 := map[string]any{
 		"group_name":             "RSDB_Databricks_TSR_Residential_RW",
 		"permission_level":       "CAN_USE",
 		"service_principal_name": "",
@@ -1920,7 +1920,7 @@ func TestAccessControlHashFunction(t *testing.T) {
 	assert.Equal(t, hash1, hash2, "Elements with and without empty fields should have the same hash")
 
 	// Test case 2: Different elements should have different hashes
-	elem3 := map[string]interface{}{
+	elem3 := map[string]any{
 		"user_name":        "different_user",
 		"permission_level": "CAN_USE",
 	}
@@ -1928,11 +1928,11 @@ func TestAccessControlHashFunction(t *testing.T) {
 	assert.NotEqual(t, hash1, hash3, "Different elements should have different hashes")
 
 	// Test case 3: Service principal with and without empty fields
-	elem4 := map[string]interface{}{
+	elem4 := map[string]any{
 		"service_principal_name": "6d1fc824-191d-4a99-9fac-f62a27822946",
 		"permission_level":       "CAN_USE",
 	}
-	elem5 := map[string]interface{}{
+	elem5 := map[string]any{
 		"service_principal_name": "6d1fc824-191d-4a99-9fac-f62a27822946",
 		"permission_level":       "CAN_USE",
 		"group_name":             "",
@@ -2094,13 +2094,13 @@ func TestPermissionsDrift_UserNameNoDriftWithSameCasing(t *testing.T) {
 	r := ResourcePermissions()
 	hashFunc := r.Schema["access_control"].Set
 
-	userHash := hashFunc(map[string]interface{}{
+	userHash := hashFunc(map[string]any{
 		"user_name":              "user@example.com",
 		"permission_level":       "CAN_MANAGE",
 		"group_name":             "",
 		"service_principal_name": "",
 	})
-	groupHash := hashFunc(map[string]interface{}{
+	groupHash := hashFunc(map[string]any{
 		"group_name":             "Engineers",
 		"permission_level":       "CAN_MANAGE",
 		"user_name":              "",
@@ -2180,13 +2180,13 @@ func TestPermissionsDrift_UserNameNoDriftWithDifferentCasing(t *testing.T) {
 	r := ResourcePermissions()
 	hashFunc := r.Schema["access_control"].Set
 
-	userHash := hashFunc(map[string]interface{}{
+	userHash := hashFunc(map[string]any{
 		"user_name":              "user@example.com",
 		"permission_level":       "CAN_MANAGE",
 		"group_name":             "",
 		"service_principal_name": "",
 	})
-	groupHash := hashFunc(map[string]interface{}{
+	groupHash := hashFunc(map[string]any{
 		"group_name":             "Engineers",
 		"permission_level":       "CAN_MANAGE",
 		"user_name":              "",
@@ -2264,7 +2264,7 @@ func TestPermissionsDrift_UserNameNoDriftWithDifferentCasing(t *testing.T) {
 		"expected 2 access_control entries; 3 means casing mismatch caused drift (#5183)")
 
 	for _, elem := range ac.List() {
-		m := elem.(map[string]interface{})
+		m := elem.(map[string]any)
 		if m["user_name"] != "" {
 			assert.Equal(t, "user@example.com", m["user_name"],
 				"user_name in state must be normalized to match config casing (#5183)")

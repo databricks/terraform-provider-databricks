@@ -155,7 +155,7 @@ func createIsMatchingScopeAndKey(scope_name_attr, key_name_attr string) func(ic 
 		log.Printf("[DEBUG] Matching scope and key for resource %s, scope_name_attr=%s, key_name_attr=%s, origPath=%s, new_scope_name_attr=%s", res.Resource, new_scope_name_attr, key_name_attr, origPath, new_scope_name_attr)
 		// Use DataWrapper if available (works for both SDKv2 and Plugin Framework),
 		// otherwise fall back to res.Data (SDKv2 only)
-		var res_scope_value, res_key_value interface{}
+		var res_scope_value, res_key_value any
 		if res.DataWrapper != nil {
 			res_scope_value = res.DataWrapper.Get(new_scope_name_attr)
 			res_key_value = res.DataWrapper.Get(origPath)

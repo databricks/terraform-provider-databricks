@@ -133,11 +133,11 @@ func TestQueryReadAutomaticClusterUpdateSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("automatic_cluster_update_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("automatic_cluster_update_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["restart_even_if_no_updates_available"])
-	week_day_based_schedule := res["maintenance_window"].([]interface{})[0].(map[string]interface{})["week_day_based_schedule"].([]interface{})[0].(map[string]interface{})
+	week_day_based_schedule := res["maintenance_window"].([]any)[0].(map[string]any)["week_day_based_schedule"].([]any)[0].(map[string]any)
 	assert.Equal(t, "MONDAY", week_day_based_schedule["day_of_week"])
-	window_start_time := week_day_based_schedule["window_start_time"].([]interface{})[0].(map[string]interface{})
+	window_start_time := week_day_based_schedule["window_start_time"].([]any)[0].(map[string]any)
 	assert.Equal(t, 1, window_start_time["hours"])
 }
 
@@ -222,11 +222,11 @@ func TestQueryUpdateAutomaticClusterUpdateSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("automatic_cluster_update_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("automatic_cluster_update_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["restart_even_if_no_updates_available"])
-	week_day_based_schedule := res["maintenance_window"].([]interface{})[0].(map[string]interface{})["week_day_based_schedule"].([]interface{})[0].(map[string]interface{})
+	week_day_based_schedule := res["maintenance_window"].([]any)[0].(map[string]any)["week_day_based_schedule"].([]any)[0].(map[string]any)
 	assert.Equal(t, "MONDAY", week_day_based_schedule["day_of_week"])
-	window_start_time := week_day_based_schedule["window_start_time"].([]interface{})[0].(map[string]interface{})
+	window_start_time := week_day_based_schedule["window_start_time"].([]any)[0].(map[string]any)
 	assert.Equal(t, 1, window_start_time["hours"])
 }
 
@@ -304,7 +304,7 @@ func TestQueryUpdateAutomaticClusterUpdateSettingWithConflict(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag3", d.Get("etag").(string))
-	res := d.Get("automatic_cluster_update_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("automatic_cluster_update_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["restart_even_if_no_updates_available"])
 }
 

@@ -52,7 +52,7 @@ Addition or removal of the `sparse_checkout` configuration block will lead to re
 In addition to all arguments above, the following attributes are exported:
 
 * `id` -  Git folder identifier
-* `commit_hash` - Hash of the HEAD commit at time of the last executed operation. It won't change if you manually perform pull operation via UI or API
+* `commit_hash` - Hash of the HEAD commit of the Git folder. The provider reads it from the API on every refresh, so a pull or checkout done outside Terraform, for example in the UI or with the API, changes it. Leave it unset in the configuration: the provider never sends it to the API, so setting it doesn't check out that commit. If it is set and differs from the refreshed value, Terraform plans an update, which checks out the configured `branch` or `tag` again rather than that commit.
 * `workspace_path` - path on Workspace File System (WSFS) in form of `/Workspace` + `path`
 
 ## Access Control

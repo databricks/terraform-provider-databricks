@@ -3,12 +3,16 @@ package exporter
 import (
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/apierr"
 	"github.com/databricks/databricks-sdk-go/service/catalog"
 	"github.com/databricks/databricks-sdk-go/service/database"
 	"github.com/databricks/databricks-sdk-go/service/postgres"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/converters"
 	database_instance_resource "github.com/databricks/terraform-provider-databricks/products/database_instance"
 	postgres_branch_resource "github.com/databricks/terraform-provider-databricks/products/postgres_branch"
@@ -20,7 +24,6 @@ import (
 	postgres_project_resource "github.com/databricks/terraform-provider-databricks/products/postgres_project"
 	postgres_role_resource "github.com/databricks/terraform-provider-databricks/products/postgres_role"
 	postgres_synced_table_resource "github.com/databricks/terraform-provider-databricks/products/postgres_synced_table"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func listDatabaseInstances(ic *importContext) error {
@@ -299,17 +302,39 @@ func normalizePostgresDatabaseState(ic *importContext, r *resource) error {
 	return writePostgresTfStruct(ic, r, &tfDatabaseOut)
 }
 
-func normalizePostgresRoleState(ic *importContext, r *resource) error {
-	var tfRole postgres_role_resource.Role
-	if err := r.DataWrapper.GetTypedStruct(ic.Context, &tfRole); err != nil {
-		return err
+// clearUnknownPostgresRoleIdentityType sets identity_type to null when the provider doesn't know
+// its value. The API returns IDENTITY_TYPE_UNSPECIFIED when no identity type was given at
+// creation, and the server then creates a regular Postgres role that isn't backed by a Databricks
+// identity. Omitting identity_type creates the same role, while the Go SDK has no such value, and
+// converting the state to the Go SDK struct fails on it, which drops the role from the export.
+func clearUnknownPostgresRoleIdentityType(ic *importContext, r *resource) error {
+	pfWrapper, ok := r.DataWrapper.(*PluginFrameworkResourceData)
+	if !ok {
+		return nil
 	}
-	var role postgres.Role
-	diags := converters.TfSdkToGoSdkStruct(ic.Context, tfRole, &role)
-	if diags.HasError() {
-		return fmt.Errorf("failed to convert postgres role state for %s: %v", r.ID, diags)
+	var identityType postgres.RoleIdentityType
+	knownValues := identityType.Values()
+	for _, parent := range []string{"spec", "status"} {
+		attrPath := path.Root(parent).AtName("identity_type")
+		var value types.String
+		diags := pfWrapper.state.GetAttribute(ic.Context, attrPath, &value)
+		if diags.HasError() {
+			return fmt.Errorf("failed to read %s of postgres role %s: %v", attrPath, r.ID, diags)
+		}
+		if value.IsNull() || value.IsUnknown() ||
+			slices.Contains(knownValues, postgres.RoleIdentityType(value.ValueString())) {
+			continue
+		}
+		log.Printf("[DEBUG] Omitting %s = %q of postgres role %s, the value isn't supported", attrPath, value.ValueString(), r.ID)
+		diags = pfWrapper.state.SetAttribute(ic.Context, attrPath, types.StringNull())
+		if diags.HasError() {
+			return fmt.Errorf("failed to clear %s of postgres role %s: %v", attrPath, r.ID, diags)
+		}
 	}
+	return nil
+}
 
+func normalizePostgresRole(role *postgres.Role) {
 	if role.RoleId == "" {
 		role.RoleId = postgresPathPart(role.Name, "roles")
 	}
@@ -328,6 +353,22 @@ func normalizePostgresRoleState(ic *importContext, r *resource) error {
 			PostgresRole:    role.Status.PostgresRole,
 		}
 	}
+}
+
+func normalizePostgresRoleState(ic *importContext, r *resource) error {
+	if err := clearUnknownPostgresRoleIdentityType(ic, r); err != nil {
+		return err
+	}
+	var tfRole postgres_role_resource.Role
+	if err := r.DataWrapper.GetTypedStruct(ic.Context, &tfRole); err != nil {
+		return err
+	}
+	var role postgres.Role
+	diags := converters.TfSdkToGoSdkStruct(ic.Context, tfRole, &role)
+	if diags.HasError() {
+		return fmt.Errorf("failed to convert postgres role state for %s: %v", r.ID, diags)
+	}
+	normalizePostgresRole(&role)
 
 	var tfRoleOut postgres_role_resource.Role
 	diags = converters.GoSdkToTfSdkStruct(ic.Context, role, &tfRoleOut)
@@ -656,7 +697,9 @@ func importPostgresDatabase(ic *importContext, r *resource) error {
 		Parent: databaseName,
 	})
 	if err != nil {
-		return err
+		if err = ic.skipPostgresChildError("databricks_postgres_cdf_config", databaseName, err); err != nil {
+			return err
+		}
 	}
 	for _, cdfConfig := range cdfConfigs {
 		ic.Emit(&resource{
@@ -671,8 +714,25 @@ func importPostgresDatabase(ic *importContext, r *resource) error {
 			ID:       dataApiName,
 		})
 	} else if !apierr.IsMissing(err) {
+		if err = ic.skipPostgresChildError("databricks_postgres_data_api", databaseName, err); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// skipPostgresChildError handles an error returned while reading a child resource of a Postgres
+// database, such as HTTP 400 "Lakebase CDF APIs are not enabled" for CDF configurations.
+// Returning an error from Import drops the database from the export, so such errors must not
+// fail it. Errors that the exporter retries are returned, so that the retry can succeed. For any
+// other error the database is kept, and the skipped child resources are logged with the actual
+// error and recorded in ignored_resources.txt, so the export isn't silently incomplete.
+func (ic *importContext) skipPostgresChildError(resourceType, databaseName string, err error) error {
+	if isRetryableError(err.Error(), 0) {
 		return err
 	}
+	log.Printf("[WARN] Can't read %s resources of %s, they aren't exported: %v", resourceType, databaseName, err)
+	ic.addIgnoredResource(fmt.Sprintf("%s of %s: %v", resourceType, databaseName, err))
 	return nil
 }
 

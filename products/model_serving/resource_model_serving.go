@@ -442,8 +442,7 @@ func ResourceModelServing() common.Resource {
 			if err != nil {
 				return err
 			}
-			var e serving.CreateServingEndpoint
-			common.DataToStructPointer(d, s, &e)
+			e := servingEndpointRequest(d, s)
 			wait, err := w.ServingEndpoints.Create(ctx, e)
 			if err != nil {
 				return err
@@ -502,8 +501,7 @@ func ResourceModelServing() common.Resource {
 			if err != nil {
 				return err
 			}
-			var e serving.CreateServingEndpoint
-			common.DataToStructPointer(d, s, &e)
+			e := servingEndpointRequest(d, s)
 			if d.HasChange("config") {
 				if err := updateConfig(ctx, w, e.Name, e.Config, d); err != nil {
 					return err

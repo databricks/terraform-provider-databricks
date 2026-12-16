@@ -138,7 +138,7 @@ func TestImportBudgetPolicyWithWorkspaceBindings(t *testing.T) {
 
 		// Create a mock DataWrapper with binding_workspace_ids
 		wrapper := &mockResourceDataWrapper{
-			data: map[string]interface{}{
+			data: map[string]any{
 				"binding_workspace_ids": []int64{123, 456},
 			},
 		}
@@ -170,7 +170,7 @@ func TestImportBudgetPolicyNoWorkspaceBindings(t *testing.T) {
 
 		// Create a mock DataWrapper without binding_workspace_ids
 		wrapper := &mockResourceDataWrapper{
-			data: map[string]interface{}{},
+			data: map[string]any{},
 		}
 		r.DataWrapper = wrapper
 
@@ -199,7 +199,7 @@ func TestImportBudgetPolicyAzure(t *testing.T) {
 
 		// Create a mock DataWrapper with binding_workspace_ids
 		wrapper := &mockResourceDataWrapper{
-			data: map[string]interface{}{
+			data: map[string]any{
 				"binding_workspace_ids": []int64{123, 456},
 			},
 		}
@@ -238,14 +238,14 @@ func TestImportBudgetPolicyNilDataWrapper(t *testing.T) {
 
 // mockResourceDataWrapper is a simple mock implementation of ResourceDataWrapper for testing
 type mockResourceDataWrapper struct {
-	data map[string]interface{}
+	data map[string]any
 }
 
-func (m *mockResourceDataWrapper) Get(key string) interface{} {
+func (m *mockResourceDataWrapper) Get(key string) any {
 	return m.data[key]
 }
 
-func (m *mockResourceDataWrapper) GetOk(key string) (interface{}, bool) {
+func (m *mockResourceDataWrapper) GetOk(key string) (any, bool) {
 	val, ok := m.data[key]
 	return val, ok
 }
@@ -261,7 +261,7 @@ func (m *mockResourceDataWrapper) SetId(id string) {
 	m.data["id"] = id
 }
 
-func (m *mockResourceDataWrapper) Set(key string, value interface{}) error {
+func (m *mockResourceDataWrapper) Set(key string, value any) error {
 	m.data[key] = value
 	return nil
 }
@@ -274,7 +274,7 @@ func (m *mockResourceDataWrapper) IsPluginFramework() bool {
 	return true
 }
 
-func (m *mockResourceDataWrapper) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (m *mockResourceDataWrapper) GetTypedStruct(ctx context.Context, target any) error {
 	return nil
 }
 
@@ -377,12 +377,12 @@ func TestImportBudgetWithWorkspaces(t *testing.T) {
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
-		filter := []interface{}{
-			map[string]interface{}{
-				"workspace_id": []interface{}{
-					map[string]interface{}{
+		filter := []any{
+			map[string]any{
+				"workspace_id": []any{
+					map[string]any{
 						"operator": "IN",
-						"values":   []interface{}{int64(123), int64(456)},
+						"values":   []any{int64(123), int64(456)},
 					},
 				},
 			},
@@ -416,15 +416,15 @@ func TestImportBudgetWithAlertEmails(t *testing.T) {
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set alert configurations with email notifications
-		alerts := []interface{}{
-			map[string]interface{}{
+		alerts := []any{
+			map[string]any{
 				"alert_configuration_id": "alert-1",
-				"action_configurations": []interface{}{
-					map[string]interface{}{
+				"action_configurations": []any{
+					map[string]any{
 						"action_type": "EMAIL_NOTIFICATION",
 						"target":      "user1@example.com",
 					},
-					map[string]interface{}{
+					map[string]any{
 						"action_type": "EMAIL_NOTIFICATION",
 						"target":      "user2@example.com",
 					},
@@ -461,12 +461,12 @@ func TestImportBudgetWithWorkspacesAndAlerts(t *testing.T) {
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
-		filter := []interface{}{
-			map[string]interface{}{
-				"workspace_id": []interface{}{
-					map[string]interface{}{
+		filter := []any{
+			map[string]any{
+				"workspace_id": []any{
+					map[string]any{
 						"operator": "IN",
-						"values":   []interface{}{int64(789)},
+						"values":   []any{int64(789)},
 					},
 				},
 			},
@@ -474,11 +474,11 @@ func TestImportBudgetWithWorkspacesAndAlerts(t *testing.T) {
 		d.Set("filter", filter)
 
 		// Set alert configurations with email notifications
-		alerts := []interface{}{
-			map[string]interface{}{
+		alerts := []any{
+			map[string]any{
 				"alert_configuration_id": "alert-1",
-				"action_configurations": []interface{}{
-					map[string]interface{}{
+				"action_configurations": []any{
+					map[string]any{
 						"action_type": "EMAIL_NOTIFICATION",
 						"target":      "admin@example.com",
 					},
@@ -515,12 +515,12 @@ func TestImportBudgetAzureNoWorkspaces(t *testing.T) {
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set filter with workspace IDs
-		filter := []interface{}{
-			map[string]interface{}{
-				"workspace_id": []interface{}{
-					map[string]interface{}{
+		filter := []any{
+			map[string]any{
+				"workspace_id": []any{
+					map[string]any{
 						"operator": "IN",
-						"values":   []interface{}{int64(123), int64(456)},
+						"values":   []any{int64(123), int64(456)},
 					},
 				},
 			},
@@ -528,11 +528,11 @@ func TestImportBudgetAzureNoWorkspaces(t *testing.T) {
 		d.Set("filter", filter)
 
 		// Set alert configurations
-		alerts := []interface{}{
-			map[string]interface{}{
+		alerts := []any{
+			map[string]any{
 				"alert_configuration_id": "alert-1",
-				"action_configurations": []interface{}{
-					map[string]interface{}{
+				"action_configurations": []any{
+					map[string]any{
 						"action_type": "EMAIL_NOTIFICATION",
 						"target":      "user@example.com",
 					},
@@ -594,11 +594,11 @@ func TestImportBudgetNonEmailAction(t *testing.T) {
 		d.SetId(testAccountID + "|budget-1")
 
 		// Set alert configurations with non-email action type
-		alerts := []interface{}{
-			map[string]interface{}{
+		alerts := []any{
+			map[string]any{
 				"alert_configuration_id": "alert-1",
-				"action_configurations": []interface{}{
-					map[string]interface{}{
+				"action_configurations": []any{
+					map[string]any{
 						"action_type": "WEBHOOK",
 						"target":      "https://example.com/webhook",
 					},

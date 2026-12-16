@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/client"
 	"github.com/databricks/databricks-sdk-go/listing"
 	"github.com/databricks/databricks-sdk-go/useragent"
-	"golang.org/x/exp/slices"
 )
 
 // unexported type that holds implementations of just Lakewatch API methods
@@ -186,6 +186,20 @@ func (a *lakewatchImpl) GetCommonConfig(ctx context.Context, request GetCommonCo
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &commonConfig)
 	return &commonConfig, err
+}
+
+func (a *lakewatchImpl) GetContentLibraryRule(ctx context.Context, request GetContentLibraryRuleRequest) (*ContentLibraryRule, error) {
+	var contentLibraryRule ContentLibraryRule
+	path := fmt.Sprintf("/api/2.0/lakewatch/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &contentLibraryRule)
+	return &contentLibraryRule, err
 }
 
 func (a *lakewatchImpl) GetDatasource(ctx context.Context, request GetDatasourceRequest) (*Datasource, error) {
@@ -362,6 +376,53 @@ func (a *lakewatchImpl) internalListBuiltinParsers(ctx context.Context, request 
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listBuiltinParsersResponse)
 	return &listBuiltinParsersResponse, err
+}
+
+// Lists Content Library rules. List omits `template`; GetContentLibraryRule
+// always returns it. Rules without valid identifiers are omitted.
+func (a *lakewatchImpl) ListContentLibraryRules(ctx context.Context, request ListContentLibraryRulesRequest) listing.Iterator[ContentLibraryRule] {
+
+	getNextPage := func(ctx context.Context, req ListContentLibraryRulesRequest) (*ListContentLibraryRulesResponse, error) {
+		ctx = useragent.InContext(ctx, "sdk-feature", "pagination")
+		return a.internalListContentLibraryRules(ctx, req)
+	}
+	getItems := func(resp *ListContentLibraryRulesResponse) []ContentLibraryRule {
+		return resp.ContentLibraryRules
+	}
+	getNextReq := func(resp *ListContentLibraryRulesResponse) *ListContentLibraryRulesRequest {
+		if resp.NextPageToken == "" {
+			return nil
+		}
+		request.PageToken = resp.NextPageToken
+		return &request
+	}
+	iterator := listing.NewIterator(
+		&request,
+		getNextPage,
+		getItems,
+		getNextReq)
+	return iterator
+}
+
+// Lists Content Library rules. List omits `template`; GetContentLibraryRule
+// always returns it. Rules without valid identifiers are omitted.
+func (a *lakewatchImpl) ListContentLibraryRulesAll(ctx context.Context, request ListContentLibraryRulesRequest) ([]ContentLibraryRule, error) {
+	iterator := a.ListContentLibraryRules(ctx, request)
+	return listing.ToSlice[ContentLibraryRule](ctx, iterator)
+}
+
+func (a *lakewatchImpl) internalListContentLibraryRules(ctx context.Context, request ListContentLibraryRulesRequest) (*ListContentLibraryRulesResponse, error) {
+	var listContentLibraryRulesResponse ListContentLibraryRulesResponse
+	path := "/api/2.0/lakewatch/content-library/rules"
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listContentLibraryRulesResponse)
+	return &listContentLibraryRulesResponse, err
 }
 
 // Lists the datasources in a Unity Catalog catalog, optionally narrowed to one

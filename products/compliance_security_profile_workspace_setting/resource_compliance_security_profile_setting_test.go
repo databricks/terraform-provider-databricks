@@ -85,9 +85,9 @@ func TestQueryCreateComplianceSecurityProfileSettingWithNoneStandard(t *testing.
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("compliance_security_profile_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("compliance_security_profile_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
-	assert.Equal(t, "NONE", res["compliance_standards"].([]interface{})[0])
+	assert.Equal(t, "NONE", res["compliance_standards"].([]any)[0])
 
 }
 
@@ -121,9 +121,9 @@ func TestQueryReadComplianceSecurityProfileSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("compliance_security_profile_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("compliance_security_profile_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
-	assert.Equal(t, "HIPAA", res["compliance_standards"].([]interface{})[0])
+	assert.Equal(t, "HIPAA", res["compliance_standards"].([]any)[0])
 }
 
 func TestQueryUpdateComplianceSecurityProfileSetting(t *testing.T) {
@@ -177,10 +177,10 @@ func TestQueryUpdateComplianceSecurityProfileSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("compliance_security_profile_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("compliance_security_profile_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
-	assert.Equal(t, "HIPAA", res["compliance_standards"].([]interface{})[0])
-	assert.Equal(t, "PCI_DSS", res["compliance_standards"].([]interface{})[1])
+	assert.Equal(t, "HIPAA", res["compliance_standards"].([]any)[0])
+	assert.Equal(t, "PCI_DSS", res["compliance_standards"].([]any)[1])
 }
 
 func TestQueryUpdateComplianceSecurityProfileSettingWithConflict(t *testing.T) {
@@ -257,9 +257,9 @@ func TestQueryUpdateComplianceSecurityProfileSettingWithConflict(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag3", d.Get("etag").(string))
-	res := d.Get("compliance_security_profile_workspace").([]interface{})[0].(map[string]interface{})
+	res := d.Get("compliance_security_profile_workspace").([]any)[0].(map[string]any)
 	assert.Equal(t, true, res["is_enabled"])
-	assert.Equal(t, "HIPAA", res["compliance_standards"].([]interface{})[0])
+	assert.Equal(t, "HIPAA", res["compliance_standards"].([]any)[0])
 }
 
 func TestDeleteComplianceSecurityProfileSetting(t *testing.T) {

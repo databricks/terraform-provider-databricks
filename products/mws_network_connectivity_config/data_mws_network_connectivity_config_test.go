@@ -41,10 +41,10 @@ func TestDataSourceMwsNetworkConnectivityConfig(t *testing.T) {
 		HCL: fmt.Sprintf(`
 		    name = "%s"
 		`, ncc.Name),
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"account_id":                     "abc",
 		"creation_time":                  0,
-		"egress_config":                  []interface{}{map[string]interface{}{"default_rules": []interface{}{}, "target_rules": []interface{}{}}},
+		"egress_config":                  []any{map[string]any{"default_rules": []any{}, "target_rules": []any{}}},
 		"id":                             "_",
 		"name":                           "def",
 		"network_connectivity_config_id": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",

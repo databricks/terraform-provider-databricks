@@ -49,7 +49,7 @@ func TestShareData(t *testing.T) {
 	assert.Equal(t, "bob", d.Get("created_by"))
 	assert.Equal(t, 1921321, d.Get("created_at"))
 	assert.Equal(t,
-		map[string]interface{}{
+		map[string]any{
 			"added_at":                    0,
 			"added_by":                    "",
 			"comment":                     "c",
@@ -62,7 +62,7 @@ func TestShareData(t *testing.T) {
 			"cdf_enabled":                 false,
 			"status":                      "ACTIVE",
 			"history_data_sharing_status": "DISABLED",
-			"partition":                   []interface{}{},
+			"partition":                   []any{},
 		},
 		d.Get("object").(*schema.Set).List()[0])
 }

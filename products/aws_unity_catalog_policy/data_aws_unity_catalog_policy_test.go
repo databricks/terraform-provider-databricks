@@ -597,8 +597,8 @@ func TestDataAwsUnityCatalogPolicy_BucketNameInvalid(t *testing.T) {
 }
 
 func compareJSON(t *testing.T, json1 string, json2 string) {
-	var i1 interface{}
-	var i2 interface{}
+	var i1 any
+	var i2 any
 	err := json.Unmarshal([]byte(json1), &i1)
 	assert.NoError(t, err, "error while unmarshalling")
 	err = json.Unmarshal([]byte(json2), &i2)

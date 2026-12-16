@@ -14,6 +14,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/compute"
 
 	"github.com/databricks/terraform-provider-databricks/clusters"
+	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -1664,34 +1665,26 @@ func TestReadOnStoppedClusterWithLibrariesDoesNotFail(t *testing.T) {
 	}.ApplyNoError(t)
 }
 
-// https://github.com/databricks/terraform-provider-databricks/issues/599
-func TestRefreshOnRunningClusterWithFailedLibraryUninstallsIt(t *testing.T) {
-	qa.ResourceFixture{
-		Resource: ResourceCluster(),
-		HCL: `
-		cluster_name = "Shared Autoscaling"
-		spark_version = "7.1-scala12"
-		node_type_id = "i3.xlarge"
-		num_workers = 100
-		library {
-			jar = "foo.bar"
-		}
-		library {
-			whl = "bar.whl"
-		}
-		`,
-		Fixtures: []qa.HTTPFixture{
-			{
-				Method:   "GET",
-				Resource: "/api/2.1/clusters/get?cluster_id=foo",
-				Response: compute.ClusterDetails{
-					State: compute.StateRunning,
+// A refresh runs during plan, so it must not uninstall a library that failed to
+// install. It leaves the library out of state, and the plan shows it as missing.
+func TestRefreshOnRunningClusterWithFailedLibraryDoesNotUninstallIt(t *testing.T) {
+	d, err := qa.ResourceFixture{
+		MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+			clustersAPI := w.GetMockClustersAPI().EXPECT()
+			clustersAPI.GetByClusterId(mock.Anything, "foo").Return(&compute.ClusterDetails{
+				ClusterId:    "foo",
+				SparkVersion: "7.1-scala12",
+				State:        compute.StateRunning,
+			}, nil)
+			clustersAPI.List(mock.Anything, compute.ListClustersRequest{
+				FilterBy: &compute.ListClustersFilterBy{
+					IsPinned: true,
 				},
-			},
-			{
-				Method:   "GET",
-				Resource: "/api/2.0/libraries/cluster-status?cluster_id=foo",
-				Response: compute.ClusterLibraryStatuses{
+				PageSize: 100,
+			}).Return(&listing.SliceIterator[compute.ClusterDetails]{})
+			// Uninstall has no expectation, so the mock fails the test if Read calls it.
+			w.GetMockLibrariesAPI().EXPECT().ClusterStatusByClusterId(mock.Anything, "foo").Return(
+				&compute.ClusterLibraryStatuses{
 					ClusterId: "foo",
 					LibraryStatuses: []compute.LibraryFullStatus{
 						{
@@ -1708,25 +1701,133 @@ func TestRefreshOnRunningClusterWithFailedLibraryUninstallsIt(t *testing.T) {
 							Status: compute.LibraryInstallStatusInstalled,
 						},
 					},
-				},
-			},
-			{
-				Method:   "POST",
-				Resource: "/api/2.0/libraries/uninstall",
-				ExpectedRequest: compute.UninstallLibraries{
-					ClusterId: "foo",
-					Libraries: []compute.Library{
-						{
-							Jar: "foo.bar",
-						},
-					},
-				},
-			},
-			nothingPinned,
+				}, nil)
 		},
-		Read: true,
-		ID:   "foo",
-	}.ApplyNoError(t)
+		Resource: ResourceCluster(),
+		Read:     true,
+		ID:       "foo",
+		HCL: `spark_version = "7.1-scala12"
+
+		library {
+			jar = "foo.bar"
+		}
+
+		library {
+			whl = "bar.whl"
+		}`,
+	}.Apply(t)
+	require.NoError(t, err)
+	var libraries clusters.LibraryWithAlias
+	common.DataToStructPointer(d, clusters.ClusterSchema, &libraries)
+	assert.Equal(t, []compute.Library{{Whl: "bar.whl"}}, libraries.Libraries)
+}
+
+// An install request leaves a failed library as it is, so Update uninstalls a
+// configured library that failed before it installs the library again.
+func TestResourceClusterUpdate_ReinstallsFailedLibraries(t *testing.T) {
+	testCases := []struct {
+		name          string
+		libraryBlocks string
+		wantUpdate    compute.Update
+		statusesAfter []compute.LibraryFullStatus
+	}{
+		{
+			name: "configured failed library is uninstalled and installed again",
+			libraryBlocks: `
+			library {
+				whl = "broken.whl"
+			}
+			library {
+				whl = "working.whl"
+			}`,
+			wantUpdate: compute.Update{
+				ClusterId: "abc",
+				Install:   []compute.Library{{Whl: "broken.whl"}},
+				Uninstall: []compute.Library{{Whl: "broken.whl"}},
+			},
+			statusesAfter: []compute.LibraryFullStatus{
+				{Library: &compute.Library{Whl: "broken.whl"}, Status: compute.LibraryInstallStatusInstalled},
+				{Library: &compute.Library{Whl: "working.whl"}, Status: compute.LibraryInstallStatusInstalled},
+			},
+		},
+		{
+			name: "failed library removed from the configuration is only uninstalled",
+			libraryBlocks: `
+			library {
+				whl = "working.whl"
+			}`,
+			wantUpdate: compute.Update{
+				ClusterId: "abc",
+				Uninstall: []compute.Library{{Whl: "broken.whl"}},
+			},
+			statusesAfter: []compute.LibraryFullStatus{
+				{Library: &compute.Library{Whl: "broken.whl"}, Status: compute.LibraryInstallStatusUninstallOnRestart},
+				{Library: &compute.Library{Whl: "working.whl"}, Status: compute.LibraryInstallStatusInstalled},
+			},
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := qa.ResourceFixture{
+				MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+					clustersAPI := w.GetMockClustersAPI().EXPECT()
+					clustersAPI.GetByClusterId(mock.Anything, "abc").Return(&compute.ClusterDetails{
+						ClusterId:              "abc",
+						ClusterName:            "Shared Autoscaling",
+						SparkVersion:           "7.1-scala12",
+						NodeTypeId:             "i3.xlarge",
+						NumWorkers:             100,
+						AutoterminationMinutes: 15,
+						State:                  compute.StateRunning,
+					}, nil)
+					clustersAPI.List(mock.Anything, compute.ListClustersRequest{
+						FilterBy: &compute.ListClustersFilterBy{
+							IsPinned: true,
+						},
+						PageSize: 100,
+					}).Return(&listing.SliceIterator[compute.ClusterDetails]{})
+					librariesAPI := w.GetMockLibrariesAPI().EXPECT()
+					librariesAPI.ClusterStatusByClusterId(mock.Anything, "abc").Return(&compute.ClusterLibraryStatuses{
+						ClusterId: "abc",
+						LibraryStatuses: []compute.LibraryFullStatus{
+							{
+								Library:  &compute.Library{Whl: "broken.whl"},
+								Status:   compute.LibraryInstallStatusFailed,
+								Messages: []string{"fails for the test"},
+							},
+							{Library: &compute.Library{Whl: "working.whl"}, Status: compute.LibraryInstallStatusInstalled},
+						},
+					}, nil).Once()
+					// The mock fails the test if Update sends any other change.
+					librariesAPI.UpdateAndWait(mock.Anything, tc.wantUpdate).Return(nil)
+					// The read after the update.
+					librariesAPI.ClusterStatusByClusterId(mock.Anything, "abc").Return(&compute.ClusterLibraryStatuses{
+						ClusterId:       "abc",
+						LibraryStatuses: tc.statusesAfter,
+					}, nil).Once()
+				},
+				Resource: ResourceCluster(),
+				Update:   true,
+				ID:       "abc",
+				InstanceState: map[string]string{
+					"autotermination_minutes": "15",
+					"cluster_name":            "Shared Autoscaling",
+					"spark_version":           "7.1-scala12",
+					"node_type_id":            "i3.xlarge",
+					"num_workers":             "100",
+				},
+				HCL: `autotermination_minutes = 15
+				cluster_name = "Shared Autoscaling"
+				spark_version = "7.1-scala12"
+				node_type_id = "i3.xlarge"
+				num_workers = 100
+				` + tc.libraryBlocks,
+			}.Apply(t)
+			if err != nil {
+				t.Fatalf("Update() error = %v, want nil", err)
+			}
+		})
+	}
 }
 
 func TestResourceClusterUpdate_LocalSsdCount(t *testing.T) {

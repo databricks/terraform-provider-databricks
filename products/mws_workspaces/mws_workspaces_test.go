@@ -598,12 +598,12 @@ func TestMwsAccAwsChangeToServicePrincipal(t *testing.T) {
 			spAppId := s.RootModule().Resources["databricks_service_principal.this"].Primary.Attributes["application_id"]
 			spSecret := s.RootModule().Resources["databricks_service_principal_secret.this"].Primary.Attributes["secret"]
 			pr = sdkv2.DatabricksProvider()
-			rd := schema.TestResourceDataRaw(t, pr.Schema, map[string]interface{}{
+			rd := schema.TestResourceDataRaw(t, pr.Schema, map[string]any{
 				"client_id":     spAppId,
 				"client_secret": spSecret,
 			})
 			fmt.Printf("client_id: %s, client_secret: %s\n", spAppId, spSecret)
-			pr.ConfigureContextFunc = func(ctx context.Context, c *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			pr.ConfigureContextFunc = func(ctx context.Context, c *schema.ResourceData) (any, diag.Diagnostics) {
 				return sdkv2.ConfigureDatabricksClient(ctx, rd, acceptance.DefaultConfigCustomizer)
 			}
 			logger.DefaultLogger = &logger.SimpleLogger{

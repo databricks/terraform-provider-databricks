@@ -146,6 +146,77 @@ func TestWorkspaceConfRead(t *testing.T) {
 	assert.Equal(t, "true", d.Get("custom_config.enableIpAccessLists"))
 }
 
+// Delete and key removal reset each key from the state Read stored, so the
+// resets below run on that state rather than on the configured spelling. Key
+// removal doesn't lowercase before parsing, so "TRue" in state would reset to "".
+func TestWorkspaceConfResetUsesValueStoredByRead(t *testing.T) {
+	d, err := qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{
+				Method:   http.MethodGet,
+				Resource: "/api/2.0/workspace-conf?keys=enableFilesInWorkspace",
+				Response: map[string]string{"enableFilesInWorkspace": "true"},
+			},
+		},
+		Resource: ResourceWorkspaceConf(),
+		HCL: `custom_config {
+			enableFilesInWorkspace = "TRue"
+		}`,
+		Read: true,
+		ID:   "_",
+	}.Apply(t)
+	require.NoError(t, err)
+	require.Equal(t, "true", d.Get("custom_config.enableFilesInWorkspace"))
+	storedState := d.State().Attributes
+	storedConfig := map[string]any{"custom_config": d.Get("custom_config")}
+
+	t.Run("delete", func(t *testing.T) {
+		qa.ResourceFixture{
+			Fixtures: []qa.HTTPFixture{
+				{
+					Method:   http.MethodPatch,
+					Resource: "/api/2.0/workspace-conf",
+					ExpectedRequest: map[string]string{
+						"enableFilesInWorkspace": "false",
+					},
+				},
+			},
+			Resource:      ResourceWorkspaceConf(),
+			InstanceState: storedState,
+			State:         storedConfig,
+			Delete:        true,
+			ID:            "_",
+		}.ApplyNoError(t)
+	})
+
+	t.Run("key removal", func(t *testing.T) {
+		qa.ResourceFixture{
+			Fixtures: []qa.HTTPFixture{
+				{
+					Method:   http.MethodPatch,
+					Resource: "/api/2.0/workspace-conf",
+					ExpectedRequest: map[string]string{
+						"enableIpAccessLists":    "true",
+						"enableFilesInWorkspace": "false",
+					},
+				},
+				{
+					Method:   http.MethodGet,
+					Resource: "/api/2.0/workspace-conf?keys=enableIpAccessLists",
+					Response: map[string]string{"enableIpAccessLists": "true"},
+				},
+			},
+			Resource:      ResourceWorkspaceConf(),
+			InstanceState: storedState,
+			HCL: `custom_config {
+				enableIpAccessLists = "true"
+			}`,
+			Update: true,
+			ID:     "_",
+		}.ApplyNoError(t)
+	})
+}
+
 func TestWorkspaceConfRead_Error(t *testing.T) {
 	d, err := qa.ResourceFixture{
 		Fixtures: []qa.HTTPFixture{

@@ -5,7 +5,11 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
+
+const testProvider = "registry.terraform.io/databricks/databricks"
 
 // rawType is a tiny helper to build a cty type literal.
 func rawType(t string) json.RawMessage { return json.RawMessage(`"` + t + `"`) }
@@ -14,11 +18,16 @@ func rawType(t string) json.RawMessage { return json.RawMessage(`"` + t + `"`) }
 func providerWith(resource string, s Schema) *ProviderSchemas {
 	return &ProviderSchemas{
 		ProviderSchemas: map[string]ProviderSchema{
-			"registry.terraform.io/databricks/databricks": {
+			testProvider: {
 				ResourceSchemas: map[string]Schema{resource: s},
 			},
 		},
 	}
+}
+
+// emptyProvider is a provider with no resources, data sources or configuration attributes.
+func emptyProvider() *ProviderSchemas {
+	return &ProviderSchemas{ProviderSchemas: map[string]ProviderSchema{testProvider: {}}}
 }
 
 // schemaWith returns a single-attribute schema for table-driven tests.
@@ -38,7 +47,47 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 		wantKind    string // expected change kind to be present (empty if no changes expected)
 		wantSev     Severity
 		wantNoOther bool // when true, fail if any OTHER kind is detected
+		// want, when set, is the whole expected output of Classify, structured fields included.
+		want []Change
 	}{
+		// Provider-level
+		{
+			name:     "remove provider is breaking",
+			base:     providerWith("r", schemaWith("a", Attribute{Type: rawType("string"), Optional: true})),
+			head:     &ProviderSchemas{},
+			wantKind: "ProviderRemoved",
+			wantSev:  Breaking,
+			want: []Change{{
+				Path:         testProvider,
+				Kind:         "ProviderRemoved",
+				Severity:     Breaking,
+				Message:      `Provider "registry.terraform.io/databricks/databricks" removed`,
+				Provider:     testProvider,
+				ArtifactKind: ArtifactProvider,
+				Artifact:     testProvider,
+				Element:      ElementArtifact,
+			}},
+		},
+		{
+			name: "add provider configuration attribute is non-breaking",
+			base: emptyProvider(),
+			head: &ProviderSchemas{ProviderSchemas: map[string]ProviderSchema{
+				testProvider: {Provider: schemaWith("host", Attribute{Type: rawType("string"), Optional: true})},
+			}},
+			wantKind: "OptionalAttributeAdded",
+			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:          testProvider + ".provider.attributes.host",
+				Kind:          "OptionalAttributeAdded",
+				Severity:      NonBreaking,
+				Message:       `New optional attribute "host" added`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactProvider,
+				Artifact:      testProvider,
+				Element:       ElementAttribute,
+				AttributePath: "host",
+			}},
+		},
 		// Resource-level
 		{
 			name:     "remove resource is breaking",
@@ -46,15 +95,65 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("databricks_bar", schemaWith("x", Attribute{Type: rawType("string"), Optional: true})),
 			wantKind: "ResourceRemoved",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:         testProvider + ".resource.databricks_bar",
+				Kind:         "ResourceAdded",
+				Severity:     NonBreaking,
+				Message:      `Resource "databricks_bar" added`,
+				Provider:     testProvider,
+				ArtifactKind: ArtifactResource,
+				Artifact:     "databricks_bar",
+				Element:      ElementArtifact,
+			}, {
+				Path:         testProvider + ".resource.databricks_foo",
+				Kind:         "ResourceRemoved",
+				Severity:     Breaking,
+				Message:      `Resource "databricks_foo" removed`,
+				Provider:     testProvider,
+				ArtifactKind: ArtifactResource,
+				Artifact:     "databricks_foo",
+				Element:      ElementArtifact,
+			}},
 		},
 		{
 			name: "add resource is non-breaking",
 			base: &ProviderSchemas{ProviderSchemas: map[string]ProviderSchema{
-				"registry.terraform.io/databricks/databricks": {ResourceSchemas: map[string]Schema{}},
+				testProvider: {ResourceSchemas: map[string]Schema{}},
 			}},
 			head:     providerWith("databricks_foo", schemaWith("x", Attribute{Type: rawType("string"), Optional: true})),
 			wantKind: "ResourceAdded",
 			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:         testProvider + ".resource.databricks_foo",
+				Kind:         "ResourceAdded",
+				Severity:     NonBreaking,
+				Message:      `Resource "databricks_foo" added`,
+				Provider:     testProvider,
+				ArtifactKind: ArtifactResource,
+				Artifact:     "databricks_foo",
+				Element:      ElementArtifact,
+			}},
+		},
+		{
+			name: "add data source is non-breaking",
+			base: emptyProvider(),
+			head: &ProviderSchemas{ProviderSchemas: map[string]ProviderSchema{
+				testProvider: {DataSourceSchemas: map[string]Schema{
+					"databricks_widget": schemaWith("x", Attribute{Type: rawType("string"), Computed: true}),
+				}},
+			}},
+			wantKind: "DataSourceAdded",
+			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:         testProvider + ".data_source.databricks_widget",
+				Kind:         "DataSourceAdded",
+				Severity:     NonBreaking,
+				Message:      `DataSource "databricks_widget" added`,
+				Provider:     testProvider,
+				ArtifactKind: ArtifactDataSource,
+				Artifact:     "databricks_widget",
+				Element:      ElementArtifact,
+			}},
 		},
 		// Attribute add/remove
 		{
@@ -63,6 +162,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", Schema{Block: Block{Attributes: map[string]Attribute{}}}),
 			wantKind: "AttributeRemoved",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "AttributeRemoved",
+				Severity:      Breaking,
+				Message:       `Attribute "a" removed`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
 		},
 		{
 			name:     "add required attribute is breaking",
@@ -77,6 +187,42 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", schemaWith("a", Attribute{Type: rawType("string"), Optional: true})),
 			wantKind: "OptionalAttributeAdded",
 			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "OptionalAttributeAdded",
+				Severity:      NonBreaking,
+				Message:       `New optional attribute "a" added`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
+		},
+		{
+			name: "add optional attribute inside nested block is non-breaking",
+			base: providerWith("r", schemaWithBlock("b", BlockType{NestingMode: "list", Block: Block{
+				Attributes: map[string]Attribute{"x": {Type: rawType("string"), Optional: true}},
+			}})),
+			head: providerWith("r", schemaWithBlock("b", BlockType{NestingMode: "list", Block: Block{
+				Attributes: map[string]Attribute{
+					"x": {Type: rawType("string"), Optional: true},
+					"y": {Type: rawType("string"), Optional: true},
+				},
+			}})),
+			wantKind: "OptionalAttributeAdded",
+			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.block_types.b.attributes.y",
+				Kind:          "OptionalAttributeAdded",
+				Severity:      NonBreaking,
+				Message:       `New optional attribute "y" added`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "b.y",
+			}},
 		},
 		{
 			name:     "add computed-only attribute is non-breaking",
@@ -92,6 +238,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", schemaWith("a", Attribute{Type: rawType("string"), Required: true})),
 			wantKind: "OptionalToRequired",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "OptionalToRequired",
+				Severity:      Breaking,
+				Message:       `Attribute "a" became required (existing configs missing it now error)`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
 		},
 		{
 			name:     "required to optional is non-breaking",
@@ -158,6 +315,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", schemaWith("a", Attribute{Type: rawType("number"), Optional: true})),
 			wantKind: "TypeChanged",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "TypeChanged",
+				Severity:      Breaking,
+				Message:       `Attribute "a" type changed (any type delta is breaking)`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
 		},
 		{
 			name: "tighten element type (list string to list number) is breaking",
@@ -171,6 +339,30 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			wantSev:  Breaking,
 		},
 		// Nested-type (Plugin Framework structured attribute) transitions
+		{
+			name: "replacing type with nested_type is one breaking TypeChanged",
+			base: providerWith("r", schemaWith("a", Attribute{Type: rawType("string"), Optional: true})),
+			head: providerWith("r", schemaWith("a", Attribute{
+				Optional: true,
+				NestedType: &NestedType{
+					NestingMode: "single",
+					Attributes:  map[string]Attribute{"x": {Type: rawType("string"), Optional: true}},
+				},
+			})),
+			wantKind: "TypeChanged",
+			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "TypeChanged",
+				Severity:      Breaking,
+				Message:       `Attribute "a" nested-type shape changed (nested_type added or removed)`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
+		},
 		{
 			name: "adding optional sub-attribute to nested type is non-breaking",
 			base: providerWith("r", schemaWith("a", Attribute{
@@ -194,6 +386,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			})),
 			wantKind: "OptionalAttributeAdded",
 			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a.attributes.y",
+				Kind:          "OptionalAttributeAdded",
+				Severity:      NonBreaking,
+				Message:       `New optional attribute "y" added`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a.y",
+			}},
 		},
 		{
 			name: "removing sub-attribute from nested type is breaking",
@@ -260,6 +463,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			})),
 			wantKind: "NestingModeChanged",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.attributes.a",
+				Kind:          "NestingModeChanged",
+				Severity:      Breaking,
+				Message:       `Attribute "a" nesting_mode changed: single -> list`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementAttribute,
+				AttributePath: "a",
+			}},
 		},
 		{
 			name: "identical nested type emits no change",
@@ -306,6 +520,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", schemaWithBlock("b", BlockType{NestingMode: "list"})),
 			wantKind: "BlockTypeAdded",
 			wantSev:  NonBreaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.block_types.b",
+				Kind:          "BlockTypeAdded",
+				Severity:      NonBreaking,
+				Message:       `New optional nested block "b" added`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementBlock,
+				AttributePath: "b",
+			}},
 		},
 		{
 			name:     "add required nested block (min_items>0) is breaking",
@@ -320,6 +545,17 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 			head:     providerWith("r", schemaWithBlock("b", BlockType{NestingMode: "set"})),
 			wantKind: "NestingModeChanged",
 			wantSev:  Breaking,
+			want: []Change{{
+				Path:          testProvider + ".resource.r.block_types.b",
+				Kind:          "NestingModeChanged",
+				Severity:      Breaking,
+				Message:       `Nested block "b" nesting_mode changed: list -> set`,
+				Provider:      testProvider,
+				ArtifactKind:  ArtifactResource,
+				Artifact:      "r",
+				Element:       ElementBlock,
+				AttributePath: "b",
+			}},
 		},
 		{
 			name:     "min_items increase is breaking",
@@ -362,6 +598,11 @@ func TestClassify_RuleTaxonomy(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Classify(tc.base, tc.head)
+			if tc.want != nil {
+				if diff := cmp.Diff(tc.want, got); diff != "" {
+					t.Errorf("Classify() mismatch (-want +got):\n%s", diff)
+				}
+			}
 			if tc.wantKind == "" {
 				if tc.wantNoOther && len(got) != 0 {
 					t.Fatalf("expected no changes, got: %+v", got)
@@ -436,10 +677,223 @@ func TestRun_AllowBreakingFlag(t *testing.T) {
 	}
 }
 
+func TestRun_FormatOutputAndExitCode(t *testing.T) {
+	oneAttr := providerWith("databricks_widget", schemaWith("b", Attribute{Type: rawType("string"), Optional: true}))
+	// Adds the non-breaking "a" and removes the breaking "b", so json's path
+	// order and text's breaking-first order differ.
+	swappedAttr := providerWith("databricks_widget", schemaWith("a", Attribute{Type: rawType("string"), Optional: true}))
+	swappedText := `BREAKING CHANGES (1):
+  - [AttributeRemoved] registry.terraform.io/databricks/databricks.resource.databricks_widget.attributes.b
+      Attribute "b" removed
+
+Non-breaking changes (1):
+  - [OptionalAttributeAdded] registry.terraform.io/databricks/databricks.resource.databricks_widget.attributes.a
+      New optional attribute "a" added
+`
+	unsupportedMajor := &ProviderSchemas{FormatVersion: "2.0", ProviderSchemas: oneAttr.ProviderSchemas}
+	planHead := `{"format_version":"1.2","terraform_version":"1.9.0","planned_values":{"root_module":{}},"resource_changes":[]}`
+	tests := []struct {
+		name     string
+		base     *ProviderSchemas
+		head     *ProviderSchemas
+		rawHead  string   // the contents of RAW_HEAD
+		args     []string // BASE, HEAD, RAW_HEAD and NOT_JSON stand for the written files
+		wantOut  string
+		wantExit int
+	}{
+		{
+			name:    "json with no changes prints an empty list",
+			base:    oneAttr,
+			head:    oneAttr,
+			args:    []string{"--base", "BASE", "--head", "HEAD", "--format", "json"},
+			wantOut: "{\n  \"changes\": []\n}\n",
+		},
+		{
+			name: "json prints breaking and non-breaking changes and exits 0",
+			base: oneAttr,
+			head: swappedAttr,
+			args: []string{"--base", "BASE", "--head", "HEAD", "--format", "json"},
+			wantOut: `{
+  "changes": [
+    {
+      "kind": "OptionalAttributeAdded",
+      "severity": "non-breaking",
+      "provider": "registry.terraform.io/databricks/databricks",
+      "artifact_kind": "resource",
+      "artifact": "databricks_widget",
+      "element": "attribute",
+      "attribute_path": "a",
+      "path": "registry.terraform.io/databricks/databricks.resource.databricks_widget.attributes.a",
+      "message": "New optional attribute \"a\" added"
+    },
+    {
+      "kind": "AttributeRemoved",
+      "severity": "breaking",
+      "provider": "registry.terraform.io/databricks/databricks",
+      "artifact_kind": "resource",
+      "artifact": "databricks_widget",
+      "element": "attribute",
+      "attribute_path": "b",
+      "path": "registry.terraform.io/databricks/databricks.resource.databricks_widget.attributes.b",
+      "message": "Attribute \"b\" removed"
+    }
+  ]
+}
+`,
+		},
+		{
+			name:     "text with breaking changes exits 1",
+			base:     oneAttr,
+			head:     swappedAttr,
+			args:     []string{"--base", "BASE", "--head", "HEAD", "--format", "text"},
+			wantOut:  swappedText,
+			wantExit: 1,
+		},
+		{
+			name:     "json without --head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			args:     []string{"--base", "BASE", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with a head that is not JSON is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			args:     []string{"--base", "BASE", "--head", "NOT_JSON", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with a null head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  "null",
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "text with a null head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  "null",
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "text"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with an empty object head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  "{}",
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "text with an empty object head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  "{}",
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "text"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with a plan head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  planHead,
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "text with a plan head is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  planHead,
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "text"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with an unsupported major format_version is an invocation error",
+			base:     oneAttr,
+			head:     unsupportedMajor,
+			args:     []string{"--base", "BASE", "--head", "HEAD", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:     "text with an unsupported major format_version is an invocation error",
+			base:     oneAttr,
+			head:     unsupportedMajor,
+			args:     []string{"--base", "BASE", "--head", "HEAD", "--format", "text"},
+			wantExit: 2,
+		},
+		{
+			name:     "json with a null provider schema is an invocation error",
+			base:     oneAttr,
+			head:     oneAttr,
+			rawHead:  `{"format_version":"1.0","provider_schemas":{"registry.terraform.io/databricks/databricks":null}}`,
+			args:     []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "json"},
+			wantExit: 2,
+		},
+		{
+			name:    "json with dumps of no providers prints an empty list",
+			base:    &ProviderSchemas{},
+			head:    oneAttr,
+			rawHead: `{"format_version":"1.0"}`,
+			args:    []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "json"},
+			wantOut: "{\n  \"changes\": []\n}\n",
+		},
+		{
+			name:    "text with dumps of no providers reports no changes",
+			base:    &ProviderSchemas{},
+			head:    oneAttr,
+			rawHead: `{"format_version":"1.0"}`,
+			args:    []string{"--base", "BASE", "--head", "RAW_HEAD", "--format", "text"},
+			wantOut: "No schema changes detected.\n",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			paths := map[string]string{
+				"BASE":     mustWrite(t, dir, "base.json", tc.base),
+				"HEAD":     mustWrite(t, dir, "head.json", tc.head),
+				"RAW_HEAD": dir + "/raw_head.json",
+				"NOT_JSON": dir + "/not.json",
+			}
+			if err := os.WriteFile(paths["RAW_HEAD"], []byte(tc.rawHead), 0o644); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+			if err := os.WriteFile(paths["NOT_JSON"], []byte("not json"), 0o644); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+			args := make([]string, len(tc.args))
+			for i, a := range tc.args {
+				if p, ok := paths[a]; ok {
+					a = p
+				}
+				args[i] = a
+			}
+			var out, errOut strings.Builder
+			err := run(args, &out, &errOut)
+			if got := exitCode(err); got != tc.wantExit {
+				t.Errorf("run(%q) exit code = %d, want %d (err: %v)", tc.args, got, tc.wantExit, err)
+			}
+			if diff := cmp.Diff(tc.wantOut, out.String()); diff != "" {
+				t.Errorf("run(%q) stdout mismatch (-want +got):\n%s", tc.args, diff)
+			}
+		})
+	}
+}
+
+// mustWrite writes ps as a schema dump, with the format_version that Terraform
+// always writes and loadSchema requires, unless ps sets its own.
 func mustWrite(t *testing.T, dir, name string, ps *ProviderSchemas) string {
 	t.Helper()
 	path := dir + "/" + name
-	b, err := json.Marshal(ps)
+	dump := *ps
+	if dump.FormatVersion == "" {
+		dump.FormatVersion = "1.0"
+	}
+	b, err := json.Marshal(dump)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

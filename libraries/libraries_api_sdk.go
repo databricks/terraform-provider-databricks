@@ -55,14 +55,19 @@ func WaitForLibrariesInstalledSdk(ctx context.Context, w *databricks.WorkspaceCl
 			ClusterId: wait.ClusterID,
 			Libraries: []compute.Library{},
 		}
-		// cleanup libraries that failed to install
 		for _, v := range result.LibraryStatuses {
-			if v.Status == "FAILED" {
-				log.Printf("[WARN] Removing failed library %s from %s", v.Library, wait.ClusterID)
-				cleanup.Libraries = append(cleanup.Libraries, *v.Library)
+			if v.Status != "FAILED" {
+				installed = append(installed, v)
 				continue
 			}
-			installed = append(installed, v)
+			// A refresh runs during plan, which must not change the cluster, so it
+			// drops the failed library from the result instead of uninstalling it.
+			if wait.IsRefresh {
+				log.Printf("[WARN] Library %s failed to install on %s", v.Library, wait.ClusterID)
+				continue
+			}
+			log.Printf("[WARN] Removing failed library %s from %s", v.Library, wait.ClusterID)
+			cleanup.Libraries = append(cleanup.Libraries, *v.Library)
 		}
 		// and result contains only the libraries that were successfully installed
 		result.LibraryStatuses = installed

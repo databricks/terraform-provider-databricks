@@ -197,12 +197,12 @@ func ResourcePermissions() common.Resource {
 		// are case-insensitive, but the API may return them with different casing
 		// than the user's config, causing permanent drift (#5183).
 		acSchema := s["access_control"].Elem.(*schema.Resource).Schema
-		s["access_control"].Set = func(v interface{}) int {
-			m, ok := v.(map[string]interface{})
+		s["access_control"].Set = func(v any) int {
+			m, ok := v.(map[string]any)
 			if !ok {
 				return 0
 			}
-			normalized := make(map[string]interface{})
+			normalized := make(map[string]any)
 			for key, val := range m {
 				if _, exists := acSchema[key]; !exists {
 					continue

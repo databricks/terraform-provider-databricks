@@ -460,7 +460,7 @@ func TestResourceSQLEndpointCreateNoWait(t *testing.T) {
 		cluster_size = "Small"
 		no_wait = true
 		`,
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"id":             "abc",
 		"no_wait":        true,
 		"state":          "STARTING",
@@ -510,14 +510,19 @@ warehouse_type = "REALTIME"
 	}
 }
 
-func TestResourceSQLEndpointReadRealtimeWithoutTimeout(t *testing.T) {
+func TestResourceSQLEndpointReadRealtimeDefaults(t *testing.T) {
 	response := `{"id":"abc","name":"foo","cluster_size":"Small","warehouse_type":"REALTIME"}`
 	qa.ResourceFixture{
 		Fixtures: []qa.HTTPFixture{
 			{Method: "GET", Resource: "/api/2.0/sql/warehouses/abc?", Response: response},
 		},
 		Resource: ResourceSqlEndpoint(), Read: true, ID: "abc",
-	}.ApplyAndExpectData(t, map[string]any{"statement_timeout": 0})
+		InstanceState: map[string]string{"min_num_clusters": "1", "max_num_clusters": "1"},
+	}.ApplyAndExpectData(t, map[string]any{
+		"enable_photon": true, "enable_serverless_compute": true,
+		"min_num_clusters": 1, "max_num_clusters": 1,
+		"spot_instance_policy": "COST_OPTIMIZED", "statement_timeout": 0,
+	})
 }
 
 func TestResourceSQLEndpointRealtimeValidation(t *testing.T) {

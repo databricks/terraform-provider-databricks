@@ -39,20 +39,20 @@ func TestInstanceProfilesData(t *testing.T) {
 		NonWritable: true,
 		ID:          "_",
 	}.ApplyAndExpectData(t, map[string]any{
-		"instance_profiles": []interface{}{
-			map[string]interface{}{
+		"instance_profiles": []any{
+			map[string]any{
 				"name":     "S3Access",
 				"arn":      "arn:aws:iam::123456789012:instance-profile/S3Access",
 				"role_arn": "arn:aws:iam::123456789012:role/S3Access",
 				"is_meta":  true,
 			},
-			map[string]interface{}{
+			map[string]any{
 				"name":     "KMSAccess",
 				"arn":      "arn:aws:iam::123456789098:instance-profile/KMSAccess",
 				"role_arn": "arn:aws:iam::123456789098:role/KMSAccess",
 				"is_meta":  false,
 			},
-			map[string]interface{}{
+			map[string]any{
 				"name":     "different",
 				"arn":      "arn:aws:iam::123456789098:instance-profile/different",
 				"role_arn": "arn:aws:iam::123456789098:role/value",
@@ -78,7 +78,7 @@ func TestInstanceProfilesDataEmpty(t *testing.T) {
 		NonWritable: true,
 		ID:          "_",
 	}.ApplyAndExpectData(t, map[string]any{
-		"instance_profiles": []interface{}{},
+		"instance_profiles": []any{},
 	})
 }
 
@@ -109,14 +109,14 @@ func TestInstanceProfilesDataDuplicate(t *testing.T) {
 		NonWritable: true,
 		ID:          "_",
 	}.ApplyAndExpectData(t, map[string]any{
-		"instance_profiles": []interface{}{
-			map[string]interface{}{
+		"instance_profiles": []any{
+			map[string]any{
 				"name":     "S3Access",
 				"arn":      "arn:aws:iam::123456789012:instance-profile/S3Access",
 				"role_arn": "arn:aws:iam::123456789012:role/S3Access",
 				"is_meta":  true,
 			},
-			map[string]interface{}{
+			map[string]any{
 				"name":     "S3Access",
 				"arn":      "arn:aws:iam::123456789012:instance-profile/S3Access",
 				"role_arn": "arn:aws:iam::123456789012:role/S3Access",

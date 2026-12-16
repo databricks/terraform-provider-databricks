@@ -149,7 +149,7 @@ func ResourceAccessControlRuleSet() common.Resource {
 			// authoritative resource, an empty grant_rules response means remote drift
 			// removed all rules, so clear stale Terraform state explicitly.
 			if len(data.GrantRules) == 0 {
-				return d.Set("grant_rules", []interface{}{})
+				return d.Set("grant_rules", []any{})
 			}
 			return nil
 		},

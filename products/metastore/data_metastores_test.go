@@ -39,7 +39,7 @@ func TestMetastoresDataContainsName(t *testing.T) {
 		AccountID:   "testaccount",
 		Host:        "https://accounts.cloud.databricks.com",
 	}.ApplyAndExpectData(t, map[string]any{
-		"ids": map[string]interface{}{"a": "abc", "b": "ded"},
+		"ids": map[string]any{"a": "abc", "b": "ded"},
 	})
 }
 

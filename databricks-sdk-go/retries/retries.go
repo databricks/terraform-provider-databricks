@@ -62,8 +62,8 @@ func Continues(msg string) *Err {
 	return Continue(fmt.Errorf("%s", msg))
 }
 
-func Continuef(format string, err error, args ...interface{}) *Err {
-	wrapped := fmt.Errorf(format, append([]interface{}{err}, args...))
+func Continuef(format string, err error, args ...any) *Err {
+	wrapped := fmt.Errorf(format, append([]any{err}, args...))
 	return Continue(wrapped)
 }
 

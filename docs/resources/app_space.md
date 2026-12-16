@@ -14,7 +14,7 @@ App Spaces can be used to give a set of apps access to the same resources, such 
 
 ### Permissions
 
-Each app space has its own service principal. Resources configured on the space are granted to that service principal and are available to all apps that belong to the space.
+Each app in a space has its own service principal, and the space has a group that every app's service principal belongs to. Resources configured on the space are granted to that group and are available to all apps in the space.
 
 ### Default app space
 

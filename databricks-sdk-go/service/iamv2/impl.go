@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/client"
 	"github.com/databricks/databricks-sdk-go/listing"
 	"github.com/databricks/databricks-sdk-go/useragent"
-	"golang.org/x/exp/slices"
 )
 
 // unexported type that holds implementations of just AccountIamV2 API methods
@@ -1085,6 +1085,34 @@ func (a *workspaceIamV2Impl) GetGroupProxy(ctx context.Context, request GetGroup
 	return &group, err
 }
 
+func (a *workspaceIamV2Impl) GetMeProxy(ctx context.Context, request GetMeProxyRequest) (*Me, error) {
+	var me Me
+	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &me)
+	return &me, err
+}
+
+func (a *workspaceIamV2Impl) GetMeTransitiveParentGroupProxy(ctx context.Context, request GetMeTransitiveParentGroupProxyRequest) (*MeTransitiveParentGroup, error) {
+	var meTransitiveParentGroup MeTransitiveParentGroup
+	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &meTransitiveParentGroup)
+	return &meTransitiveParentGroup, err
+}
+
 func (a *workspaceIamV2Impl) GetServicePrincipalProxy(ctx context.Context, request GetServicePrincipalProxyRequest) (*ServicePrincipal, error) {
 	var servicePrincipal ServicePrincipal
 	path := fmt.Sprintf("/api/2.0/identity/%v", request.Name)
@@ -1277,6 +1305,53 @@ func (a *workspaceIamV2Impl) internalListGroupsProxy(ctx context.Context, reques
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listGroupsResponse)
 	return &listGroupsResponse, err
+}
+
+// Lists direct and inherited parent groups for the principal in the current
+// workspace.
+func (a *workspaceIamV2Impl) ListMeTransitiveParentGroupsProxy(ctx context.Context, request ListMeTransitiveParentGroupsProxyRequest) listing.Iterator[MeTransitiveParentGroup] {
+
+	getNextPage := func(ctx context.Context, req ListMeTransitiveParentGroupsProxyRequest) (*ListMeTransitiveParentGroupsResponse, error) {
+		ctx = useragent.InContext(ctx, "sdk-feature", "pagination")
+		return a.internalListMeTransitiveParentGroupsProxy(ctx, req)
+	}
+	getItems := func(resp *ListMeTransitiveParentGroupsResponse) []MeTransitiveParentGroup {
+		return resp.MeTransitiveParentGroups
+	}
+	getNextReq := func(resp *ListMeTransitiveParentGroupsResponse) *ListMeTransitiveParentGroupsProxyRequest {
+		if resp.NextPageToken == "" {
+			return nil
+		}
+		request.PageToken = resp.NextPageToken
+		return &request
+	}
+	iterator := listing.NewIterator(
+		&request,
+		getNextPage,
+		getItems,
+		getNextReq)
+	return iterator
+}
+
+// Lists direct and inherited parent groups for the principal in the current
+// workspace.
+func (a *workspaceIamV2Impl) ListMeTransitiveParentGroupsProxyAll(ctx context.Context, request ListMeTransitiveParentGroupsProxyRequest) ([]MeTransitiveParentGroup, error) {
+	iterator := a.ListMeTransitiveParentGroupsProxy(ctx, request)
+	return listing.ToSlice[MeTransitiveParentGroup](ctx, iterator)
+}
+
+func (a *workspaceIamV2Impl) internalListMeTransitiveParentGroupsProxy(ctx context.Context, request ListMeTransitiveParentGroupsProxyRequest) (*ListMeTransitiveParentGroupsResponse, error) {
+	var listMeTransitiveParentGroupsResponse ListMeTransitiveParentGroupsResponse
+	path := fmt.Sprintf("/api/2.0/identity/%v/transitive-parent-groups", request.Parent)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listMeTransitiveParentGroupsResponse)
+	return &listMeTransitiveParentGroupsResponse, err
 }
 
 // Lists the service principals in the account that contains this workspace,

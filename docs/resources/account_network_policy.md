@@ -72,12 +72,38 @@ resource "databricks_account_network_policy" "example_private_access_policy" {
 
 ## Arguments
 The following arguments are supported:
+* `cross_workspace_policy` (CrossWorkspacePolicy, optional) - Access between workspaces, controlled independently from internet access
 * `egress` (NetworkPolicyEgress, optional) - The network policies applying for egress traffic
 * `ingress` (CustomerFacingIngressNetworkPolicy, optional) - The network policies applying for ingress traffic
 * `ingress_dry_run` (CustomerFacingIngressNetworkPolicy, optional) - The ingress policy for dry run mode. Dry run will always run even if the request
   is allowed by the ingress policy. When this field is set, the policy will be evaluated
   and emit logs only without blocking requests
 * `network_policy_id` (string, optional) - The unique identifier for the network policy
+
+### CrossWorkspacePolicy
+* `allow_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule, optional) - Evaluated in restricted mode; compatibility permits only its backfilled egress rule
+* `deny_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule, optional) - Evaluated at ingress only, before allow rules
+* `restriction_mode` (string, optional) - One mode for ingress and egress. Absent or unspecified means compatibility mode. Possible values are: `COMPATIBILITY_MODE`, `FULL_ACCESS`, `RESTRICTED_ACCESS`
+
+### CrossWorkspacePolicyCrossWorkspaceRule
+* `authentication` (CustomerFacingIngressNetworkPolicyAuthentication, optional) - Principal constraint, evaluated only at ingress
+* `destination_scope` (CustomerFacingIngressNetworkPolicyRequestDestination, optional) - API constraint, evaluated only at ingress
+* `destination_workspaces` (CrossWorkspacePolicyDestinationWorkspaces, optional) - Destination workspaces to which the rule applies
+* `label` (string, optional) - Optional label identifying the rule in policy logs
+* `source_workspaces` (CrossWorkspacePolicySourceWorkspaces, optional) - Source workspaces to which the rule applies
+
+### CrossWorkspacePolicyDestinationWorkspaces
+* `all_workspaces` (boolean, optional) - Match all destination workspaces. Must be true when selected
+* `attached_workspaces` (boolean, optional) - Match workspaces currently bound to this policy. Must be true when selected
+* `selected_workspaces` (CrossWorkspacePolicyWorkspaceIdList, optional) - Match an explicit list of destination workspaces
+
+### CrossWorkspacePolicySourceWorkspaces
+* `all_workspaces` (boolean, optional) - Match all source workspaces. Must be true when selected
+* `attached_workspaces` (boolean, optional) - Match workspaces currently bound to this policy. Must be true when selected
+* `selected_workspaces` (CrossWorkspacePolicyWorkspaceIdList, optional) - Match an explicit list of source workspaces
+
+### CrossWorkspacePolicyWorkspaceIdList
+* `workspace_ids` (list of integer, optional) - Workspace IDs selected by this rule
 
 ### CustomerFacingIngressNetworkPolicy
 * `cross_workspace_access` (CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess, optional) - The network policy restrictions for cross-workspace access: which other workspaces may

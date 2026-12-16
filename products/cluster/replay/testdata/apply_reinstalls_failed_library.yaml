@@ -1,0 +1,239 @@
+# A library that failed to install on a running cluster is installed again by the
+# next apply. The refresh leaves the failed PyPI package out of state, so the plan
+# shows an update. The apply uninstalls the package and installs it again, since an
+# install request alone leaves a failed library as it is, and waits for it. Call
+# order is enforced, so the uninstall has to come first. When the package installs,
+# the plan after the apply is empty. When it fails again, the apply fails with its
+# error. The responses are written by hand, not recorded, and this flow was not
+# observed on a live workspace. They follow how the Libraries API handles these
+# requests: a running cluster installs a failed PyPI package again after it is
+# uninstalled and installed, but not a wheel.
+version: 1
+enforce_call_order: true
+host_metadata:
+  host_type: workspace
+  cloud: AWS
+  workspace_id: "12345"
+steps:
+  - name: create_cluster_with_libraries
+    config: &config |
+      resource "databricks_cluster" "this" {
+        cluster_name            = "replay-cluster"
+        spark_version           = "17.3.x-scala2.13"
+        node_type_id            = "i3.xlarge"
+        num_workers             = 1
+        autotermination_minutes = 20
+
+        library {
+          pypi {
+            package = "replay-package==1.0.0"
+          }
+        }
+
+        library {
+          whl = "/Workspace/Shared/replay/working.whl"
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.1/clusters/create
+          body:
+            json:
+              cluster_name: replay-cluster
+              spark_version: 17.3.x-scala2.13
+              node_type_id: i3.xlarge
+              num_workers: 1
+              autotermination_minutes: 20
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+      - request:
+          method: POST
+          path: /api/2.0/libraries/install
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              libraries:
+                - whl: /Workspace/Shared/replay/working.whl
+                - pypi:
+                    package: replay-package==1.0.0
+        response:
+          status: 200
+          body:
+            json: {}
+      # Waits for the cluster to run, then for its libraries to install.
+      - &get_cluster
+        request:
+          method: GET
+          path: /api/2.1/clusters/get
+          query:
+            cluster_id: [0123-456789-replay]
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              cluster_name: replay-cluster
+              spark_version: 17.3.x-scala2.13
+              node_type_id: i3.xlarge
+              num_workers: 1
+              autotermination_minutes: 20
+              state: RUNNING
+      - &libraries_installed
+        request: &cluster_status_request
+          method: GET
+          path: /api/2.0/libraries/cluster-status
+          query:
+            cluster_id: [0123-456789-replay]
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              library_statuses:
+                - library:
+                    pypi:
+                      package: replay-package==1.0.0
+                  status: INSTALLED
+                - library:
+                    whl: /Workspace/Shared/replay/working.whl
+                  status: INSTALLED
+      # The read after create and the refresh after the apply.
+      - *get_cluster
+      - &list_pinned
+        request:
+          method: GET
+          path: /api/2.1/clusters/list
+          query:
+            filter_by.is_pinned: ["true"]
+            page_size: ["100"]
+          body: null
+        response:
+          status: 200
+          body:
+            json: {}
+      - *libraries_installed
+      - *get_cluster
+      - *list_pinned
+      - *libraries_installed
+  # Outside Terraform, the cluster restarts and the package fails to install.
+  - name: apply_installs_failed_package_again
+    config: *config
+    plan:
+      expect: non_empty
+      changes:
+        databricks_cluster.this:
+          actions: [update]
+    calls:
+      # The refresh for the plan.
+      - *get_cluster
+      - *list_pinned
+      - &package_failed
+        request: *cluster_status_request
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              library_statuses:
+                - library:
+                    pypi:
+                      package: replay-package==1.0.0
+                  status: FAILED
+                  messages:
+                    - "Could not find a version that satisfies the requirement replay-package==1.0.0"
+                - library:
+                    whl: /Workspace/Shared/replay/working.whl
+                  status: INSTALLED
+      # Update reads the cluster and its libraries.
+      - *get_cluster
+      - *package_failed
+      - *get_cluster
+      - &uninstall_package
+        request:
+          method: POST
+          path: /api/2.0/libraries/uninstall
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              libraries:
+                - pypi:
+                    package: replay-package==1.0.0
+        response:
+          status: 200
+          body:
+            json: {}
+      - &install_package
+        request:
+          method: POST
+          path: /api/2.0/libraries/install
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              libraries:
+                - pypi:
+                    package: replay-package==1.0.0
+        response:
+          status: 200
+          body:
+            json: {}
+      # The wait for the package.
+      - &package_pending
+        request: *cluster_status_request
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              library_statuses:
+                - library:
+                    pypi:
+                      package: replay-package==1.0.0
+                  status: PENDING
+                - library:
+                    whl: /Workspace/Shared/replay/working.whl
+                  status: INSTALLED
+      - *libraries_installed
+      # The read after the update and the refresh after the apply.
+      - *get_cluster
+      - *list_pinned
+      - *libraries_installed
+      - *get_cluster
+      - *list_pinned
+      - *libraries_installed
+  # The cluster restarts again, the package fails, and it fails again after the
+  # apply installs it again.
+  - name: apply_fails_when_package_fails_again
+    config: *config
+    expect_error: 'pypi:replay-package==1\.0\.0\s+failed'
+    calls:
+      - *get_cluster
+      - *list_pinned
+      - *package_failed
+      - *get_cluster
+      - *package_failed
+      - *get_cluster
+      - *uninstall_package
+      - *install_package
+      - *package_pending
+      - *package_failed
+destroy:
+  calls:
+    - *get_cluster
+    - *list_pinned
+    - *package_failed
+    - request:
+        method: POST
+        path: /api/2.1/clusters/permanent-delete
+        body:
+          json:
+            cluster_id: 0123-456789-replay
+      response:
+        status: 200
+        body:
+          json: {}

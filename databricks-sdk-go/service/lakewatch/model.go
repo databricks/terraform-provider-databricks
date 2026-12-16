@@ -107,7 +107,10 @@ type AutoLoader struct {
 	// notifications. Set it to discover new files through the queue. If unset,
 	// new files are discovered through the file events of the source's Unity
 	// Catalog external location when it has them configured, and by directory
-	// listing otherwise. Cannot be changed after creation.
+	// listing otherwise. A datasource that sets `update_mode` can't set this
+	// field; one that reads content appended to files it has already ingested
+	// uses directory listing, since appends raise no file events. Cannot be
+	// changed after creation.
 	QueueUrl string `json:"queue_url,omitempty"`
 	// Table that stores the raw data before parsers schematize it. Every Auto
 	// Loader datasource writes its raw rows to this table before any parser
@@ -297,6 +300,184 @@ func (s CommonConfig) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// A rule in the Content Library. List omits `template`, `revision` and
+// `release_notes`, while GetContentLibraryRule always returns `template` and
+// `revision`.
+type ContentLibraryRule struct {
+	// The immutable UUID identifies the authored rule.
+	ContentResourceId string `json:"content_resource_id,omitempty"`
+	// Name shown in the library.
+	DisplayName string `json:"display_name,omitempty"`
+	// MITRE ATT&CK tactics. An independent flattened list, not paired with
+	// technique IDs; use `template.mitre` for the authored groupings.
+	MitreTactics []string `json:"mitre_tactics,omitempty"`
+	// MITRE ATT&CK technique IDs, such as `T1078`. They are flattened
+	// independently of `mitre_tactics`.
+	MitreTechniqueIds []string `json:"mitre_technique_ids,omitempty"`
+	// Published MITRE ATT&CK technique names. The list is flattened
+	// independently from the authored mappings and is not paired by position
+	// with `mitre_technique_ids`. Names can be present without IDs. Empty when
+	// the publisher indexed no technique names.
+	MitreTechniques []string `json:"mitre_techniques,omitempty"`
+	// Resource name. Format: `content-library/rules/{content_resource_id}`.
+	Name string `json:"name,omitempty"`
+	// Parser IDs the rule uses. Flat union of the parser IDs in
+	// `template.table_parameters`.
+	ParserIds []string `json:"parser_ids,omitempty"`
+	// Release notes for `revision`, when the publisher wrote them. Set by
+	// GetContentLibraryRule; List omits it.
+	ReleaseNotes string `json:"release_notes,omitempty"`
+	// The rule's authored name in the Content Library. A rule created from it
+	// may have a different name.
+	Resource string `json:"resource,omitempty"`
+	// The rule's own revision in the Content Library. It goes up only when this
+	// rule's published content changes. Set by GetContentLibraryRule; List
+	// omits it.
+	Revision int `json:"revision,omitempty"`
+	// How the rule runs: on a schedule or on a stream. List includes this field
+	// but omits `template.streaming`.
+	RuleType ContentLibraryRuleRuleType `json:"rule_type,omitempty"`
+	// Free-form severity label. Unset when no severity is provided.
+	Severity string `json:"severity,omitempty"`
+	// Template for creating a rule. List omits it; GetContentLibraryRule always
+	// returns it.
+	Template *ContentLibraryRuleTemplate `json:"template,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryRule) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryRule) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Describes how a Content Library rule runs.
+type ContentLibraryRuleRuleType string
+
+const ContentLibraryRuleRuleTypeScheduled ContentLibraryRuleRuleType = `SCHEDULED`
+
+const ContentLibraryRuleRuleTypeStreaming ContentLibraryRuleRuleType = `STREAMING`
+
+// String representation for [fmt.Print]
+func (f *ContentLibraryRuleRuleType) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ContentLibraryRuleRuleType) Set(v string) error {
+	switch v {
+	case `SCHEDULED`, `STREAMING`:
+		*f = ContentLibraryRuleRuleType(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "SCHEDULED", "STREAMING"`, v)
+	}
+}
+
+// Values returns all possible values for ContentLibraryRuleRuleType.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ContentLibraryRuleRuleType) Values() []ContentLibraryRuleRuleType {
+	return []ContentLibraryRuleRuleType{
+		ContentLibraryRuleRuleTypeScheduled,
+		ContentLibraryRuleRuleTypeStreaming,
+	}
+}
+
+// Type always returns ContentLibraryRuleRuleType to satisfy [pflag.Value] interface
+func (f *ContentLibraryRuleRuleType) Type() string {
+	return "ContentLibraryRuleRuleType"
+}
+
+// Fields for creating a rule from a Content Library rule. The rule name and
+// severity are in `ContentLibraryRule.resource` and
+// `ContentLibraryRule.severity`, respectively. Queries may contain
+// `{{table.<name>}}` placeholders.
+type ContentLibraryRuleTemplate struct {
+	// Free-form key/value annotations carried from the authored rule.
+	Annotations map[string]string `json:"annotations,omitempty"`
+	// Scheduled detection (also known as batch detection) input.
+	Batch *RuleInputBatch `json:"batch,omitempty"`
+	// Default Unity Catalog catalog of the authored rule. When unset, a client
+	// can supply it when creating a rule.
+	CatalogName string `json:"catalog_name,omitempty"`
+	// Free-form rule category.
+	Category string `json:"category,omitempty"`
+	// Signal deduplication mode.
+	Deduplication RuleDeduplication `json:"deduplication,omitempty"`
+	// Time window for deduplication, such as `1h`, `24h`, `7d`, or `automatic`.
+	DeduplicationTimeWindow string `json:"deduplication_time_window,omitempty"`
+	// Free-form description.
+	Description string `json:"description,omitempty"`
+	// Signal quality for this rule.
+	Fidelity RuleFidelity `json:"fidelity,omitempty"`
+	// Up to 64 MITRE ATT&CK mappings, as authored. Each mapping groups a tactic
+	// with its technique and sub-technique, which the flattened `mitre_tactics`
+	// and `mitre_technique_ids` lists on `ContentLibraryRule` do not keep.
+	Mitre []RuleMitreMapping `json:"mitre,omitempty"`
+	// Long-form description of what this rule detects.
+	Objective string `json:"objective,omitempty"`
+	// What to record in each signal.
+	Output *RuleOutput `json:"output,omitempty"`
+	// Ordered reference URLs carried from the authored rule metadata: at most
+	// three, of up to 512 characters each.
+	References []string `json:"references,omitempty"`
+	// Long-form operational guidance carried from the authored rule metadata,
+	// of up to 4096 characters. Supports Markdown; analysts and the
+	// investigation agent follow it when triaging this rule's alerts.
+	Runbook string `json:"runbook,omitempty"`
+	// When the rule executes. Set for scheduled rules. A streaming rule carries
+	// only `enabled`, and an omitted schedule means enabled.
+	Schedule *RuleSchedule `json:"schedule,omitempty"`
+	// Default Unity Catalog schema of the authored rule. When unset, a client
+	// can supply it when creating a rule.
+	SchemaName string `json:"schema_name,omitempty"`
+	// Native streaming rule input: one source table filtered by one stateless
+	// row predicate.
+	Streaming *RuleInputStreaming `json:"streaming,omitempty"`
+	// If set, the authored rule ships muted: its signals do not open new alerts
+	// until the given time. A far-future time marks a signal-only or
+	// experimental rule. To keep a created rule muted, a client must send this
+	// value to CreateRule.
+	SuppressUntilTime *time.Time `json:"suppress_until_time,omitempty"`
+	// Batch-SQL table parameters this rule declares, keyed by placeholder name.
+	TableParameters map[string]ContentLibraryTableParameter `json:"table_parameters,omitempty"`
+	// Time-range configuration for scheduled detections. If unset, the
+	// execution time range is extended by a fixed `15m` lookback.
+	Timerange *RuleTimeRange `json:"timerange,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryRuleTemplate) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryRuleTemplate) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One table placeholder a library rule declares.
+type ContentLibraryTableParameter struct {
+	// Friendly label for the placeholder.
+	DisplayName string `json:"display_name,omitempty"`
+	// Parser IDs whose tables may satisfy this placeholder. Always non-empty.
+	ParserIds []string `json:"parser_ids,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryTableParameter) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryTableParameter) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Reference to the ContentPack (and pack version) a resource was originally
 // installed from.
 type ContentPackReference struct {
@@ -352,6 +533,78 @@ type CreateRuleRequest struct {
 }
 
 func (s *CreateRuleRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Promotes the object in a Cribl event's `_raw` field to the event body.
+type CriblEnvelope struct {
+	// Whether to retain every field outside `_raw` under `data.lw_header`. The
+	// event in `_raw` remains at the root. When retained, this header replaces
+	// an existing `lw_header` field in that event. Must be set explicitly.
+	HeaderRetention bool `json:"header_retention,omitempty"`
+	// Format-specific configuration for `_raw`. Must be specified explicitly.
+	InputFormat CriblEnvelopeInputFormat `json:"input_format"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CriblEnvelope) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CriblEnvelope) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Format of the event held in `_raw`. Exactly one variant must be set.
+type CriblEnvelopeInputFormat struct {
+	// `_raw` is a single CSV row with from_csv options.
+	Csv *CriblEnvelopeInputFormatCsv `json:"csv,omitempty"`
+	// `_raw` is already a JSON object.
+	JsonObject *CriblEnvelopeInputFormatJsonObject `json:"json_object,omitempty"`
+	// `_raw` is a string containing an encoded JSON object.
+	JsonString *CriblEnvelopeInputFormatJsonString `json:"json_string,omitempty"`
+	// `_raw` is a single XML event with XML-specific options.
+	Xml *CriblEnvelopeInputFormatXml `json:"xml,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormat) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one CSV row.
+type CriblEnvelopeInputFormatCsv struct {
+	// Parsing options supported by the from_csv function.
+	Options map[string]string `json:"options,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormatCsv) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` is already a JSON object.
+type CriblEnvelopeInputFormatJsonObject struct {
+}
+
+func (s *CriblEnvelopeInputFormatJsonObject) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one JSON object encoded as a string.
+type CriblEnvelopeInputFormatJsonString struct {
+}
+
+func (s *CriblEnvelopeInputFormatJsonString) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one XML event.
+type CriblEnvelopeInputFormatXml struct {
+	// Auto Loader XML parsing options.
+	Options map[string]string `json:"options,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormatXml) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -667,6 +920,8 @@ func (s *DeleteRuleRequest) UnmarshalJSON(b []byte) error {
 type Envelope struct {
 	CloudWatchLogs *CloudWatchLogsEnvelope `json:"cloud_watch_logs,omitempty"`
 
+	Cribl *CriblEnvelope `json:"cribl,omitempty"`
+
 	JsonArray *JsonArrayEnvelope `json:"json_array,omitempty"`
 }
 
@@ -733,8 +988,6 @@ type ExportConfig struct {
 
 	ServiceNow *ServiceNowExportConfig `json:"service_now,omitempty"`
 
-	Slack *SlackExportConfig `json:"slack,omitempty"`
-
 	Tines *TinesExportConfig `json:"tines,omitempty"`
 
 	Webhook *WebhookExportConfig `json:"webhook,omitempty"`
@@ -750,6 +1003,28 @@ func (s *ExportConfig) UnmarshalJSON(b []byte) error {
 }
 
 func (s ExportConfig) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Timing for a datasource schedule that runs when new files arrive at the
+// datasource's location.
+type FileArrivalSchedule struct {
+	// Minimum time since the trigger last fired before it starts another run,
+	// as a duration string (e.g. `10m`). Must be at least `1m`.
+	MinTimeBetweenTriggers string `json:"min_time_between_triggers"`
+	// How long no new files must arrive before a run starts, as a duration
+	// string (e.g. `5m`). Each new file restarts the wait. Must be at least
+	// `1m` when set; unset means no wait.
+	WaitAfterLastChange string `json:"wait_after_last_change,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *FileArrivalSchedule) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s FileArrivalSchedule) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -786,6 +1061,15 @@ type GetCommonConfigRequest struct {
 }
 
 func (s *GetCommonConfigRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+type GetContentLibraryRuleRequest struct {
+	// Resource name. Format: `content-library/rules/{content_resource_id}`.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetContentLibraryRuleRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -869,12 +1153,19 @@ func (s *JiraExportConfig) UnmarshalJSON(b []byte) error {
 // Unwraps a JSON array of events into one row per array element.
 type JsonArrayEnvelope struct {
 	// Name of the root-level key that holds the array of events, for example
-	// `Records`. Nested paths are not supported.
-	Path string `json:"path"`
+	// `Records`. Leave empty or omit when the document itself is a JSON array.
+	// Nested paths are not supported.
+	Path string `json:"path,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *JsonArrayEnvelope) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s JsonArrayEnvelope) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type ListBuiltinParserVersionsRequest struct {
@@ -962,6 +1253,42 @@ func (s *ListBuiltinParsersResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListBuiltinParsersResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+type ListContentLibraryRulesRequest struct {
+	// Maximum number of rules to return. 0 uses the server default, and a value
+	// above 1000 is coerced to 1000. The server may return fewer.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Page token from a previous ListContentLibraryRules response.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListContentLibraryRulesRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListContentLibraryRulesRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A page of Content Library rules.
+type ListContentLibraryRulesResponse struct {
+	// Contains the rules on this page. List omits `template`.
+	ContentLibraryRules []ContentLibraryRule `json:"content_library_rules,omitempty"`
+	// Cursor for the next page, absent on the final page.
+	NextPageToken string `json:"next_page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListContentLibraryRulesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListContentLibraryRulesResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -2042,6 +2369,9 @@ type Schedule struct {
 	CronExpression string `json:"cron_expression,omitempty"`
 	// Whether the job is scheduled to run. Defaults to true.
 	Enabled bool `json:"enabled,omitempty"`
+	// Run when new files arrive at the datasource's location. Only datasource
+	// schedules accept this timing.
+	FileArrival *FileArrivalSchedule `json:"file_arrival,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -2073,27 +2403,6 @@ type ServiceNowExportConfig struct {
 }
 
 func (s *ServiceNowExportConfig) UnmarshalJSON(b []byte) error {
-	return marshal.Unmarshal(b, s)
-}
-
-type SlackExportConfig struct {
-	// Three-level Unity Catalog name (`catalog.schema.secret`) of the secret
-	// holding the Slack bot token. Only the name is stored; the token is read
-	// when an alert is exported, so rotating the secret takes effect without
-	// editing this config.
-	BotTokenUcSecret string `json:"bot_token_uc_secret"`
-	// Channel the alert is posted to: a channel ID (e.g. `C0123456789`) or a
-	// channel name without the leading `#` (e.g. `soc-alerts`). The value is
-	// stored as sent, so a leading `#`, surrounding whitespace, or a value
-	// naming more than one channel is rejected. For private channels, prefer
-	// the channel ID — Slack does not guarantee name resolution for those.
-	//
-	// The Slack app must be a member of the channel and hold the `chat:write`
-	// scope.
-	Channel string `json:"channel"`
-}
-
-func (s *SlackExportConfig) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -2195,6 +2504,12 @@ type UnityCatalogConnection struct {
 	// The start time ingestion uses: the supplied `start_time`, or the creation
 	// time when it was omitted. Always populated.
 	EffectiveStartTime *time.Time `json:"effective_start_time,omitempty"`
+	// Whether to ingest retained history, supported by `box_audit_logs` and
+	// `crowdstrike_event_stream`. New datasources default to false and start at
+	// first ingestion; true backfills retained events. Existing datasources
+	// without a stored choice keep the connector's default. Cannot be changed
+	// after creation.
+	IngestHistoricalData bool `json:"ingest_historical_data,omitempty"`
 	// Earliest source event time to ingest. Leave unset to start at creation
 	// time, with no history backfilled. Rejected if in the future, beyond the
 	// connector's history window, or for a connector without start-time

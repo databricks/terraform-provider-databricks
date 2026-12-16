@@ -1808,7 +1808,8 @@ type BaseRun_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -1823,8 +1824,7 @@ type BaseRun_SdkV2 struct {
 	// Description of the run
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -1834,11 +1834,10 @@ type BaseRun_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -3293,7 +3292,8 @@ type ClusterInstance_SdkV2 struct {
 	// The logs continue to be available after the run completes.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the cluster identifier is not
+	// returned.
 	ClusterId types.String `tfsdk:"cluster_id"`
 	// The canonical identifier for the Spark context used by a run. This field
 	// is filled in once the run begins execution. This value can be used to
@@ -3302,7 +3302,8 @@ type ClusterInstance_SdkV2 struct {
 	// to be available after the run has completed.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the Spark context identifier is not
+	// returned.
 	SparkContextId types.String `tfsdk:"spark_context_id"`
 }
 
@@ -4151,8 +4152,7 @@ type CreateJob_SdkV2 struct {
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -4234,11 +4234,10 @@ type CreateJob_SdkV2 struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.List `tfsdk:"queue"`
@@ -4273,8 +4272,7 @@ type CreateJob_SdkV2 struct {
 	Trigger types.List `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -9912,7 +9910,7 @@ func (m *JobCompletionTriggerConfiguration_SdkV2) SetJobs(ctx context.Context, v
 	m.Jobs = types.ListValueMust(t, vs)
 }
 
-// An upstream job to monitor.
+// An upstream job to monitor by ID.
 type JobCompletionTriggerConfigurationMonitoredJob_SdkV2 struct {
 	// The ID of the upstream job.
 	JobId types.String `tfsdk:"job_id"`
@@ -9929,7 +9927,7 @@ func (to *JobCompletionTriggerConfigurationMonitoredJob_SdkV2) SyncFieldsDuringR
 }
 
 func (m JobCompletionTriggerConfigurationMonitoredJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
-	attrs["job_id"] = attrs["job_id"].SetRequired()
+	attrs["job_id"] = attrs["job_id"].SetOptional()
 	attrs["workspace_id"] = attrs["workspace_id"].SetRequired()
 
 	return attrs
@@ -11883,8 +11881,7 @@ type JobSettings_SdkV2 struct {
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -11966,11 +11963,10 @@ type JobSettings_SdkV2 struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.List `tfsdk:"queue"`
@@ -12005,8 +12001,7 @@ type JobSettings_SdkV2 struct {
 	Trigger types.List `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -15713,7 +15708,8 @@ type PowerBiTask_SdkV2 struct {
 	PowerBiModel types.List `tfsdk:"power_bi_model"`
 	// Whether the model should be refreshed after the update
 	RefreshAfterUpdate types.Bool `tfsdk:"refresh_after_update"`
-	// The tables to be exported to Power BI
+	// The tables to publish to the semantic model, or, for a data refresh, the
+	// tables to refresh.
 	Tables types.List `tfsdk:"tables"`
 	// The SQL warehouse ID to use as the Power BI data source
 	WarehouseId types.String `tfsdk:"warehouse_id"`
@@ -16379,11 +16375,10 @@ type RepairHistoryItem_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The end time of this repair history item in epoch milliseconds
 	// (milliseconds since 1/1/1970 UTC).
@@ -16619,8 +16614,7 @@ type RepairRun_SdkV2 struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -16670,11 +16664,10 @@ type RepairRun_SdkV2 struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.List `tfsdk:"pipeline_params"`
@@ -19067,7 +19060,8 @@ type Run_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -19082,8 +19076,7 @@ type Run_SdkV2 struct {
 	// Description of the run
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -19093,11 +19086,10 @@ type Run_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -20993,8 +20985,7 @@ type RunNow_SdkV2 struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -21062,11 +21053,10 @@ type RunNow_SdkV2 struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.List `tfsdk:"pipeline_params"`
@@ -23196,7 +23186,8 @@ type RunTask_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// Task level compute configuration.
 	Compute types.List `tfsdk:"compute"`
@@ -23234,11 +23225,10 @@ type RunTask_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// An optional set of email addresses notified when the task run begins or
 	// completes. The default behavior is to not send any emails.
@@ -28147,8 +28137,7 @@ type SubmitRun_SdkV2 struct {
 	// If not specified, the run will be not be attributed to any budget policy.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -28200,11 +28189,10 @@ type SubmitRun_SdkV2 struct {
 	// performance target does not apply to tasks that run on Serverless GPU
 	// compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the one-time run.
 	Queue types.List `tfsdk:"queue"`

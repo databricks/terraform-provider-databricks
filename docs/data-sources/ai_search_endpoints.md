@@ -45,13 +45,17 @@ This data source exports a single attribute, `endpoints`. It is a list of resour
 * `effective_budget_policy_id` (string) - ID of the budget policy that is currently applied to the endpoint
 * `endpoint_status` (EndpointStatus) - Current lifecycle state of the endpoint, with an optional message that explains it
 * `endpoint_type` (string) - Type of endpoint. Required on create and immutable thereafter. Possible values are: `STANDARD`, `STORAGE_OPTIMIZED`
+* `guidance` (EndpointGuidance) - Guidance for this endpoint: the guidance types that can apply to it and when Target QPS was
+  last changed. Returned by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
+  in the workspace; unset otherwise
 * `id` (string) - System-generated UUID that uniquely identifies the endpoint
 * `index_count` (integer) - Number of indexes on the endpoint
 * `last_updated_user` (string) - User name of the principal that last updated the endpoint, in the same format as `creator`
 * `name` (string) - Full resource name of the endpoint, in the form
   `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the server composes it
   from `parent` and `endpoint_id` and ignores any value supplied in the request body
-* `replica_count` (integer) - The client-supplied desired number of replicas for the endpoint, applied at
+* `replica_count` (integer, deprecated) - Deprecated: use `target_qps` to size the endpoint by query throughput instead.
+  The client-supplied desired number of replicas for the endpoint, applied at
   create/update time. Mutually exclusive with `target_qps`
 * `scaling_info` (EndpointScalingInfo) - Scaling information for the endpoint
 * `target_qps` (integer) - Target QPS for the endpoint. Mutually exclusive with `replica_count`. Best-effort;
@@ -61,10 +65,20 @@ This data source exports a single attribute, `endpoints`. It is a list of resour
 * `update_time` (string) - Time the endpoint was last updated
 * `usage_policy_id` (string) - ID of the usage policy to apply to the endpoint. The server treats it as the same setting
   as `budget_policy_id`, so set only one of the two
+* `warnings` (list of EndpointWarning) - Advisory warnings about the endpoint's indexes that can limit its query throughput, covering
+  only the indexes the caller can access. Returned only by `GetEndpoint`, and only for a Standard
+  endpoint with a Target QPS set. Can be empty
 
 ### CustomTag
 * `key` (string) - Key field for an AI Search endpoint tag
 * `value` (string) - [Optional] Value field for an AI Search endpoint tag
+
+### EndpointGuidance
+* `applicable_types` (list of string) - Guidance types that can apply to this endpoint's type. Empty for Storage Optimized endpoints.
+  When the endpoint's Target QPS can't be read, the Target QPS types (`TARGET_QPS_NOT_SET`,
+  `RAISE_TARGET_QPS`, `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out
+* `target_qps_update_time` (string) - When Target QPS was last changed. Unset when it has never been changed or the time is not
+  available
 
 ### EndpointScalingInfo
 * `delayed_reason` (string) - Reason the in-progress scaling change is delayed. When set, `estimated_completion_time` is
@@ -97,3 +111,8 @@ This data source exports a single attribute, `endpoints`. It is a list of resour
 * `minimal_concurrency_allowed` (number) - The minimum concurrency allowed for this endpoint
 * `requested_concurrency` (number) - The requested concurrency (total CPU) for the endpoint
 * `requested_num_replicas` (integer) - The requested number of replicas for the endpoint
+
+### EndpointWarning
+* `index_names` (list of string) - Full names of the indexes the warning applies to, limited to indexes the caller can access
+* `message` (string) - Human-readable detail about the warning, when available
+* `status_code` (string) - Status code categorizing the warning. Possible values are: `ENDPOINT_HAS_INDEX_WITHOUT_OPTIMIZED_ROUTE`, `ENDPOINT_HAS_MANAGED_INDEX`

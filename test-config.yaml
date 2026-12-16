@@ -2,28 +2,28 @@ ignored_tests:
   go:
     - package: github.com/databricks/terraform-provider-databricks/products/group
       test_name: TestAccGroupsUpdateDisplayName
-      comment: Failures due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failures due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/user
       test_name: TestAccForceUserImport
       comment: Failure caused by workspace entitlement migration changing SCIM defaults.
     - package: github.com/databricks/terraform-provider-databricks/products/group
       test_name: TestMwsAccGroupDataSplitMembers
-      comment: Failures due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failures due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/service_principal
       test_name: TestAccServicePrincipalResourceOnAws
-      comment: Failures due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failures due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/service_principal
       test_name: TestMwsAccServicePrincipalResourceOnAws
-      comment: Failures due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failures due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/mws_permission_assignment
       test_name: TestUcAccAssignGroupToWorkspace
-      comment: Failures due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failures due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/vector_search_endpoint
       test_name: TestUcAccVectorSearchEndpoint
-      comment: Failure due to read-after-create inconsistency. https://databricks.atlassian.net/browse/ES-1243690
+      comment: Failure due to read-after-create inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/service_principal
       test_name: TestAccServicePrincipalResourceOnAzure
-      comment: Failure due to read-after-write inconsistency. Tracked in https://databricks.atlassian.net/browse/ES-1100061
+      comment: Failure due to read-after-write inconsistency.
     - package: github.com/databricks/terraform-provider-databricks/products/mws_workspaces
       test_name: TestMwsAccWorkspaces
       comment: Flaky workspace deletion; dependent networks, storage configurations, and customer-managed keys can still be reported as attached.
@@ -140,10 +140,10 @@ ignored_tests:
       comment: These settings were moved to Settings v2 platform and now flacky
     - package: github.com/databricks/terraform-provider-databricks/products/mws_workspaces
       test_name: TestMwsAccAwsChangeToServicePrincipal
-      comment: Failure due to API stopped returning the Display Name for the Service Principal. https://databricks.atlassian.net/browse/ES-1834234
+      comment: Failure due to API stopped returning the Display Name for the Service Principal.
     - package: github.com/databricks/terraform-provider-databricks/products/service_principal
       test_name: TestMwsAccServicePrincipalWithApiField
-      comment: Failure due to API stopped returning the Display Name for the Service Principal. https://databricks.atlassian.net/browse/ES-1834234
+      comment: Failure due to API stopped returning the Display Name for the Service Principal.
     - package: github.com/databricks/terraform-provider-databricks/products/entitlements
       test_name: TestMwsAccEntitlements_AccountProvider_ProviderConfig
       comment: Failure due to read-after-write inconsistency in the entitlements/SCIM API; the workspace entitlement set on a freshly-federated service principal does not round-trip immediately, producing a non-empty plan. Fails on master independently of any PR.

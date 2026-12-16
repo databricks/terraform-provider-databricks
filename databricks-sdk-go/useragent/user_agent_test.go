@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/databricks/databricks-sdk-go/version"
@@ -102,4 +103,29 @@ func TestInContext_DeduplicatesIdenticalPairs(t *testing.T) {
 	userAgent2 := FromContext(ctx2)
 	assert.Contains(t, userAgent2, "resource/a")
 	assert.Contains(t, userAgent2, "resource/b")
+}
+
+func TestInContextSiblingsDoNotShareEntries(t *testing.T) {
+	// A parent whose slice has spare capacity: appending one entry to a three-entry slice
+	// grows it to capacity four.
+	parent := context.Background()
+	for _, k := range []string{"a", "b", "c"} {
+		parent = InContext(parent, k, "1")
+	}
+
+	const n = 8
+	got := make([]string, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Go(func() {
+			got[i] = FromContext(InContext(parent, "worker", fmt.Sprint(i)))
+		})
+	}
+	wg.Wait()
+
+	for i, ua := range got {
+		assert.Contains(t, ua, fmt.Sprintf("worker/%d", i))
+		assert.Equal(t, 1, strings.Count(ua, "worker/"), ua)
+	}
+	assert.NotContains(t, FromContext(parent), "worker/")
 }

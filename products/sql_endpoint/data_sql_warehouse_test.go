@@ -1,6 +1,7 @@
 package sql_endpoint
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/databricks/databricks-sdk-go/experimental/mocks"
@@ -32,6 +33,24 @@ func TestWarehouseData(t *testing.T) {
 	assert.Equal(t, "foo", d.Get("name"))
 	assert.Equal(t, "RUNNING", d.Get("state"))
 	assert.Equal(t, "d7c9d05c-7496-4c69-b089-48823edad40c", d.Get("data_source_id"))
+}
+
+func TestWarehouseDataRetainsExplicitRealtimeSettings(t *testing.T) {
+	var response sql.GetWarehouseResponse
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"id":"abc", "warehouse_type":"REYDEN", "enable_photon":false,
+		"min_num_clusters":0, "spot_instance_policy":"RELIABILITY_OPTIMIZED"
+	}`), &response))
+	qa.ResourceFixture{
+		MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+			addDataSourceListHttpFixture(w)
+			w.GetMockWarehousesAPI().EXPECT().GetById(mock.Anything, "abc").Return(&response, nil)
+		},
+		Resource: DataSourceWarehouse(), Read: true, NonWritable: true, ID: "abc", HCL: `id = "abc"`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"warehouse_type": "REALTIME", "enable_photon": false, "enable_serverless_compute": true,
+		"min_num_clusters": 0, "max_num_clusters": 1, "spot_instance_policy": "RELIABILITY_OPTIMIZED",
+	})
 }
 
 func TestWarehouseData_Error(t *testing.T) {

@@ -10,7 +10,8 @@ on:
 jobs:
   stale:
     runs-on:
-      group: databricks-deco-testing-runner-group
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
     permissions:
       pull-requests: write
     steps:

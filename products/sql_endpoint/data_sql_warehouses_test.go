@@ -30,7 +30,7 @@ func TestWarehousesData(t *testing.T) {
 		Read:        true,
 		NonWritable: true,
 		ID:          "_",
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"ids": []string{"1", "2"},
 	})
 }
@@ -56,7 +56,7 @@ func TestWarehousesDataContains(t *testing.T) {
 		Read:        true,
 		NonWritable: true,
 		ID:          "_",
-	}.ApplyAndExpectData(t, map[string]interface{}{
+	}.ApplyAndExpectData(t, map[string]any{
 		"ids": []string{"111"},
 	})
 }

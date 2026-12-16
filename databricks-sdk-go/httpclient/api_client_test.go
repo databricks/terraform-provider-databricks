@@ -351,23 +351,23 @@ func (l *BufferLogger) Enabled(_ context.Context, level logger.Level) bool {
 	return true
 }
 
-func (l *BufferLogger) Tracef(_ context.Context, format string, v ...interface{}) {
+func (l *BufferLogger) Tracef(_ context.Context, format string, v ...any) {
 	l.WriteString(fmt.Sprintf("[TRACE] "+format+"\n", v...))
 }
 
-func (l *BufferLogger) Debugf(_ context.Context, format string, v ...interface{}) {
+func (l *BufferLogger) Debugf(_ context.Context, format string, v ...any) {
 	l.WriteString(fmt.Sprintf("[DEBUG] "+format+"\n", v...))
 }
 
-func (l *BufferLogger) Infof(_ context.Context, format string, v ...interface{}) {
+func (l *BufferLogger) Infof(_ context.Context, format string, v ...any) {
 	l.WriteString(fmt.Sprintf("[INFO] "+format+"\n", v...))
 }
 
-func (l *BufferLogger) Warnf(_ context.Context, format string, v ...interface{}) {
+func (l *BufferLogger) Warnf(_ context.Context, format string, v ...any) {
 	l.WriteString(fmt.Sprintf("[WARN] "+format+"\n", v...))
 }
 
-func (l *BufferLogger) Errorf(_ context.Context, format string, v ...interface{}) {
+func (l *BufferLogger) Errorf(_ context.Context, format string, v ...any) {
 	l.WriteString(fmt.Sprintf("[ERROR] "+format+"\n", v...))
 }
 

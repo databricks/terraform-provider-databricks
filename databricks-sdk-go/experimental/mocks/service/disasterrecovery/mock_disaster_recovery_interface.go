@@ -756,6 +756,74 @@ func (_c *MockDisasterRecoveryInterface_ListStableUrlsAll_Call) RunAndReturn(run
 	return _c
 }
 
+// RefreshAssetReplicationConfig provides a mock function for the type MockDisasterRecoveryInterface
+func (_mock *MockDisasterRecoveryInterface) RefreshAssetReplicationConfig(ctx context.Context, request disasterrecovery.RefreshAssetReplicationConfigRequest) (*disasterrecovery.RefreshAssetReplicationConfigResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RefreshAssetReplicationConfig")
+	}
+
+	var r0 *disasterrecovery.RefreshAssetReplicationConfigResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, disasterrecovery.RefreshAssetReplicationConfigRequest) (*disasterrecovery.RefreshAssetReplicationConfigResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, disasterrecovery.RefreshAssetReplicationConfigRequest) *disasterrecovery.RefreshAssetReplicationConfigResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*disasterrecovery.RefreshAssetReplicationConfigResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, disasterrecovery.RefreshAssetReplicationConfigRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefreshAssetReplicationConfig'
+type MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call struct {
+	*mock.Call
+}
+
+// RefreshAssetReplicationConfig is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request disasterrecovery.RefreshAssetReplicationConfigRequest
+func (_e *MockDisasterRecoveryInterface_Expecter) RefreshAssetReplicationConfig(ctx any, request any) *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call {
+	return &MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call{Call: _e.mock.On("RefreshAssetReplicationConfig", ctx, request)}
+}
+
+func (_c *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call) Run(run func(ctx context.Context, request disasterrecovery.RefreshAssetReplicationConfigRequest)) *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 disasterrecovery.RefreshAssetReplicationConfigRequest
+		if args[1] != nil {
+			arg1 = args[1].(disasterrecovery.RefreshAssetReplicationConfigRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call) Return(refreshAssetReplicationConfigResponse *disasterrecovery.RefreshAssetReplicationConfigResponse, err error) *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call {
+	_c.Call.Return(refreshAssetReplicationConfigResponse, err)
+	return _c
+}
+
+func (_c *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call) RunAndReturn(run func(ctx context.Context, request disasterrecovery.RefreshAssetReplicationConfigRequest) (*disasterrecovery.RefreshAssetReplicationConfigResponse, error)) *MockDisasterRecoveryInterface_RefreshAssetReplicationConfig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // UpdateFailoverGroup provides a mock function for the type MockDisasterRecoveryInterface
 func (_mock *MockDisasterRecoveryInterface) UpdateFailoverGroup(ctx context.Context, request disasterrecovery.UpdateFailoverGroupRequest) (*disasterrecovery.FailoverGroup, error) {
 	ret := _mock.Called(ctx, request)

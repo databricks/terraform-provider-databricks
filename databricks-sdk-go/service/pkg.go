@@ -396,6 +396,8 @@
 //
 // - [tags.WorkspaceEntityTagAssignmentsAPI]: Manage tag assignments on workspace-scoped objects.
 //
+// - [workspacefilesv2.WorkspaceFilesV2API]: Lists the objects in a workspace directory, one page at a time.
+//
 // - [iamv2.WorkspaceIamV2API]: These APIs are used to manage identities and the workspace access of these identities in Databricks.
 //
 // - [settings.WorkspaceNetworkConfigurationAPI]: These APIs allow configuration of network settings for Databricks workspaces by selecting which network policy to associate with the workspace.
@@ -403,6 +405,8 @@
 // - [settingsv2.WorkspaceSettingsV2API]: APIs to manage workspace level settings.
 //
 // - [provisioning.WorkspacesAPI]: These APIs manage workspaces for this account.
+//
+// - [zeroops.ZeroOpsAPI]: Manage Genie ZeroOps Agents.
 package service
 
 import (
@@ -452,6 +456,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/tags"
 	"github.com/databricks/databricks-sdk-go/service/vectorsearch"
 	"github.com/databricks/databricks-sdk-go/service/workspace"
+	"github.com/databricks/databricks-sdk-go/service/workspacefilesv2"
+	"github.com/databricks/databricks-sdk-go/service/zeroops"
 )
 
 // adding this trick for godoc to use it as relative import, so that we have
@@ -657,8 +663,10 @@ var (
 	_ *catalog.WorkspaceBindingsAPI                       = nil
 	_ *settings.WorkspaceConfAPI                          = nil
 	_ *tags.WorkspaceEntityTagAssignmentsAPI              = nil
+	_ *workspacefilesv2.WorkspaceFilesV2API               = nil
 	_ *iamv2.WorkspaceIamV2API                            = nil
 	_ *settings.WorkspaceNetworkConfigurationAPI          = nil
 	_ *settingsv2.WorkspaceSettingsV2API                  = nil
 	_ *provisioning.WorkspacesAPI                         = nil
+	_ *zeroops.ZeroOpsAPI                                 = nil
 )

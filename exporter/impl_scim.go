@@ -3,14 +3,15 @@ package exporter
 import (
 	"fmt"
 	"log"
+	"maps"
 	"strconv"
 	"strings"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 
 	"github.com/databricks/terraform-provider-databricks/products/mws_permission_assignment"
 	"github.com/databricks/terraform-provider-databricks/products/permission_assignment"
 	"github.com/databricks/terraform-provider-databricks/scim"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
-	"golang.org/x/exp/maps"
 )
 
 func listGroups(ic *importContext) error {

@@ -7,22 +7,23 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"path"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/databricks/terraform-provider-databricks/clusters"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/products/instance_profile"
 	tf_mount "github.com/databricks/terraform-provider-databricks/products/mount"
 	"github.com/databricks/terraform-provider-databricks/products/mws_workspaces"
-	"golang.org/x/exp/maps"
-
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 func (ic *importContext) isServiceEnabled(service string) bool {
@@ -398,7 +399,7 @@ func (ic *importContext) allServicesAndListing() (string, string) {
 		"notebooks", "directories", "wsfiles"} {
 		listing[ir] = struct{}{}
 	}
-	return strings.Join(maps.Keys(services), ","), strings.Join(maps.Keys(listing), ",")
+	return strings.Join(slices.Collect(maps.Keys(services)), ","), strings.Join(slices.Collect(maps.Keys(listing)), ",")
 }
 
 func (ic *importContext) parseServicesList(services string, isListing bool) []string {
@@ -440,7 +441,7 @@ func (ic *importContext) parseServicesList(services string, isListing bool) []st
 			servicesList[ss] = struct{}{}
 		}
 	}
-	return maps.Keys(servicesList)
+	return slices.AppendSeq(make([]string, 0, len(servicesList)), maps.Keys(servicesList))
 }
 
 func (ic *importContext) enableServices(services string) {
@@ -552,7 +553,7 @@ func appendEndingSlashToDirName(dir string) string {
 }
 
 // getResourceAttribute retrieves an attribute value from either DataWrapper or Data
-func getResourceAttribute(res *resource, path string) (interface{}, bool) {
+func getResourceAttribute(res *resource, path string) (any, bool) {
 	if res.DataWrapper != nil {
 		return res.DataWrapper.GetOk(path)
 	}

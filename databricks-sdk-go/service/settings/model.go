@@ -41,6 +41,8 @@ func (s AccountIpAccessEnable) MarshalJSON() ([]byte, error) {
 type AccountNetworkPolicy struct {
 	// The associated account ID for this Network Policy object.
 	AccountId string `json:"account_id,omitempty"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy *CrossWorkspacePolicy `json:"cross_workspace_policy,omitempty"`
 	// The network policies applying for egress traffic.
 	Egress *NetworkPolicyEgress `json:"egress,omitempty"`
 	// The network policies applying for ingress traffic.
@@ -883,6 +885,141 @@ func (s CreateTokenResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// Cross-workspace controls for the workspaces bound to this account network
+// policy.
+type CrossWorkspacePolicy struct {
+	// Evaluated in restricted mode; compatibility permits only its backfilled
+	// egress rule.
+	AllowRules []CrossWorkspacePolicyCrossWorkspaceRule `json:"allow_rules,omitempty"`
+	// Evaluated at ingress only, before allow rules.
+	DenyRules []CrossWorkspacePolicyCrossWorkspaceRule `json:"deny_rules,omitempty"`
+	// One mode for ingress and egress. Absent or unspecified means
+	// compatibility mode.
+	RestrictionMode CrossWorkspacePolicyRestrictionMode `json:"restriction_mode,omitempty"`
+}
+
+func (s *CrossWorkspacePolicy) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Matches a directed source-to-destination relationship with optional ingress
+// constraints.
+type CrossWorkspacePolicyCrossWorkspaceRule struct {
+	// Principal constraint, evaluated only at ingress.
+	Authentication *CustomerFacingIngressNetworkPolicyAuthentication `json:"authentication,omitempty"`
+	// API constraint, evaluated only at ingress.
+	DestinationScope *CustomerFacingIngressNetworkPolicyRequestDestination `json:"destination_scope,omitempty"`
+	// Destination workspaces to which the rule applies.
+	DestinationWorkspaces *CrossWorkspacePolicyDestinationWorkspaces `json:"destination_workspaces,omitempty"`
+	// Optional label identifying the rule in policy logs.
+	Label string `json:"label,omitempty"`
+	// Source workspaces to which the rule applies.
+	SourceWorkspaces *CrossWorkspacePolicySourceWorkspaces `json:"source_workspaces,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CrossWorkspacePolicyCrossWorkspaceRule) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CrossWorkspacePolicyCrossWorkspaceRule) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Selects the destination workspaces matched by a rule.
+type CrossWorkspacePolicyDestinationWorkspaces struct {
+	// Match all destination workspaces. Must be true when selected.
+	AllWorkspaces bool `json:"all_workspaces,omitempty"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces bool `json:"attached_workspaces,omitempty"`
+	// Match an explicit list of destination workspaces.
+	SelectedWorkspaces *CrossWorkspacePolicyWorkspaceIdList `json:"selected_workspaces,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CrossWorkspacePolicyDestinationWorkspaces) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CrossWorkspacePolicyDestinationWorkspaces) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Controls ingress and egress together; rules apply only in restricted mode.
+type CrossWorkspacePolicyRestrictionMode string
+
+const CrossWorkspacePolicyRestrictionModeCompatibilityMode CrossWorkspacePolicyRestrictionMode = `COMPATIBILITY_MODE`
+
+const CrossWorkspacePolicyRestrictionModeFullAccess CrossWorkspacePolicyRestrictionMode = `FULL_ACCESS`
+
+const CrossWorkspacePolicyRestrictionModeRestrictedAccess CrossWorkspacePolicyRestrictionMode = `RESTRICTED_ACCESS`
+
+// String representation for [fmt.Print]
+func (f *CrossWorkspacePolicyRestrictionMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *CrossWorkspacePolicyRestrictionMode) Set(v string) error {
+	switch v {
+	case `COMPATIBILITY_MODE`, `FULL_ACCESS`, `RESTRICTED_ACCESS`:
+		*f = CrossWorkspacePolicyRestrictionMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "COMPATIBILITY_MODE", "FULL_ACCESS", "RESTRICTED_ACCESS"`, v)
+	}
+}
+
+// Values returns all possible values for CrossWorkspacePolicyRestrictionMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *CrossWorkspacePolicyRestrictionMode) Values() []CrossWorkspacePolicyRestrictionMode {
+	return []CrossWorkspacePolicyRestrictionMode{
+		CrossWorkspacePolicyRestrictionModeCompatibilityMode,
+		CrossWorkspacePolicyRestrictionModeFullAccess,
+		CrossWorkspacePolicyRestrictionModeRestrictedAccess,
+	}
+}
+
+// Type always returns CrossWorkspacePolicyRestrictionMode to satisfy [pflag.Value] interface
+func (f *CrossWorkspacePolicyRestrictionMode) Type() string {
+	return "CrossWorkspacePolicyRestrictionMode"
+}
+
+// Selects the source workspaces matched by a rule.
+type CrossWorkspacePolicySourceWorkspaces struct {
+	// Match all source workspaces. Must be true when selected.
+	AllWorkspaces bool `json:"all_workspaces,omitempty"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces bool `json:"attached_workspaces,omitempty"`
+	// Match an explicit list of source workspaces.
+	SelectedWorkspaces *CrossWorkspacePolicyWorkspaceIdList `json:"selected_workspaces,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CrossWorkspacePolicySourceWorkspaces) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CrossWorkspacePolicySourceWorkspaces) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// An explicit list of workspace IDs selected by a rule.
+type CrossWorkspacePolicyWorkspaceIdList struct {
+	// Workspace IDs selected by this rule.
+	WorkspaceIds []int64 `json:"workspace_ids,omitempty"`
+}
+
+func (s *CrossWorkspacePolicyWorkspaceIdList) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // Account level policy for CSP
 type CspEnablementAccount struct {
 	// Set by customers when they request Compliance Security Profile (CSP)
@@ -1384,8 +1521,9 @@ func (s CustomerFacingIngressNetworkPolicyPrivateIngressRule) MarshalJSON() ([]b
 	return marshal.Marshal(s)
 }
 
-// The origin of a private access request, identified by the endpoint through
-// which the request arrives.
+// A private access rule matches requests that arrive through a private
+// endpoint, or requests from the Databricks Slack App or Teams App that reach
+// the workspace through Databricks' own network.
 type CustomerFacingIngressNetworkPolicyPrivateRequestOrigin struct {
 	// Matches requests arriving over any private connectivity, including
 	// registered endpoints and the workspace's Azure Private Link (ui-api)

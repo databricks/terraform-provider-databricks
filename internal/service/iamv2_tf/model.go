@@ -3000,9 +3000,56 @@ func (m GetIdentityVisibilityFilterRequest) Type(ctx context.Context) attr.Type 
 	}
 }
 
+type GetMeProxyRequest struct {
+	// The Me resource name: me.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeProxyRequest) {
+}
+
+func (to *GetMeProxyRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeProxyRequest) {
+}
+
+func (m GetMeProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeProxyRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
 type GetMeRequest struct {
-	// The Me resource name. Use accounts/{account_id}/me on an account host or
-	// me on a workspace host.
+	// The Me resource name: accounts/{account_id}/me.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -3049,11 +3096,57 @@ func (m GetMeRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type GetMeTransitiveParentGroupProxyRequest struct {
+	// The parent group name: me/transitive-parent-groups/{group_id}.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeTransitiveParentGroupProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeTransitiveParentGroupProxyRequest) {
+}
+
+func (to *GetMeTransitiveParentGroupProxyRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeTransitiveParentGroupProxyRequest) {
+}
+
+func (m GetMeTransitiveParentGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeTransitiveParentGroupProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeTransitiveParentGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeTransitiveParentGroupProxyRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeTransitiveParentGroupProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeTransitiveParentGroupProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
 type GetMeTransitiveParentGroupRequest struct {
-	// The parent group name. Use
-	// accounts/{account_id}/me/transitive-parent-groups/{group_id} on an
-	// account host or me/transitive-parent-groups/{group_id} on a workspace
-	// host.
+	// The parent group name:
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id}.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -4636,6 +4729,66 @@ func (m *ListIdentityVisibilityFiltersResponse) SetIdentityVisibilityFilters(ctx
 	m.IdentityVisibilityFilters = types.ListValueMust(t, vs)
 }
 
+type ListMeTransitiveParentGroupsProxyRequest struct {
+	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
+	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Cursor from a prior page. Use it with the same parent and request context
+	// to continue the listing; the page size may change between requests.
+	PageToken types.String `tfsdk:"-"`
+	// The parent Me view: me.
+	Parent types.String `tfsdk:"-"`
+}
+
+func (to *ListMeTransitiveParentGroupsProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListMeTransitiveParentGroupsProxyRequest) {
+}
+
+func (to *ListMeTransitiveParentGroupsProxyRequest) SyncFieldsDuringRead(ctx context.Context, from ListMeTransitiveParentGroupsProxyRequest) {
+}
+
+func (m ListMeTransitiveParentGroupsProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["parent"] = attrs["parent"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListMeTransitiveParentGroupsProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListMeTransitiveParentGroupsProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListMeTransitiveParentGroupsProxyRequest
+// only implements ToObjectValue() and Type().
+func (m ListMeTransitiveParentGroupsProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+			"parent":     m.Parent,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListMeTransitiveParentGroupsProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"parent":     types.StringType,
+		},
+	}
+}
+
 type ListMeTransitiveParentGroupsRequest struct {
 	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
 	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
@@ -4643,8 +4796,7 @@ type ListMeTransitiveParentGroupsRequest struct {
 	// Cursor from a prior page. Use it with the same parent and request context
 	// to continue the listing; the page size may change between requests.
 	PageToken types.String `tfsdk:"-"`
-	// The parent Me view. Use accounts/{account_id}/me on an account host or me
-	// on a workspace host.
+	// The parent Me view: accounts/{account_id}/me.
 	Parent types.String `tfsdk:"-"`
 }
 

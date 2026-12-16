@@ -59,6 +59,16 @@ type PipelinesService interface {
 	// Gets an update from an active pipeline.
 	GetUpdate(ctx context.Context, request GetUpdateRequest) (*GetUpdateResponse, error)
 
+	// Lists the elements of a completed pipeline update's graph (datasets,
+	// sinks and flows) with the data dependencies between them.
+	//
+	// Error messages for these cases start with a stable reason token: -
+	// GRAPH_NOT_READY (NOT_FOUND): the update has not finished or its graph is
+	// still being written. Retry later. - NO_GRAPH (NOT_FOUND): the update
+	// finished without recording a graph. Retrying does not help.
+	// REQUEST_LIMIT_EXCEEDED means the caller exceeded its rate limit.
+	ListGraphElements(ctx context.Context, request ListGraphElementsRequest) (*ListGraphElementsResponse, error)
+
 	// Retrieves events for a pipeline.
 	ListPipelineEvents(ctx context.Context, request ListPipelineEventsRequest) (*ListPipelineEventsResponse, error)
 

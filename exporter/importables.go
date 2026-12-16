@@ -5,8 +5,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log"
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,6 +17,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/settings"
 	"github.com/databricks/databricks-sdk-go/service/sql"
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 
 	"github.com/databricks/terraform-provider-databricks/common"
 	alert_v2_resource "github.com/databricks/terraform-provider-databricks/products/alert_v2"
@@ -23,10 +26,9 @@ import (
 	tf_dlt "github.com/databricks/terraform-provider-databricks/products/pipeline"
 	tf_sql "github.com/databricks/terraform-provider-databricks/products/sql_global_config"
 	"github.com/databricks/terraform-provider-databricks/repos"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
-	"golang.org/x/exp/maps"
 )
+
+const ucSecretNamePattern = `[^./\\{}?%#\s]+\.[^./\\{}?%#\s]+\.[^./\\{}?%#\s]+`
 
 var (
 	globalWorkspaceConfName          = "global_workspace_conf"
@@ -42,9 +44,16 @@ var (
 	ignoreIdeFolderRegex             = regexp.MustCompile(`^/Users/[^/]+/\.ide/.*$`)
 	servedEntityFieldExtractionRegex = regexp.MustCompile(`^config\.[0-9]+\.served_entities\.([0-9]+)\.(.*)$`)
 	uc3LevelIdRegex                  = regexp.MustCompile(`^([^.]+\.[^.]+\.[^.]+)$`)
-	policyInstancePoolIdRegex        = regexp.MustCompile(`"instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
-	policyDriverInstancePoolIdRegex  = regexp.MustCompile(`"driver_instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
-	policyInstanceProfileArnRegex    = regexp.MustCompile(`"aws_attributes\.instance_profile_arn":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	// ucSecretReferenceRegex captures the full name of a Unity Catalog secret referenced as
+	// `{{secrets/catalog.schema.secret}}`. The single path segment with dots tells it apart
+	// from the `{{secrets/scope/key}}` reference to a workspace secret scope. The name is put
+	// into the request path of the secrets API, so characters that change a URL path aren't
+	// accepted.
+	ucSecretReferenceRegex          = regexp.MustCompile(`\{\{secrets/(` + ucSecretNamePattern + `)\}\}`)
+	ucSecretFullNameRegex           = regexp.MustCompile(`^` + ucSecretNamePattern + `$`)
+	policyInstancePoolIdRegex       = regexp.MustCompile(`"instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	policyDriverInstancePoolIdRegex = regexp.MustCompile(`"driver_instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	policyInstanceProfileArnRegex   = regexp.MustCompile(`"aws_attributes\.instance_profile_arn":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
 	// policySecretRegex captures a whole `{{secrets/scope/key}}` token so it matches
 	// the computed `config_reference` attribute of a databricks_secret. Used with
 	// MultiMatch to substitute every secret reference embedded in a policy definition.
@@ -671,8 +680,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			return nil
 		},
 		Import: func(ic *importContext, r *resource) error {
-			keyNames := maps.Keys(ic.workspaceConfKeys)
-			sort.Strings(keyNames)
+			keyNames := slices.Sorted(maps.Keys(ic.workspaceConfKeys))
 			conf, err := ic.workspaceClient.WorkspaceConf.GetStatus(ic.Context, settings.GetStatusRequest{
 				Keys: strings.Join(keyNames, ","),
 			})
@@ -853,6 +861,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			return nil
 		},
 		Import: func(ic *importContext, r *resource) error {
+			ic.emitUcSecretsFromMap(r.Data.Get("data_access_config"))
 			arn := r.Data.Get("instance_profile_arn").(string)
 			if arn != "" {
 				ic.Emit(&resource{
@@ -870,6 +879,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		},
 		Depends: []reference{
 			{Path: "instance_profile_arn", Resource: "databricks_instance_profile"},
+			ucSecretReference("data_access_config"),
 		},
 	},
 	"databricks_sql_dashboard": {
@@ -1800,6 +1810,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		Depends: []reference{
 			{Path: "catalog_name", Resource: "databricks_catalog"},
 			{Path: "storage_root", Resource: "databricks_external_location", Match: "url", MatchType: MatchLongestPrefix},
+			{Path: "secret_storage.connection_name", Resource: "databricks_connection", Match: "name"},
 			{Path: "owner", Resource: "databricks_service_principal", Match: "application_id"},
 			{Path: "owner", Resource: "databricks_group", Match: "display_name"},
 			{Path: "owner", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
@@ -2080,9 +2091,10 @@ var resourcesMap map[string]importable = map[string]importable{
 		PluginFramework: true,
 		Service:         "lakewatch",
 		NameUnified:     lakewatchConfigNameUnified("alert_config"),
-		Depends: []reference{
+		Import:          importLakewatchAlertConfig,
+		Depends: append([]reference{
 			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp, Regexp: catalogParentRegex},
-		},
+		}, lakewatchAlertExportSecretReferences()...),
 	},
 	"databricks_lakewatch_common_config": {
 		WorkspaceLevel:  true,
@@ -2294,6 +2306,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		Import: func(ic *importContext, r *resource) error {
 			connectionName := r.Data.Get("name").(string)
 			ic.emitUCGrantsWithOwner("foreign_connection/"+connectionName, r)
+			ic.emitUcSecretsFromMap(r.Data.Get("options"))
 			// Emit RFA access request destinations if configured
 			ic.emitRfaAccessRequestDestinations("CONNECTION", connectionName)
 			return nil
@@ -2312,6 +2325,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			{Path: "owner", Resource: "databricks_service_principal", Match: "application_id"},
 			{Path: "owner", Resource: "databricks_group", Match: "display_name"},
 			{Path: "owner", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
+			ucSecretReference("options"),
 		},
 	},
 	"databricks_share": {

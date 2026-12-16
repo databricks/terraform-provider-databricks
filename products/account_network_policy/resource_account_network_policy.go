@@ -44,6 +44,8 @@ type AccountNetworkPolicyResource struct {
 type AccountNetworkPolicy struct {
 	// The associated account ID for this Network Policy object.
 	AccountId types.String `tfsdk:"account_id"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy types.Object `tfsdk:"cross_workspace_policy"`
 	// The network policies applying for egress traffic.
 	Egress types.Object `tfsdk:"egress"`
 	// The network policies applying for ingress traffic.
@@ -65,9 +67,10 @@ type AccountNetworkPolicy struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m AccountNetworkPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeFor[settings_tf.NetworkPolicyEgress](),
-		"ingress":         reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
-		"ingress_dry_run": reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
+		"cross_workspace_policy": reflect.TypeFor[settings_tf.CrossWorkspacePolicy](),
+		"egress":                 reflect.TypeFor[settings_tf.NetworkPolicyEgress](),
+		"ingress":                reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
+		"ingress_dry_run":        reflect.TypeFor[settings_tf.CustomerFacingIngressNetworkPolicy](),
 	}
 }
 
@@ -81,10 +84,11 @@ func (m AccountNetworkPolicy) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{"account_id": m.AccountId,
-			"egress":            m.Egress,
-			"ingress":           m.Ingress,
-			"ingress_dry_run":   m.IngressDryRun,
-			"network_policy_id": m.NetworkPolicyId,
+			"cross_workspace_policy": m.CrossWorkspacePolicy,
+			"egress":                 m.Egress,
+			"ingress":                m.Ingress,
+			"ingress_dry_run":        m.IngressDryRun,
+			"network_policy_id":      m.NetworkPolicyId,
 		},
 	)
 }
@@ -94,10 +98,11 @@ func (m AccountNetworkPolicy) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m AccountNetworkPolicy) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{"account_id": types.StringType,
-			"egress":            settings_tf.NetworkPolicyEgress{}.Type(ctx),
-			"ingress":           settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"ingress_dry_run":   settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"network_policy_id": types.StringType,
+			"cross_workspace_policy": settings_tf.CrossWorkspacePolicy{}.Type(ctx),
+			"egress":                 settings_tf.NetworkPolicyEgress{}.Type(ctx),
+			"ingress":                settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"ingress_dry_run":        settings_tf.CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"network_policy_id":      types.StringType,
 		},
 	}
 }
@@ -106,6 +111,15 @@ func (m AccountNetworkPolicy) Type(ctx context.Context) attr.Type {
 // including both embedded model fields and additional fields. This method is called
 // during create and update.
 func (to *AccountNetworkPolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AccountNetworkPolicy) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				// Recursively sync the fields of CrossWorkspacePolicy
+				toCrossWorkspacePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -139,6 +153,14 @@ func (to *AccountNetworkPolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 // including both embedded model fields and additional fields. This method is called
 // during read.
 func (to *AccountNetworkPolicy) SyncFieldsDuringRead(ctx context.Context, from AccountNetworkPolicy) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				toCrossWorkspacePolicy.SyncFieldsDuringRead(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -169,6 +191,7 @@ func (m AccountNetworkPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 	attrs["account_id"] = attrs["account_id"].SetComputed()
 	attrs["account_id"] = attrs["account_id"].SetOptional()
 	attrs["account_id"] = attrs["account_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].SetOptional()
 	attrs["egress"] = attrs["egress"].SetOptional()
 	attrs["ingress"] = attrs["ingress"].SetOptional()
 	attrs["ingress_dry_run"] = attrs["ingress_dry_run"].SetOptional()
@@ -176,6 +199,31 @@ func (m AccountNetworkPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 
 	attrs["network_policy_id"] = attrs["network_policy_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	return attrs
+}
+
+// GetCrossWorkspacePolicy returns the value of the CrossWorkspacePolicy field in AccountNetworkPolicy as
+// a settings_tf.CrossWorkspacePolicy value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccountNetworkPolicy) GetCrossWorkspacePolicy(ctx context.Context) (settings_tf.CrossWorkspacePolicy, bool) {
+	var e settings_tf.CrossWorkspacePolicy
+	if m.CrossWorkspacePolicy.IsNull() || m.CrossWorkspacePolicy.IsUnknown() {
+		return e, false
+	}
+	var v settings_tf.CrossWorkspacePolicy
+	d := m.CrossWorkspacePolicy.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCrossWorkspacePolicy sets the value of the CrossWorkspacePolicy field in AccountNetworkPolicy.
+func (m *AccountNetworkPolicy) SetCrossWorkspacePolicy(ctx context.Context, v settings_tf.CrossWorkspacePolicy) {
+	vs := v.ToObjectValue(ctx)
+	m.CrossWorkspacePolicy = vs
 }
 
 // GetEgress returns the value of the Egress field in AccountNetworkPolicy as

@@ -109,7 +109,7 @@ func TestQueryReadRestrictWsAdminsSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("restrict_workspace_admins").([]interface{})[0].(map[string]interface{})
+	res := d.Get("restrict_workspace_admins").([]any)[0].(map[string]any)
 	assert.Equal(t, "RESTRICT_TOKENS_AND_JOB_RUN_AS", res["status"])
 }
 
@@ -159,7 +159,7 @@ func TestQueryUpdateRestrictWsAdminsSetting(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag2", d.Get("etag").(string))
-	res := d.Get("restrict_workspace_admins").([]interface{})[0].(map[string]interface{})
+	res := d.Get("restrict_workspace_admins").([]any)[0].(map[string]any)
 	assert.Equal(t, "ALLOW_ALL", res["status"])
 }
 
@@ -230,7 +230,7 @@ func TestQueryUpdateRestrictWsAdminsSettingWithConflict(t *testing.T) {
 
 	assert.Equal(t, "global", d.Id())
 	assert.Equal(t, "etag3", d.Get("etag").(string))
-	res := d.Get("restrict_workspace_admins").([]interface{})[0].(map[string]interface{})
+	res := d.Get("restrict_workspace_admins").([]any)[0].(map[string]any)
 	assert.Equal(t, "RESTRICT_TOKENS_AND_JOB_RUN_AS", res["status"])
 }
 

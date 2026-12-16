@@ -37,7 +37,8 @@ The following arguments are supported:
   a request without it. The name can have at most 50 characters, can contain only lowercase
   letters, digits, hyphens, periods, and underscores, and must start and end with a letter
   or digit
-* `replica_count` (integer, optional) - The client-supplied desired number of replicas for the endpoint, applied at
+* `replica_count` (integer, optional, deprecated) - Deprecated: use `target_qps` to size the endpoint by query throughput instead.
+  The client-supplied desired number of replicas for the endpoint, applied at
   create/update time. Mutually exclusive with `target_qps`
 * `target_qps` (integer, optional) - Target QPS for the endpoint. Mutually exclusive with `replica_count`. Best-effort;
   the system does not guarantee this QPS will be achieved. Responses report the requested
@@ -63,6 +64,11 @@ The following arguments are supported:
 * `requested_concurrency` (number, optional) - The requested concurrency (total CPU) for the endpoint
 * `requested_num_replicas` (integer, optional) - The requested number of replicas for the endpoint
 
+### EndpointWarning
+* `index_names` (list of string, optional) - Full names of the indexes the warning applies to, limited to indexes the caller can access
+* `message` (string, optional) - Human-readable detail about the warning, when available
+* `status_code` (string, optional) - Status code categorizing the warning. Possible values are: `ENDPOINT_HAS_INDEX_WITHOUT_OPTIMIZED_ROUTE`, `ENDPOINT_HAS_MANAGED_INDEX`
+
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
 * `create_time` (string) - Time the endpoint was created
@@ -70,6 +76,9 @@ In addition to the above arguments, the following attributes are exported:
   address; for any other principal, it is the principal's unique name
 * `effective_budget_policy_id` (string) - ID of the budget policy that is currently applied to the endpoint
 * `endpoint_status` (EndpointStatus) - Current lifecycle state of the endpoint, with an optional message that explains it
+* `guidance` (EndpointGuidance) - Guidance for this endpoint: the guidance types that can apply to it and when Target QPS was
+  last changed. Returned by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
+  in the workspace; unset otherwise
 * `id` (string) - System-generated UUID that uniquely identifies the endpoint
 * `index_count` (integer) - Number of indexes on the endpoint
 * `last_updated_user` (string) - User name of the principal that last updated the endpoint, in the same format as `creator`
@@ -79,6 +88,16 @@ In addition to the above arguments, the following attributes are exported:
 * `scaling_info` (EndpointScalingInfo) - Scaling information for the endpoint
 * `throughput_info` (EndpointThroughputInfo) - Throughput information for the endpoint
 * `update_time` (string) - Time the endpoint was last updated
+* `warnings` (list of EndpointWarning) - Advisory warnings about the endpoint's indexes that can limit its query throughput, covering
+  only the indexes the caller can access. Returned only by `GetEndpoint`, and only for a Standard
+  endpoint with a Target QPS set. Can be empty
+
+### EndpointGuidance
+* `applicable_types` (list of string) - Guidance types that can apply to this endpoint's type. Empty for Storage Optimized endpoints.
+  When the endpoint's Target QPS can't be read, the Target QPS types (`TARGET_QPS_NOT_SET`,
+  `RAISE_TARGET_QPS`, `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out
+* `target_qps_update_time` (string) - When Target QPS was last changed. Unset when it has never been changed or the time is not
+  available
 
 ### EndpointScalingInfo
 * `delayed_reason` (string) - Reason the in-progress scaling change is delayed. When set, `estimated_completion_time` is

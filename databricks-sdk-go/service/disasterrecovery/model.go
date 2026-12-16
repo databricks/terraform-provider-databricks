@@ -430,6 +430,37 @@ func (s *LocationMappingEntry) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Request to add the default asset types that a failover group doesn't have
+// yet.
+type RefreshAssetReplicationConfigRequest struct {
+	// The fully qualified resource name of the failover group to refresh.
+	// Format: accounts/{account_id}/failover-groups/{failover_group_id}.
+	Name string `json:"-" url:"-"`
+	// When true, checks the request without applying the change.
+	ValidateOnly bool `json:"validate_only,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *RefreshAssetReplicationConfigRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s RefreshAssetReplicationConfigRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The result of RefreshAssetReplicationConfig.
+type RefreshAssetReplicationConfigResponse struct {
+	// The failover group after the call. With validate_only, the group as it is
+	// now.
+	FailoverGroup *FailoverGroup `json:"failover_group,omitempty"`
+}
+
+func (s *RefreshAssetReplicationConfigResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // A stable URL provides a failover-aware endpoint for accessing a workspace.
 // Its lifecycle is independent of any failover group.
 type StableUrl struct {

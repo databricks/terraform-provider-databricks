@@ -316,7 +316,7 @@ func TestGetAPIError(t *testing.T) {
 				},
 				errorDetails: ErrorDetails{
 					UnknownDetails: []any{
-						map[string]interface{}{
+						map[string]any{
 							"@type":  "foo",
 							"reason": "reason",
 						},
@@ -393,42 +393,42 @@ func TestGetAPIError(t *testing.T) {
 					UnknownDetails: []any{
 						42.0,
 						"foobar",
-						map[string]interface{}{
+						map[string]any{
 							"foo": "bar",
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":  "type.googleapis.com/google.rpc.ErrorInfo",
 							"reason": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":      "type.googleapis.com/google.rpc.RequestInfo",
 							"request_id": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":       "type.googleapis.com/google.rpc.RetryInfo",
 							"retry_delay": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":         "type.googleapis.com/google.rpc.DebugInfo",
 							"stack_entries": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":      "type.googleapis.com/google.rpc.QuotaFailure",
 							"violations": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":      "type.googleapis.com/google.rpc.PreconditionFailure",
 							"violations": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":            "type.googleapis.com/google.rpc.BadRequest",
 							"field_violations": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type":         "type.googleapis.com/google.rpc.ResourceInfo",
 							"resource_type": 0.0,
 						},
-						map[string]interface{}{
+						map[string]any{
 							"@type": "type.googleapis.com/google.rpc.Help",
 							"links": 0.0,
 						},

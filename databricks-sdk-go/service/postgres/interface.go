@@ -300,4 +300,7 @@ type PostgresService interface {
 	// wholesale; an empty schedule disables automatic snapshots. The caller
 	// needs CAN_MANAGE permission on the project.
 	UpdateSnapshotSchedule(ctx context.Context, request UpdateSnapshotScheduleRequest) (*Operation, error)
+
+	// Update a Synced Table.
+	UpdateSyncedTable(ctx context.Context, request UpdateSyncedTableRequest) (*Operation, error)
 }

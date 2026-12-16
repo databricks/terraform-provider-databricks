@@ -147,7 +147,7 @@ func (a ReposAPI) ListAll() ([]ReposInformation, error) {
 	return a.List("")
 }
 
-func validatePath(i interface{}, k string) (_ []string, errors []error) {
+func validatePath(i any, k string) (_ []string, errors []error) {
 	v := i.(string)
 	if v == "" || !strings.HasPrefix(v, "/Repos/") {
 		return

@@ -24,7 +24,7 @@ func TestExternalLocationsData(t *testing.T) {
 		NonWritable: true,
 		ID:          "_",
 	}.ApplyAndExpectData(t, map[string]any{
-		"names": []interface{}{"a", "b"},
+		"names": []any{"a", "b"},
 	})
 }
 

@@ -88,7 +88,7 @@ func TestCreateRecipient_InvalidAuthType(t *testing.T) {
 		`,
 	}.ExpectError(t, "invalid config supplied. "+
 		"[authentication_type] expected authentication_type "+
-		"to be one of [TOKEN DATABRICKS], got temp")
+		"to be one of [TOKEN DATABRICKS EMAIL], got temp")
 
 }
 

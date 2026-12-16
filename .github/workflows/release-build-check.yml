@@ -7,8 +7,8 @@ on:
 jobs:
   goreleaser:
     runs-on:
-      group: databricks-deco-testing-runner-group
-      labels: ubuntu-latest-deco
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
 
     permissions:
       id-token: write
@@ -41,15 +41,24 @@ jobs:
           # the network. go run pkg@version needs module lookups even when
           # cached; file:// satisfies these from disk without network access.
           echo "GOPROXY=file://$(go env GOMODCACHE)/cache/download" >> $GITHUB_ENV
-          echo "GONOSUMCHECK=*" >> $GITHUB_ENV
           echo "GONOSUMDB=*" >> $GITHUB_ENV
 
-      - name: Import GPG key
-        id: import_gpg
-        uses: crazy-max/ghaction-import-gpg@4c65c687307523ba52326ed829da04bc892ce413 # v2.3.0
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          PASSPHRASE: ${{ secrets.PASSPHRASE }}
+      - name: Generate throwaway GPG key
+        id: gpg
+        run: |
+          umask 077
+          GNUPGHOME="$(mktemp -d "${RUNNER_TEMP}/gnupg.XXXXXX")"
+          export GNUPGHOME
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+            --quick-gen-key 'Release build check <noreply@databricks.com>' default default 1d
+          fingerprint="$(gpg --list-secret-keys --with-colons 'Release build check <noreply@databricks.com>' \
+            | awk -F: '$1 == "sec" && !found {in_sec=1} in_sec && $1 == "fpr" {print $10; found=1; in_sec=0}')"
+          if [[ -z "$fingerprint" ]]; then
+            echo "::error::Failed to extract throwaway GPG key fingerprint."
+            exit 1
+          fi
+          echo "gnupg_home=${GNUPGHOME}" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
 
       - name: Run GoReleaser (snapshot)
         uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
@@ -60,4 +69,5 @@ jobs:
           # use GITHUB_TOKEN that is already available in secrets.GITHUB_TOKEN
           # https://docs.github.com/en/free-pro-team@latest/actions/reference/authentication-in-a-workflow#permissions-for-the-github_token
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+          GNUPGHOME: ${{ steps.gpg.outputs.gnupg_home }}
+          GPG_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}

@@ -141,6 +141,8 @@ func (m *AccountIpAccessEnable_SdkV2) SetAcctIpAclEnable(ctx context.Context, v 
 type AccountNetworkPolicy_SdkV2 struct {
 	// The associated account ID for this Network Policy object.
 	AccountId types.String `tfsdk:"account_id"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy types.List `tfsdk:"cross_workspace_policy"`
 	// The network policies applying for egress traffic.
 	Egress types.List `tfsdk:"egress"`
 	// The network policies applying for ingress traffic.
@@ -154,6 +156,15 @@ type AccountNetworkPolicy_SdkV2 struct {
 }
 
 func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AccountNetworkPolicy_SdkV2) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				// Recursively sync the fields of CrossWorkspacePolicy
+				toCrossWorkspacePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -184,6 +195,14 @@ func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context
 }
 
 func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AccountNetworkPolicy_SdkV2) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				toCrossWorkspacePolicy.SyncFieldsDuringRead(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -212,6 +231,8 @@ func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, 
 
 func (m AccountNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["account_id"] = attrs["account_id"].SetComputed()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].SetOptional()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["egress"] = attrs["egress"].SetOptional()
 	attrs["egress"] = attrs["egress"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["ingress"] = attrs["ingress"].SetOptional()
@@ -232,9 +253,10 @@ func (m AccountNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AccountNetworkPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeFor[NetworkPolicyEgress_SdkV2](),
-		"ingress":         reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
-		"ingress_dry_run": reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
+		"cross_workspace_policy": reflect.TypeFor[CrossWorkspacePolicy_SdkV2](),
+		"egress":                 reflect.TypeFor[NetworkPolicyEgress_SdkV2](),
+		"ingress":                reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
+		"ingress_dry_run":        reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -245,11 +267,12 @@ func (m AccountNetworkPolicy_SdkV2) ToObjectValue(ctx context.Context) basetypes
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"account_id":        m.AccountId,
-			"egress":            m.Egress,
-			"ingress":           m.Ingress,
-			"ingress_dry_run":   m.IngressDryRun,
-			"network_policy_id": m.NetworkPolicyId,
+			"account_id":             m.AccountId,
+			"cross_workspace_policy": m.CrossWorkspacePolicy,
+			"egress":                 m.Egress,
+			"ingress":                m.Ingress,
+			"ingress_dry_run":        m.IngressDryRun,
+			"network_policy_id":      m.NetworkPolicyId,
 		})
 }
 
@@ -258,6 +281,9 @@ func (m AccountNetworkPolicy_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"account_id": types.StringType,
+			"cross_workspace_policy": basetypes.ListType{
+				ElemType: CrossWorkspacePolicy_SdkV2{}.Type(ctx),
+			},
 			"egress": basetypes.ListType{
 				ElemType: NetworkPolicyEgress_SdkV2{}.Type(ctx),
 			},
@@ -270,6 +296,32 @@ func (m AccountNetworkPolicy_SdkV2) Type(ctx context.Context) attr.Type {
 			"network_policy_id": types.StringType,
 		},
 	}
+}
+
+// GetCrossWorkspacePolicy returns the value of the CrossWorkspacePolicy field in AccountNetworkPolicy_SdkV2 as
+// a CrossWorkspacePolicy_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccountNetworkPolicy_SdkV2) GetCrossWorkspacePolicy(ctx context.Context) (CrossWorkspacePolicy_SdkV2, bool) {
+	var e CrossWorkspacePolicy_SdkV2
+	if m.CrossWorkspacePolicy.IsNull() || m.CrossWorkspacePolicy.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicy_SdkV2
+	d := m.CrossWorkspacePolicy.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetCrossWorkspacePolicy sets the value of the CrossWorkspacePolicy field in AccountNetworkPolicy_SdkV2.
+func (m *AccountNetworkPolicy_SdkV2) SetCrossWorkspacePolicy(ctx context.Context, v CrossWorkspacePolicy_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cross_workspace_policy"]
+	m.CrossWorkspacePolicy = types.ListValueMust(t, vs)
 }
 
 // GetEgress returns the value of the Egress field in AccountNetworkPolicy_SdkV2 as
@@ -3756,6 +3808,767 @@ func (m *CreateTokenResponse_SdkV2) SetTokenInfo(ctx context.Context, v PublicTo
 	m.TokenInfo = types.ListValueMust(t, vs)
 }
 
+// Cross-workspace controls for the workspaces bound to this account network
+// policy.
+type CrossWorkspacePolicy_SdkV2 struct {
+	// Evaluated in restricted mode; compatibility permits only its backfilled
+	// egress rule.
+	AllowRules types.List `tfsdk:"allow_rules"`
+	// Evaluated at ingress only, before allow rules.
+	DenyRules types.List `tfsdk:"deny_rules"`
+	// One mode for ingress and egress. Absent or unspecified means
+	// compatibility mode.
+	RestrictionMode types.String `tfsdk:"restriction_mode"`
+}
+
+func (to *CrossWorkspacePolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicy_SdkV2) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				// Recursively sync the fields of each AllowRules element by position.
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				// Recursively sync the fields of each DenyRules element by position.
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicy_SdkV2) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringRead(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringRead(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["allow_rules"] = attrs["allow_rules"].SetOptional()
+	attrs["deny_rules"] = attrs["deny_rules"].SetOptional()
+	attrs["restriction_mode"] = attrs["restriction_mode"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicy.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"allow_rules": reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule_SdkV2](),
+		"deny_rules":  reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicy_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicy_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"allow_rules":      m.AllowRules,
+			"deny_rules":       m.DenyRules,
+			"restriction_mode": m.RestrictionMode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicy_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"allow_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule_SdkV2{}.Type(ctx),
+			},
+			"deny_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule_SdkV2{}.Type(ctx),
+			},
+			"restriction_mode": types.StringType,
+		},
+	}
+}
+
+// GetAllowRules returns the value of the AllowRules field in CrossWorkspacePolicy_SdkV2 as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy_SdkV2) GetAllowRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule_SdkV2, bool) {
+	if m.AllowRules.IsNull() || m.AllowRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+	d := m.AllowRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowRules sets the value of the AllowRules field in CrossWorkspacePolicy_SdkV2.
+func (m *CrossWorkspacePolicy_SdkV2) SetAllowRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allow_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowRules = types.ListValueMust(t, vs)
+}
+
+// GetDenyRules returns the value of the DenyRules field in CrossWorkspacePolicy_SdkV2 as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy_SdkV2) GetDenyRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule_SdkV2, bool) {
+	if m.DenyRules.IsNull() || m.DenyRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+	d := m.DenyRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDenyRules sets the value of the DenyRules field in CrossWorkspacePolicy_SdkV2.
+func (m *CrossWorkspacePolicy_SdkV2) SetDenyRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deny_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DenyRules = types.ListValueMust(t, vs)
+}
+
+// Matches a directed source-to-destination relationship with optional ingress
+// constraints.
+type CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 struct {
+	// Principal constraint, evaluated only at ingress.
+	Authentication types.List `tfsdk:"authentication"`
+	// API constraint, evaluated only at ingress.
+	DestinationScope types.List `tfsdk:"destination_scope"`
+	// Destination workspaces to which the rule applies.
+	DestinationWorkspaces types.List `tfsdk:"destination_workspaces"`
+	// Optional label identifying the rule in policy logs.
+	Label types.String `tfsdk:"label"`
+	// Source workspaces to which the rule applies.
+	SourceWorkspaces types.List `tfsdk:"source_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				// Recursively sync the fields of Authentication
+				toAuthentication.SyncFieldsDuringCreateOrUpdate(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				// Recursively sync the fields of DestinationScope
+				toDestinationScope.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				// Recursively sync the fields of DestinationWorkspaces
+				toDestinationWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				// Recursively sync the fields of SourceWorkspaces
+				toSourceWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				toAuthentication.SyncFieldsDuringRead(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				toDestinationScope.SyncFieldsDuringRead(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				toDestinationWorkspaces.SyncFieldsDuringRead(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				toSourceWorkspaces.SyncFieldsDuringRead(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["authentication"] = attrs["authentication"].SetOptional()
+	attrs["authentication"] = attrs["authentication"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["destination_scope"] = attrs["destination_scope"].SetOptional()
+	attrs["destination_scope"] = attrs["destination_scope"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["destination_workspaces"] = attrs["destination_workspaces"].SetOptional()
+	attrs["destination_workspaces"] = attrs["destination_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["label"] = attrs["label"].SetOptional()
+	attrs["source_workspaces"] = attrs["source_workspaces"].SetOptional()
+	attrs["source_workspaces"] = attrs["source_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyCrossWorkspaceRule.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"authentication":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication_SdkV2](),
+		"destination_scope":      reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2](),
+		"destination_workspaces": reflect.TypeFor[CrossWorkspacePolicyDestinationWorkspaces_SdkV2](),
+		"source_workspaces":      reflect.TypeFor[CrossWorkspacePolicySourceWorkspaces_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"authentication":         m.Authentication,
+			"destination_scope":      m.DestinationScope,
+			"destination_workspaces": m.DestinationWorkspaces,
+			"label":                  m.Label,
+			"source_workspaces":      m.SourceWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"authentication": basetypes.ListType{
+				ElemType: CustomerFacingIngressNetworkPolicyAuthentication_SdkV2{}.Type(ctx),
+			},
+			"destination_scope": basetypes.ListType{
+				ElemType: CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2{}.Type(ctx),
+			},
+			"destination_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyDestinationWorkspaces_SdkV2{}.Type(ctx),
+			},
+			"label": types.StringType,
+			"source_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicySourceWorkspaces_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetAuthentication returns the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CustomerFacingIngressNetworkPolicyAuthentication_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetAuthentication(ctx context.Context) (CustomerFacingIngressNetworkPolicyAuthentication_SdkV2, bool) {
+	var e CustomerFacingIngressNetworkPolicyAuthentication_SdkV2
+	if m.Authentication.IsNull() || m.Authentication.IsUnknown() {
+		return e, false
+	}
+	var v []CustomerFacingIngressNetworkPolicyAuthentication_SdkV2
+	d := m.Authentication.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetAuthentication sets the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["authentication"]
+	m.Authentication = types.ListValueMust(t, vs)
+}
+
+// GetDestinationScope returns the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetDestinationScope(ctx context.Context) (CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2, bool) {
+	var e CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2
+	if m.DestinationScope.IsNull() || m.DestinationScope.IsUnknown() {
+		return e, false
+	}
+	var v []CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2
+	d := m.DestinationScope.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDestinationScope sets the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetDestinationScope(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_scope"]
+	m.DestinationScope = types.ListValueMust(t, vs)
+}
+
+// GetDestinationWorkspaces returns the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CrossWorkspacePolicyDestinationWorkspaces_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetDestinationWorkspaces(ctx context.Context) (CrossWorkspacePolicyDestinationWorkspaces_SdkV2, bool) {
+	var e CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+	if m.DestinationWorkspaces.IsNull() || m.DestinationWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+	d := m.DestinationWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDestinationWorkspaces sets the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetDestinationWorkspaces(ctx context.Context, v CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_workspaces"]
+	m.DestinationWorkspaces = types.ListValueMust(t, vs)
+}
+
+// GetSourceWorkspaces returns the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CrossWorkspacePolicySourceWorkspaces_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetSourceWorkspaces(ctx context.Context) (CrossWorkspacePolicySourceWorkspaces_SdkV2, bool) {
+	var e CrossWorkspacePolicySourceWorkspaces_SdkV2
+	if m.SourceWorkspaces.IsNull() || m.SourceWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicySourceWorkspaces_SdkV2
+	d := m.SourceWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSourceWorkspaces sets the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetSourceWorkspaces(ctx context.Context, v CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source_workspaces"]
+	m.SourceWorkspaces = types.ListValueMust(t, vs)
+}
+
+// Selects the destination workspaces matched by a rule.
+type CrossWorkspacePolicyDestinationWorkspaces_SdkV2 struct {
+	// Match all destination workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of destination workspaces.
+	SelectedWorkspaces types.List `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyDestinationWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyWorkspaceIdList_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces_SdkV2 as
+// a CrossWorkspacePolicyWorkspaceIdList_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList_SdkV2, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	d := m.SelectedWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces_SdkV2.
+func (m *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selected_workspaces"]
+	m.SelectedWorkspaces = types.ListValueMust(t, vs)
+}
+
+// Selects the source workspaces matched by a rule.
+type CrossWorkspacePolicySourceWorkspaces_SdkV2 struct {
+	// Match all source workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of source workspaces.
+	SelectedWorkspaces types.List `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicySourceWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicySourceWorkspaces_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyWorkspaceIdList_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces_SdkV2 as
+// a CrossWorkspacePolicyWorkspaceIdList_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicySourceWorkspaces_SdkV2) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList_SdkV2, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	d := m.SelectedWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces_SdkV2.
+func (m *CrossWorkspacePolicySourceWorkspaces_SdkV2) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selected_workspaces"]
+	m.SelectedWorkspaces = types.ListValueMust(t, vs)
+}
+
+// An explicit list of workspace IDs selected by a rule.
+type CrossWorkspacePolicyWorkspaceIdList_SdkV2 struct {
+	// Workspace IDs selected by this rule.
+	WorkspaceIds types.List `tfsdk:"workspace_ids"`
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["workspace_ids"] = attrs["workspace_ids"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyWorkspaceIdList.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"workspace_ids": reflect.TypeFor[types.Int64](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyWorkspaceIdList_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"workspace_ids": m.WorkspaceIds,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"workspace_ids": basetypes.ListType{
+				ElemType: types.Int64Type,
+			},
+		},
+	}
+}
+
+// GetWorkspaceIds returns the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList_SdkV2 as
+// a slice of types.Int64 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyWorkspaceIdList_SdkV2) GetWorkspaceIds(ctx context.Context) ([]types.Int64, bool) {
+	if m.WorkspaceIds.IsNull() || m.WorkspaceIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.Int64
+	d := m.WorkspaceIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWorkspaceIds sets the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList_SdkV2.
+func (m *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SetWorkspaceIds(ctx context.Context, v []types.Int64) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.WorkspaceIds = types.ListValueMust(t, vs)
+}
+
 // Account level policy for CSP
 type CspEnablementAccount_SdkV2 struct {
 	// Set by customers when they request Compliance Security Profile (CSP)
@@ -5734,8 +6547,9 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) SetOrigin(c
 	m.Origin = types.ListValueMust(t, vs)
 }
 
-// The origin of a private access request, identified by the endpoint through
-// which the request arrives.
+// A private access rule matches requests that arrive through a private
+// endpoint, or requests from the Databricks Slack App or Teams App that reach
+// the workspace through Databricks' own network.
 type CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2 struct {
 	// Matches requests arriving over any private connectivity, including
 	// registered endpoints and the workspace's Azure Private Link (ui-api)

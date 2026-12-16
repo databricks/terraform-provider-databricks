@@ -421,7 +421,7 @@ func TestClusterPolicyCloudConversionAllowlist(t *testing.T) {
 	definition := map[string]map[string]any{
 		"aws_attributes.availability": {
 			"type":   "allowlist",
-			"values": []interface{}{"SPOT", "ON_DEMAND", "SPOT_WITH_FALLBACK"},
+			"values": []any{"SPOT", "ON_DEMAND", "SPOT_WITH_FALLBACK"},
 		},
 	}
 	policy, _ := json.Marshal(definition)
@@ -455,7 +455,7 @@ func TestClusterPolicyCloudConversionAllowlist(t *testing.T) {
 	assert.True(t, hasAzure, "Azure attribute should be added")
 	assert.Equal(t, "allowlist", azureAttr["type"])
 
-	values := azureAttr["values"].([]interface{})
+	values := azureAttr["values"].([]any)
 	assert.Len(t, values, 3)
 	assert.Contains(t, values, "SPOT_AZURE")
 	assert.Contains(t, values, "ON_DEMAND_AZURE")
@@ -516,7 +516,7 @@ func TestClusterPolicyNodeTypeConversionAllowlist(t *testing.T) {
 	definition := map[string]map[string]any{
 		"node_type_id": {
 			"type":   "allowlist",
-			"values": []interface{}{"i3.xlarge", "i3.2xlarge"},
+			"values": []any{"i3.xlarge", "i3.2xlarge"},
 		},
 	}
 	policy, _ := json.Marshal(definition)
@@ -553,7 +553,7 @@ func TestClusterPolicyNodeTypeConversionAllowlist(t *testing.T) {
 	nodeTypeAttr := newDef["node_type_id"]
 	assert.Equal(t, "allowlist", nodeTypeAttr["type"])
 
-	values := nodeTypeAttr["values"].([]interface{})
+	values := nodeTypeAttr["values"].([]any)
 	assert.Len(t, values, 2)
 	// Values should be converted (exact values depend on mapping file)
 }
@@ -640,7 +640,7 @@ func TestClusterPolicyRemovesUnportableAttributes(t *testing.T) {
 		},
 		"aws_attributes.zone_id": {
 			"type":   "allowlist",
-			"values": []interface{}{"auto", "us-west-2a"},
+			"values": []any{"auto", "us-west-2a"},
 		},
 	}
 	policy, _ := json.Marshal(definition)

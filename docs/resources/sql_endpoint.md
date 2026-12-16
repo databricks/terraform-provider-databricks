@@ -56,6 +56,8 @@ The following arguments are supported:
 * `provider_config` - (Optional) Configure the provider for management through account provider. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 
+For `REALTIME` warehouses, you can omit `enable_photon`, `enable_serverless_compute`, `min_num_clusters`, `max_num_clusters`, and `spot_instance_policy` from your configuration. If the API omits them during refresh, Terraform records `true` for both booleans, `1` for both cluster counts, and `COST_OPTIMIZED` for the spot policy. Existing configurations that specify these values also produce an empty plan for an unchanged warehouse.
+
 ## Attribute reference
 
 In addition to all arguments above, the following attributes are exported:

@@ -120,6 +120,11 @@ type EndpointData struct {
 	EndpointStatus types.Object `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
+	// Guidance for this endpoint: the guidance types that can apply to it and
+	// when Target QPS was last changed. Returned by `GetEndpoint` and
+	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
+	// unset otherwise.
+	Guidance types.Object `tfsdk:"guidance"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
@@ -132,8 +137,9 @@ type EndpointData struct {
 	// server composes it from `parent` and `endpoint_id` and ignores any value
 	// supplied in the request body.
 	Name types.String `tfsdk:"name"`
-	// The client-supplied desired number of replicas for the endpoint, applied
-	// at create/update time. Mutually exclusive with `target_qps`.
+	// Deprecated: use `target_qps` to size the endpoint by query throughput
+	// instead. The client-supplied desired number of replicas for the endpoint,
+	// applied at create/update time. Mutually exclusive with `target_qps`.
 	ReplicaCount types.Int64 `tfsdk:"replica_count"`
 	// Scaling information for the endpoint
 	ScalingInfo types.Object `tfsdk:"scaling_info"`
@@ -148,7 +154,12 @@ type EndpointData struct {
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// ID of the usage policy to apply to the endpoint. The server treats it as
 	// the same setting as `budget_policy_id`, so set only one of the two.
-	UsagePolicyId      types.String `tfsdk:"usage_policy_id"`
+	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
+	// Advisory warnings about the endpoint's indexes that can limit its query
+	// throughput, covering only the indexes the caller can access. Returned
+	// only by `GetEndpoint`, and only for a Standard endpoint with a Target QPS
+	// set. Can be empty.
+	Warnings           types.List   `tfsdk:"warnings"`
 	ProviderConfigData types.Object `tfsdk:"provider_config"`
 }
 
@@ -163,8 +174,10 @@ func (m EndpointData) GetComplexFieldTypes(ctx context.Context) map[string]refle
 	return map[string]reflect.Type{
 		"custom_tags":     reflect.TypeFor[aisearch_tf.CustomTag](),
 		"endpoint_status": reflect.TypeFor[aisearch_tf.EndpointStatus](),
+		"guidance":        reflect.TypeFor[aisearch_tf.EndpointGuidance](),
 		"scaling_info":    reflect.TypeFor[aisearch_tf.EndpointScalingInfo](),
 		"throughput_info": reflect.TypeFor[aisearch_tf.EndpointThroughputInfo](),
+		"warnings":        reflect.TypeFor[aisearch_tf.EndpointWarning](),
 		"provider_config": reflect.TypeFor[ProviderConfigData](),
 	}
 }
@@ -186,6 +199,7 @@ func (m EndpointData) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"effective_budget_policy_id": m.EffectiveBudgetPolicyId,
 			"endpoint_status":            m.EndpointStatus,
 			"endpoint_type":              m.EndpointType,
+			"guidance":                   m.Guidance,
 			"id":                         m.Id,
 			"index_count":                m.IndexCount,
 			"last_updated_user":          m.LastUpdatedUser,
@@ -196,6 +210,7 @@ func (m EndpointData) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"throughput_info":            m.ThroughputInfo,
 			"update_time":                m.UpdateTime,
 			"usage_policy_id":            m.UsagePolicyId,
+			"warnings":                   m.Warnings,
 
 			"provider_config": m.ProviderConfigData,
 		},
@@ -216,6 +231,7 @@ func (m EndpointData) Type(ctx context.Context) attr.Type {
 			"effective_budget_policy_id": types.StringType,
 			"endpoint_status":            aisearch_tf.EndpointStatus{}.Type(ctx),
 			"endpoint_type":              types.StringType,
+			"guidance":                   aisearch_tf.EndpointGuidance{}.Type(ctx),
 			"id":                         types.StringType,
 			"index_count":                types.Int64Type,
 			"last_updated_user":          types.StringType,
@@ -226,6 +242,9 @@ func (m EndpointData) Type(ctx context.Context) attr.Type {
 			"throughput_info":            aisearch_tf.EndpointThroughputInfo{}.Type(ctx),
 			"update_time":                timetypes.RFC3339{}.Type(ctx),
 			"usage_policy_id":            types.StringType,
+			"warnings": basetypes.ListType{
+				ElemType: aisearch_tf.EndpointWarning{}.Type(ctx),
+			},
 
 			"provider_config": ProviderConfigData{}.Type(ctx),
 		},
@@ -240,6 +259,7 @@ func (m EndpointData) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["effective_budget_policy_id"] = attrs["effective_budget_policy_id"].SetComputed()
 	attrs["endpoint_status"] = attrs["endpoint_status"].SetComputed()
 	attrs["endpoint_type"] = attrs["endpoint_type"].SetComputed()
+	attrs["guidance"] = attrs["guidance"].SetComputed()
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["index_count"] = attrs["index_count"].SetComputed()
 	attrs["last_updated_user"] = attrs["last_updated_user"].SetComputed()
@@ -250,6 +270,7 @@ func (m EndpointData) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["throughput_info"] = attrs["throughput_info"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetComputed()
+	attrs["warnings"] = attrs["warnings"].SetComputed()
 
 	attrs["provider_config"] = attrs["provider_config"].SetOptional()
 

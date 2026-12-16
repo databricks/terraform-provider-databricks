@@ -2,12 +2,16 @@ package external_location
 
 import (
 	"context"
+	"slices"
 
 	"github.com/databricks/databricks-sdk-go/service/catalog"
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
 	"github.com/databricks/terraform-provider-databricks/catalog/bindings"
 	"github.com/databricks/terraform-provider-databricks/catalog/uc"
 	"github.com/databricks/terraform-provider-databricks/common"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // This structure contains the fields of both catalog.UpdateExternalLocation and catalog.CreateExternalLocation
@@ -15,6 +19,34 @@ type ExternalLocationInfo struct {
 	catalog.ExternalLocationInfo
 	SkipValidation bool `json:"skip_validation,omitempty"`
 	common.Namespace
+}
+
+// fileEventsDisableRequested reports whether `enable_file_events = false` is set explicitly while
+// file events are effectively enabled. This happens when the server enabled file events by default
+// at creation: the API then doesn't return `enable_file_events`, so both state and configuration
+// hold false and the attribute itself has no diff.
+func fileEventsDisableRequested(d interface {
+	GetRawConfigAt(cty.Path) (cty.Value, diag.Diagnostics)
+	GetChange(string) (any, any)
+}) bool {
+	v, diags := d.GetRawConfigAt(cty.GetAttrPath("enable_file_events"))
+	if diags.HasError() || !v.Type().Equals(cty.Bool) || v.IsNull() || !v.IsKnown() || v.True() {
+		return false
+	}
+	effective, _ := d.GetChange("effective_enable_file_events")
+	enabled, _ := effective.(bool)
+	return enabled
+}
+
+func externalLocationCustomizeDiff(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
+	// Plan an update to disable file events. effective_enable_file_events is computed, so marking it
+	// as unknown is allowed, and Update sends the explicit `enable_file_events = false`.
+	if d.Id() != "" && fileEventsDisableRequested(d) {
+		if err := d.SetNewComputed("effective_enable_file_events"); err != nil {
+			return err
+		}
+	}
+	return common.NamespaceCustomizeDiffNoForceNew(ctx, d, c)
 }
 
 func ResourceExternalLocation() common.Resource {
@@ -71,7 +103,7 @@ func ResourceExternalLocation() common.Resource {
 		})
 	return common.Resource{
 		Schema:        s,
-		CustomizeDiff: common.NamespaceCustomizeDiffNoForceNew,
+		CustomizeDiff: externalLocationCustomizeDiff,
 		Create: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
 			if err != nil {
@@ -144,7 +176,9 @@ func ResourceExternalLocation() common.Resource {
 				}
 			}
 
-			if !d.HasChangeExcept("owner") {
+			// A disable planned through a computed unknown isn't reported by HasChange.
+			disableFileEvents := fileEventsDisableRequested(d)
+			if !d.HasChangeExcept("owner") && !disableFileEvents {
 				return nil
 			}
 			booleanFields := map[string]string{"read_only": "ReadOnly", "fallback": "Fallback", "enable_file_events": "EnableFileEvents"}
@@ -153,27 +187,10 @@ func ResourceExternalLocation() common.Resource {
 					updateExternalLocationRequest.ForceSendFields = append(updateExternalLocationRequest.ForceSendFields, value)
 				}
 			}
-			// ugly hack until API is fixed
-			if updateExternalLocationRequest.FileEventQueue != nil {
-				if updateExternalLocationRequest.FileEventQueue.ManagedAqs != nil {
-					updateExternalLocationRequest.FileEventQueue.ManagedAqs.ManagedResourceId = ""
-				}
-				if updateExternalLocationRequest.FileEventQueue.ManagedPubsub != nil {
-					updateExternalLocationRequest.FileEventQueue.ManagedPubsub.ManagedResourceId = ""
-				}
-				if updateExternalLocationRequest.FileEventQueue.ManagedSqs != nil {
-					updateExternalLocationRequest.FileEventQueue.ManagedSqs.ManagedResourceId = ""
-				}
-				if updateExternalLocationRequest.FileEventQueue.ProvidedPubsub != nil {
-					updateExternalLocationRequest.FileEventQueue.ProvidedPubsub.ManagedResourceId = ""
-				}
-				if updateExternalLocationRequest.FileEventQueue.ProvidedAqs != nil {
-					updateExternalLocationRequest.FileEventQueue.ProvidedAqs.ManagedResourceId = ""
-				}
-				if updateExternalLocationRequest.FileEventQueue.ProvidedSqs != nil {
-					updateExternalLocationRequest.FileEventQueue.ProvidedSqs.ManagedResourceId = ""
-				}
+			if disableFileEvents && !slices.Contains(updateExternalLocationRequest.ForceSendFields, "EnableFileEvents") {
+				updateExternalLocationRequest.ForceSendFields = append(updateExternalLocationRequest.ForceSendFields, "EnableFileEvents")
 			}
+			clearFileEventQueueManagedResourceIDs(updateExternalLocationRequest.FileEventQueue)
 			// if file events are disabled we shouldn't send FileEventQueue
 			if !updateExternalLocationRequest.EnableFileEvents {
 				updateExternalLocationRequest.FileEventQueue = nil
@@ -217,5 +234,31 @@ func ResourceExternalLocation() common.Resource {
 				Force: force,
 			})
 		},
+	}
+}
+
+// clearFileEventQueueManagedResourceIDs drops the read-only managed_resource_id
+// fields from an update request; a workaround until the update API is fixed.
+func clearFileEventQueueManagedResourceIDs(queue *catalog.FileEventQueue) {
+	if queue == nil {
+		return
+	}
+	if queue.ManagedAqs != nil {
+		queue.ManagedAqs.ManagedResourceId = ""
+	}
+	if queue.ManagedPubsub != nil {
+		queue.ManagedPubsub.ManagedResourceId = ""
+	}
+	if queue.ManagedSqs != nil {
+		queue.ManagedSqs.ManagedResourceId = ""
+	}
+	if queue.ProvidedPubsub != nil {
+		queue.ProvidedPubsub.ManagedResourceId = ""
+	}
+	if queue.ProvidedAqs != nil {
+		queue.ProvidedAqs.ManagedResourceId = ""
+	}
+	if queue.ProvidedSqs != nil {
+		queue.ProvidedSqs.ManagedResourceId = ""
 	}
 }

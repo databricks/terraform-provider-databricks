@@ -278,11 +278,20 @@ type Periodic struct {
 	Unit     string `json:"unit"`
 }
 
+type ModelTrigger struct {
+	Condition                     string   `json:"condition"`
+	SecurableName                 string   `json:"securable_name,omitempty"`
+	Aliases                       []string `json:"aliases,omitempty"`
+	MinTimeBetweenTriggersSeconds int32    `json:"min_time_between_triggers_seconds,omitempty"`
+	WaitAfterLastChangeSeconds    int32    `json:"wait_after_last_change_seconds,omitempty"`
+}
+
 type Trigger struct {
-	FileArrival *FileArrival `json:"file_arrival,omitempty"`
-	TableUpdate *TableUpdate `json:"table_update,omitempty"`
-	Periodic    *Periodic    `json:"periodic,omitempty"`
-	PauseStatus string       `json:"pause_status,omitempty" tf:"default:UNPAUSED"`
+	FileArrival *FileArrival  `json:"file_arrival,omitempty"`
+	TableUpdate *TableUpdate  `json:"table_update,omitempty"`
+	Periodic    *Periodic     `json:"periodic,omitempty"`
+	Model       *ModelTrigger `json:"model,omitempty"`
+	PauseStatus string        `json:"pause_status,omitempty" tf:"default:UNPAUSED"`
 }
 
 // JobSettings contains the information for configuring a job on databricks
@@ -591,16 +600,18 @@ func (JobSettingsResource) CustomizeSchema(s *common.CustomizableSchema) *common
 	s.SchemaPath("continuous").SetConflictsWith([]string{"schedule", "trigger"})
 	s.SchemaPath("trigger").SetConflictsWith([]string{"continuous", "schedule"})
 
-	trigger_eoo := []string{"trigger.0.file_arrival", "trigger.0.table_update", "trigger.0.periodic"}
+	trigger_eoo := []string{"trigger.0.file_arrival", "trigger.0.table_update", "trigger.0.periodic", "trigger.0.model"}
 	s.SchemaPath("trigger", "file_arrival").SetExactlyOneOf(trigger_eoo)
 	s.SchemaPath("trigger", "table_update").SetExactlyOneOf(trigger_eoo)
 	s.SchemaPath("trigger", "periodic").SetExactlyOneOf(trigger_eoo)
+	s.SchemaPath("trigger", "model").SetExactlyOneOf(trigger_eoo)
 
 	s.SchemaPath("trigger", "periodic", "interval").SetValidateDiagFunc(validation.ToDiagFunc(validation.IntAtLeast(1)))                          // .SetRequired()
 	s.SchemaPath("trigger", "periodic", "unit").SetValidateFunc(validation.StringInSlice([]string{"DAYS", "HOURS", "WEEKS"}, false))              //.SetRequired()
 	s.SchemaPath("trigger", "file_arrival", "url").SetValidateFunc(validation.StringIsNotEmpty)                                                   // .SetRequired()
 	s.SchemaPath("trigger", "table_update", "table_names").SetMinItems(1)                                                                         //.SetRequired()
 	s.SchemaPath("trigger", "table_update", "condition").SetValidateFunc(validation.StringInSlice([]string{"ANY_UPDATED", "ALL_UPDATED"}, false)) // .SetRequired()
+	s.SchemaPath("trigger", "model", "condition").SetValidateFunc(validation.StringInSlice([]string{"MODEL_CREATED", "MODEL_VERSION_READY", "MODEL_ALIAS_SET"}, false))
 
 	// Deprecated Job API 2.0 attributes
 	var topLevelDeprecatedAttr = []string{

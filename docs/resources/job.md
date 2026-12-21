@@ -514,6 +514,12 @@ This block describes the queue settings of the job:
   * `condition` - (Required, string) The table(s) condition based on which to trigger a job run.  Possible values are `ANY_UPDATED`, `ALL_UPDATED`.
   * `min_time_between_triggers_seconds` - (Optional, integer) If set, the trigger starts a run only after the specified amount of time passed since the last time the trigger fired. The minimum allowed value is 60 seconds.
   * `wait_after_last_change_seconds` - (Optional, integer) If set, the trigger starts a run only after no file activity has occurred for the specified amount of time. This makes it possible to wait for a batch of incoming files to arrive before triggering a run. The minimum allowed value is 60 seconds.
+* `model` - (Optional) configuration block to define a trigger for [Model Updates](https://docs.databricks.com/aws/en/jobs/model-update-triggers) consisting of following attributes:
+  * `condition` - (Required, string) The model event that triggers a job run. Possible values are `MODEL_CREATED`, `MODEL_VERSION_READY`, `MODEL_ALIAS_SET`.
+  * `securable_name` - (Optional) Name of the securable to monitor: a model (`catalog_name.schema_name.model_name`), a schema (`catalog_name.schema_name`) or a catalog.
+  * `aliases` - (Optional) List of aliases to watch when `condition` is `MODEL_ALIAS_SET`. Only setting one of these aliases triggers a run.
+  * `min_time_between_triggers_seconds` - (Optional, integer) If set, the trigger starts a run only after the specified amount of time passed since the last time the trigger fired. The minimum allowed value is 60 seconds.
+  * `wait_after_last_change_seconds` - (Optional, integer) If set, the trigger starts a run only after no model activity has occurred for the specified amount of time. The minimum allowed value is 60 seconds.
 
 ### git_source Configuration Block
 

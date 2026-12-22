@@ -54,6 +54,53 @@ func TestSemanticJSONAndQueryMatching(t *testing.T) {
 	require.NoError(t, h.Verify())
 }
 
+func TestEmptyHeaderExpectationRequiresAbsentHeader(t *testing.T) {
+	type result struct {
+		status       int
+		body, verify string
+	}
+	matched := result{200, `"ok"`, ""}
+	rejected := result{400, "read: unexpected HTTP call: GET /models body=\n",
+		"read: unexpected HTTP call: GET /models body=\nread: unconsumed call 1: GET /models"}
+	for _, tc := range []struct {
+		name     string
+		expected string
+		matcher  bool
+		headers  http.Header
+		want     result
+	}{
+		{"absent header matches absence", "", false, http.Header{}, matched},
+		{"empty header fails absence", "", false, http.Header{"X-Databricks-Workspace-Id": {""}}, rejected},
+		{"valued header fails absence", "", false, http.Header{"X-Databricks-Workspace-Id": {"12345"}}, rejected},
+		{"repeated empty header fails absence", "", false, http.Header{"X-Databricks-Workspace-Id": {"", ""}}, rejected},
+		{"valued header matches value", "12345", false, http.Header{"X-Databricks-Workspace-Id": {"12345"}}, matched},
+		{"absent header fails value", "12345", false, http.Header{}, rejected},
+		{"empty header fails value", "12345", false, http.Header{"X-Databricks-Workspace-Id": {""}}, rejected},
+		{"any_string override accepts empty header", "", true, http.Header{"X-Databricks-Workspace-Id": {""}}, matched},
+		{"any_string override rejects absent header", "", true, http.Header{}, rejected},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := call("GET", "/models", nil, "ok")
+			// A lowercase key checks that absence is looked up case-insensitively.
+			c.Request.Headers = map[string]string{"x-databricks-workspace-id": tc.expected}
+			if tc.matcher {
+				c.Request.Matchers.Headers = map[string]Matcher{"X-Databricks-Workspace-Id": {Type: AnyString}}
+			}
+			h := NewHandler()
+			require.NoError(t, h.StartStep("read", []Call{c}))
+			req := httptest.NewRequest("GET", "/models", nil)
+			req.Header = tc.headers
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, req)
+			got := result{status: w.Code, body: w.Body.String()}
+			if err := h.Verify(); err != nil {
+				got.verify = err.Error()
+			}
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestUnexpectedRequestsDoNotConsumeFixtures(t *testing.T) {
 	for _, body := range []string{`{"values":[2,1]}`, `null`, "", "not-json", `{"values":[1,2]} {}`} {
 		t.Run(body, func(t *testing.T) {
@@ -127,6 +174,10 @@ func TestRejectInvalidFixtures(t *testing.T) {
 		{Request: Request{Method: "GET", Path: "groups"}, Response: Response{Status: 200}},
 		{Request: Request{Method: "GET", Path: "/groups?a=b"}, Response: Response{Status: 200}},
 		{Request: Request{Method: "GET", Path: "/groups"}},
+		{Request: Request{Method: "GET", Path: "/groups", Headers: map[string]string{"host": ""}}, Response: Response{Status: 200}},
+		{Request: Request{Method: "PUT", Path: "/groups", Headers: map[string]string{"Transfer-Encoding": ""}}, Response: Response{Status: 200}},
+		{Request: Request{Method: "PUT", Path: "/groups", Headers: map[string]string{"Trailer": ""}}, Response: Response{Status: 200}},
+		{Request: Request{Method: "GET", Path: "/groups", Matchers: Matchers{Headers: map[string]Matcher{"Host": {Type: AnyString}}}}, Response: Response{Status: 200}},
 	} {
 		h := NewHandler()
 		require.Error(t, h.SetReusableFixtures([]Call{c}))

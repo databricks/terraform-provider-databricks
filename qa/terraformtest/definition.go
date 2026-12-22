@@ -1,4 +1,5 @@
-// Package terraformtest runs hermetic Terraform lifecycles from YAML fixtures.
+// Package terraformtest runs Terraform lifecycles from YAML fixtures, either
+// hermetically against recorded HTTP calls or against a live API endpoint.
 package terraformtest
 
 import (
@@ -50,6 +51,9 @@ type step struct {
 	Name                    string                  `yaml:"name"`
 	Config                  string                  `yaml:"config"`
 	ProviderImplementations providerImplementations `yaml:"provider_implementations,omitempty"`
+	// ConfigFile names HCL relative to the YAML. Loading reads it into Config,
+	// so the rest of the runner sees an ordinary inline configuration.
+	ConfigFile string `yaml:"config_file,omitempty"`
 	// Files maps Terraform working-directory filenames to sources relative to
 	// the YAML. HashiCorp runs Terraform in an isolated temporary directory,
 	// where files beside the YAML are not automatically available.
@@ -82,12 +86,7 @@ type expectedAttribute struct {
 }
 
 func loadDefinition(path string) (*testDefinition, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-	definition, err := decodeDefinition(file)
+	definition, err := decodeFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +105,84 @@ func loadDefinition(path string) (*testDefinition, error) {
 		return nil, fmt.Errorf("initial_state checkpoint %s must not be empty", path)
 	}
 	return definition, nil
+}
+
+// loadLiveDefinition rejects fixture-server features before reading any
+// checkpoint or input file, so a journey cannot pass against a live endpoint
+// while ignoring the calls or seeded state it was written for. It also rejects
+// what the selected provider build can't run.
+func loadLiveDefinition(path string, provider LiveProvider) (*testDefinition, error) {
+	definition, err := decodeFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if err := definition.validateLive(); err != nil {
+		return nil, err
+	}
+	if provider.released() {
+		if err := definition.validateReleasedFeatures(); err != nil {
+			return nil, err
+		}
+	}
+	if err := definition.loadFiles(filepath.Dir(path)); err != nil {
+		return nil, err
+	}
+	if provider.released() {
+		if err := definition.validateReleasedConfigs(provider.ReleaseVersion); err != nil {
+			return nil, err
+		}
+	}
+	return definition, nil
+}
+
+func decodeFile(path string) (*testDefinition, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return decodeDefinition(file)
+}
+
+// validateLive names every unsupported feature at once, so a replay journey
+// can be converted in one pass. Empty call lists are allowed.
+func (d *testDefinition) validateLive() error {
+	var unsupported []string
+	if d.InitialState != nil {
+		unsupported = append(unsupported, "initial_state")
+	}
+	if d.EnforceCallOrder {
+		unsupported = append(unsupported, "enforce_call_order")
+	}
+	if d.HostMetadata != nil {
+		unsupported = append(unsupported, "host_metadata")
+	}
+	if d.Recording != nil {
+		unsupported = append(unsupported, "recording")
+	}
+	// Only replay routes named hosts, serves auth's token calls and applies an
+	// environment, so a live run would ignore them.
+	if len(d.Hosts) != 0 {
+		unsupported = append(unsupported, "hosts")
+	}
+	if d.Auth != nil {
+		unsupported = append(unsupported, "auth")
+	}
+	if d.Environment != nil {
+		unsupported = append(unsupported, "environment")
+	}
+	for i, s := range d.Steps {
+		if len(s.Calls) != 0 {
+			unsupported = append(unsupported, stepLabel(i, s.Name)+" calls")
+		}
+	}
+	if len(d.Destroy.Calls) != 0 {
+		unsupported = append(unsupported, "destroy calls")
+	}
+	if len(unsupported) == 0 {
+		return nil
+	}
+	return fmt.Errorf("live endpoint mode does not support %s, which need the local fixture server", strings.Join(unsupported, ", "))
 }
 
 // decodeDefinition rejects misspelled or unsupported fields before Terraform
@@ -157,7 +234,7 @@ func (d *testDefinition) validate() error {
 		if err := s.validate(); err != nil {
 			return fmt.Errorf("%s: %w", label, err)
 		}
-		if i == 0 && s.Import != nil && strings.TrimSpace(s.Config) == "" {
+		if i == 0 && s.Import != nil && !s.hasConfig() {
 			return fmt.Errorf("%s: config is required for the first import step", label)
 		}
 		if s.ExpectError == nil && !s.PlanOnly && (s.Import == nil || *s.Import.Persist) {
@@ -168,8 +245,11 @@ func (d *testDefinition) validate() error {
 }
 
 func (s step) validate() error {
-	if strings.TrimSpace(s.Name) == "" || (strings.TrimSpace(s.Config) == "" && s.Import == nil) {
+	if strings.TrimSpace(s.Name) == "" || (!s.hasConfig() && s.Import == nil) {
 		return fmt.Errorf("name and config are required")
+	}
+	if err := s.validateConfigFile(); err != nil {
+		return err
 	}
 	if err := s.ProviderImplementations.validate(); err != nil {
 		return err

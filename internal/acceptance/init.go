@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -111,7 +110,13 @@ type Step struct {
 	ImportStateVerify                    bool
 	ImportStateVerifyIgnore              []string
 	ImportStateVerifyIdentifierAttribute string
-	ResourceName                         string
+	// ImportStateKind selects how the import is done, for example with an
+	// import block that passes a resource identity. Defaults to `terraform import`.
+	ImportStateKind resource.ImportStateKind
+	// ImportStateConfigExact uses Template as is, so it can hold its own import
+	// block, instead of appending one built from the resource in state.
+	ImportStateConfigExact bool
+	ResourceName           string
 
 	ProtoV6ProviderFactories map[string]func() (tfprotov6.ProviderServer, error)
 }
@@ -284,6 +289,8 @@ func run(t *testing.T, steps []Step) {
 			ImportStateVerify:                    s.ImportStateVerify,
 			ImportStateVerifyIgnore:              s.ImportStateVerifyIgnore,
 			ImportStateVerifyIdentifierAttribute: s.ImportStateVerifyIdentifierAttribute,
+			ImportStateKind:                      s.ImportStateKind,
+			ImportStateConfigExact:               s.ImportStateConfigExact,
 			ResourceName:                         s.ResourceName,
 			ExpectError:                          s.ExpectError,
 			ProtoV6ProviderFactories:             providerFactoryForStep,
@@ -384,7 +391,6 @@ func ResourceCheckWithState(name string,
 }
 
 const fullCharset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-const hexCharset = "0123456789abcdef"
 
 // GetEnvOrSkipTest proceeds with test only with that env variable
 func GetEnvOrSkipTest(t *testing.T, name string) string {
@@ -393,21 +399,6 @@ func GetEnvOrSkipTest(t *testing.T, name string) string {
 		Skipf(t)("Environment variable %s is missing", name)
 	}
 	return value
-}
-
-func GetEnvInt64OrSkipTest(t *testing.T, name string) int64 {
-	v := GetEnvOrSkipTest(t, name)
-	i, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		Skipf(t)("`%s` is not int64: %s", v, err)
-	}
-	return i
-}
-
-// RandomEmail generates random email
-func RandomEmail(prefix ...string) string {
-	return fmt.Sprintf("%s@example.com", RandomName(
-		append([]string{"sdk-go-"}, prefix...)...))
 }
 
 // RandomName gives random name with optional prefix. e.g. qa.RandomName("tf-")
@@ -420,19 +411,6 @@ func RandomName(prefix ...string) string {
 	}
 	if len(prefix) > 0 {
 		return fmt.Sprintf("%s%s", strings.Join(prefix, ""), b)
-	}
-	return string(b)
-}
-
-func RandomHex(prefix string, randLen int) string {
-	rand.Seed(time.Now().UnixNano())
-
-	b := make([]byte, randLen)
-	for i := range b {
-		b[i] = hexCharset[rand.Intn(randLen)%len(hexCharset)]
-	}
-	if len(prefix) > 0 {
-		return fmt.Sprintf("%s%s", prefix, b)
 	}
 	return string(b)
 }

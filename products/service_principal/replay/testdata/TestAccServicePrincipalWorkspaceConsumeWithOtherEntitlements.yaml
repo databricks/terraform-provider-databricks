@@ -1,0 +1,132 @@
+version: 1
+host_metadata: # Dummy host metadata.
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "create_with_workspace_consume_only"
+    config: |
+      resource "databricks_service_principal" "this" {
+        display_name      = "SPN consumer"
+        workspace_consume = true
+      }
+    calls:
+      - request:
+          method: "POST"
+          path: "/api/2.0/preview/scim/v2/ServicePrincipals"
+          body:
+            json:
+              schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServicePrincipal"]
+              displayName: "SPN consumer"
+              active: true
+              entitlements:
+                - value: "workspace-consume"
+        response: # Inferred API response; not recorded.
+          status: 201
+          body:
+            json: &spn_consume_only
+              schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServicePrincipal"]
+              id: "201"
+              displayName: "SPN consumer"
+              active: true
+              entitlements:
+                - value: "workspace-consume"
+              applicationId: "00000000-0000-4000-8000-000000000001"
+      - &read_consume_only
+        request:
+          method: "GET"
+          path: "/api/2.0/preview/scim/v2/ServicePrincipals/201"
+          query:
+            attributes: ["userName,displayName,active,externalId,entitlements"]
+          body: null
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json: *spn_consume_only
+      - *read_consume_only
+    state:
+      resources:
+        databricks_service_principal.this:
+          attributes:
+            - path: ["workspace_consume"]
+              equals: true
+            - path: ["workspace_access"]
+              equals: false
+            - path: ["databricks_sql_access"]
+              equals: false
+  - name: "add_workspace_access_and_databricks_sql_access"
+    config: |
+      resource "databricks_service_principal" "this" {
+        display_name          = "SPN consumer"
+        workspace_consume     = true
+        workspace_access      = true
+        databricks_sql_access = true
+      }
+    calls:
+      - *read_consume_only
+      - request:
+          method: "GET"
+          path: "/api/2.0/preview/scim/v2/ServicePrincipals/201"
+          query:
+            attributes: ["groups,roles"]
+          body: null
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json: *spn_consume_only
+      - request:
+          method: "PUT"
+          path: "/api/2.0/preview/scim/v2/ServicePrincipals/201"
+          body:
+            json:
+              schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServicePrincipal"]
+              displayName: "SPN consumer"
+              active: true
+              entitlements:
+                - value: "databricks-sql-access"
+                - value: "workspace-access"
+                - value: "workspace-consume"
+        response: # Inferred API response; not recorded.
+          status: 200
+          body: null
+      - &read_all_three
+        request:
+          method: "GET"
+          path: "/api/2.0/preview/scim/v2/ServicePrincipals/201"
+          query:
+            attributes: ["userName,displayName,active,externalId,entitlements"]
+          body: null
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              schemas: ["urn:ietf:params:scim:schemas:core:2.0:ServicePrincipal"]
+              id: "201"
+              displayName: "SPN consumer"
+              active: true
+              entitlements:
+                - value: "databricks-sql-access"
+                - value: "workspace-access"
+                - value: "workspace-consume"
+              applicationId: "00000000-0000-4000-8000-000000000001"
+      - *read_all_three
+    state:
+      resources:
+        databricks_service_principal.this:
+          attributes:
+            - path: ["workspace_consume"]
+              equals: true
+            - path: ["workspace_access"]
+              equals: true
+            - path: ["databricks_sql_access"]
+              equals: true
+destroy:
+  calls:
+    - *read_all_three
+    - request:
+        method: "DELETE"
+        path: "/api/2.0/preview/scim/v2/ServicePrincipals/201"
+        body: null
+      response: # Inferred API response; not recorded.
+        status: 204
+        body: null

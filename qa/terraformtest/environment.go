@@ -31,10 +31,6 @@ var userAgentVariables = []string{
 	"CODEBUILD_BUILD_ARN", "TFC_RUN_ID",
 }
 
-// rolloutVariables choose the provider's resource implementations. The
-// DATABRICKS_TF_* rollout variables are cleared with the other DATABRICKS_* ones.
-var rolloutVariables = []string{"USE_SDK_V2_RESOURCES", "USE_SDK_V2_DATA_SOURCES"}
-
 // processStartVariables are read once, when the provider package initializes, so
 // t.Setenv cannot change them. A journey that sets one runs in its own process.
 var processStartVariables = []string{"DATABRICKS_USER_AGENT_EXTRA"}
@@ -77,7 +73,7 @@ func validateEnvironment(env map[string]string) error {
 // clearedVariables are the variables that change the User-Agent or the client's
 // configuration, which applyEnvironment clears before setting a journey's.
 func clearedVariables() []string {
-	names := slices.Concat(userAgentVariables, rolloutVariables,
+	names := slices.Concat(userAgentVariables, implementationSelectionVariables,
 		slices.Collect(maps.Keys(configurationVariables())))
 	for _, entry := range os.Environ() {
 		if name, _, _ := strings.Cut(entry, "="); strings.HasPrefix(name, "DATABRICKS_") {
@@ -106,9 +102,9 @@ func applyEnvironment(t *testing.T, env map[string]string) error {
 	// The SDK caches each detection for the life of the process. Registered first,
 	// this cleanup runs after every variable is restored.
 	t.Cleanup(useragent.ClearCache)
-	if err := unsetVariables(t, clearedVariables()); err != nil {
-		return err
-	}
+	// t.Setenv restores the variables when the test ends, so the returned
+	// restore function is not needed.
+	isolateEnvironment(t, clearedVariables(), nil)
 	useragent.ClearCache()
 	if err := undetectedEnvironment(); err != nil {
 		return err
@@ -117,19 +113,6 @@ func applyEnvironment(t *testing.T, env map[string]string) error {
 		t.Setenv(name, value)
 	}
 	useragent.ClearCache()
-	return nil
-}
-
-// unsetVariables unsets names until the test ends. The SDK detects agents from a
-// variable's presence, so setting one to an empty string is not enough.
-func unsetVariables(t *testing.T, names []string) error {
-	t.Helper()
-	for _, name := range names {
-		t.Setenv(name, "")
-		if err := os.Unsetenv(name); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

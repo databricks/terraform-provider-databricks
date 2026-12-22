@@ -9,10 +9,36 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func TestFilePayloadReplay(t *testing.T) {
 	Run(t, "testdata/files")
+}
+
+func TestConfigFileReplay(t *testing.T) {
+	Run(t, "testdata/config_file")
+}
+
+// The config_file journey must differ from its inline twin only in where the
+// HCL comes from, so both replay the same fixtures against the same HCL.
+func TestConfigFileJourneyMatchesInlineTwin(t *testing.T) {
+	inline, err := loadDefinition("testdata/plans/group_update.yaml")
+	require.NoError(t, err)
+	fromFiles, err := loadDefinition("testdata/config_file/group_update.yaml")
+	require.NoError(t, err)
+	var configFiles []string
+	for i := range fromFiles.Steps {
+		configFiles = append(configFiles, fromFiles.Steps[i].ConfigFile)
+		fromFiles.Steps[i].ConfigFile = ""
+	}
+	require.Equal(t, []string{"configs/update_existing_group.tf", "configs/unchanged_group.tf", "configs/preview_another_update.tf"}, configFiles)
+	want, err := yaml.Marshal(inline)
+	require.NoError(t, err)
+	got, err := yaml.Marshal(fromFiles)
+	require.NoError(t, err)
+	require.Equal(t, string(want), string(got))
+	require.Equal(t, inline.checkpoint, fromFiles.checkpoint)
 }
 
 func TestLoadStepFilesRelativeToYAML(t *testing.T) {

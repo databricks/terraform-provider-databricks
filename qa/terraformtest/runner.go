@@ -77,8 +77,8 @@ func replayBoundary(t *testing.T, definition *testDefinition) (*httpfixture.Hand
 	return handler, server.URL
 }
 
-// stepHTTP is shared by replay and recording. Terraform operations and checks
-// stay identical; only the HTTP boundary changes.
+// stepHTTP is shared by replay, recording and live runs. Terraform operations
+// and checks stay identical; only the HTTP boundary changes.
 type stepHTTP interface {
 	StartStep(string, []httpfixture.Call) error
 	Verify() error

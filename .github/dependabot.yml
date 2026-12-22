@@ -7,12 +7,11 @@ updates:
     ignore:
       # Ignore Databricks Go SDK because its upgrade requires code generation
       - dependency-name: github.com/databricks/databricks-sdk-go
+      # The modular Go SDK modules build from the bundled sdk-go/ checkout.
+      - dependency-name: github.com/databricks/sdk-go/*
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
-    # tagging.yml is generated and maintained externally.
-    exclude-paths:
-      - .github/workflows/tagging.yml

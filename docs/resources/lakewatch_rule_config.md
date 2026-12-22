@@ -44,7 +44,8 @@ The following arguments are supported:
   for days, hours, minutes, and seconds (e.g. `5d`, `5d3h`, `3d2h5m12s`,
   `12m16s`)
 * `cron_expression` (string, optional) - Defines the schedule using a Quartz cron expression
-* `enabled` (boolean, optional) - Sets whether the job is scheduled to run. Defaults to true
+* `enabled` (boolean, optional, deprecated) - Deprecated: use the rule's top-level `enabled`. Whether the rule is active; defaults to true.
+  While both are accepted, the two always hold the same value
 
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
@@ -74,4 +75,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_lakewatch_rule_config.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_lakewatch_rule_config.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_lakewatch_rule_config" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

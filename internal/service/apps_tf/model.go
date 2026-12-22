@@ -47,11 +47,20 @@ type App struct {
 	// together with `compute_max_instances`.
 	ComputeMinInstances types.Int64 `tfsdk:"compute_min_instances"`
 	// Size of the compute instances the app runs on. Defaults to MEDIUM. Larger
-	// sizes provide more CPU and memory at a higher hourly cost. See
+	// sizes provide more CPU and memory at a higher hourly cost. Leave unset
+	// for an app in a space: apps in a space always run on space compute and
+	// reject any other size. See
 	// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/compute-size.
 	ComputeSize types.String `tfsdk:"compute_size"`
 	// Status of the compute that runs the app.
 	ComputeStatus types.Object `tfsdk:"compute_status"`
+	// The kind of compute the app asks for. LIQUID requires a space.
+	// PROVISIONED is available outside a space and is the default there.
+	// Omitting this field in a space creates a micro app. The kind of compute
+	// can't change after the app is created. This field returns the last value
+	// the client set and is omitted if the client never set it;
+	// effective_compute_type has the kind of compute the app runs on.
+	ComputeType types.String `tfsdk:"compute_type"`
 	// The creation time of the app. Formatted timestamp in ISO 8601.
 	CreateTime types.String `tfsdk:"create_time"`
 	// The email of the user that created the app.
@@ -70,6 +79,9 @@ type App struct {
 	// ID of the budget policy in effect for the app, after Databricks applies
 	// any defaults.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
+	// The kind of compute the app runs on. Omitted for a micro app created
+	// without compute_type.
+	EffectiveComputeType types.String `tfsdk:"effective_compute_type"`
 	// Resources added to the app, plus the resources it inherits from its
 	// space. Empty for apps that are not in a space.
 	EffectiveResources types.List `tfsdk:"effective_resources"`
@@ -428,12 +440,14 @@ func (m App) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 	attrs["compute_min_instances"] = attrs["compute_min_instances"].SetOptional()
 	attrs["compute_size"] = attrs["compute_size"].SetOptional()
 	attrs["compute_status"] = attrs["compute_status"].SetComputed()
+	attrs["compute_type"] = attrs["compute_type"].SetOptional()
 	attrs["create_time"] = attrs["create_time"].SetComputed()
 	attrs["creator"] = attrs["creator"].SetComputed()
 	attrs["default_git_source"] = attrs["default_git_source"].SetComputed()
 	attrs["default_source_code_path"] = attrs["default_source_code_path"].SetComputed()
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_budget_policy_id"] = attrs["effective_budget_policy_id"].SetComputed()
+	attrs["effective_compute_type"] = attrs["effective_compute_type"].SetComputed()
 	attrs["effective_resources"] = attrs["effective_resources"].SetComputed()
 	attrs["effective_usage_policy_id"] = attrs["effective_usage_policy_id"].SetComputed()
 	attrs["effective_user_api_scopes"] = attrs["effective_user_api_scopes"].SetComputed()
@@ -475,18 +489,18 @@ func (m App) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 // SDK values.
 func (m App) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"active_deployment":             reflect.TypeOf(AppDeployment{}),
-		"app_status":                    reflect.TypeOf(ApplicationStatus{}),
-		"compute_status":                reflect.TypeOf(ComputeStatus{}),
-		"default_git_source":            reflect.TypeOf(GitSource{}),
-		"effective_resources":           reflect.TypeOf(AppResource{}),
-		"effective_user_api_scopes":     reflect.TypeOf(types.String{}),
-		"git_repository":                reflect.TypeOf(GitRepository{}),
-		"git_source":                    reflect.TypeOf(GitSource{}),
-		"pending_deployment":            reflect.TypeOf(AppDeployment{}),
-		"resources":                     reflect.TypeOf(AppResource{}),
-		"telemetry_export_destinations": reflect.TypeOf(TelemetryExportDestination{}),
-		"user_api_scopes":               reflect.TypeOf(types.String{}),
+		"active_deployment":             reflect.TypeFor[AppDeployment](),
+		"app_status":                    reflect.TypeFor[ApplicationStatus](),
+		"compute_status":                reflect.TypeFor[ComputeStatus](),
+		"default_git_source":            reflect.TypeFor[GitSource](),
+		"effective_resources":           reflect.TypeFor[AppResource](),
+		"effective_user_api_scopes":     reflect.TypeFor[types.String](),
+		"git_repository":                reflect.TypeFor[GitRepository](),
+		"git_source":                    reflect.TypeFor[GitSource](),
+		"pending_deployment":            reflect.TypeFor[AppDeployment](),
+		"resources":                     reflect.TypeFor[AppResource](),
+		"telemetry_export_destinations": reflect.TypeFor[TelemetryExportDestination](),
+		"user_api_scopes":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -504,12 +518,14 @@ func (m App) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"compute_min_instances":         m.ComputeMinInstances,
 			"compute_size":                  m.ComputeSize,
 			"compute_status":                m.ComputeStatus,
+			"compute_type":                  m.ComputeType,
 			"create_time":                   m.CreateTime,
 			"creator":                       m.Creator,
 			"default_git_source":            m.DefaultGitSource,
 			"default_source_code_path":      m.DefaultSourceCodePath,
 			"description":                   m.Description,
 			"effective_budget_policy_id":    m.EffectiveBudgetPolicyId,
+			"effective_compute_type":        m.EffectiveComputeType,
 			"effective_resources":           m.EffectiveResources,
 			"effective_usage_policy_id":     m.EffectiveUsagePolicyId,
 			"effective_user_api_scopes":     m.EffectiveUserApiScopes,
@@ -548,12 +564,14 @@ func (m App) Type(ctx context.Context) attr.Type {
 			"compute_min_instances":      types.Int64Type,
 			"compute_size":               types.StringType,
 			"compute_status":             ComputeStatus{}.Type(ctx),
+			"compute_type":               types.StringType,
 			"create_time":                types.StringType,
 			"creator":                    types.StringType,
 			"default_git_source":         GitSource{}.Type(ctx),
 			"default_source_code_path":   types.StringType,
 			"description":                types.StringType,
 			"effective_budget_policy_id": types.StringType,
+			"effective_compute_type":     types.StringType,
 			"effective_resources": basetypes.ListType{
 				ElemType: AppResource{}.Type(ctx),
 			},
@@ -1035,7 +1053,7 @@ func (m AppAccessControlResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m AppAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(AppPermission{}),
+		"all_permissions": reflect.TypeFor[AppPermission](),
 	}
 }
 
@@ -1095,28 +1113,41 @@ func (m *AppAccessControlResponse) SetAllPermissions(ctx context.Context, v []Ap
 	m.AllPermissions = types.ListValueMust(t, vs)
 }
 
+// A deployment of an app's source code, taken from a workspace path or a Git
+// reference. When a deployment succeeds, it becomes the app's active
+// deployment. See
+// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy.
 type AppDeployment struct {
 	// The command with which to run the app. This will override the command
 	// specified in the app.yaml file.
 	Command types.List `tfsdk:"command"`
-	// The creation time of the deployment. Formatted timestamp in ISO 6801.
+	// The creation time of the deployment. Formatted timestamp in ISO 8601.
 	CreateTime types.String `tfsdk:"create_time"`
-	// The email of the user creates the deployment.
+	// The email of the user that created the deployment.
 	Creator types.String `tfsdk:"creator"`
 	// The deployment artifacts for an app.
 	DeploymentArtifacts types.Object `tfsdk:"deployment_artifacts"`
-	// The unique id of the deployment.
+	// The unique ID of the deployment. Databricks generates the ID when the
+	// deployment is created.
 	DeploymentId types.String `tfsdk:"deployment_id"`
 	// The environment variables to set in the app runtime environment. This
 	// will override the environment variables specified in the app.yaml file.
+	// Responses return only the variable names, not their values.
 	EnvVars types.List `tfsdk:"env_vars"`
-	// Git repository to use as the source for the app deployment.
+	// Git repository to use as the source for the app deployment. The
+	// repository itself is configured on the app, so set only the branch, tag
+	// or commit here, and optionally `source_code_path`.
 	GitSource types.Object `tfsdk:"git_source"`
 	// Deploy-time health check for the app. Verifies the app is responding to
 	// HTTP requests before considering the deployment successful.
 	HealthCheck types.Object `tfsdk:"health_check"`
-	// The mode of which the deployment will manage the source code.
+	// The mode in which the deployment manages the source code. The mode
+	// defaults to `SNAPSHOT`, which is the only supported mode.
 	Mode types.String `tfsdk:"mode"`
+	// Whether the scan ran where app code could not tamper with its results:
+	// false when the scan ran in the app's own environment (a classic app's
+	// pod), true in the secure sandbox.
+	ScanIntegrityProtected types.Bool `tfsdk:"scan_integrity_protected"`
 	// Whether `scan_omitted_findings_count` is a lower bound rather than an
 	// exact count, because the scanner itself stopped counting.
 	ScanOmittedCountIsLowerBound types.Bool `tfsdk:"scan_omitted_count_is_lower_bound"`
@@ -1124,22 +1155,33 @@ type AppDeployment struct {
 	// deployment hit the per-deployment findings cap. Non-zero means the listed
 	// findings are incomplete.
 	ScanOmittedFindingsCount types.Int64 `tfsdk:"scan_omitted_findings_count"`
-	// The security scan outcome for this deployment. UNSPECIFIED means no scan
-	// result has been recorded: the scan may still be in flight, or it ended
-	// without recording one, so don't wait indefinitely for it to change. The
-	// other values are terminal.
+	// The security scan outcome for this deployment. Unset means no scan result
+	// has been recorded: the scan may still be in flight, or it ended without
+	// recording one, so don't wait indefinitely for it to change. The other
+	// values are terminal.
 	ScanStatus types.String `tfsdk:"scan_status"`
+	// The total number of findings the scan found suppressed inline in the
+	// app's source code, counted before the per-deployment findings cap. It can
+	// exceed the number of listed findings with `suppressed_in_source` set.
+	// Unset when suppressed findings aren't reported for the workspace.
+	ScanSuppressedFindingsCount types.Int64 `tfsdk:"scan_suppressed_findings_count"`
+	// When the vulnerability database the dependency scan used was built. Unset
+	// when the scan did not use one.
+	ScanVulnerabilityDbUpdateTime timetypes.RFC3339 `tfsdk:"scan_vulnerability_db_update_time"`
 	// The workspace file system path of the source code used to create the app
 	// deployment. This is different from
 	// `deployment_artifacts.source_code_path`, which is the path used by the
 	// deployed app. The former refers to the original source code location of
 	// the app in the workspace during deployment creation, whereas the latter
 	// provides a system generated stable snapshotted source code path used by
-	// the deployment.
+	// the deployment. Set either `source_code_path` or `git_source`, not both.
+	// If neither is set, the deployment reuses the source of the app's active
+	// deployment.
 	SourceCodePath types.String `tfsdk:"source_code_path"`
-	// Status and status message of the deployment
+	// The current state of the deployment and a message that describes its
+	// progress or failure.
 	Status types.Object `tfsdk:"status"`
-	// The update time of the deployment. Formatted timestamp in ISO 6801.
+	// The update time of the deployment. Formatted timestamp in ISO 8601.
 	UpdateTime types.String `tfsdk:"update_time"`
 }
 
@@ -1276,9 +1318,12 @@ func (m AppDeployment) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["git_source"] = attrs["git_source"].SetOptional()
 	attrs["health_check"] = attrs["health_check"].SetOptional()
 	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["scan_integrity_protected"] = attrs["scan_integrity_protected"].SetComputed()
 	attrs["scan_omitted_count_is_lower_bound"] = attrs["scan_omitted_count_is_lower_bound"].SetComputed()
 	attrs["scan_omitted_findings_count"] = attrs["scan_omitted_findings_count"].SetComputed()
 	attrs["scan_status"] = attrs["scan_status"].SetComputed()
+	attrs["scan_suppressed_findings_count"] = attrs["scan_suppressed_findings_count"].SetComputed()
+	attrs["scan_vulnerability_db_update_time"] = attrs["scan_vulnerability_db_update_time"].SetComputed()
 	attrs["source_code_path"] = attrs["source_code_path"].SetOptional()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -1295,12 +1340,12 @@ func (m AppDeployment) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AppDeployment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"command":              reflect.TypeOf(types.String{}),
-		"deployment_artifacts": reflect.TypeOf(AppDeploymentArtifacts{}),
-		"env_vars":             reflect.TypeOf(EnvVar{}),
-		"git_source":           reflect.TypeOf(GitSource{}),
-		"health_check":         reflect.TypeOf(AppHealthCheck{}),
-		"status":               reflect.TypeOf(AppDeploymentStatus{}),
+		"command":              reflect.TypeFor[types.String](),
+		"deployment_artifacts": reflect.TypeFor[AppDeploymentArtifacts](),
+		"env_vars":             reflect.TypeFor[EnvVar](),
+		"git_source":           reflect.TypeFor[GitSource](),
+		"health_check":         reflect.TypeFor[AppHealthCheck](),
+		"status":               reflect.TypeFor[AppDeploymentStatus](),
 	}
 }
 
@@ -1320,9 +1365,12 @@ func (m AppDeployment) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 			"git_source":                        m.GitSource,
 			"health_check":                      m.HealthCheck,
 			"mode":                              m.Mode,
+			"scan_integrity_protected":          m.ScanIntegrityProtected,
 			"scan_omitted_count_is_lower_bound": m.ScanOmittedCountIsLowerBound,
 			"scan_omitted_findings_count":       m.ScanOmittedFindingsCount,
 			"scan_status":                       m.ScanStatus,
+			"scan_suppressed_findings_count":    m.ScanSuppressedFindingsCount,
+			"scan_vulnerability_db_update_time": m.ScanVulnerabilityDbUpdateTime,
 			"source_code_path":                  m.SourceCodePath,
 			"status":                            m.Status,
 			"update_time":                       m.UpdateTime,
@@ -1346,9 +1394,12 @@ func (m AppDeployment) Type(ctx context.Context) attr.Type {
 			"git_source":                        GitSource{}.Type(ctx),
 			"health_check":                      AppHealthCheck{}.Type(ctx),
 			"mode":                              types.StringType,
+			"scan_integrity_protected":          types.BoolType,
 			"scan_omitted_count_is_lower_bound": types.BoolType,
 			"scan_omitted_findings_count":       types.Int64Type,
 			"scan_status":                       types.StringType,
+			"scan_suppressed_findings_count":    types.Int64Type,
+			"scan_vulnerability_db_update_time": timetypes.RFC3339{}.Type(ctx),
 			"source_code_path":                  types.StringType,
 			"status":                            AppDeploymentStatus{}.Type(ctx),
 			"update_time":                       types.StringType,
@@ -1561,12 +1612,31 @@ func (m AppDeploymentArtifacts) Type(ctx context.Context) attr.Type {
 // when a deployment's source code is scanned, and their triage `status` is
 // preserved across re-scans of the same deployment.
 type AppDeploymentScanFinding struct {
+	// Other IDs of the same vulnerability (for example, the GHSA for a CVE).
+	// Set only for dependency findings.
+	Aliases types.List `tfsdk:"aliases"`
+	// The category of the finding. Unset when the category is not recognized.
+	Category types.String `tfsdk:"category"`
+	// The CVSS base score, from 0 to 10. Set only for dependency findings with
+	// a known score.
+	CvssScore types.Float64 `tfsdk:"cvss_score"`
+	// The CVSS base vector the score was computed from, for example
+	// `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Set only for dependency
+	// findings.
+	CvssVector types.String `tfsdk:"cvss_vector"`
 	// The app-relative path of the file the finding was reported in.
 	FilePath types.String `tfsdk:"file_path"`
-	// The stable id of the finding (the last segment of `name`), derived from
-	// the rule, file, and line so the same issue keeps its triage status across
-	// re-scans.
+	// The stable ID of the finding (the last segment of `name`). Code and
+	// secret IDs are derived from the rule, file and line; dependency IDs use
+	// the rule, lockfile and full versioned package URL. A dependency version
+	// change creates a new finding and does not carry over triage.
 	FindingId types.String `tfsdk:"finding_id"`
+	// The first version that fixes the vulnerability, when one is known. Set
+	// only for dependency findings.
+	FixedVersion types.String `tfsdk:"fixed_version"`
+	// The version of the package the app locks. Set only for dependency
+	// findings.
+	InstalledVersion types.String `tfsdk:"installed_version"`
 	// The line number the finding was reported at.
 	Line types.Int64 `tfsdk:"line"`
 	// A human-readable description of the finding.
@@ -1574,33 +1644,64 @@ type AppDeploymentScanFinding struct {
 	// The resource name of the finding, in the form
 	// `apps/{app}/deployments/{deployment}/scanFindings/{finding_id}`.
 	Name types.String `tfsdk:"name"`
+	// The package URL of the vulnerable package. Set only for dependency
+	// findings.
+	Purl types.String `tfsdk:"purl"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The scanner that produced the finding.
+	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
+	// only for code-analysis findings; unset for other categories.
 	ScannerType types.String `tfsdk:"scanner_type"`
-	// The severity reported by the scanner.
+	// The severity reported by the scanner. Unset when the scanner did not
+	// report a recognized severity.
 	Severity types.String `tfsdk:"severity"`
 	// The triage status of the finding. This is the only client-writable field;
 	// set it to resolve or ignore a finding.
 	Status types.String `tfsdk:"status"`
+	// Whether the app's source code suppresses this finding inline, for example
+	// with a `# noscan` or `# nosemgrep` comment. When suppressed findings are
+	// reported for the workspace, they're listed with this set so that the
+	// suppression is visible, and their `status` can still be updated like any
+	// other finding. Otherwise they aren't listed.
+	SuppressedInSource types.Bool `tfsdk:"suppressed_in_source"`
 }
 
 func (to *AppDeploymentScanFinding) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AppDeploymentScanFinding) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (to *AppDeploymentScanFinding) SyncFieldsDuringRead(ctx context.Context, from AppDeploymentScanFinding) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (m AppDeploymentScanFinding) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["aliases"] = attrs["aliases"].SetComputed()
+	attrs["category"] = attrs["category"].SetComputed()
+	attrs["cvss_score"] = attrs["cvss_score"].SetComputed()
+	attrs["cvss_vector"] = attrs["cvss_vector"].SetComputed()
 	attrs["file_path"] = attrs["file_path"].SetComputed()
 	attrs["finding_id"] = attrs["finding_id"].SetComputed()
+	attrs["fixed_version"] = attrs["fixed_version"].SetComputed()
+	attrs["installed_version"] = attrs["installed_version"].SetComputed()
 	attrs["line"] = attrs["line"].SetComputed()
 	attrs["message"] = attrs["message"].SetComputed()
 	attrs["name"] = attrs["name"].SetRequired()
+	attrs["purl"] = attrs["purl"].SetComputed()
 	attrs["rule_id"] = attrs["rule_id"].SetComputed()
 	attrs["scanner_type"] = attrs["scanner_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["status"] = attrs["status"].SetOptional()
+	attrs["suppressed_in_source"] = attrs["suppressed_in_source"].SetComputed()
 
 	return attrs
 }
@@ -1613,7 +1714,9 @@ func (m AppDeploymentScanFinding) ApplySchemaCustomizations(attrs map[string]tfs
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m AppDeploymentScanFinding) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"aliases": reflect.TypeFor[types.String](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -1623,15 +1726,23 @@ func (m AppDeploymentScanFinding) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"file_path":    m.FilePath,
-			"finding_id":   m.FindingId,
-			"line":         m.Line,
-			"message":      m.Message,
-			"name":         m.Name,
-			"rule_id":      m.RuleId,
-			"scanner_type": m.ScannerType,
-			"severity":     m.Severity,
-			"status":       m.Status,
+			"aliases":              m.Aliases,
+			"category":             m.Category,
+			"cvss_score":           m.CvssScore,
+			"cvss_vector":          m.CvssVector,
+			"file_path":            m.FilePath,
+			"finding_id":           m.FindingId,
+			"fixed_version":        m.FixedVersion,
+			"installed_version":    m.InstalledVersion,
+			"line":                 m.Line,
+			"message":              m.Message,
+			"name":                 m.Name,
+			"purl":                 m.Purl,
+			"rule_id":              m.RuleId,
+			"scanner_type":         m.ScannerType,
+			"severity":             m.Severity,
+			"status":               m.Status,
+			"suppressed_in_source": m.SuppressedInSource,
 		})
 }
 
@@ -1639,23 +1750,60 @@ func (m AppDeploymentScanFinding) ToObjectValue(ctx context.Context) basetypes.O
 func (m AppDeploymentScanFinding) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"file_path":    types.StringType,
-			"finding_id":   types.StringType,
-			"line":         types.Int64Type,
-			"message":      types.StringType,
-			"name":         types.StringType,
-			"rule_id":      types.StringType,
-			"scanner_type": types.StringType,
-			"severity":     types.StringType,
-			"status":       types.StringType,
+			"aliases": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"category":             types.StringType,
+			"cvss_score":           types.Float64Type,
+			"cvss_vector":          types.StringType,
+			"file_path":            types.StringType,
+			"finding_id":           types.StringType,
+			"fixed_version":        types.StringType,
+			"installed_version":    types.StringType,
+			"line":                 types.Int64Type,
+			"message":              types.StringType,
+			"name":                 types.StringType,
+			"purl":                 types.StringType,
+			"rule_id":              types.StringType,
+			"scanner_type":         types.StringType,
+			"severity":             types.StringType,
+			"status":               types.StringType,
+			"suppressed_in_source": types.BoolType,
 		},
 	}
+}
+
+// GetAliases returns the value of the Aliases field in AppDeploymentScanFinding as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AppDeploymentScanFinding) GetAliases(ctx context.Context) ([]types.String, bool) {
+	if m.Aliases.IsNull() || m.Aliases.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Aliases.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAliases sets the value of the Aliases field in AppDeploymentScanFinding.
+func (m *AppDeploymentScanFinding) SetAliases(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aliases"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Aliases = types.ListValueMust(t, vs)
 }
 
 type AppDeploymentStatus struct {
 	// Message corresponding with the deployment state.
 	Message types.String `tfsdk:"message"`
-	// State of the deployment.
+	// State of the deployment. A deployment starts in `IN_PROGRESS` and ends in
+	// `SUCCEEDED`, `FAILED` or `CANCELLED`.
 	State types.String `tfsdk:"state"`
 }
 
@@ -1833,7 +1981,7 @@ func (m AppManifest) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m AppManifest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resource_specs": reflect.TypeOf(AppManifestAppResourceSpec{}),
+		"resource_specs": reflect.TypeFor[AppManifestAppResourceSpec](),
 	}
 }
 
@@ -2236,12 +2384,12 @@ func (m AppManifestAppResourceSpec) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AppManifestAppResourceSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment_spec":       reflect.TypeOf(AppManifestAppResourceExperimentSpec{}),
-		"job_spec":              reflect.TypeOf(AppManifestAppResourceJobSpec{}),
-		"secret_spec":           reflect.TypeOf(AppManifestAppResourceSecretSpec{}),
-		"serving_endpoint_spec": reflect.TypeOf(AppManifestAppResourceServingEndpointSpec{}),
-		"sql_warehouse_spec":    reflect.TypeOf(AppManifestAppResourceSqlWarehouseSpec{}),
-		"uc_securable_spec":     reflect.TypeOf(AppManifestAppResourceUcSecurableSpec{}),
+		"experiment_spec":       reflect.TypeFor[AppManifestAppResourceExperimentSpec](),
+		"job_spec":              reflect.TypeFor[AppManifestAppResourceJobSpec](),
+		"secret_spec":           reflect.TypeFor[AppManifestAppResourceSecretSpec](),
+		"serving_endpoint_spec": reflect.TypeFor[AppManifestAppResourceServingEndpointSpec](),
+		"sql_warehouse_spec":    reflect.TypeFor[AppManifestAppResourceSqlWarehouseSpec](),
+		"uc_securable_spec":     reflect.TypeFor[AppManifestAppResourceUcSecurableSpec](),
 	}
 }
 
@@ -2573,7 +2721,7 @@ func (m AppPermission) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AppPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2697,7 +2845,7 @@ func (m AppPermissions) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m AppPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AppAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[AppAccessControlResponse](),
 	}
 }
 
@@ -2870,7 +3018,7 @@ func (m AppPermissionsRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m AppPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AppAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[AppAccessControlRequest](),
 	}
 }
 
@@ -3155,16 +3303,16 @@ func (m AppResource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m AppResource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app":              reflect.TypeOf(AppResourceApp{}),
-		"database":         reflect.TypeOf(AppResourceDatabase{}),
-		"experiment":       reflect.TypeOf(AppResourceExperiment{}),
-		"genie_space":      reflect.TypeOf(AppResourceGenieSpace{}),
-		"job":              reflect.TypeOf(AppResourceJob{}),
-		"postgres":         reflect.TypeOf(AppResourcePostgres{}),
-		"secret":           reflect.TypeOf(AppResourceSecret{}),
-		"serving_endpoint": reflect.TypeOf(AppResourceServingEndpoint{}),
-		"sql_warehouse":    reflect.TypeOf(AppResourceSqlWarehouse{}),
-		"uc_securable":     reflect.TypeOf(AppResourceUcSecurable{}),
+		"app":              reflect.TypeFor[AppResourceApp](),
+		"database":         reflect.TypeFor[AppResourceDatabase](),
+		"experiment":       reflect.TypeFor[AppResourceExperiment](),
+		"genie_space":      reflect.TypeFor[AppResourceGenieSpace](),
+		"job":              reflect.TypeFor[AppResourceJob](),
+		"postgres":         reflect.TypeFor[AppResourcePostgres](),
+		"secret":           reflect.TypeFor[AppResourceSecret](),
+		"serving_endpoint": reflect.TypeFor[AppResourceServingEndpoint](),
+		"sql_warehouse":    reflect.TypeFor[AppResourceSqlWarehouse](),
+		"uc_securable":     reflect.TypeFor[AppResourceUcSecurable](),
 	}
 }
 
@@ -4031,7 +4179,10 @@ func (m AppResourceUcSecurable) Type(ctx context.Context) attr.Type {
 
 // The thumbnail for an app.
 type AppThumbnail struct {
-	// The thumbnail image bytes.
+	// The thumbnail image file, such as a PNG or JPEG image. In JSON the bytes
+	// are base64-encoded. An update request must include a non-empty image. The
+	// service stores the image as a PNG of at most 320x180 pixels and crops an
+	// image that is not 16:9, so use a 16:9 image.
 	Thumbnail types.String `tfsdk:"thumbnail"`
 }
 
@@ -4262,11 +4413,11 @@ func (m AppUpdate) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m AppUpdate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_repository":                reflect.TypeOf(GitRepository{}),
-		"resources":                     reflect.TypeOf(AppResource{}),
-		"status":                        reflect.TypeOf(AppUpdateUpdateStatus{}),
-		"telemetry_export_destinations": reflect.TypeOf(TelemetryExportDestination{}),
-		"user_api_scopes":               reflect.TypeOf(types.String{}),
+		"git_repository":                reflect.TypeFor[GitRepository](),
+		"resources":                     reflect.TypeFor[AppResource](),
+		"status":                        reflect.TypeFor[AppUpdateUpdateStatus](),
+		"telemetry_export_destinations": reflect.TypeFor[TelemetryExportDestination](),
+		"user_api_scopes":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4565,7 +4716,10 @@ type AsyncUpdateAppRequest struct {
 	AppName types.String `tfsdk:"-"`
 	// Comma-separated names of the `app` fields to update, such as
 	// `description` or `resources`. A field named in the mask but absent from
-	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`.
+	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`. Sent
+	// in the request body together with `app`. Name `custom_domains` explicitly
+	// to update it; a `*` mask excludes it. Apps in a space can update
+	// `description` and, when supported by the space, `resources`.
 	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
@@ -4621,7 +4775,7 @@ func (m AsyncUpdateAppRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m AsyncUpdateAppRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App{}),
+		"app": reflect.TypeFor[App](),
 	}
 }
 
@@ -4779,7 +4933,7 @@ func (m CreateAppDeploymentRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateAppDeploymentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment": reflect.TypeOf(AppDeployment{}),
+		"app_deployment": reflect.TypeFor[AppDeployment](),
 	}
 }
 
@@ -4875,7 +5029,7 @@ func (m CreateAppRequest) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m CreateAppRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App{}),
+		"app": reflect.TypeFor[App](),
 	}
 }
 
@@ -4968,7 +5122,7 @@ func (m CreateCustomTemplateRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateCustomTemplateRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"template": reflect.TypeOf(CustomTemplate{}),
+		"template": reflect.TypeFor[CustomTemplate](),
 	}
 }
 
@@ -5059,7 +5213,7 @@ func (m CreateSpaceRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateSpaceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"space": reflect.TypeOf(Space{}),
+		"space": reflect.TypeFor[Space](),
 	}
 }
 
@@ -5171,7 +5325,7 @@ func (m CustomTemplate) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m CustomTemplate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(AppManifest{}),
+		"manifest": reflect.TypeFor[AppManifest](),
 	}
 }
 
@@ -5279,7 +5433,7 @@ func (m DatabricksServiceExceptionWithDetailsProto) ApplySchemaCustomizations(at
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -5801,7 +5955,7 @@ func (m GetAppPermissionLevelsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetAppPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(AppPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[AppPermissionsDescription](),
 	}
 }
 
@@ -6285,7 +6439,7 @@ func (m GitSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m GitSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_repository": reflect.TypeOf(GitRepository{}),
+		"git_repository": reflect.TypeFor[GitRepository](),
 	}
 }
 
@@ -6471,7 +6625,7 @@ func (m ListAppDeploymentScanFindingsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListAppDeploymentScanFindingsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment_scan_findings": reflect.TypeOf(AppDeploymentScanFinding{}),
+		"app_deployment_scan_findings": reflect.TypeFor[AppDeploymentScanFinding](),
 	}
 }
 
@@ -6528,10 +6682,11 @@ func (m *ListAppDeploymentScanFindingsResponse) SetAppDeploymentScanFindings(ctx
 type ListAppDeploymentsRequest struct {
 	// The name of the app.
 	AppName types.String `tfsdk:"-"`
-	// Upper bound for items returned.
+	// Upper bound for items returned. The default is 100 and the maximum is
+	// 1000.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Pagination token to go to the next page of deployments. Requests first
+	// page if absent.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -6585,9 +6740,9 @@ func (m ListAppDeploymentsRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ListAppDeploymentsResponse struct {
-	// Deployment history of the app.
+	// Deployment history of the app, most recent deployment first.
 	AppDeployments types.List `tfsdk:"app_deployments"`
-	// Pagination token to request the next page of apps.
+	// Pagination token to request the next page of deployments.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -6650,7 +6805,7 @@ func (m ListAppDeploymentsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListAppDeploymentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployments": reflect.TypeOf(AppDeployment{}),
+		"app_deployments": reflect.TypeFor[AppDeployment](),
 	}
 }
 
@@ -6707,8 +6862,8 @@ func (m *ListAppDeploymentsResponse) SetAppDeployments(ctx context.Context, v []
 type ListAppsRequest struct {
 	// Upper bound for items returned.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Opaque token from a previous response. Omit it to request the first page.
+	// If a token is rejected, restart the listing without it.
 	PageToken types.String `tfsdk:"-"`
 	// Filter apps by app space name. When specified, only apps belonging to
 	// this space are returned.
@@ -6764,9 +6919,10 @@ func (m ListAppsRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A page of apps. ListApps does not return a total count.
 type ListAppsResponse struct {
 	Apps types.List `tfsdk:"apps"`
-	// Pagination token to request the next page of apps.
+	// Opaque token to request the next page of apps.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -6829,7 +6985,7 @@ func (m ListAppsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ListAppsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(App{}),
+		"apps": reflect.TypeFor[App](),
 	}
 }
 
@@ -7003,7 +7159,7 @@ func (m ListCustomTemplatesResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListCustomTemplatesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"templates": reflect.TypeOf(CustomTemplate{}),
+		"templates": reflect.TypeFor[CustomTemplate](),
 	}
 }
 
@@ -7177,7 +7333,7 @@ func (m ListSpacesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListSpacesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spaces": reflect.TypeOf(Space{}),
+		"spaces": reflect.TypeFor[Space](),
 	}
 }
 
@@ -7294,7 +7450,7 @@ func (m Operation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Operation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto](),
 	}
 }
 
@@ -7351,13 +7507,70 @@ func (m *Operation) SetError(ctx context.Context, v DatabricksServiceExceptionWi
 	m.Error = vs
 }
 
+type RollbackAppDeploymentRequest struct {
+	// The id of the succeeded deployment to roll back to.
+	DeploymentId types.String `tfsdk:"deployment_id"`
+	// The name of the app to roll back.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *RollbackAppDeploymentRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RollbackAppDeploymentRequest) {
+}
+
+func (to *RollbackAppDeploymentRequest) SyncFieldsDuringRead(ctx context.Context, from RollbackAppDeploymentRequest) {
+}
+
+func (m RollbackAppDeploymentRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["deployment_id"] = attrs["deployment_id"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RollbackAppDeploymentRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RollbackAppDeploymentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RollbackAppDeploymentRequest
+// only implements ToObjectValue() and Type().
+func (m RollbackAppDeploymentRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"deployment_id": m.DeploymentId,
+			"name":          m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RollbackAppDeploymentRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"deployment_id": types.StringType,
+			"name":          types.StringType,
+		},
+	}
+}
+
+// An app space groups Databricks apps and shares configuration across them.
+// Resources, user API scopes and the usage policy configured on a space apply
+// to every app in the space. See
+// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-spaces.
 type Space struct {
 	// The group whose permissions users assume via Role Authorization for apps
 	// in this space. When set, user tokens assume the role of this group
 	// instead of doing regular obo token downscoping. Set only at space
 	// creation.
 	AssumeGroupId types.String `tfsdk:"assume_group_id"`
-	// The creation time of the app space. Formatted timestamp in ISO 6801.
+	// The creation time of the app space. Formatted timestamp in ISO 8601.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The email of the user that created the app space.
 	Creator types.String `tfsdk:"creator"`
@@ -7371,26 +7584,31 @@ type Space struct {
 	Id types.String `tfsdk:"id"`
 	// The name of the app space. The name must contain only lowercase
 	// alphanumeric characters and hyphens. It must be unique within the
-	// workspace.
+	// workspace. It can't start or end with a hyphen, and it can't be changed
+	// after the space is created.
 	Name types.String `tfsdk:"name"`
 	// Resources for the app space. Resources configured at the space level are
 	// available to all apps in the space.
 	Resources types.List `tfsdk:"resources"`
-	// The service principal client ID for the app space.
+	// OAuth client ID of the app space's service principal.
 	ServicePrincipalClientId types.String `tfsdk:"service_principal_client_id"`
-	// The service principal ID for the app space.
+	// Numeric ID of the app space's service principal.
 	ServicePrincipalId types.Int64 `tfsdk:"service_principal_id"`
-	// The service principal name for the app space.
+	// Display name of the app space's service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
+	// The kind of app space. A default space is available to every workspace
+	// user and can't be updated or deleted.
+	SpaceType types.String `tfsdk:"space_type"`
 	// The status of the app space.
 	Status types.Object `tfsdk:"status"`
-	// The update time of the app space. Formatted timestamp in ISO 6801.
+	// The update time of the app space. Formatted timestamp in ISO 8601.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// The email of the user that last updated the app space.
 	Updater types.String `tfsdk:"updater"`
 	// The usage policy ID for managing cost at the space level.
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
-	// OAuth scopes for apps in the space.
+	// API scopes that apps in the space can request for user authorization. See
+	// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth.
 	UserApiScopes types.List `tfsdk:"user_api_scopes"`
 }
 
@@ -7491,6 +7709,7 @@ func (m Space) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 	attrs["service_principal_client_id"] = attrs["service_principal_client_id"].SetComputed()
 	attrs["service_principal_id"] = attrs["service_principal_id"].SetComputed()
 	attrs["service_principal_name"] = attrs["service_principal_name"].SetComputed()
+	attrs["space_type"] = attrs["space_type"].SetComputed()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["updater"] = attrs["updater"].SetComputed()
@@ -7509,10 +7728,10 @@ func (m Space) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Space) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_user_api_scopes": reflect.TypeOf(types.String{}),
-		"resources":                 reflect.TypeOf(AppResource{}),
-		"status":                    reflect.TypeOf(SpaceStatus{}),
-		"user_api_scopes":           reflect.TypeOf(types.String{}),
+		"effective_user_api_scopes": reflect.TypeFor[types.String](),
+		"resources":                 reflect.TypeFor[AppResource](),
+		"status":                    reflect.TypeFor[SpaceStatus](),
+		"user_api_scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7535,6 +7754,7 @@ func (m Space) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"service_principal_client_id": m.ServicePrincipalClientId,
 			"service_principal_id":        m.ServicePrincipalId,
 			"service_principal_name":      m.ServicePrincipalName,
+			"space_type":                  m.SpaceType,
 			"status":                      m.Status,
 			"update_time":                 m.UpdateTime,
 			"updater":                     m.Updater,
@@ -7563,6 +7783,7 @@ func (m Space) Type(ctx context.Context) attr.Type {
 			"service_principal_client_id": types.StringType,
 			"service_principal_id":        types.Int64Type,
 			"service_principal_name":      types.StringType,
+			"space_type":                  types.StringType,
 			"status":                      SpaceStatus{}.Type(ctx),
 			"update_time":                 timetypes.RFC3339{}.Type(ctx),
 			"updater":                     types.StringType,
@@ -7834,9 +8055,9 @@ func (m SpaceUpdate) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m SpaceUpdate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources":       reflect.TypeOf(AppResource{}),
-		"status":          reflect.TypeOf(SpaceUpdateStatus{}),
-		"user_api_scopes": reflect.TypeOf(types.String{}),
+		"resources":       reflect.TypeFor[AppResource](),
+		"status":          reflect.TypeFor[SpaceUpdateStatus](),
+		"user_api_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8142,7 +8363,7 @@ func (m TelemetryExportDestination) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m TelemetryExportDestination) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"unity_catalog": reflect.TypeOf(UnityCatalog{}),
+		"unity_catalog": reflect.TypeFor[UnityCatalog](),
 	}
 }
 
@@ -8305,7 +8526,7 @@ func (m UpdateAppDeploymentScanFindingRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateAppDeploymentScanFindingRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment_scan_finding": reflect.TypeOf(AppDeploymentScanFinding{}),
+		"app_deployment_scan_finding": reflect.TypeFor[AppDeploymentScanFinding](),
 	}
 }
 
@@ -8404,7 +8625,7 @@ func (m UpdateAppRequest) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m UpdateAppRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App{}),
+		"app": reflect.TypeFor[App](),
 	}
 }
 
@@ -8501,7 +8722,7 @@ func (m UpdateAppThumbnailRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateAppThumbnailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_thumbnail": reflect.TypeOf(AppThumbnail{}),
+		"app_thumbnail": reflect.TypeFor[AppThumbnail](),
 	}
 }
 
@@ -8600,7 +8821,7 @@ func (m UpdateCustomTemplateRequest) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateCustomTemplateRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"template": reflect.TypeOf(CustomTemplate{}),
+		"template": reflect.TypeFor[CustomTemplate](),
 	}
 }
 
@@ -8654,21 +8875,14 @@ func (m *UpdateCustomTemplateRequest) SetTemplate(ctx context.Context, v CustomT
 type UpdateSpaceRequest struct {
 	// The name of the app space. The name must contain only lowercase
 	// alphanumeric characters and hyphens. It must be unique within the
-	// workspace.
+	// workspace. It can't start or end with a hyphen, and it can't be changed
+	// after the space is created.
 	Name types.String `tfsdk:"-"`
 
 	Space types.Object `tfsdk:"space"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// Comma-separated names of the `space` fields to update, such as
+	// `description` or `resources`. A field named in the mask but absent from
+	// `space` is cleared. Sent as a query parameter, not in the `space` body.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -8712,7 +8926,7 @@ func (m UpdateSpaceRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateSpaceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"space": reflect.TypeOf(Space{}),
+		"space": reflect.TypeFor[Space](),
 	}
 }
 

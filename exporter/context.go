@@ -7,10 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"maps"
 	"os"
 	"os/exec"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,10 +24,14 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
+	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	sdkv2diag "github.com/hashicorp/terraform-plugin-sdk/v2/diag"
-	"golang.org/x/exp/maps"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
@@ -35,12 +40,6 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/sdkv2"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/databricks/terraform-provider-databricks/workspace"
-
-	"github.com/hashicorp/terraform-plugin-framework/provider"
-	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
-	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 /** High level overview of importer design:
@@ -103,9 +102,13 @@ type importContext struct {
 	Scope importedResources
 
 	// command-line resources (immutable, or set by the single thread)
-	includeUserDomains                      bool
-	importAllUsers                          bool
-	exportDeletedUsersAssets                bool
+	includeUserDomains       bool
+	importAllUsers           bool
+	exportDeletedUsersAssets bool
+	// listErr is the first failed list of users or service principals. The run returns it.
+	listErrMutex                            sync.Mutex
+	listErr                                 error
+	cancelRun                               context.CancelFunc
 	incremental                             bool
 	mounts                                  bool
 	noFormat                                bool
@@ -336,7 +339,7 @@ func newImportContext(c *common.DatabricksClient) *importContext {
 
 	defaultHanlerChannelSize := getEnvAsInt("EXPORTER_DEFAULT_HANDLER_CHANNEL_SIZE", defaultChannelSize*3)
 
-	supportedResources := maps.Keys(resourcesMap)
+	supportedResources := slices.Collect(maps.Keys(resourcesMap))
 
 	// Initialize Plugin Framework provider
 	pfProvider, pfResources, pfSchemas := initializePluginFrameworkProvider(ctx)
@@ -399,6 +402,25 @@ func getLastRunString(fileName string) string {
 	return updatedSinceStr
 }
 
+// ensureDirectory creates the output directory if it doesn't exist yet.
+func (ic *importContext) ensureDirectory() error {
+	info, err := os.Stat(ic.Directory)
+	if os.IsNotExist(err) {
+		err = os.MkdirAll(ic.Directory, 0755)
+		if err != nil {
+			return fmt.Errorf("can't create directory %s", ic.Directory)
+		}
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("can't access directory %s: %w", ic.Directory, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("the path %s is not a directory", ic.Directory)
+	}
+	return nil
+}
+
 func (ic *importContext) Run() error {
 	startTime := time.Now()
 	statsFileName := ic.Directory + "/exporter-run-stats.json"
@@ -406,6 +428,12 @@ func (ic *importContext) Run() error {
 	if len(ic.services) == 0 {
 		return fmt.Errorf("no services to import")
 	}
+
+	// A failed list cancels the run context, which ends SDK calls that are still in flight.
+	var cancelRun context.CancelFunc
+	ic.Context, cancelRun = context.WithCancel(ic.Context)
+	ic.setCancelRun(cancelRun)
+	defer cancelRun()
 
 	if ic.matchRegexStr != "" {
 		log.Printf("[DEBUG] Using regex '%s' to filter resources", ic.matchRegexStr)
@@ -446,7 +474,7 @@ func (ic *importContext) Run() error {
 	}
 
 	log.Printf("[INFO] Importing %s module into %s directory Databricks resources of %s services. Listing %s",
-		ic.Module, ic.Directory, maps.Keys(ic.services), maps.Keys(ic.listing))
+		ic.Module, ic.Directory, slices.Collect(maps.Keys(ic.services)), slices.Collect(maps.Keys(ic.listing)))
 
 	ic.notebooksFormat = strings.ToUpper(ic.notebooksFormat)
 	_, supportedFormat := fileExtensionFormatMapping[ic.notebooksFormat]
@@ -454,14 +482,9 @@ func (ic *importContext) Run() error {
 		return fmt.Errorf("unsupported notebook format: '%s'", ic.notebooksFormat)
 	}
 
-	info, err := os.Stat(ic.Directory)
-	if os.IsNotExist(err) {
-		err = os.MkdirAll(ic.Directory, 0755)
-		if err != nil {
-			return fmt.Errorf("can't create directory %s", ic.Directory)
-		}
-	} else if !info.IsDir() {
-		return fmt.Errorf("the path %s is not a directory", ic.Directory)
+	err := ic.ensureDirectory()
+	if err != nil {
+		return err
 	}
 
 	ic.accountLevel = ic.Client.HostTypeForTerraform() == config.AccountHost
@@ -551,6 +574,10 @@ func (ic *importContext) Run() error {
 	ic.waitGroup.Wait()
 	// close channels
 	ic.closeImportChannels()
+	if err := ic.getListErr(); err != nil {
+		// Nothing is written after this point, so a failed list leaves no output files.
+		return err
+	}
 
 	// Generating the code
 	ic.findDeletedResources()
@@ -658,8 +685,7 @@ provider "databricks" {
 	if ignored, err := os.Create(ignoredResourcesFileName); err == nil {
 		defer ignored.Close()
 		ic.ignoredResourcesMutex.Lock()
-		keys := maps.Keys(ic.ignoredResources)
-		sort.Strings(keys)
+		keys := slices.Sorted(maps.Keys(ic.ignoredResources))
 		for _, s := range keys {
 			ignored.WriteString(s + "\n")
 		}
@@ -1119,4 +1145,30 @@ func convertPluginFrameworkToGoSdk[TTF any, TGo any](
 	}
 
 	return nil
+}
+
+// setListErr records the first failed list of users or service principals and cancels the run context.
+func (ic *importContext) setListErr(err error) {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	if ic.listErr == nil {
+		ic.listErr = err
+		if ic.cancelRun != nil {
+			ic.cancelRun()
+		}
+	}
+}
+
+// setCancelRun stores the cancel function of the run context.
+func (ic *importContext) setCancelRun(cancel context.CancelFunc) {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	ic.cancelRun = cancel
+}
+
+// getListErr returns the first failed list of users or service principals, or nil.
+func (ic *importContext) getListErr() error {
+	ic.listErrMutex.Lock()
+	defer ic.listErrMutex.Unlock()
+	return ic.listErr
 }

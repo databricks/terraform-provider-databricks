@@ -52,11 +52,11 @@ func TestDecodeEnvironmentRejectsInvalidVariables(t *testing.T) {
 	}
 }
 
-// isolateEnvironment unsets the variables the runner clears, so the agent, CI runner or
-// Databricks Runtime running the test cannot change what the SDK detects.
-func isolateEnvironment(t *testing.T) {
+// clearDetectedEnvironment unsets the variables the runner clears, so the agent, CI
+// runner or Databricks Runtime running the test cannot change what the SDK detects.
+func clearDetectedEnvironment(t *testing.T) {
 	t.Helper()
-	require.NoError(t, unsetVariables(t, clearedVariables()))
+	isolateEnvironment(t, clearedVariables(), nil)
 	useragent.ClearCache()
 	t.Cleanup(useragent.ClearCache)
 }
@@ -64,7 +64,7 @@ func isolateEnvironment(t *testing.T) {
 // setAmbientEnvironment sets variables a coding agent, CI runner or shell could set.
 func setAmbientEnvironment(t *testing.T) {
 	t.Helper()
-	isolateEnvironment(t)
+	clearDetectedEnvironment(t)
 	for name, value := range map[string]string{"CLAUDECODE": "1",
 		"GITHUB_ACTIONS": "true", "DATABRICKS_HOST": "https://example.com",
 		"DATABRICKS_TF_ENABLED_PF_RESOURCES": "databricks_share",
@@ -125,7 +125,7 @@ func TestApplyEnvironmentRejectsProcessStartVariables(t *testing.T) {
 }
 
 func TestUndetectedEnvironmentReportsVariablesLeftSet(t *testing.T) {
-	isolateEnvironment(t)
+	clearDetectedEnvironment(t)
 	t.Setenv("CLAUDECODE", "1")
 	require.EqualError(t, undetectedEnvironment(), "the SDK detects agent/claude-code "+
 		"from a variable that the runner does not clear; add it to userAgentVariables")

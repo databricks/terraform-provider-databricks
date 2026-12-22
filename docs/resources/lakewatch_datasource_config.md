@@ -15,8 +15,7 @@ subcategory: "Lakewatch"
 The following arguments are supported:
 * `parent` (string, required) - The resource name of the parent
 * `default_compute_mode` (string, optional) - Default compute mode applied to datasource ingestion jobs when the
-  individual datasource doesn't override it. v1
-  `datasources.defaultComputeMode`. Possible values are: `DS_COMPUTE_PERFORMANCE_OPTIMIZED`, `DS_COMPUTE_STANDARD`
+  individual datasource doesn't override it. Possible values are: `DS_COMPUTE_PERFORMANCE_OPTIMIZED`, `DS_COMPUTE_STANDARD`
 * `default_folder` (string, optional) - Schema name of the registered folder (in this catalog) that a new datasource
   is placed in when the request does not specify a schema. Must name a schema
   registered as a folder. Omit to clear. Reads return the value as supplied; the
@@ -58,4 +57,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_lakewatch_datasource_config.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_lakewatch_datasource_config.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_lakewatch_datasource_config" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

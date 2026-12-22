@@ -79,9 +79,9 @@ The following arguments are supported:
 
 ### AutoTaggingConfig
 * `auto_tagging_mode` (string, required) - Whether auto-tagging is enabled or disabled for this classification tag. Possible values are: `AUTO_TAGGING_DISABLED`, `AUTO_TAGGING_ENABLED`
-* `classification_tag` (string, required) - The Classification Tag. For built-in classes this is a system tag (e.g., "class.name",
-  "class.location"); for custom classes it is a user-defined governance tag key. The built-in
-  tags are listed at
+* `classification_tag` (string, required) - The tag key that auto-tagging applies. A built-in class uses its system tag (e.g.,
+  "class.name", "class.location") unless its classifier sets another key; a custom class uses a
+  governance tag key. The built-in tags are listed at
   https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification-tags
 
 ### CatalogConfigSchemaNames
@@ -103,4 +103,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_data_classification_catalog_config.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_data_classification_catalog_config.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_data_classification_catalog_config" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

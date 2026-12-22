@@ -1,0 +1,683 @@
+# Recorded against a workspace on a unified host; every call is recorded. Names, IDs, the user and
+# the app URL are anonymized, and request IDs are removed from error messages. Destroying an app and
+# the space that contains it in one run works only because the app's delete waits until a GET of the
+# app returns 404: the space can't be deleted while it still contains the app.
+version: 1
+enforce_call_order: true
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: unified
+  oidc_endpoint: https://example.databricks.com/oidc/accounts/{account_id}
+  token_federation_default_oidc_audiences:
+    - replay-account
+steps:
+  - name: create
+    config: |
+      provider "databricks" {
+        workspace_id = "12345"
+        account_id   = "replay-account"
+      }
+
+      resource "databricks_app_space" "this" {
+        name        = "tf-replay-space"
+        description = "space for the app"
+      }
+
+      resource "databricks_app" "this" {
+        name        = "tf-replay"
+        description = "app in a space"
+        space       = databricks_app_space.this.name
+      }
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: POST
+          path: /api/2.0/app-spaces
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              description: space for the app
+              name: tf-replay-space
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-16T09:27:04Z"
+                creator: user@example.com
+                description: space for the app
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+                id: 00000000-0000-0000-0000-000000000001
+                name: tf-replay-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-16T09:27:04Z"
+                updater: user@example.com
+              name: tf-replay-space
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-16T09:27:04Z"
+                creator: user@example.com
+                description: space for the app
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+                id: 00000000-0000-0000-0000-000000000001
+                name: tf-replay-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-16T09:27:04Z"
+                updater: user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-16T09:27:04Z"
+                creator: user@example.com
+                description: space for the app
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+                id: 00000000-0000-0000-0000-000000000001
+                name: tf-replay-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-16T09:27:04Z"
+                updater: user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-16T09:27:04Z"
+                creator: user@example.com
+                description: space for the app
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+                id: 00000000-0000-0000-0000-000000000001
+                name: tf-replay-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-16T09:27:04Z"
+                updater: user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: true
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-16T09:27:04Z"
+                creator: user@example.com
+                description: space for the app
+                effective_group_id: "2000"
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+                id: 00000000-0000-0000-0000-000000000001
+                name: tf-replay-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Space is ready.
+                  state: SPACE_ACTIVE
+                update_time: "2026-12-16T09:27:05Z"
+                updater: user@example.com
+      - request:
+          method: POST
+          path: /api/2.0/apps
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              description: app in a space
+              name: tf-replay
+              space: tf-replay-space
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_status:
+                message: App status is unavailable.
+                state: UNAVAILABLE
+              compute_size: LIQUID
+              compute_status:
+                message: Provisioning URL for app.
+                state: STARTING
+              create_time: "2026-12-16T09:27:06Z"
+              creator: user@example.com
+              description: app in a space
+              effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay
+              oauth2_app_client_id: ""
+              oauth2_app_integration_id: ""
+              space: tf-replay-space
+              space_id: 00000000-0000-0000-0000-000000000001
+              thumbnail_url: ""
+              update_time: "2026-12-16T09:27:06Z"
+              updater: user@example.com
+              url: Unavailable
+      - request:
+          method: GET
+          path: /api/2.0/apps/tf-replay
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_status:
+                message: App status is unavailable.
+                state: UNAVAILABLE
+              compute_size: LIQUID
+              compute_status:
+                message: Provisioning URL for app.
+                state: STARTING
+              create_time: "2026-12-16T09:27:06Z"
+              creator: user@example.com
+              description: app in a space
+              effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay
+              oauth2_app_client_id: ""
+              oauth2_app_integration_id: ""
+              space: tf-replay-space
+              space_id: 00000000-0000-0000-0000-000000000001
+              thumbnail_url: ""
+              update_time: "2026-12-16T09:27:06Z"
+              updater: user@example.com
+              url: Unavailable
+      - request:
+          method: GET
+          path: /api/2.0/apps/tf-replay
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_status:
+                message: App status is unavailable.
+                state: UNAVAILABLE
+              compute_size: LIQUID
+              compute_status:
+                message: Provisioning URL for app.
+                state: STARTING
+              create_time: "2026-12-16T09:27:06Z"
+              creator: user@example.com
+              description: app in a space
+              effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_user_api_scopes:
+                - iam.access-control:read
+                - iam.current-user:read
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay
+              oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+              oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+              space: tf-replay-space
+              space_id: 00000000-0000-0000-0000-000000000001
+              thumbnail_url: ""
+              update_time: "2026-12-16T09:27:06Z"
+              updater: user@example.com
+              url: https://tf-replay-12345.aws.databricksapps.com
+      - request:
+          method: GET
+          path: /api/2.0/apps/tf-replay
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_status:
+                message: 'App has status: Error: temporary connection failure'
+                state: UNAVAILABLE
+              compute_size: LIQUID
+              compute_status:
+                message: App compute is running.
+                state: ACTIVE
+              create_time: "2026-12-16T09:27:06Z"
+              creator: user@example.com
+              description: app in a space
+              effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_user_api_scopes:
+                - iam.access-control:read
+                - iam.current-user:read
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay
+              oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+              oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+              service_principal_client_id: 00000000-0000-0000-0000-000000000002
+              service_principal_id: 1000
+              service_principal_name: tf-replay
+              space: tf-replay-space
+              space_id: 00000000-0000-0000-0000-000000000001
+              thumbnail_url: ""
+              update_time: "2026-12-16T09:27:09Z"
+              updater: user@example.com
+              url: https://tf-replay-12345.aws.databricksapps.com
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 1
+              create_time: "2026-12-16T09:27:04Z"
+              creator: user@example.com
+              description: space for the app
+              effective_group_id: "2000"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              id: 00000000-0000-0000-0000-000000000001
+              name: tf-replay-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-16T09:27:05Z"
+              updater: user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/apps/tf-replay
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_status:
+                message: 'App has status: Error: temporary connection failure'
+                state: UNAVAILABLE
+              compute_size: LIQUID
+              compute_status:
+                message: App compute is running.
+                state: ACTIVE
+              create_time: "2026-12-16T09:27:06Z"
+              creator: user@example.com
+              description: app in a space
+              effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              effective_user_api_scopes:
+                - iam.access-control:read
+                - iam.current-user:read
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay
+              oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+              oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+              service_principal_client_id: 00000000-0000-0000-0000-000000000002
+              service_principal_id: 1000
+              service_principal_name: tf-replay
+              space: tf-replay-space
+              space_id: 00000000-0000-0000-0000-000000000001
+              thumbnail_url: ""
+              update_time: "2026-12-16T09:27:09Z"
+              updater: user@example.com
+              url: https://tf-replay-12345.aws.databricksapps.com
+    state:
+      resources:
+        databricks_app.this:
+          attributes:
+            - path: ["space"]
+              equals: "tf-replay-space"
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/accounts/replay-account/workspaces/12345
+        body: null
+      response:
+        status: 403
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json:
+            error_code: 403
+            message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+    - request:
+        method: GET
+        path: /api/2.0/app-spaces/tf-replay-space
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            app_count: 1
+            create_time: "2026-12-16T09:27:04Z"
+            creator: user@example.com
+            description: space for the app
+            effective_group_id: "2000"
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+            id: 00000000-0000-0000-0000-000000000001
+            name: tf-replay-space
+            space_type: SPACE_TYPE_STANDARD
+            status:
+              message: Space is ready.
+              state: SPACE_ACTIVE
+            update_time: "2026-12-16T09:27:05Z"
+            updater: user@example.com
+    - request:
+        method: GET
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            app_status:
+              message: 'App has status: Error: temporary connection failure'
+              state: UNAVAILABLE
+            compute_size: LIQUID
+            compute_status:
+              message: App compute is running.
+              state: ACTIVE
+            create_time: "2026-12-16T09:27:06Z"
+            creator: user@example.com
+            description: app in a space
+            effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_user_api_scopes:
+              - iam.access-control:read
+              - iam.current-user:read
+            id: 00000000-0000-0000-0000-000000000002
+            name: tf-replay
+            oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+            oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+            service_principal_client_id: 00000000-0000-0000-0000-000000000002
+            service_principal_id: 1000
+            service_principal_name: tf-replay
+            space: tf-replay-space
+            space_id: 00000000-0000-0000-0000-000000000001
+            thumbnail_url: ""
+            update_time: "2026-12-16T09:27:09Z"
+            updater: user@example.com
+            url: https://tf-replay-12345.aws.databricksapps.com
+    - request:
+        method: GET
+        path: /api/2.0/accounts/replay-account/workspaces/12345
+        body: null
+      response:
+        status: 403
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json:
+            error_code: 403
+            message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+    - request:
+        method: DELETE
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            app_status:
+              message: App status is unavailable.
+              state: UNAVAILABLE
+            compute_size: LIQUID
+            compute_status:
+              message: Deleting resources associated with app.
+              state: DELETING
+            create_time: "2026-12-16T09:27:06Z"
+            creator: user@example.com
+            description: app in a space
+            effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_user_api_scopes:
+              - iam.access-control:read
+              - iam.current-user:read
+            id: 00000000-0000-0000-0000-000000000002
+            name: tf-replay
+            oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+            oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+            service_principal_client_id: 00000000-0000-0000-0000-000000000002
+            service_principal_id: 1000
+            service_principal_name: tf-replay
+            space: tf-replay-space
+            space_id: 00000000-0000-0000-0000-000000000001
+            thumbnail_url: ""
+            update_time: "2026-12-16T09:27:25Z"
+            updater: user@example.com
+            url: https://tf-replay-12345.aws.databricksapps.com
+    - request:
+        method: GET
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            app_status:
+              message: App status is unavailable.
+              state: UNAVAILABLE
+            compute_size: LIQUID
+            compute_status:
+              message: Deleting resources associated with app.
+              state: DELETING
+            create_time: "2026-12-16T09:27:06Z"
+            creator: user@example.com
+            description: app in a space
+            effective_budget_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+            effective_user_api_scopes:
+              - iam.access-control:read
+              - iam.current-user:read
+            id: 00000000-0000-0000-0000-000000000002
+            name: tf-replay
+            oauth2_app_client_id: 00000000-0000-0000-0000-000000000002
+            oauth2_app_integration_id: 00000000-0000-0000-0000-000000000002
+            service_principal_client_id: 00000000-0000-0000-0000-000000000002
+            service_principal_id: 1000
+            service_principal_name: tf-replay
+            space: tf-replay-space
+            space_id: 00000000-0000-0000-0000-000000000001
+            thumbnail_url: ""
+            update_time: "2026-12-16T09:27:25Z"
+            updater: user@example.com
+            url: https://tf-replay-12345.aws.databricksapps.com
+    - request:
+        method: GET
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 404
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            details:
+              - '@type': type.googleapis.com/google.rpc.RequestInfo
+                request_id: 00000000-0000-0000-0000-000000000004
+                serving_data: ""
+            error_code: NOT_FOUND
+            message: App with name tf-replay does not exist or is deleted.
+    - request:
+        method: DELETE
+        path: /api/2.0/app-spaces/tf-replay-space
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            done: false
+            metadata:
+              '@type': type.googleapis.com/databricks.appsv1.Space
+              app_count: 0
+              create_time: "2026-12-16T09:27:04Z"
+              creator: user@example.com
+              description: space for the app
+              effective_group_id: "2000"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              id: 00000000-0000-0000-0000-000000000001
+              name: tf-replay-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Deleting resources associated with space.
+                state: SPACE_DELETING
+              update_time: "2026-12-16T09:27:27Z"
+              updater: user@example.com
+            name: tf-replay-space
+    - request:
+        method: GET
+        path: /api/2.0/app-spaces/tf-replay-space/operation
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            done: false
+            metadata:
+              '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+              status:
+                message: Space has never been updated.
+                state: NOT_UPDATED
+            name: tf-replay-space
+            response:
+              '@type': type.googleapis.com/databricks.appsv1.Space
+              app_count: 0
+              create_time: "2026-12-16T09:27:04Z"
+              creator: user@example.com
+              description: space for the app
+              effective_group_id: "2000"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000003
+              id: 00000000-0000-0000-0000-000000000001
+              name: tf-replay-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Deleting resources associated with space.
+                state: SPACE_DELETING
+              update_time: "2026-12-16T09:27:27Z"
+              updater: user@example.com
+    - request:
+        method: GET
+        path: /api/2.0/app-spaces/tf-replay-space/operation
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            done: true
+            name: tf-replay-space
+            response:
+              '@type': type.googleapis.com/google.protobuf.Empty

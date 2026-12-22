@@ -272,13 +272,16 @@ func matchesJSON(expected, actual any) bool {
 	}
 }
 
+// matchesHeaders reads an empty expected value as "header absent", because
+// Header.Get also returns "" for a header sent with an empty value, so a
+// literal comparison could not tell the two apart.
 func matchesHeaders(expected map[string]string, matchers map[string]compiledMatcher,
 	actual http.Header) bool {
 	for key, header := range expected {
 		if _, overridden := matchers[http.CanonicalHeaderKey(key)]; overridden {
 			continue
 		}
-		if actual.Get(key) != header {
+		if header == "" && len(actual.Values(key)) != 0 || header != "" && actual.Get(key) != header {
 			return false
 		}
 	}

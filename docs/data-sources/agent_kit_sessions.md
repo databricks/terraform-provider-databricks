@@ -15,7 +15,7 @@ subcategory: "Agent Bricks"
 The following arguments are supported:
 * `parent` (string, required) - Resource name of the containing session store, in the form
   `session-stores/{session_store_id}`
-* `filter` (string, optional) - Filter expression. Supported fields include `actor_id` and `metadata`; for example,
+* `filter` (string, optional) - Filter expression. The only supported expression is `actor_id` equality; for example,
   `actor_id = "support-customer-123"`
 * `order_by` (string, optional) - Sort order. Defaults to `last_activity_time desc`. Page-token continuation is exactly-once when
   ordering by `create_time` (immutable); ordering by `last_activity_time` is best-effort, because

@@ -52,7 +52,6 @@ The following attributes are exported:
 * `enabled` (boolean) - Whether export is currently active
 * `jira` (JiraExportConfig)
 * `service_now` (ServiceNowExportConfig)
-* `slack` (SlackExportConfig)
 * `tines` (TinesExportConfig)
 * `webhook` (WebhookExportConfig)
 * `workspace_id` (string) - Deprecated and ignored: exports always egress through the request's own
@@ -86,18 +85,6 @@ The following attributes are exported:
 * `instance_id` (string) - ServiceNow instance ID — the host label only, not the full URL. For an
   instance reachable at `https://acme.service-now.com`, this is `acme`
 
-### SlackExportConfig
-* `bot_token_uc_secret` (string) - Three-level Unity Catalog name (`catalog.schema.secret`) of the secret holding
-  the Slack bot token. Only the name is stored; the token is read when an alert is
-  exported, so rotating the secret takes effect without editing this config
-* `channel` (string) - Channel the alert is posted to: a channel ID (e.g. `C0123456789`) or a channel
-  name without the leading `#` (e.g. `soc-alerts`). The value is stored as sent, so
-  a leading `#`, surrounding whitespace, or a value naming more than one channel is
-  rejected. For private channels, prefer the channel ID — Slack does not guarantee
-  name resolution for those.
-  
-  The Slack app must be a member of the channel and hold the `chat:write` scope
-
 ### TinesExportConfig
 * `export_updates` (boolean) - Whether a later change to an already-exported alert is delivered too, as a second
   `lakewatch.alert.updated` event to the same webhook action (a close is such an update,
@@ -130,4 +117,6 @@ The following attributes are exported:
   the alert it already handled. A destination configured before this event existed must not start
   receiving more without its owner asking
 * `url` (string) - Webhook destination the server POSTs payloads to, in plaintext. Userinfo
-  (`user:password@`) is sent as HTTP Basic auth
+  (`user:password@`) is sent as HTTP Basic auth, but anyone who can read this config sees it:
+  prefer `basic_auth_uc_secret`. Userinfo is refused when `basic_auth_uc_secret` is set, and may be
+  refused in a workspace that no longer accepts it

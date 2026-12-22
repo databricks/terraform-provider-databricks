@@ -2,10 +2,14 @@ package terraformtest
 
 import (
 	"encoding/json"
+	"io/fs"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/databricks/terraform-provider-databricks/qa/httpfixture"
 )
 
 const minimalDefinition = `version: 1
@@ -166,6 +170,80 @@ steps:
 			require.ErrorContains(t, err, tc.message)
 		})
 	}
+}
+
+const minimalConfig = `    config: |
+      resource "databricks_group" "this" {
+        display_name = "test"
+      }
+`
+
+const groupHCL = `resource "databricks_group" "this" {
+  display_name = "from file"
+}
+`
+
+func TestLoadConfigFile(t *testing.T) {
+	for _, tc := range []struct {
+		name, definition string
+		files            map[string]string
+		want             *testDefinition
+		wantErr          string
+		wantErrIs        error
+	}{
+		{name: "relative to the YAML", definition: withConfig("    config_file: configs/main.tf\n"),
+			files: map[string]string{"journey/configs/main.tf": groupHCL},
+			want: oneStepDefinition(step{Name: "create", Config: groupHCL, ConfigFile: "configs/main.tf",
+				Calls: []httpfixture.Call{}, fileContents: map[string][]byte{}})},
+		{name: "first import step", definition: withConfig("    config_file: configs/main.tf\n    import: {resource: databricks_group.this, persist: true, id: group-id}\n"),
+			files: map[string]string{"journey/configs/main.tf": groupHCL},
+			want: oneStepDefinition(step{Name: "create", Config: groupHCL, ConfigFile: "configs/main.tf",
+				Import: &importStep{Resource: "databricks_group.this", Persist: new(true), ID: "group-id"},
+				Calls:  []httpfixture.Call{}, fileContents: map[string][]byte{}})},
+		{name: "both config and config_file", definition: withConfig(minimalConfig + "    config_file: configs/main.tf\n"),
+			files: map[string]string{"journey/configs/main.tf": groupHCL}, wantErr: "step 1 (create): config and config_file are mutually exclusive"},
+		{name: "absolute path", definition: withConfig("    config_file: /configs/main.tf\n"),
+			wantErr: `step 1 (create): config_file "/configs/main.tf" must be a relative path inside the YAML file's directory`},
+		{name: "parent directory", definition: withConfig("    config_file: ../main.tf\n"),
+			files: map[string]string{"main.tf": groupHCL}, wantErr: `step 1 (create): config_file "../main.tf" must be a relative path inside the YAML file's directory`},
+		{name: "escapes after cleaning", definition: withConfig("    config_file: configs/../../main.tf\n"),
+			files: map[string]string{"main.tf": groupHCL}, wantErr: `step 1 (create): config_file "configs/../../main.tf" must be a relative path inside the YAML file's directory`},
+		{name: "blank path", definition: withConfig("    config_file: ' '\n"),
+			wantErr: `step 1 (create): config_file " " must be a relative path inside the YAML file's directory`},
+		{name: "missing file", definition: withConfig("    config_file: configs/missing.tf\n"),
+			wantErr: "step 1 (create): config_file: open ", wantErrIs: fs.ErrNotExist},
+		{name: "empty file", definition: withConfig("    config_file: configs/main.tf\n"),
+			files: map[string]string{"journey/configs/main.tf": "\n"}, wantErr: "step 1 (create): config_file configs/main.tf must not be empty"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			directory := t.TempDir()
+			for name, content := range tc.files {
+				writeDiscoveryFile(t, directory, name, content)
+			}
+			writeDiscoveryFile(t, directory, "journey/test.yaml", tc.definition)
+			d, err := loadDefinition(filepath.Join(directory, "journey/test.yaml"))
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+				if tc.wantErrIs != nil {
+					require.ErrorIs(t, err, tc.wantErrIs)
+				}
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, d)
+		})
+	}
+}
+
+// withConfig builds a one-step definition from the given step fields. It has
+// no state checks, whose YAML nodes record line numbers, so a loaded definition
+// can be compared whole.
+func withConfig(fields string) string {
+	return "version: 1\nsteps:\n  - name: create\n" + fields + "    calls: []\ndestroy:\n  calls: []\n"
+}
+
+func oneStepDefinition(s step) *testDefinition {
+	return &testDefinition{Version: 1, Steps: []step{s}, Destroy: destroy{Calls: []httpfixture.Call{}}}
 }
 
 func TestDecodeOptionalStateChecks(t *testing.T) {

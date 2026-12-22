@@ -35,13 +35,13 @@ const (
 // ResourceDataWrapper provides unified access to resource data across SDKv2 and Plugin Framework
 type ResourceDataWrapper interface {
 	// Read operations
-	GetOk(key string) (interface{}, bool)
-	Get(key string) interface{}
+	GetOk(key string) (any, bool)
+	Get(key string) any
 	Id() string
 
 	// Write operations (for directly generated data)
 	SetId(id string)
-	Set(key string, value interface{}) error
+	Set(key string, value any) error
 
 	// Schema access
 	GetSchema() SchemaWrapper
@@ -50,7 +50,7 @@ type ResourceDataWrapper interface {
 	IsPluginFramework() bool
 
 	// Extract typed struct (Plugin Framework only, returns error for SDKv2)
-	GetTypedStruct(ctx context.Context, target interface{}) error
+	GetTypedStruct(ctx context.Context, target any) error
 }
 
 // SchemaWrapper abstracts schema access across SDKv2 and Plugin Framework
@@ -69,7 +69,7 @@ type FieldSchema interface {
 	IsSensitive() bool
 	IsDeprecated() bool
 	GetDeprecationMessage() string
-	GetDefault() interface{}
+	GetDefault() any
 
 	// For complex types
 	GetElementSchema() FieldSchema  // for list, set
@@ -101,11 +101,11 @@ type SDKv2ResourceData struct {
 	schema *sdkv2schema.Resource
 }
 
-func (s *SDKv2ResourceData) GetOk(key string) (interface{}, bool) {
+func (s *SDKv2ResourceData) GetOk(key string) (any, bool) {
 	return s.data.GetOk(key)
 }
 
-func (s *SDKv2ResourceData) Get(key string) interface{} {
+func (s *SDKv2ResourceData) Get(key string) any {
 	return s.data.Get(key)
 }
 
@@ -117,7 +117,7 @@ func (s *SDKv2ResourceData) SetId(id string) {
 	s.data.SetId(id)
 }
 
-func (s *SDKv2ResourceData) Set(key string, value interface{}) error {
+func (s *SDKv2ResourceData) Set(key string, value any) error {
 	return s.data.Set(key, value)
 }
 
@@ -129,7 +129,7 @@ func (s *SDKv2ResourceData) IsPluginFramework() bool {
 	return false
 }
 
-func (s *SDKv2ResourceData) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (s *SDKv2ResourceData) GetTypedStruct(ctx context.Context, target any) error {
 	return fmt.Errorf("GetTypedStruct is not supported for SDKv2 resources")
 }
 
@@ -207,7 +207,7 @@ func (s *SDKv2FieldSchema) GetDeprecationMessage() string {
 	return s.schema.Deprecated
 }
 
-func (s *SDKv2FieldSchema) GetDefault() interface{} {
+func (s *SDKv2FieldSchema) GetDefault() any {
 	return s.schema.Default
 }
 
@@ -296,7 +296,7 @@ type PluginFrameworkResourceData struct {
 	resourceId string // Store the resource ID separately since it may not be in state attributes
 }
 
-func (p *PluginFrameworkResourceData) GetOk(key string) (interface{}, bool) {
+func (p *PluginFrameworkResourceData) GetOk(key string) (any, bool) {
 	// Parse path: "field.subfield.0.name"
 	pathParts := strings.Split(key, ".")
 	attrPath := path.Empty()
@@ -319,7 +319,7 @@ func (p *PluginFrameworkResourceData) GetOk(key string) (interface{}, bool) {
 	return convertPluginFrameworkToGoType(value), true
 }
 
-func (p *PluginFrameworkResourceData) Get(key string) interface{} {
+func (p *PluginFrameworkResourceData) Get(key string) any {
 	val, _ := p.GetOk(key)
 	return val
 }
@@ -345,7 +345,7 @@ func (p *PluginFrameworkResourceData) SetId(id string) {
 	p.state.SetAttribute(context.Background(), path.Root("id"), types.StringValue(id))
 }
 
-func (p *PluginFrameworkResourceData) Set(key string, value interface{}) error {
+func (p *PluginFrameworkResourceData) Set(key string, value any) error {
 	pathParts := strings.Split(key, ".")
 	attrPath := path.Empty()
 	for _, part := range pathParts {
@@ -373,7 +373,7 @@ func (p *PluginFrameworkResourceData) IsPluginFramework() bool {
 	return true
 }
 
-func (p *PluginFrameworkResourceData) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (p *PluginFrameworkResourceData) GetTypedStruct(ctx context.Context, target any) error {
 	diags := p.state.Get(ctx, target)
 	if diags.HasError() {
 		return fmt.Errorf("failed to extract typed struct: %v", diags)
@@ -488,7 +488,7 @@ func (p *PluginFrameworkFieldSchema) GetDeprecationMessage() string {
 	return p.attribute.GetDeprecationMessage()
 }
 
-func (p *PluginFrameworkFieldSchema) GetDefault() interface{} {
+func (p *PluginFrameworkFieldSchema) GetDefault() any {
 	// Plugin Framework doesn't have direct default values in the same way
 	return nil
 }
@@ -656,7 +656,7 @@ func (p *PluginFrameworkNestedSchemaWrapper) IsPluginFramework() bool {
 // ========== Type Conversion Helpers ==========
 
 // convertPluginFrameworkToGoType converts Plugin Framework types to Go types
-func convertPluginFrameworkToGoType(value attr.Value) interface{} {
+func convertPluginFrameworkToGoType(value attr.Value) any {
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
@@ -678,28 +678,28 @@ func convertPluginFrameworkToGoType(value attr.Value) interface{} {
 		return v.ValueFloat64()
 	case basetypes.ListValue:
 		elements := v.Elements()
-		result := make([]interface{}, len(elements))
+		result := make([]any, len(elements))
 		for i, elem := range elements {
 			result[i] = convertPluginFrameworkToGoType(elem)
 		}
 		return result
 	case basetypes.SetValue:
 		elements := v.Elements()
-		result := make([]interface{}, len(elements))
+		result := make([]any, len(elements))
 		for i, elem := range elements {
 			result[i] = convertPluginFrameworkToGoType(elem)
 		}
 		return result
 	case basetypes.MapValue:
 		elements := v.Elements()
-		result := make(map[string]interface{}, len(elements))
+		result := make(map[string]any, len(elements))
 		for k, elem := range elements {
 			result[k] = convertPluginFrameworkToGoType(elem)
 		}
 		return result
 	case basetypes.ObjectValue:
 		attrs := v.Attributes()
-		result := make(map[string]interface{}, len(attrs))
+		result := make(map[string]any, len(attrs))
 		for k, attr := range attrs {
 			result[k] = convertPluginFrameworkToGoType(attr)
 		}
@@ -710,7 +710,7 @@ func convertPluginFrameworkToGoType(value attr.Value) interface{} {
 }
 
 // convertGoToPluginFrameworkType converts Go types to Plugin Framework types
-func convertGoToPluginFrameworkType(value interface{}) attr.Value {
+func convertGoToPluginFrameworkType(value any) attr.Value {
 	if value == nil {
 		return types.StringNull()
 	}

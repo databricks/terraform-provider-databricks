@@ -111,12 +111,12 @@ var stateMachine = map[ClusterState][]ClusterState{
 }
 
 // CanReach returns true if cluster state can reach desired state
-func (state ClusterState) CanReach(desired ClusterState) bool {
-	if state == desired {
+func (s ClusterState) CanReach(desired ClusterState) bool {
+	if s == desired {
 		return true
 	}
 	visited := map[ClusterState]bool{}
-	queue := []ClusterState{state}
+	queue := []ClusterState{s}
 	for len(queue) > 0 {
 		current := queue[0]
 		queue = queue[1:]
@@ -437,45 +437,45 @@ type Cluster struct {
 // TODO: Remove this once all the resources using clusters are migrated to Go SDK.
 // They would then be using ModifyRequestOnInstancePool(cluster *compute.CreateCluster) defined in resource_cluster.go that is a duplicate of this method but uses Go SDK.
 // ModifyRequestOnInstancePool helps remove all request fields that should not be submitted when instance pool is selected.
-func (cluster *Cluster) ModifyRequestOnInstancePool() {
+func (c *Cluster) ModifyRequestOnInstancePool() {
 	// Instance profile id does not exist or not set
-	if cluster.InstancePoolID == "" {
+	if c.InstancePoolID == "" {
 		// Worker must use an instance pool if driver uses an instance pool,
 		// therefore empty the computed value for driver instance pool.
-		cluster.DriverInstancePoolID = ""
+		c.DriverInstancePoolID = ""
 		return
 	}
-	if cluster.AwsAttributes != nil {
+	if c.AwsAttributes != nil {
 		// Reset AwsAttributes
 		awsAttributes := AwsAttributes{
-			InstanceProfileArn: cluster.AwsAttributes.InstanceProfileArn,
+			InstanceProfileArn: c.AwsAttributes.InstanceProfileArn,
 		}
-		cluster.AwsAttributes = &awsAttributes
+		c.AwsAttributes = &awsAttributes
 	}
-	if cluster.AzureAttributes != nil {
-		cluster.AzureAttributes = &AzureAttributes{}
+	if c.AzureAttributes != nil {
+		c.AzureAttributes = &AzureAttributes{}
 	}
-	if cluster.GcpAttributes != nil {
+	if c.GcpAttributes != nil {
 		gcpAttributes := GcpAttributes{
-			GoogleServiceAccount: cluster.GcpAttributes.GoogleServiceAccount,
+			GoogleServiceAccount: c.GcpAttributes.GoogleServiceAccount,
 		}
-		cluster.GcpAttributes = &gcpAttributes
+		c.GcpAttributes = &gcpAttributes
 	}
-	cluster.EnableElasticDisk = false
-	cluster.NodeTypeID = ""
-	cluster.DriverNodeTypeID = ""
+	c.EnableElasticDisk = false
+	c.NodeTypeID = ""
+	c.DriverNodeTypeID = ""
 }
 
 // TODO: Remove this once all the resources using clusters are migrated to Go SDK.
 // They would then be using FixInstancePoolChangeIfAny(d *schema.ResourceData, cluster compute.CreateCluster) defined in resource_cluster.go that is a duplicate of this method but uses Go SDK.
 // https://github.com/databricks/terraform-provider-databricks/issues/824
-func (cluster *Cluster) FixInstancePoolChangeIfAny(d *schema.ResourceData) {
+func (c *Cluster) FixInstancePoolChangeIfAny(d *schema.ResourceData) {
 	oldInstancePool, newInstancePool := d.GetChange("instance_pool_id")
 	oldDriverPool, newDriverPool := d.GetChange("driver_instance_pool_id")
 	if oldInstancePool != newInstancePool &&
 		oldDriverPool == oldInstancePool &&
 		oldDriverPool == newDriverPool {
-		cluster.DriverInstancePoolID = cluster.InstancePoolID
+		c.DriverInstancePoolID = c.InstancePoolID
 	}
 }
 
@@ -698,12 +698,12 @@ func (a ClustersAPI) StartAndGetInfo(clusterID string) (ClusterInfo, error) {
 
 // make common/resource.go#ToResource read behavior consistent with "normal" resources
 // TODO: https://github.com/databricks/terraform-provider-databricks/issues/2021
-func wrapMissingClusterError(err error, id string) error {
+func WrapMissingClusterError(err error, id string) error {
 	if err == nil {
 		return nil
 	}
-	var apiErr *apierr.APIError
-	if !errors.As(err, &apiErr) {
+	apiErr, ok := errors.AsType[*apierr.APIError](err)
+	if !ok {
 		return err
 	}
 	if apiErr.IsMissing() {
@@ -780,7 +780,7 @@ func (a ClustersAPI) PermanentDelete(clusterID string) error {
 	if err == nil {
 		return nil
 	}
-	if !strings.Contains(err.Error(), "unpin the cluster first") {
+	if !IsPinnedClusterError(err) {
 		return err
 	}
 	// unpin cluster if it's pinned
@@ -792,9 +792,15 @@ func (a ClustersAPI) PermanentDelete(clusterID string) error {
 	return a.client.Post(a.context, "/clusters/permanent-delete", r, nil, a.client.AddWorkspaceIdHeader)
 }
 
+// IsPinnedClusterError reports whether err is the Clusters API error for a
+// permanent delete of a pinned cluster.
+func IsPinnedClusterError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "unpin the cluster first")
+}
+
 // Get retrieves the information for a cluster given its identifier
 func (a ClustersAPI) Get(clusterID string) (ci ClusterInfo, err error) {
-	err = wrapMissingClusterError(a.client.Get(a.context, "/clusters/get",
+	err = WrapMissingClusterError(a.client.Get(a.context, "/clusters/get",
 		ClusterID{ClusterID: clusterID}, &ci, a.client.AddWorkspaceIdHeader), clusterID)
 	return
 }

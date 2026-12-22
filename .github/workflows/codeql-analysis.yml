@@ -30,8 +30,8 @@ jobs:
     name: Analyze
 
     runs-on:
-      group: databricks-deco-testing-runner-group
-      labels: ubuntu-latest-deco
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
 
     permissions:
       contents: read
@@ -77,7 +77,6 @@ jobs:
         fi
 
         echo "GOPROXY=file://$(go env GOMODCACHE)/cache/download" >> "$GITHUB_ENV"
-        echo "GONOSUMCHECK=*" >> "$GITHUB_ENV"
         echo "GONOSUMDB=*" >> "$GITHUB_ENV"
 
     - name: Verify Go package dependencies
@@ -107,8 +106,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request' && github.run_attempt == 1
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
     permissions: {}
     steps:
     - name: Notify Slack of CodeQL failure

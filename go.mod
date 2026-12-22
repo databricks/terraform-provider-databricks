@@ -3,7 +3,7 @@ module github.com/databricks/terraform-provider-databricks
 go 1.26.10
 
 require (
-	github.com/databricks/databricks-sdk-go v0.202.0
+	github.com/databricks/databricks-sdk-go v0.0.0-00010101000000-000000000000
 	github.com/golang-jwt/jwt/v4 v4.5.2
 	github.com/google/go-cmp v0.7.0
 	github.com/hashicorp/go-cty v1.5.0
@@ -21,7 +21,6 @@ require (
 	github.com/hashicorp/terraform-plugin-testing v1.14.0
 	github.com/stretchr/testify v1.11.1
 	github.com/zclconf/go-cty v1.17.0
-	golang.org/x/exp v0.0.0-20251023183803-a4bb9ffd2546
 	google.golang.org/api v0.267.0
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -111,3 +110,5 @@ tool (
 	gotest.tools/gotestsum
 	honnef.co/go/tools/cmd/staticcheck
 )
+
+replace github.com/databricks/databricks-sdk-go => ./databricks-sdk-go

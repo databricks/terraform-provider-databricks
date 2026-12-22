@@ -51,7 +51,9 @@ resource "databricks_entity_tag_assignment" "volume_tag" {
 ## Arguments
 The following arguments are supported:
 * `entity_name` (string, required) - The fully qualified name of the entity to which the tag is assigned
-* `entity_type` (string, required) - The type of the entity to which the tag is assigned
+* `entity_type` (string, required) - The type of the entity to which the tag is assigned. Canonical values are
+  plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+  "volumes", "model-versions", "model-services", "mcp-services"
 * `tag_key` (string, required) - The key of the tag
 * `tag_value` (string, optional) - The value of the tag
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
@@ -77,4 +79,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_entity_tag_assignment.this "entity_type,entity_name,tag_key"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_entity_tag_assignment.this
+  identity = {
+    id           = "entity_type,entity_name,tag_key"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_entity_tag_assignment" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

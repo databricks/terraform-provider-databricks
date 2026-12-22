@@ -159,12 +159,6 @@ func compileMatchers(m Matchers, headerSamples map[string]string, body any,
 	return result, body, nil
 }
 
-// headersOutsideRequestHeader are moved by net/http's server into Request.Host,
-// Request.TransferEncoding and Request.Trailer, so a header matcher never sees them.
-var headersOutsideRequestHeader = map[string]bool{
-	"Host": true, "Transfer-Encoding": true, "Trailer": true,
-}
-
 func compileHeaderMatchers(matchers map[string]Matcher,
 	samples map[string]string) (map[string]compiledMatcher, error) {
 	sampled := map[string]bool{}
@@ -176,11 +170,6 @@ func compileHeaderMatchers(matchers map[string]Matcher,
 		canonical := http.CanonicalHeaderKey(key)
 		if _, duplicate := result[canonical]; duplicate {
 			return nil, fmt.Errorf("duplicate header matcher %q (case-insensitive)", key)
-		}
-		if headersOutsideRequestHeader[canonical] {
-			return nil, fmt.Errorf("headers[%q]: net/http keeps Host, Transfer-Encoding "+
-				"and Trailer outside the request headers, so a matcher cannot check them; "+
-				"a call's host matches the host", key)
 		}
 		compiled, err := compileKeyMatcher("headers", key, matcher)
 		if err != nil {
@@ -283,13 +272,16 @@ func matchesJSON(expected, actual any) bool {
 	}
 }
 
+// matchesHeaders reads an empty expected value as "header absent", because
+// Header.Get also returns "" for a header sent with an empty value, so a
+// literal comparison could not tell the two apart.
 func matchesHeaders(expected map[string]string, matchers map[string]compiledMatcher,
 	actual http.Header) bool {
 	for key, header := range expected {
 		if _, overridden := matchers[http.CanonicalHeaderKey(key)]; overridden {
 			continue
 		}
-		if actual.Get(key) != header {
+		if header == "" && len(actual.Values(key)) != 0 || header != "" && actual.Get(key) != header {
 			return false
 		}
 	}

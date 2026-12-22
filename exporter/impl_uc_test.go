@@ -17,10 +17,23 @@ import (
 	sdk_dc "github.com/databricks/databricks-sdk-go/service/dataclassification"
 	sdk_sharing "github.com/databricks/databricks-sdk-go/service/sharing"
 	sdk_vs "github.com/databricks/databricks-sdk-go/service/vectorsearch"
-	tf_uc "github.com/databricks/terraform-provider-databricks/catalog"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/converters"
-	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_datasource"
-	tf_vs "github.com/databricks/terraform-provider-databricks/vectorsearch"
+	"github.com/databricks/terraform-provider-databricks/products/artifact_allowlist"
+	tf_uc "github.com/databricks/terraform-provider-databricks/products/catalog"
+	"github.com/databricks/terraform-provider-databricks/products/connection"
+	"github.com/databricks/terraform-provider-databricks/products/external_location"
+	"github.com/databricks/terraform-provider-databricks/products/grant"
+	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/products/lakewatch_datasource"
+	"github.com/databricks/terraform-provider-databricks/products/metastore"
+	"github.com/databricks/terraform-provider-databricks/products/metastore_assignment"
+	"github.com/databricks/terraform-provider-databricks/products/online_table"
+	"github.com/databricks/terraform-provider-databricks/products/registered_model"
+	"github.com/databricks/terraform-provider-databricks/products/schema"
+	"github.com/databricks/terraform-provider-databricks/products/storage_credential"
+	"github.com/databricks/terraform-provider-databricks/products/table"
+	"github.com/databricks/terraform-provider-databricks/products/vector_search_endpoint"
+	"github.com/databricks/terraform-provider-databricks/products/vector_search_index"
+	"github.com/databricks/terraform-provider-databricks/products/volume"
 
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/qa"
@@ -313,7 +326,7 @@ func TestImportSchema(t *testing.T) {
 		ic.enableServices("uc-catalogs,uc-grants,uc-schemas,uc-volumes,uc-models,uc-tables")
 		ic.enableListing("uc-schemas,uc-volumes,uc-models,uc-tables")
 		ic.currentMetastore = currentMetastoreResponse
-		d := tf_uc.ResourceSchema().ToResource().TestResourceData()
+		d := schema.ResourceSchema().ToResource().TestResourceData()
 		d.SetId("ctest.stest")
 		d.Set("catalog_name", "ctest")
 		d.Set("name", "stest")
@@ -346,7 +359,7 @@ func TestImportSchemaWithSecrets(t *testing.T) {
 		// Only uc-secrets is in the listing, so models/volumes/tables are not listed.
 		ic.enableListing("uc-secrets")
 		ic.currentMetastore = currentMetastoreResponse
-		d := tf_uc.ResourceSchema().ToResource().TestResourceData()
+		d := schema.ResourceSchema().ToResource().TestResourceData()
 		d.SetId("ctest.stest")
 		d.Set("catalog_name", "ctest")
 		d.Set("name", "stest")
@@ -385,7 +398,7 @@ func TestConnections(t *testing.T) {
 		require.Equal(t, 1, len(ic.testEmits))
 		assert.True(t, ic.testEmits["databricks_connection[<unknown>] (id: 12345|test)"])
 		// Test Importing
-		d := tf_uc.ResourceConnection().ToResource().TestResourceData()
+		d := connection.ResourceConnection().ToResource().TestResourceData()
 		d.SetId("ctest")
 		d.Set("name", "ctest")
 		err = resourcesMap["databricks_connection"].Import(ic, &resource{
@@ -411,7 +424,7 @@ func TestImportSchemaWithConnections(t *testing.T) {
 		// Only uc-connections is in the listing, so models/volumes/tables/secrets are not listed.
 		ic.enableListing("uc-connections")
 		ic.currentMetastore = currentMetastoreResponse
-		d := tf_uc.ResourceSchema().ToResource().TestResourceData()
+		d := schema.ResourceSchema().ToResource().TestResourceData()
 		d.SetId("ctest.stest")
 		d.Set("catalog_name", "ctest")
 		d.Set("name", "stest")
@@ -424,6 +437,45 @@ func TestImportSchemaWithConnections(t *testing.T) {
 		// generated config cannot be re-imported (the read path resolves by full_name).
 		assert.True(t, ic.testEmits["databricks_connection[<unknown>] (id: 12345|ctest.stest.conn1)"])
 	})
+}
+
+func TestImportSchemaEmitsSecretStorageConnection(t *testing.T) {
+	tests := []struct {
+		name          string
+		secretStorage []any
+		expected      map[string]bool
+	}{
+		{
+			name: "external secret storage",
+			secretStorage: []any{map[string]any{
+				"storage_type": "STORAGE_TYPE_EXTERNAL", "connection_name": "aws_secrets"}},
+			expected: map[string]bool{
+				"databricks_catalog[<unknown>] (id: ctest)":                        true,
+				"databricks_connection[<unknown>] (id: 12345678-1234|aws_secrets)": true,
+			},
+		},
+		{
+			name:     "no secret storage",
+			expected: map[string]bool{"databricks_catalog[<unknown>] (id: ctest)": true},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ic := importContextForTest()
+			ic.enableServices("uc-catalogs,uc-schemas,uc-connections")
+			ic.currentMetastore = currentMetastoreResponse
+			d := schema.ResourceSchema().ToResource().TestResourceData()
+			d.SetId("ctest.stest")
+			d.Set("catalog_name", "ctest")
+			d.Set("name", "stest")
+			if tt.secretStorage != nil {
+				require.NoError(t, d.Set("secret_storage", tt.secretStorage))
+			}
+			err := resourcesMap["databricks_schema"].Import(ic, &resource{ID: "ctest.stest", Data: d})
+			assert.NoError(t, err)
+			assert.Equal(t, tt.expected, ic.testEmits)
+		})
+	}
 }
 
 func TestListExternalLocations(t *testing.T) {
@@ -450,7 +502,7 @@ func TestListExternalLocations(t *testing.T) {
 		require.Equal(t, 1, len(ic.testEmits))
 		assert.True(t, ic.testEmits["databricks_external_location[<unknown>] (id: test)"])
 		// Test import
-		d := tf_uc.ResourceExternalLocation().ToResource().TestResourceData()
+		d := external_location.ResourceExternalLocation().ToResource().TestResourceData()
 		d.SetId("ext_loc")
 		d.Set("credential_name", "stest")
 		err = resourcesMap["databricks_external_location"].Import(ic, &resource{
@@ -564,7 +616,7 @@ func TestVolumes(t *testing.T) {
 	ic := importContextForTest()
 	ic.enableServices("uc-volumes,uc-catalogs,uc-schemas,uc-grants")
 	// Test importing
-	d := tf_uc.ResourceVolume().ToResource().TestResourceData()
+	d := volume.ResourceVolume().ToResource().TestResourceData()
 	d.SetId("vtest")
 	d.Set("catalog_name", "ctest")
 	d.Set("schema_name", "stest")
@@ -585,7 +637,7 @@ func TestVolumes(t *testing.T) {
 	}
 	shouldOmitFunc := resourcesMap["databricks_volume"].ShouldOmitField
 	require.NotNil(t, shouldOmitFunc)
-	scm := tf_uc.ResourceVolume().Schema
+	scm := volume.ResourceVolume().Schema
 	assert.False(t, shouldOmitFunc(nil, "volume_type", scm["volume_type"], d, r))
 	assert.False(t, shouldOmitFunc(nil, "name", scm["name"], d, r))
 	d.Set("volume_type", "MANAGED")
@@ -598,7 +650,7 @@ func TestSqlTables(t *testing.T) {
 	ic := importContextForTest()
 	ic.enableServices("uc-tables,uc-catalogs,uc-schemas,uc-grants")
 	// Test importing
-	d := tf_uc.ResourceSqlTable().ToResource().TestResourceData()
+	d := table.ResourceSqlTable().ToResource().TestResourceData()
 	d.SetId("ttest")
 	d.Set("catalog_name", "ctest")
 	d.Set("schema_name", "stest")
@@ -619,7 +671,7 @@ func TestSqlTables(t *testing.T) {
 	}
 	shouldOmitFunc := resourcesMap["databricks_sql_table"].ShouldOmitField
 	require.NotNil(t, shouldOmitFunc)
-	scm := tf_uc.ResourceSqlTable().Schema
+	scm := table.ResourceSqlTable().Schema
 	assert.False(t, shouldOmitFunc(nil, "table_type", scm["table_type"], d, r))
 	assert.False(t, shouldOmitFunc(nil, "name", scm["name"], d, r))
 	d.Set("table_type", "MANAGED")
@@ -632,7 +684,7 @@ func TestRegisteredModels(t *testing.T) {
 	ic := importContextForTest()
 	ic.enableServices("uc-models,uc-catalogs,uc-schemas,uc-grants")
 	// Test importing
-	d := tf_uc.ResourceRegisteredModel().ToResource().TestResourceData()
+	d := registered_model.ResourceRegisteredModel().ToResource().TestResourceData()
 	d.SetId("mtest")
 	d.Set("catalog_name", "ctest")
 	d.Set("schema_name", "stest")
@@ -653,7 +705,7 @@ func TestRegisteredModels(t *testing.T) {
 	}
 	shouldOmitFunc := resourcesMap["databricks_registered_model"].ShouldOmitField
 	require.NotNil(t, shouldOmitFunc)
-	scm := tf_uc.ResourceRegisteredModel().Schema
+	scm := registered_model.ResourceRegisteredModel().Schema
 	assert.True(t, shouldOmitFunc(nil, "storage_location", scm["storage_location"], d, r))
 	d.Set("storage_location", "s3://abc/")
 	assert.False(t, shouldOmitFunc(nil, "storage_location", scm["storage_location"], d, r))
@@ -666,7 +718,7 @@ func TestRegisteredModels(t *testing.T) {
 
 func TestAuxUcFunctions(t *testing.T) {
 	// Metastore Assignment
-	d := tf_uc.ResourceMetastoreAssignment().ToResource().TestResourceData()
+	d := metastore_assignment.ResourceMetastoreAssignment().ToResource().TestResourceData()
 	d.Set("workspace_id", 123)
 	assert.Equal(t, "ws_123", resourcesMap["databricks_metastore_assignment"].Name(nil, d))
 	r := &resource{
@@ -679,12 +731,12 @@ func TestAuxUcFunctions(t *testing.T) {
 	require.NotNil(t, shouldOmitFunc)
 	d.Set("default_catalog_name", "")
 
-	scm := tf_uc.ResourceMetastoreAssignment().Schema
+	scm := metastore_assignment.ResourceMetastoreAssignment().Schema
 	assert.True(t, shouldOmitFunc(nil, "default_catalog_name", scm["default_catalog_name"], d, r))
 	assert.False(t, shouldOmitFunc(nil, "metastore_id", scm["metastore_id"], d, r))
 
 	// Metastore
-	d = tf_uc.ResourceMetastore().ToResource().TestResourceData()
+	d = metastore.ResourceMetastore().ToResource().TestResourceData()
 	d.SetId("1234")
 	r = &resource{
 		Attribute: "databricks_metastore",
@@ -697,7 +749,7 @@ func TestAuxUcFunctions(t *testing.T) {
 
 	shouldOmitFunc = resourcesMap["databricks_metastore"].ShouldOmitField
 	require.NotNil(t, shouldOmitFunc)
-	scm = tf_uc.ResourceMetastore().Schema
+	scm = metastore.ResourceMetastore().Schema
 	assert.True(t, shouldOmitFunc(nil, "default_data_access_config_id", scm["default_data_access_config_id"], d, r))
 	assert.True(t, shouldOmitFunc(nil, "owner", scm["owner"], d, r))
 	d.Set("owner", "test")
@@ -705,7 +757,7 @@ func TestAuxUcFunctions(t *testing.T) {
 	assert.False(t, shouldOmitFunc(nil, "name", scm["name"], d, r))
 
 	// Connections
-	d = tf_uc.ResourceConnection().ToResource().TestResourceData()
+	d = connection.ResourceConnection().ToResource().TestResourceData()
 	d.SetId("1234")
 	assert.Equal(t, "1234", resourcesMap["databricks_connection"].Name(nil, d))
 	d.Set("name", "test")
@@ -734,7 +786,7 @@ func TestImportGrants(t *testing.T) {
 	ic := importContextForTest()
 
 	s := ic.Resources["databricks_grants"].Schema
-	d := tf_uc.ResourceGrants().ToResource().TestResourceData()
+	d := grant.ResourceGrants().ToResource().TestResourceData()
 	id := "metastore/1234"
 	d.SetId(id)
 	d.MarkNewResource()
@@ -742,7 +794,7 @@ func TestImportGrants(t *testing.T) {
 	err := resourcesMap["databricks_grants"].Import(ic, r)
 	assert.NoError(t, err)
 
-	var pList tf_uc.PermissionsList
+	var pList grant.PermissionsList
 	common.DataToStructPointer(r.Data, s, &pList)
 	assert.Empty(t, pList.Assignments)
 
@@ -766,7 +818,7 @@ func TestImportGrants(t *testing.T) {
 	// Test with a filled user name and permissions
 	d.Set("metastore", "")
 	d.Set("catalog", "test")
-	pList.Assignments = []tf_uc.PrivilegeAssignment{
+	pList.Assignments = []grant.PrivilegeAssignment{
 		{Principal: ic.meUserName, Privileges: []string{"USE_CATALOG", "USE_SCHEMA"}},
 	}
 	common.StructToData(pList, s, d)
@@ -796,7 +848,7 @@ func TestImportUcOnlineTable(t *testing.T) {
 		ic.currentMetastore = currentMetastoreResponse
 
 		otTableName := "main.tmp.tbl_ot"
-		d := tf_uc.ResourceOnlineTable().ToResource().TestResourceData()
+		d := online_table.ResourceOnlineTable().ToResource().TestResourceData()
 		ot := sdk_uc.OnlineTable{
 			Name: otTableName,
 			Spec: &sdk_uc.OnlineTableSpec{
@@ -806,7 +858,7 @@ func TestImportUcOnlineTable(t *testing.T) {
 		}
 		d.SetId(otTableName)
 		d.MarkNewResource()
-		scm := tf_uc.ResourceOnlineTable().Schema
+		scm := online_table.ResourceOnlineTable().Schema
 		err := common.StructToData(ot, scm, d)
 		require.NoError(t, err)
 
@@ -894,7 +946,7 @@ func TestListUcAllowListSuccess(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, len(ic.testEmits), 3)
 	// Test ignore function
-	d := tf_uc.ResourceArtifactAllowlist().ToResource().TestResourceData()
+	d := artifact_allowlist.ResourceArtifactAllowlist().ToResource().TestResourceData()
 	d.MarkNewResource()
 	d.Set("id", "abc")
 	res := ic.Importables["databricks_artifact_allowlist"].Ignore(ic, &resource{
@@ -905,7 +957,7 @@ func TestListUcAllowListSuccess(t *testing.T) {
 	assert.Contains(t, ic.ignoredResources, "databricks_artifact_allowlist. id=abc")
 	// Test ignore function, with blocks
 	err = common.StructToData(
-		tf_uc.ArtifactAllowlistInfo{
+		artifact_allowlist.ArtifactAllowlistInfo{
 			ArtifactType: "INIT_SCRIPT",
 			ArtifactMatchers: []sdk_uc.ArtifactMatcher{
 				{
@@ -914,7 +966,7 @@ func TestListUcAllowListSuccess(t *testing.T) {
 				},
 			},
 		},
-		tf_uc.ResourceArtifactAllowlist().Schema, d)
+		artifact_allowlist.ResourceArtifactAllowlist().Schema, d)
 	assert.NoError(t, err)
 	res = ic.Importables["databricks_artifact_allowlist"].Ignore(ic, &resource{
 		ID:   "abc",
@@ -956,7 +1008,7 @@ func TestImportStorageCredentialGrants(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := tf_uc.ResourceStorageCredential().ToResource().TestResourceData()
+		d := storage_credential.ResourceStorageCredential().ToResource().TestResourceData()
 		d.SetId("abc")
 		err := resourcesMap["databricks_storage_credential"].Import(ic, &resource{
 			ID:   "abc",
@@ -999,7 +1051,7 @@ func TestImportExternalLocationGrants(t *testing.T) {
 		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		ic := importContextForTestWithClient(ctx, client)
-		d := tf_uc.ResourceExternalLocation().ToResource().TestResourceData()
+		d := external_location.ResourceExternalLocation().ToResource().TestResourceData()
 		d.SetId("abc")
 		err := resourcesMap["databricks_external_location"].Import(ic, &resource{
 			ID:   "abc",
@@ -1091,13 +1143,13 @@ func TestImportVectorSearchEndpoint(t *testing.T) {
 		ic.enableServices("vector-search")
 		ic.currentMetastore = currentMetastoreResponse
 
-		d := tf_vs.ResourceVectorSearchEndpoint().ToResource().TestResourceData()
+		d := vector_search_endpoint.ResourceVectorSearchEndpoint().ToResource().TestResourceData()
 		vse := sdk_vs.EndpointInfo{
 			Name: vseName,
 		}
 		d.SetId(vseName)
 		d.MarkNewResource()
-		scm := tf_vs.ResourceVectorSearchEndpoint().Schema
+		scm := vector_search_endpoint.ResourceVectorSearchEndpoint().Schema
 		err := common.StructToData(vse, scm, d)
 		require.NoError(t, err)
 
@@ -1123,7 +1175,7 @@ func TestImportVectorSearchIndex(t *testing.T) {
 		ic.currentMetastore = currentMetastoreResponse
 
 		vsiName := "main.tmp.vsi"
-		d := tf_vs.ResourceVectorSearchIndex().ToResource().TestResourceData()
+		d := vector_search_index.ResourceVectorSearchIndex().ToResource().TestResourceData()
 		ot := sdk_vs.VectorIndex{
 			Name:         vsiName,
 			PrimaryKey:   "id",
@@ -1148,7 +1200,7 @@ func TestImportVectorSearchIndex(t *testing.T) {
 		}
 		d.SetId(vsiName)
 		d.MarkNewResource()
-		scm := tf_vs.ResourceVectorSearchIndex().Schema
+		scm := vector_search_index.ResourceVectorSearchIndex().Schema
 		err := common.StructToData(ot, scm, d)
 		require.NoError(t, err)
 
@@ -1166,7 +1218,7 @@ func TestImportVectorSearchIndex(t *testing.T) {
 }
 
 func TestImportVectorSearchIndexWithDirectAccess(t *testing.T) {
-	d := tf_vs.ResourceVectorSearchIndex().ToResource().TestResourceData()
+	d := vector_search_index.ResourceVectorSearchIndex().ToResource().TestResourceData()
 	d.SetId("test-index")
 	d.Set("endpoint_name", "test-endpoint")
 
@@ -1600,17 +1652,17 @@ func TestCreateIsMatchingSecurableType_InvalidType(t *testing.T) {
 
 // testDataWrapper is a minimal mock for testing IsValidApproximation
 type testDataWrapper struct {
-	securableType interface{}
+	securableType any
 }
 
-func (t *testDataWrapper) Get(key string) interface{} {
+func (t *testDataWrapper) Get(key string) any {
 	if key == "securable.type" {
 		return t.securableType
 	}
 	return nil
 }
 
-func (t *testDataWrapper) GetOk(key string) (interface{}, bool) {
+func (t *testDataWrapper) GetOk(key string) (any, bool) {
 	if key == "securable.type" {
 		return t.securableType, t.securableType != nil
 	}
@@ -1623,7 +1675,7 @@ func (t *testDataWrapper) Id() string {
 
 func (t *testDataWrapper) SetId(id string) {}
 
-func (t *testDataWrapper) Set(key string, value interface{}) error {
+func (t *testDataWrapper) Set(key string, value any) error {
 	return nil
 }
 
@@ -1635,7 +1687,7 @@ func (t *testDataWrapper) IsPluginFramework() bool {
 	return true
 }
 
-func (t *testDataWrapper) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (t *testDataWrapper) GetTypedStruct(ctx context.Context, target any) error {
 	return nil
 }
 
@@ -1662,4 +1714,264 @@ func TestIsMatchingCatalogAndSchemaAndTablePluginFramework(t *testing.T) {
 	matcher := createIsMatchingCatalogAndSchemaAndTable("catalog", "schema", "name")
 	assert.True(t, matcher(ic, res, tableApproximation("src", "events", "audit"), "existing_table.name"))
 	assert.False(t, matcher(ic, res, tableApproximation("src", "other", "audit"), "existing_table.name"))
+}
+
+func TestEmitUcSecrets(t *testing.T) {
+	tests := []struct {
+		name  string
+		emit  func(ic *importContext)
+		emits map[string]bool
+	}{
+		{
+			name: "whole value",
+			emit: func(ic *importContext) { ic.emitUcSecretsFromString("{{secrets/main.default.pwd}}") },
+			emits: map[string]bool{
+				"databricks_secret_uc[<unknown>] (id: main.default.pwd)": true,
+			},
+		},
+		{
+			name: "several tokens embedded in a value",
+			emit: func(ic *importContext) {
+				ic.emitUcSecretsFromString("user={{secrets/main.default.user}};pwd={{secrets/main.other.pwd}}")
+			},
+			emits: map[string]bool{
+				"databricks_secret_uc[<unknown>] (id: main.default.user)": true,
+				"databricks_secret_uc[<unknown>] (id: main.other.pwd)":    true,
+			},
+		},
+		{
+			name:  "secret scope reference",
+			emit:  func(ic *importContext) { ic.emitUcSecretsFromString("{{secrets/scope/key}}") },
+			emits: map[string]bool{},
+		},
+		{
+			name:  "two-level name",
+			emit:  func(ic *importContext) { ic.emitUcSecretsFromString("{{secrets/main.pwd}}") },
+			emits: map[string]bool{},
+		},
+		{
+			name:  "mixed case",
+			emit:  func(ic *importContext) { ic.emitUcSecretsFromString("{{secrets/Main.Default.Pwd}}") },
+			emits: map[string]bool{"databricks_secret_uc[<unknown>] (id: main.default.pwd)": true},
+		},
+		{
+			name: "URL path characters",
+			emit: func(ic *importContext) {
+				ic.emitUcSecretsFromString("{{secrets/main.%2e%2e.pwd}}{{secrets/main.a?b.pwd}}")
+			},
+			emits: map[string]bool{},
+		},
+		{
+			name:  "plain value",
+			emit:  func(ic *importContext) { ic.emitUcSecretsFromString("main.default.pwd") },
+			emits: map[string]bool{},
+		},
+		{
+			name: "map values",
+			emit: func(ic *importContext) {
+				ic.emitUcSecretsFromMap(map[string]any{
+					"host":     "example.com",
+					"password": "{{secrets/main.default.pwd}}",
+				})
+			},
+			emits: map[string]bool{
+				"databricks_secret_uc[<unknown>] (id: main.default.pwd)": true,
+			},
+		},
+		{
+			name:  "not a map",
+			emit:  func(ic *importContext) { ic.emitUcSecretsFromMap(nil) },
+			emits: map[string]bool{},
+		},
+		{
+			name:  "three-level name",
+			emit:  func(ic *importContext) { ic.emitUcSecret("main.default.pwd") },
+			emits: map[string]bool{"databricks_secret_uc[<unknown>] (id: main.default.pwd)": true},
+		},
+		{
+			name:  "three-level name with URL path characters",
+			emit:  func(ic *importContext) { ic.emitUcSecret("main.default.a/b#c") },
+			emits: map[string]bool{},
+		},
+		{
+			name:  "empty name",
+			emit:  func(ic *importContext) { ic.emitUcSecret("") },
+			emits: map[string]bool{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ic := importContextForTest()
+			ic.enableServices("uc-secrets")
+			tt.emit(ic)
+			assert.Equal(t, tt.emits, ic.testEmits)
+		})
+	}
+}
+
+func TestImportUcSecretEmitsSchema(t *testing.T) {
+	ic := importContextForTest()
+	ic.enableServices("uc-secrets,uc-schemas")
+
+	err := importUcSecret(ic, &resource{Resource: "databricks_secret_uc", ID: "main.default.my_secret"})
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]bool{"databricks_schema[<unknown>] (id: main.default)": true}, ic.testEmits)
+}
+
+func TestImportUcSecretSchemaGrantsDependency(t *testing.T) {
+	tests := []struct {
+		name        string
+		schemaOwner string
+		dependsOn   []*resource
+		expected    []string
+	}{
+		{name: "schema owned by someone else", schemaOwner: "other@example.com",
+			expected: []string{"databricks_grants/schema/main.default"}},
+		{name: "schema owned by the exporting user", schemaOwner: "me@example.com", expected: nil},
+		{name: "dependency from the schema listing",
+			dependsOn: []*resource{{Resource: "databricks_grants", ID: "schema/main.default"}},
+			expected:  []string{"databricks_grants/schema/main.default"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+				mw.GetMockCatalogsAPI().EXPECT().GetByName(mock.Anything, "main").
+					Return(&sdk_uc.CatalogInfo{Name: "main", Owner: "me@example.com"}, nil)
+				if tt.schemaOwner != "" {
+					mw.GetMockSchemasAPI().EXPECT().GetByFullName(mock.Anything, "main.default").
+						Return(&sdk_uc.SchemaInfo{FullName: "main.default", Owner: tt.schemaOwner}, nil)
+				}
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				ic := importContextForTestWithClient(ctx, client)
+				ic.enableServices("uc-secrets,uc-schemas,uc-grants")
+				ic.meUserName = "me@example.com"
+
+				r := &resource{Resource: "databricks_secret_uc", ID: "main.default.my_secret", DependsOn: tt.dependsOn}
+				require.NoError(t, importUcSecret(ic, r))
+				var dependsOn []string
+				for _, dr := range r.DependsOn {
+					dependsOn = append(dependsOn, dr.Resource+"/"+dr.ID)
+				}
+				assert.Equal(t, tt.expected, dependsOn)
+			})
+		})
+	}
+}
+
+func TestUcSchemaOfSecret(t *testing.T) {
+	tests := []struct {
+		name         string
+		catalogOwner string
+		dependsOn    []*resource
+	}{
+		{name: "catalog owned by someone else", catalogOwner: "other@example.com",
+			dependsOn: []*resource{{Resource: "databricks_grants", ID: "catalog/main"}}},
+		{name: "catalog owned by the exporting user", catalogOwner: "me@example.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			qa.MockWorkspaceApply(t, func(mw *mocks.MockWorkspaceClient) {
+				mw.GetMockCatalogsAPI().EXPECT().GetByName(mock.Anything, "main").
+					Return(&sdk_uc.CatalogInfo{Name: "main", Owner: tt.catalogOwner}, nil)
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				ic := importContextForTestWithClient(ctx, client)
+				ic.enableServices("uc-secrets,uc-schemas,uc-grants")
+				ic.meUserName = "me@example.com"
+
+				assert.Equal(t, &resource{Resource: "databricks_schema", ID: "main.default", DependsOn: tt.dependsOn},
+					ic.ucSchemaOfSecret("main", "main.default"))
+			})
+		})
+	}
+}
+
+func TestConnectionWithUcSecretsExport(t *testing.T) {
+	qa.HTTPFixturesApply(t, []qa.HTTPFixture{
+		meAdminFixture,
+		currentMetastoreSuccess,
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/connections?max_results=0",
+			ReuseRequest: true,
+			Response: sdk_uc.ListConnectionsResponse{
+				Connections: []sdk_uc.ConnectionInfo{
+					{Name: "pg", FullName: "pg", MetastoreId: "12345678-1234", ConnectionType: "POSTGRESQL"},
+				},
+			},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/connections/pg?",
+			ReuseRequest: true,
+			Response: sdk_uc.ConnectionInfo{
+				Name:           "pg",
+				FullName:       "pg",
+				MetastoreId:    "12345678-1234",
+				ConnectionType: "POSTGRESQL",
+				Options: map[string]string{
+					"host":     "example.com",
+					"user":     "{{secrets/Main.Default.User}}",
+					"password": "{{secrets/main.default.pwd}}",
+				},
+			},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/secrets/main.default.user?",
+			ReuseRequest: true,
+			Response: sdk_uc.Secret{FullName: "main.default.user", CatalogName: "main",
+				SchemaName: "default", Name: "user"},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/secrets/main.default.pwd?",
+			ReuseRequest: true,
+			Response: sdk_uc.Secret{FullName: "main.default.pwd", CatalogName: "main",
+				SchemaName: "default", Name: "pwd"},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/schemas/main.default?",
+			ReuseRequest: true,
+			Response: sdk_uc.SchemaInfo{CatalogName: "main", Name: "default", FullName: "main.default",
+				SecretStorage: &sdk_uc.SchemaInfoSchemaSecretStorage{StorageType: "STORAGE_TYPE_EXTERNAL",
+					ConnectionName: "pg"}},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/connections?max_results=0&parent=schemas%2Fmain.default",
+			ReuseRequest: true,
+			Response:     sdk_uc.ListConnectionsResponse{},
+		},
+	}, func(ctx context.Context, client *common.DatabricksClient) {
+		tmpDir := fmt.Sprintf("/tmp/tf-%s", qa.RandomName())
+		defer os.RemoveAll(tmpDir)
+
+		ic := newImportContext(client)
+		ic.noFormat = true
+		ic.Directory = tmpDir
+		ic.enableListing("uc-connections")
+		ic.enableServices("uc-connections,uc-secrets,uc-schemas")
+
+		err := ic.Run()
+		assert.NoError(t, err)
+
+		content, err := os.ReadFile(tmpDir + "/uc-connections.tf")
+		assert.NoError(t, err)
+		contentStr := normalizeWhitespace(string(content))
+		assert.Contains(t, contentStr, `host = "example.com"`)
+		assert.Contains(t, contentStr, `user = "{{secrets/${databricks_secret_uc.main_default_user.full_name}}}"`)
+		assert.Contains(t, contentStr, `password = "{{secrets/${databricks_secret_uc.main_default_pwd.full_name}}}"`)
+
+		content, err = os.ReadFile(tmpDir + "/uc-schemas.tf")
+		assert.NoError(t, err)
+		assert.Contains(t, normalizeWhitespace(string(content)),
+			`connection_name = databricks_connection.postgresql_pg.name`)
+
+		content, err = os.ReadFile(tmpDir + "/uc-secrets.tf")
+		assert.NoError(t, err)
+		contentStr = normalizeWhitespace(string(content))
+		assert.Contains(t, contentStr, `resource "databricks_secret_uc" "main_default_user"`)
+		assert.Contains(t, contentStr, `resource "databricks_secret_uc" "main_default_pwd"`)
+	})
 }

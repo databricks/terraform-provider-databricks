@@ -3,17 +3,19 @@ package exporter
 import (
 	"fmt"
 	"log"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/databricks/terraform-provider-databricks/workspace"
-
-	"golang.org/x/exp/slices"
-
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/databricks/terraform-provider-databricks/products/directory"
+	"github.com/databricks/terraform-provider-databricks/products/notebook"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_file"
+	"github.com/databricks/terraform-provider-databricks/workspace"
 )
 
 func isSupportedWorkspaceObject(obj workspace.ObjectStatus) bool {
@@ -212,11 +214,9 @@ func workspaceObjectResouceName(ic *importContext, d *schema.ResourceData) strin
 	name := d.Get("path").(string)
 	if name == "" {
 		return d.Id()
-	} else {
-		name = nameNormalizationRegex.ReplaceAllString(name[1:], "_") + "_" +
-			strconv.FormatInt(int64(d.Get("object_id").(int)), 10)
 	}
-	return name
+	return nameNormalizationRegex.ReplaceAllString(name[1:], "_") + "_" +
+		strconv.FormatInt(int64(d.Get("object_id").(int)), 10)
 }
 
 func wsObjectGetModifiedAt(obs workspace.ObjectStatus) int64 {
@@ -239,11 +239,11 @@ func (ic *importContext) maybeEmitWorkspaceObject(resourceType, path string, obj
 		if obj != nil {
 			switch resourceType {
 			case "databricks_notebook":
-				data = workspace.ResourceNotebook().ToResource().TestResourceData()
+				data = notebook.ResourceNotebook().ToResource().TestResourceData()
 			case "databricks_workspace_file":
-				data = workspace.ResourceWorkspaceFile().ToResource().TestResourceData()
+				data = workspace_file.ResourceWorkspaceFile().ToResource().TestResourceData()
 			case "databricks_directory":
-				data = workspace.ResourceDirectory().ToResource().TestResourceData()
+				data = directory.ResourceDirectory().ToResource().TestResourceData()
 			}
 			if data != nil {
 				data = ic.generateNewData(data, resourceType, path, obj)

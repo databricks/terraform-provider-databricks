@@ -1,0 +1,1176 @@
+# Recorded from a live workspace with the serverless_compute and compute_policy previews.
+# Compute, user and group IDs are replaced with stable fake values.
+# To record again: create a custom automated compute policy, put the workspace's real
+# Default Interactive, Default Automated and custom compute IDs in place of
+# 11111111-1111-4111-8111-000000000001, -000000000002 and -000000000003, then restore
+# CAN_USE for users on both default computes after recording.
+version: 1
+host_metadata: # Dummy host metadata.
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+recording:
+  # Runs only while recording. Replay never creates this group.
+  environment_template: |
+    resource "databricks_group" "replay" {
+      display_name = "permissions-replay-0"
+    }
+steps:
+  - name: create_permissions
+    config: |
+      resource "databricks_permissions" "interactive" {
+        default_serverless_compute = "INTERACTIVE"
+        access_control {
+          group_name       = "permissions-replay-0"
+          permission_level = "CAN_USE"
+        }
+      }
+      resource "databricks_permissions" "automated" {
+        default_compute_policy = "AUTOMATED"
+        access_control {
+          group_name       = "users"
+          permission_level = "CAN_USE"
+        }
+      }
+      resource "databricks_permissions" "custom" {
+        compute_policy_id = "11111111-1111-4111-8111-000000000003"
+        access_control {
+          group_name       = "permissions-replay-0"
+          permission_level = "CAN_USE"
+        }
+      }
+    state:
+      resources:
+        databricks_permissions.interactive:
+          attributes:
+            - path: [id]
+              equals: /serverless-compute/11111111-1111-4111-8111-000000000001
+            - path: [default_serverless_compute]
+              equals: INTERACTIVE
+            - path: [serverless_compute_id]
+              equals: null
+        databricks_permissions.automated:
+          attributes:
+            - path: [id]
+              equals: /compute-policy/11111111-1111-4111-8111-000000000002
+            - path: [default_compute_policy]
+              equals: AUTOMATED
+            - path: [compute_policy_id]
+              equals: null
+        databricks_permissions.custom:
+          attributes:
+            - path: [id]
+              equals: /compute-policy/11111111-1111-4111-8111-000000000003
+            - path: [compute_policy_id]
+              equals: 11111111-1111-4111-8111-000000000003
+            - path: [object_type]
+              equals: compute-policy
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/serverless-compute
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              serverless_computes:
+                - can_manage: true
+                  can_use: true
+                  compute_type: COMPUTE_TYPE_INTERACTIVE
+                  create_time: "2026-12-03T16:03:27.388Z"
+                  is_default: true
+                  name: Default Interactive Compute
+                  serverless_compute_id: 11111111-1111-4111-8111-000000000001
+      - request:
+          method: GET
+          path: /api/2.0/policies/compute
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              compute_policies:
+                - allowed_compute_products:
+                    automated: {}
+                  can_manage: true
+                  can_use: true
+                  compute_policy_id: 11111111-1111-4111-8111-000000000002
+                  create_time: "2026-12-03T16:03:28.131Z"
+                  display_name: Default Automated Compute
+                  is_default: true
+                - allowed_compute_products:
+                    automated: {}
+                  can_manage: true
+                  can_use: true
+                  compute_policy_id: 11111111-1111-4111-8111-000000000003
+                  create_time: "2026-12-03T16:04:47.307Z"
+                  created_by_id: "1000"
+                  display_name: tf-recording-custom
+                  is_default: false
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: permissions-replay-0
+                  permission_level: CAN_USE
+                - permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+              object_type: compute-policy
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: users
+                  permission_level: CAN_USE
+                - permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: users
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+              object_type: compute-policy
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: permissions-replay-0
+                  permission_level: CAN_USE
+                - permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /serverless-compute
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+              object_type: serverless-compute
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+              object_type: compute-policy
+      - request:
+          method: GET
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: users
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+              object_type: compute-policy
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /serverless-compute
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+              object_type: serverless-compute
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              emails:
+                - primary: true
+                  type: work
+                  value: 11111111-1111-4111-8111-000000000000
+              groups:
+                - $ref: Groups/1001
+                  display: users
+                  type: direct
+                  value: "1001"
+                - $ref: Groups/1002
+                  display: admins
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: account users
+                  type: direct
+                  value: "1003"
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: 11111111-1111-4111-8111-000000000000
+      - request:
+          method: GET
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: users
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+              object_type: compute-policy
+      - request:
+          method: GET
+          path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /serverless-compute
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+              object_type: serverless-compute
+      - request:
+          method: GET
+          path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  user_name: 11111111-1111-4111-8111-000000000000
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_USE
+                  group_name: permissions-replay-0
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /compute-policy
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+              object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+              object_type: compute-policy
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: GET
+        path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: permissions-replay-0
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /serverless-compute
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+            object_type: serverless-compute
+    - request:
+        method: GET
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: permissions-replay-0
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+            object_type: compute-policy
+    - request:
+        method: GET
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: users
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+            object_type: compute-policy
+    - request:
+        method: GET
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: permissions-replay-0
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+            object_type: compute-policy
+    - request:
+        method: GET
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: users
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+            object_type: compute-policy
+    - request:
+        method: GET
+        path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_USE
+                group_name: permissions-replay-0
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /serverless-compute
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+            object_type: serverless-compute
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: GET
+        path: /api/2.0/preview/scim/v2/Me
+        query:
+          excludedAttributes:
+            - entitlements
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            active: true
+            emails:
+              - primary: true
+                type: work
+                value: 11111111-1111-4111-8111-000000000000
+            groups:
+              - $ref: Groups/1001
+                display: users
+                type: direct
+                value: "1001"
+              - $ref: Groups/1002
+                display: admins
+                type: direct
+                value: "1002"
+              - $ref: Groups/1003
+                display: account users
+                type: direct
+                value: "1003"
+            id: "1000"
+            schemas:
+              - urn:ietf:params:scim:schemas:core:2.0:User
+              - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+            userName: 11111111-1111-4111-8111-000000000000
+    - request:
+        method: PUT
+        path: /api/2.0/permissions/serverless-compute/11111111-1111-4111-8111-000000000001
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /serverless-compute
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /serverless-compute/11111111-1111-4111-8111-000000000001
+            object_type: serverless-compute
+    - request:
+        method: PUT
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000002
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000002
+            object_type: compute-policy
+    - request:
+        method: PUT
+        path: /api/2.0/permissions/compute-policy/11111111-1111-4111-8111-000000000003
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            access_control_list:
+              - all_permissions:
+                  - inherited: false
+                    permission_level: CAN_MANAGE
+                user_name: 11111111-1111-4111-8111-000000000000
+              - all_permissions:
+                  - inherited: true
+                    inherited_from_object:
+                      - /compute-policy
+                    permission_level: CAN_MANAGE
+                group_name: admins
+            object_id: /compute-policy/11111111-1111-4111-8111-000000000003
+            object_type: compute-policy

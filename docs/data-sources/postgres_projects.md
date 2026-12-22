@@ -23,8 +23,11 @@ output "project_names" {
 
 ## Arguments
 The following arguments are supported:
-* `page_size` (integer, optional) - Upper bound for the number of projects returned. Cannot be negative. Values above the maximum
-  page size are reduced to that maximum
+* `page_size` (integer, optional) - The requested number of projects in one page. Cannot be negative. If not set or 0, the default
+  is 10. A value above 100 is lowered to 100 without an error. A page can contain fewer projects,
+  or none, while `next_page_token` is set; keep reading pages until `next_page_token` is empty. A
+  page can contain more projects than this number when several projects were created at the same
+  time
 * `show_deleted` (boolean, optional) - Whether to include soft-deleted projects in the response.
   When true, soft-deleted projects are included alongside active projects.
   Hard-deleted and already-purged projects are never returned
@@ -128,6 +131,7 @@ This data source exports a single attribute, `projects`. It is a list of resourc
 * `branch_logical_size_limit_bytes` (integer) - The logical size limit for a branch
 * `budget_policy_id` (string) - The budget policy that is applied to the project
 * `compute_last_active_time` (string) - The most recent time when any endpoint of this project was active
+* `compute_policy_id` (string) - The compute policy that is applied to the project
 * `custom_tags` (list of ProjectCustomTag) - The effective custom tags associated with the project
 * `default_branch` (string) - The full resource path of the default branch of the project
 * `default_endpoint_settings` (ProjectDefaultEndpointSettings) - The effective default endpoint settings

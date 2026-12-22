@@ -7,7 +7,7 @@ subcategory: "Security"
 
 Security-conscious enterprises that use cloud SaaS applications need to restrict access to their own employees. Authentication helps to prove user identity, but that does not enforce network location of the users. Accessing a cloud service from an unsecured network can pose security risks to an enterprise, especially when the user may have authorized access to sensitive or personal data. Enterprise network perimeters apply security policies and limit access to external services (for example, firewalls, proxies, DLP, and logging), so access beyond these controls are assumed to be untrusted. Please see [IP Access List](https://docs.databricks.com/security/network/ip-access-list.html) for full feature documentation.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 -> The total number of IP addresses and CIDR scopes provided across all ACL Lists in a workspace can not exceed 1000.  Refer to the docs above for specifics.
 
@@ -52,7 +52,21 @@ In addition to all arguments above, the following attributes are exported:
 
 ## Import
 
-The databricks_ip_access_list can be imported using id:
+The databricks_ip_access_list can be imported using its list ID.
+
+To find the list ID, list the workspace's IP access lists and take the `list_id` of the entry whose `label` matches the list you want to import. With the [Databricks CLI](https://docs.databricks.com/dev-tools/cli/index.html):
+
+```bash
+databricks ip-access-lists list -o json | jq -r '.[] | select(.label == "allow_in") | .list_id'
+```
+
+Or call the [IP Access Lists API](https://docs.databricks.com/api/workspace/ipaccesslists/list) directly, here through the CLI's authenticated `api` command:
+
+```bash
+databricks api get /api/2.0/ip-access-lists | jq -r '.ip_access_lists[] | select(.label == "allow_in") | .list_id'
+```
+
+Then import the list using that ID:
 
 ```hcl
 import {

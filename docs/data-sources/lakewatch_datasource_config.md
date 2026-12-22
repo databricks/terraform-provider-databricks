@@ -22,8 +22,7 @@ The following arguments are supported:
 ## Attributes
 The following attributes are exported:
 * `default_compute_mode` (string) - Default compute mode applied to datasource ingestion jobs when the
-  individual datasource doesn't override it. v1
-  `datasources.defaultComputeMode`. Possible values are: `DS_COMPUTE_PERFORMANCE_OPTIMIZED`, `DS_COMPUTE_STANDARD`
+  individual datasource doesn't override it. Possible values are: `DS_COMPUTE_PERFORMANCE_OPTIMIZED`, `DS_COMPUTE_STANDARD`
 * `default_folder` (string) - Schema name of the registered folder (in this catalog) that a new datasource
   is placed in when the request does not specify a schema. Must name a schema
   registered as a folder. Omit to clear. Reads return the value as supplied; the

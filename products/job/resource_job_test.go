@@ -3760,3 +3760,436 @@ func TestJobResource_SparkConfDiffSuppress(t *testing.T) {
 	assert.True(t, scs.DiffSuppressFunc("new_cluster.0.spark_conf.%", "1", "0", nil))
 	assert.False(t, scs.DiffSuppressFunc("new_cluster.0.spark_conf.%", "1", "1", nil))
 }
+
+func TestJobSettingsResourceIsMultiTask(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		settings jobs.JobSettings
+		want     bool
+	}{
+		{name: "legacy schedule", settings: jobs.JobSettings{Schedule: &jobs.CronSchedule{}}},
+		{name: "multi-task format", settings: jobs.JobSettings{Format: "MULTI_TASK"}, want: true},
+		{name: "tasks", settings: jobs.JobSettings{Tasks: []jobs.Task{{TaskKey: "main"}}}, want: true},
+		{name: "array triggers without tasks", settings: jobs.JobSettings{Triggers: []jobs.TriggerConfiguration{{}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := JobSettingsResource{JobSettings: tc.settings}
+			require.Equal(t, tc.want, settings.isMultiTask())
+		})
+	}
+}
+
+const legacyJobWithIgnoredTriggers = `{"job_id":101,"settings":{"name":"legacy-notebook","existing_cluster_id":"abc","notebook_task":{"notebook_path":"/Shared/legacy"},"max_concurrent_runs":1,"format":"SINGLE_TASK"}}`
+
+func TestResourceJobRefreshWithIgnoredTriggers(t *testing.T) {
+	r := ResourceJob().ToResource()
+	d := r.Data(nil)
+	d.SetId("101")
+	for name, value := range map[string]any{
+		"name": "legacy-notebook", "format": "SINGLE_TASK",
+		"existing_cluster_id": "abc", "max_concurrent_runs": 1,
+		"notebook_task": []any{map[string]any{"notebook_path": "/Shared/legacy"}},
+		"triggers": []any{map[string]any{
+			"periodic": []any{map[string]any{"interval": 1, "unit": "DAYS"}},
+		}},
+	} {
+		require.NoError(t, d.Set(name, value))
+	}
+	client, server, err := qa.HttpFixtureClientWithToken(t, []qa.HTTPFixture{
+		{Method: "GET", Resource: "/api/2.0/jobs/get?job_id=101", Response: legacyJobWithIgnoredTriggers},
+	}, "...")
+	require.NoError(t, err)
+	defer server.Close()
+	client.Config.WithTesting()
+
+	diags := r.ReadContext(t.Context(), d, client)
+	require.False(t, diags.HasError(), "%v", diags)
+	assert.Equal(t, "SINGLE_TASK", d.Get("format"))
+	assert.Equal(t, "abc", d.Get("existing_cluster_id"))
+	assert.Equal(t, "/Shared/legacy", d.Get("notebook_task.0.notebook_path"))
+	assert.Equal(t, "DAYS", d.Get("triggers.0.periodic.0.unit"))
+	assert.Empty(t, d.Get("task"))
+}
+
+func TestResourceJobRemoveIgnoredTriggersKeepsLegacyTask(t *testing.T) {
+	qa.ResourceFixture{
+		Fixtures: []qa.HTTPFixture{
+			{Method: "POST", Resource: "/api/2.0/jobs/reset", ExpectedRequest: map[string]any{
+				"job_id": 101,
+				"new_settings": map[string]any{
+					"name": "legacy-notebook", "existing_cluster_id": "abc",
+					"notebook_task":       map[string]any{"notebook_path": "/Shared/legacy"},
+					"max_concurrent_runs": 1, "format": "SINGLE_TASK",
+				},
+			}},
+			{Method: "GET", Resource: "/api/2.0/jobs/get?job_id=101", Response: legacyJobWithIgnoredTriggers},
+		},
+		Resource: ResourceJob(), Update: true, ID: "101",
+		InstanceState: map[string]string{
+			"id": "101", "name": "legacy-notebook", "format": "SINGLE_TASK",
+			"existing_cluster_id": "abc", "max_concurrent_runs": "1",
+			"notebook_task.#": "1", "notebook_task.0.notebook_path": "/Shared/legacy",
+			"always_running": "false", "control_run_state": "false",
+			"triggers.#": "1", "triggers.0.periodic.#": "1",
+			"triggers.0.periodic.0.interval": "1", "triggers.0.periodic.0.unit": "DAYS",
+		},
+		HCL: `
+name = "legacy-notebook"
+existing_cluster_id = "abc"
+notebook_task {
+  notebook_path = "/Shared/legacy"
+}`,
+	}.ApplyAndExpectData(t, map[string]any{
+		"existing_cluster_id":           "abc",
+		"notebook_task.0.notebook_path": "/Shared/legacy",
+		"format":                        "SINGLE_TASK",
+		"triggers.#":                    0,
+	})
+}
+
+const ignoredArrayTrigger = `
+triggers {
+  periodic {
+    interval = 1
+    unit = "DAYS"
+  }
+}
+`
+
+const legacyNotebookTask = `
+existing_cluster_id = "abc"
+notebook_task {
+  notebook_path = "/Shared/legacy"
+}
+`
+
+func TestResourceJobCreateKeepsLegacyRouting(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		config       string
+		request      JobSettings
+		triggerCount int
+	}{
+		{
+			name:    "taskless",
+			request: JobSettings{Name: "legacy", MaxConcurrentRuns: 1},
+		},
+		{
+			name:         "taskless with an ignored trigger",
+			config:       ignoredArrayTrigger,
+			request:      JobSettings{Name: "legacy", MaxConcurrentRuns: 1},
+			triggerCount: 1,
+		},
+		{
+			name: "taskless with an empty override map",
+			config: `
+triggers {
+  pause_status = "PAUSE"
+  periodic {
+    interval = 1
+    unit = "DAYS"
+  }
+  overrides {
+    job_parameters = {}
+  }
+}
+`,
+			request:      JobSettings{Name: "legacy", MaxConcurrentRuns: 1},
+			triggerCount: 1,
+		},
+		{
+			name: "legacy notebook and schedule with an ignored trigger",
+			config: legacyNotebookTask + ignoredArrayTrigger + `
+schedule {
+  quartz_cron_expression = "0 0 12 * * ?"
+  timezone_id = "UTC"
+  pause_status = "PAUSED"
+}
+`,
+			request: JobSettings{
+				Name:              "legacy",
+				MaxConcurrentRuns: 1,
+				ExistingClusterID: "abc",
+				NotebookTask:      &NotebookTask{NotebookPath: "/Shared/legacy"},
+				Schedule: &CronSchedule{
+					QuartzCronExpression: "0 0 12 * * ?",
+					TimezoneID:           "UTC",
+					PauseStatus:          "PAUSED",
+				},
+			},
+			triggerCount: 1,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := tc.request
+			settings.Format = "SINGLE_TASK"
+			qa.ResourceFixture{
+				Fixtures: []qa.HTTPFixture{
+					{Method: "POST", Resource: "/api/2.0/jobs/create", ExpectedRequest: tc.request, Response: Job{JobID: 101}},
+					{Method: "GET", Resource: "/api/2.0/jobs/get?job_id=101", Response: Job{JobID: 101, Settings: &settings}},
+				},
+				Resource: ResourceJob(),
+				Create:   true,
+				HCL:      "name = \"legacy\"\n" + tc.config,
+			}.ApplyAndExpectData(t, map[string]any{
+				"id": "101", "name": "legacy", "triggers.#": tc.triggerCount,
+			})
+		})
+	}
+}
+
+const legacyOverrideDiagnostic = "triggers.overrides.job_parameters requires Jobs API 2.2. Define tasks and their cluster settings inside task blocks"
+
+func TestResourceJobPlanRejectsIncompatibleTriggerOverrides(t *testing.T) {
+	const override = `
+triggers {
+  periodic {
+    interval = 1
+    unit = "DAYS"
+  }
+  overrides {
+    job_parameters = { region = "" }
+  }
+}
+`
+	for _, tc := range []struct {
+		name   string
+		config string
+	}{
+		{name: "taskless"},
+		{name: "legacy notebook and cluster", config: legacyNotebookTask},
+		{name: "task with top-level cluster", config: `
+existing_cluster_id = "abc"
+task {
+  task_key = "ingest"
+  notebook_task {
+    notebook_path = "/Shared/ingest"
+  }
+}
+`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			qa.ResourceFixture{
+				Fixtures: []qa.HTTPFixture{},
+				Resource: ResourceJob(),
+				Create:   true,
+				HCL:      tc.config + override,
+			}.ExpectError(t, legacyOverrideDiagnostic)
+		})
+	}
+}
+
+func TestResourceJobRejectsLegacyOverridesAtWrite(t *testing.T) {
+	r := ResourceJob()
+	d := r.ToResource().Data(nil)
+	require.NoError(t, d.Set("triggers", []any{map[string]any{
+		"overrides": []any{map[string]any{"job_parameters": map[string]any{"region": ""}}},
+	}}))
+	qa.MockWorkspaceApply(t, func(*mocks.MockWorkspaceClient) {}, func(ctx context.Context, client *common.DatabricksClient) {
+		d.MarkNewResource()
+		require.EqualError(t, r.Create(ctx, d, client), legacyOverrideDiagnostic)
+
+		d.SetId("101")
+		require.EqualError(t, r.Update(ctx, d, client), legacyOverrideDiagnostic)
+	})
+}
+
+func TestValidateTriggerParameterOverridesWithTopLevelRetries(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		format jobs.Format
+		tasks  []jobs.Task
+	}{
+		{name: "task blocks", tasks: []jobs.Task{{TaskKey: "ingest"}}},
+		{name: "MULTI_TASK format", format: jobs.FormatMultiTask},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := JobSettingsResource{
+				JobSettings: jobs.JobSettings{
+					Format: tc.format,
+					Tasks:  tc.tasks,
+					Triggers: []jobs.TriggerConfiguration{{
+						Overrides: &jobs.TriggerConfigurationOverrides{JobParameters: map[string]string{"region": "eu"}},
+					}},
+				},
+				MaxRetries:             3,
+				MinRetryIntervalMillis: 5000,
+				RetryOnTimeout:         true,
+			}
+
+			require.NoError(t, settings.validateTriggerParameterOverrides(true))
+		})
+	}
+}
+
+func TestResourceJobCreateWithEmptyTriggerOverrides(t *testing.T) {
+	tasks := []jobs.Task{{
+		TaskKey:           "ingest",
+		ExistingClusterId: "abc",
+		NotebookTask:      &jobs.NotebookTask{NotebookPath: "/Shared/ingest"},
+	}}
+	triggers := []jobs.TriggerConfiguration{
+		{
+			PauseStatus: jobs.PauseStatusUnpaused,
+			Periodic: &jobs.PeriodicTriggerConfiguration{
+				Interval: 1,
+				Unit:     jobs.PeriodicTriggerConfigurationTimeUnitDays,
+			},
+		},
+		{
+			PauseStatus: jobs.PauseStatusPaused,
+			Schedule: &jobs.CronTriggerConfiguration{
+				QuartzCronExpression: "0 0 12 * * ?",
+				TimezoneId:           "UTC",
+			},
+		},
+	}
+	queue := &jobs.QueueSettings{Enabled: false}
+	qa.ResourceFixture{
+		MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+			e := w.GetMockJobsAPI().EXPECT()
+			e.Create(mock.Anything, jobs.CreateJob{
+				Name:              "trigger-plan-convergence",
+				MaxConcurrentRuns: 1,
+				Tasks:             tasks,
+				Triggers:          triggers,
+				Queue:             queue,
+			}).Return(&jobs.CreateResponse{JobId: 101}, nil)
+			e.Get(mock.Anything, jobs.GetJobRequest{JobId: 101}).Return(&jobs.Job{
+				JobId: 101,
+				Settings: &jobs.JobSettings{
+					Name:              "trigger-plan-convergence",
+					Format:            jobs.FormatMultiTask,
+					MaxConcurrentRuns: 1,
+					Tasks:             tasks,
+					Triggers:          triggers,
+					Queue:             queue,
+				},
+			}, nil)
+		},
+		Resource: ResourceJob(),
+		Create:   true,
+		HCL: `
+name = "trigger-plan-convergence"
+task {
+  task_key            = "ingest"
+  existing_cluster_id = "abc"
+  notebook_task {
+    notebook_path = "/Shared/ingest"
+  }
+}
+triggers {
+  pause_status = "UNPAUSED"
+  periodic {
+    interval = 1
+    unit     = "DAYS"
+  }
+  overrides {}
+}
+triggers {
+  pause_status = "PAUSED"
+  schedule {
+    quartz_cron_expression = "0 0 12 * * ?"
+    timezone_id            = "UTC"
+  }
+  overrides {
+    job_parameters = {}
+  }
+}
+`,
+	}.ApplyNoError(t)
+}
+
+func TestResourceJobReadTriggerOverrides(t *testing.T) {
+	first := jobs.TriggerConfiguration{
+		PauseStatus: jobs.PauseStatusPaused,
+		Periodic: &jobs.PeriodicTriggerConfiguration{
+			Interval: 1,
+			Unit:     jobs.PeriodicTriggerConfigurationTimeUnitDays,
+		},
+	}
+	second := jobs.TriggerConfiguration{
+		PauseStatus: jobs.PauseStatusPaused,
+		Schedule: &jobs.CronTriggerConfiguration{
+			QuartzCronExpression: "0 0 12 * * ?",
+			TimezoneId:           "UTC",
+		},
+	}
+	emptyFirst, emptySecond := first, second
+	emptyFirst.Overrides = &jobs.TriggerConfigurationOverrides{}
+	emptySecond.Overrides = &jobs.TriggerConfigurationOverrides{}
+	full, remaining := first, first
+	full.Overrides = &jobs.TriggerConfigurationOverrides{JobParameters: map[string]string{"region": "", "zone": "west"}}
+	remaining.Overrides = &jobs.TriggerConfigurationOverrides{JobParameters: map[string]string{"zone": "west"}}
+
+	for _, tc := range []struct {
+		name   string
+		prior  []jobs.TriggerConfiguration
+		remote []jobs.TriggerConfiguration
+		want   []jobs.TriggerConfiguration
+	}{
+		{
+			name:   "preserves a bare block when GET omits overrides",
+			prior:  []jobs.TriggerConfiguration{emptyFirst},
+			remote: []jobs.TriggerConfiguration{first},
+			want:   []jobs.TriggerConfiguration{emptyFirst},
+		},
+		{
+			name:   "drops a nonempty block when GET omits overrides",
+			prior:  []jobs.TriggerConfiguration{full},
+			remote: []jobs.TriggerConfiguration{first},
+			want:   []jobs.TriggerConfiguration{first},
+		},
+		{
+			name:   "keeps an absent block absent",
+			prior:  []jobs.TriggerConfiguration{first},
+			remote: []jobs.TriggerConfiguration{first},
+			want:   []jobs.TriggerConfiguration{first},
+		},
+		{
+			name:   "preserves an empty block at the second trigger",
+			prior:  []jobs.TriggerConfiguration{first, emptySecond},
+			remote: []jobs.TriggerConfiguration{first, second},
+			want:   []jobs.TriggerConfiguration{first, emptySecond},
+		},
+		{
+			name:   "reflects removal of a key from a nonempty map",
+			prior:  []jobs.TriggerConfiguration{full},
+			remote: []jobs.TriggerConfiguration{remaining},
+			want:   []jobs.TriggerConfiguration{remaining},
+		},
+		{
+			name:   "reflects reordered triggers and their remote overrides",
+			prior:  []jobs.TriggerConfiguration{full, emptySecond},
+			remote: []jobs.TriggerConfiguration{second, full},
+			want:   []jobs.TriggerConfiguration{second, full},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := ResourceJob().ToResource()
+			prior := r.Data(nil)
+			prior.MarkNewResource()
+			prior.SetId("101")
+			require.NoError(t, common.StructToData(JobSettingsResource{JobSettings: jobs.JobSettings{
+				Format: jobs.FormatMultiTask, Triggers: tc.prior,
+			}}, jobsGoSdkSchema, prior))
+			d := r.Data(prior.State())
+
+			qa.MockWorkspaceApply(t, func(w *mocks.MockWorkspaceClient) {
+				w.GetMockJobsAPI().EXPECT().Get(mock.Anything, jobs.GetJobRequest{JobId: 101}).Return(&jobs.Job{
+					JobId: 101,
+					Settings: &jobs.JobSettings{
+						Format: jobs.FormatMultiTask, Triggers: tc.remote,
+					},
+				}, nil)
+			}, func(ctx context.Context, client *common.DatabricksClient) {
+				diags := r.ReadContext(ctx, d, client)
+				require.False(t, diags.HasError(), "%v", diags)
+			})
+
+			var refreshed JobSettingsResource
+			common.DataToStructPointer(d, jobsGoSdkSchema, &refreshed)
+			require.Equal(t, tc.want, refreshed.Triggers)
+		})
+	}
+}

@@ -2,7 +2,9 @@
 subcategory: "AI/BI"
 ---
 # databricks_zero_ops_agent Resource
-[![Private Preview](https://img.shields.io/badge/Release_Stage-Private_Preview-blueviolet)](https://docs.databricks.com/aws/en/release-notes/release-types)
+[![Public Beta](https://img.shields.io/badge/Release_Stage-Public_Beta-orange)](https://docs.databricks.com/aws/en/release-notes/release-types)
+
+[API Documentation](https://docs.databricks.com/api/workspace/zeroops)
 
 Manages a Genie ZeroOps Agent in the workspace.
 
@@ -12,10 +14,16 @@ all `scope.include` selectors first, then all `scope.exclude` selectors.
 
 `custom_instructions_path` is the path to a workspace file with instructions for
 the agent.
-`automatic_maintenance.mode` is `BASIC_RETRY_ONLY` (the default, retries transient
-failures) or `NO_AUTOMATIC_MAINTENANCE`.
 
-Deleting an agent also deletes the insights it created.
+You must set `automatic_maintenance.mode` when you create an agent.
+
+- `NO_AUTOMATIC_MAINTENANCE` lets the agent investigate issues without taking
+  automatic action.
+- `BASIC_RETRY_ONLY` opts the agent in to automatic retries (coming soon).
+  When this feature becomes available in your workspace, ZeroOps will start
+  retrying eligible jobs that fail with transient errors.
+
+When you remove an agent, its insights will no longer be available.
 
 
 ## Example Usage
@@ -32,6 +40,10 @@ resource "databricks_zero_ops_agent" "example" {
   display_name = "Data engineering monitoring"
   run_as = {
     service_principal_name = var.run_as_service_principal_id
+  }
+  automatic_maintenance = {
+    # Opt in now for automatic retries when they become available.
+    mode = "BASIC_RETRY_ONLY"
   }
   scope = {
     include = [
@@ -57,13 +69,9 @@ resource "databricks_zero_ops_agent" "example" {
 The following arguments are supported:
 * `display_name` (string, required) - User-provided display name for the agent, between 1 and 63 Unicode characters.
   Must not be blank. Does not need to be unique. May be unset on existing agents
-* `run_as` (ExecutionIdentity, required) - The identity used to investigate issues. Create requests and update requests
-  that change this field must set it to the caller or to a service principal
-  for which the caller has the `CAN_USE` permission. Update requests that resend
-  the unchanged identity don't require this permission.
+* `automatic_maintenance` (ZeroOpsAgentAutomaticMaintenance, optional) - Configures automatic maintenance. This field must be explicitly set.
   
-  The agent can monitor assets and query data only if the `run_as` identity can access them
-* `automatic_maintenance` (ZeroOpsAgentAutomaticMaintenance, optional) - Configures automatic maintenance. This field must be explicitly set
+  Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger retries yet
 * `custom_instructions_path` (string, optional) - Path to a workspace file containing custom instructions for the agent.
   
   Custom instructions may contain guidance for the agent, such as
@@ -76,14 +84,20 @@ The following arguments are supported:
 * `pause_status` (string, optional) - Controls whether the agent investigates new issues. When unspecified, the behavior
   defaults to `UNPAUSED`. If the agent was previously unpaused, pausing it does not
   automatically disable data quality monitoring for referenced schemas. Possible values are: `PAUSED`, `UNPAUSED`
+* `run_as` (ExecutionIdentity, optional) - The identity used to investigate issues. Create requests and update requests
+  that change this field must set it to the caller or to a service principal
+  for which the caller has the `CAN_USE` permission. Update requests that resend
+  the unchanged identity don't require this permission.
+  
+  The agent can monitor assets and query data only if the `run_as` identity can access them
 * `scope` (ZeroOpsAgentScope, optional) - Rules defining which assets the agent monitors. If the scope is omitted or its
   inclusion list is empty, the agent does not monitor any assets. When determining
   the scope, all "include" rules are applied first, and then all "exclude" rules
   are applied afterwards
 * `zero_ops_agent_id` (string, optional) - Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or hyphens;
   for example, `daily-monitor` produces `agents/daily-monitor`.
-  If omitted, the server generates an ID. An ID that would produce an existing
-  resource name returns `ALREADY_EXISTS`
+  If you omit the ID, the server generates one. If the ID is already in use,
+  the API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -110,10 +124,14 @@ The following arguments are supported:
   Use other selectors, such as `tag`, to monitor more jobs
 * `owner` (OwnerSelector, optional) - Selects assets owned by the specified identity. Supports one owner selector
   per scope list
-* `run_as` (RunAsSelector, optional) - Selects assets running as this identity. Supports up to 3 run-as selectors
+* `run_as` (RunAsSelector, optional) - Selects assets running as this identity. Supports up to 10 run-as selectors
   per scope list
 * `schema` (string, optional) - Fully qualified name of a Unity Catalog schema whose tables the agent monitors,
-  in the format `catalog.schema`. Supports up to 500 schema selectors per scope list
+  in the format `catalog.schema`. Supports up to 500 schema selectors per scope list.
+  
+  Newly added schemas must be accessible to the caller and have Data Quality Monitoring
+  (DQM) enabled. This API does not enable DQM. Without DQM, ZeroOps cannot detect
+  data quality issues in the schema
 * `tag` (TagSelector, optional) - Selects assets carrying this tag. Supports up to 10 tag selectors per
   scope list
 
@@ -141,7 +159,9 @@ The following arguments are supported:
 
 ### ZeroOpsAgentAutomaticMaintenance
 * `mode` (string, optional) - Controls which maintenance actions the agent may take automatically.
-  This field must be explicitly set. Possible values are: `BASIC_RETRY_ONLY`, `NO_AUTOMATIC_MAINTENANCE`
+  This field must be explicitly set.
+  
+  Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger retries yet. Possible values are: `BASIC_RETRY_ONLY`, `NO_AUTOMATIC_MAINTENANCE`
 
 ### ZeroOpsAgentScope
 * `exclude` (list of ExcludeAssetSelector, optional) - Assets to exclude by ID, even if an inclusion rule matches

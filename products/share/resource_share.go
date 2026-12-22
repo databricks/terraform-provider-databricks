@@ -68,6 +68,31 @@ func suppressCDFEnabledDiff(si *sharing.ShareInfo) {
 	}
 }
 
+// suppressGlobalDistributionStatus drops the per-object Global Distribution status the API
+// returns. In SDKv2-compatible mode the field is a block, which cannot hold a value that is
+// absent from the config: writing it to state fails apply with a block count mismatch.
+// The field is looked up by name because the SDK only has it once the API promotes it.
+func suppressGlobalDistributionStatus(si *sharing.ShareInfo) {
+	for i := range si.Objects {
+		clearField(&si.Objects[i], "GlobalDistributionStatus")
+	}
+}
+
+// shareInfoToState converts the API's share into Terraform state, without the per-object
+// Global Distribution status.
+func shareInfoToState(ctx context.Context, si *sharing.ShareInfo, state *ShareInfoExtended) diag.Diagnostics {
+	suppressGlobalDistributionStatus(si)
+	return converters.GoSdkToTfSdkStruct(ctx, si, state)
+}
+
+// clearField zeroes the named field of the struct that ptr points to, if the struct has it.
+// TODO: remove once the SDK has the field, and reference it directly.
+func clearField(ptr any, name string) {
+	if f := reflect.ValueOf(ptr).Elem().FieldByName(name); f.IsValid() {
+		f.SetZero()
+	}
+}
+
 func resourceShareMap(si sharing.ShareInfo) map[string]sharing.SharedDataObject {
 	m := make(map[string]sharing.SharedDataObject, len(si.Objects))
 	for _, sdo := range si.Objects {
@@ -85,6 +110,8 @@ func equal(this sharing.SharedDataObject, other sharing.SharedDataObject) bool {
 	other.AddedBy = this.AddedBy
 	other.Status = this.Status
 	other.HistoryDataSharingStatus = this.HistoryDataSharingStatus
+	clearField(&this, "GlobalDistributionStatus")
+	clearField(&other, "GlobalDistributionStatus")
 	other.ForceSendFields = this.ForceSendFields // TODO: is this the right thing to do?
 	return reflect.DeepEqual(this, other)
 }
@@ -98,6 +125,8 @@ func diff(beforeSi sharing.ShareInfo, afterSi sharing.ShareInfo) []sharing.Share
 		if _, ok := afterMap[beforeSdo.Name]; ok {
 			continue
 		}
+		// The status is server-set, so it must not be sent back in a request.
+		clearField(&beforeSdo, "GlobalDistributionStatus")
 		changes = append(changes, sharing.SharedDataObjectUpdate{
 			Action:     sharing.SharedDataObjectUpdateActionRemove,
 			DataObject: &beforeSdo,
@@ -107,6 +136,7 @@ func diff(beforeSi sharing.ShareInfo, afterSi sharing.ShareInfo) []sharing.Share
 	// not in before so add
 	// if in before but diff then update
 	for _, afterSdo := range afterSi.Objects {
+		clearField(&afterSdo, "GlobalDistributionStatus")
 		if beforeSdo, ok := beforeMap[afterSdo.Name]; ok {
 			if !equal(beforeSdo, afterSdo) {
 				changes = append(changes, sharing.SharedDataObjectUpdate{
@@ -276,7 +306,7 @@ func (r *ShareResource) Create(ctx context.Context, req resource.CreateRequest, 
 	matchOrder(updatedShareInfo.Objects, planGoSDK.Objects, func(obj sharing.SharedDataObject) string { return obj.Name })
 
 	var newState ShareInfoExtended
-	resp.Diagnostics.Append(converters.GoSdkToTfSdkStruct(ctx, updatedShareInfo, &newState)...)
+	resp.Diagnostics.Append(shareInfoToState(ctx, updatedShareInfo, &newState)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -342,7 +372,7 @@ func (r *ShareResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	suppressCDFEnabledDiff(shareInfo)
 
 	var newState ShareInfoExtended
-	resp.Diagnostics.Append(converters.GoSdkToTfSdkStruct(ctx, shareInfo, &newState)...)
+	resp.Diagnostics.Append(shareInfoToState(ctx, shareInfo, &newState)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -411,7 +441,7 @@ func (r *ShareResource) Update(ctx context.Context, req resource.UpdateRequest, 
 			Owner: plan.Owner.ValueString(),
 		})
 		if err == nil {
-			resp.Diagnostics.Append(converters.GoSdkToTfSdkStruct(ctx, updatedShareInfo, &state)...)
+			resp.Diagnostics.Append(shareInfoToState(ctx, updatedShareInfo, &state)...)
 			if resp.Diagnostics.HasError() {
 				return
 			}
@@ -448,7 +478,7 @@ func (r *ShareResource) Update(ctx context.Context, req resource.UpdateRequest, 
 				return
 			}
 
-			resp.Diagnostics.Append(converters.GoSdkToTfSdkStruct(ctx, rollbackShareInfo, &state)...)
+			resp.Diagnostics.Append(shareInfoToState(ctx, rollbackShareInfo, &state)...)
 			if resp.Diagnostics.HasError() {
 				return
 			}
@@ -457,7 +487,7 @@ func (r *ShareResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	matchOrder(upToDateShareInfo.Objects, planGoSDK.Objects, func(obj sharing.SharedDataObject) string { return obj.Name })
-	resp.Diagnostics.Append(converters.GoSdkToTfSdkStruct(ctx, upToDateShareInfo, &state)...)
+	resp.Diagnostics.Append(shareInfoToState(ctx, upToDateShareInfo, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}

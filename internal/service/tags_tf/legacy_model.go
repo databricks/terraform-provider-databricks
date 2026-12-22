@@ -116,6 +116,7 @@ func (m *CreateTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Context)
 func (m *CreateTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v TagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
@@ -211,6 +212,7 @@ func (m *CreateTagPolicyRequest_SdkV2) GetTagPolicy(ctx context.Context) (TagPol
 func (m *CreateTagPolicyRequest_SdkV2) SetTagPolicy(ctx context.Context, v TagPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagPolicy = types.ListValueMust(t, vs)
 }
 
@@ -1116,6 +1118,7 @@ func (m *UpdateTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Context)
 func (m *UpdateTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v TagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
@@ -1225,6 +1228,7 @@ func (m *UpdateTagPolicyRequest_SdkV2) GetTagPolicy(ctx context.Context) (TagPol
 func (m *UpdateTagPolicyRequest_SdkV2) SetTagPolicy(ctx context.Context, v TagPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagPolicy = types.ListValueMust(t, vs)
 }
 

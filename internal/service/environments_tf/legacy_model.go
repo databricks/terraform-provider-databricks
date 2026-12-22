@@ -131,6 +131,7 @@ func (m *CreateWorkspaceBaseEnvironmentRequest_SdkV2) GetWorkspaceBaseEnvironmen
 func (m *CreateWorkspaceBaseEnvironmentRequest_SdkV2) SetWorkspaceBaseEnvironment(ctx context.Context, v WorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -912,6 +913,7 @@ func (m *Operation_SdkV2) GetError(ctx context.Context) (DatabricksServiceExcept
 func (m *Operation_SdkV2) SetError(ctx context.Context, v DatabricksServiceExceptionWithDetailsProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -1080,6 +1082,7 @@ func (m *UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) GetDefaultWorkspace
 func (m *UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) SetDefaultWorkspaceBaseEnvironment(ctx context.Context, v DefaultWorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -1187,6 +1190,7 @@ func (m *UpdateWorkspaceBaseEnvironmentRequest_SdkV2) GetWorkspaceBaseEnvironmen
 func (m *UpdateWorkspaceBaseEnvironmentRequest_SdkV2) SetWorkspaceBaseEnvironment(ctx context.Context, v WorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -1360,6 +1364,7 @@ func (m *WorkspaceBaseEnvironment_SdkV2) GetSpec(ctx context.Context) (Environme
 func (m *WorkspaceBaseEnvironment_SdkV2) SetSpec(ctx context.Context, v EnvironmentSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 

@@ -79,13 +79,14 @@ resource "databricks_genie_agent" "this" {
 
 ## Arguments
 The following arguments are supported:
-* `definition` (GenieAgentDefinition, required) - The definition of the Genie Agent: its sample questions, resources, instructions, and
-  benchmarks. Create requires at least one table, volume, MCP connection, or sub-agent in
-  `resources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Create and update
-  return a submitted definition unchanged. A definition that the service would not store
-  exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for example a column config
-  for a column that doesn't exist, or a column display name when display names are disabled for
-  the workspace
+* `definition` (GenieAgentDefinition, required) - The definition of the Genie Agent: its sample questions, resources, instructions,
+  benchmarks, and skills. Create requires at least one table, volume, MCP connection, or sub-agent in
+  `resources`. Returned on get and on list with `GENIE_AGENT_VIEW_FULL`. Update preserves
+  stored skills when `skills` is omitted and keeps attached sub-agents when their list
+  is empty or omitted. Empty `skills` clears the list and is omitted from the response.
+  Values the service cannot store as submitted are rejected with INVALID_PARAMETER_VALUE,
+  for example a column config for a column that doesn't exist or a column display name
+  when display names are disabled for the workspace
 * `display_name` (string, required) - Display name of the Genie Agent. Must be unique within its folder (`effective_parent_path`): a
   create, rename, or move that would collide with an existing Genie Agent's name in the target
   folder is rejected with ALREADY_EXISTS.

@@ -314,17 +314,17 @@ type AutoLoader struct {
 	// notifications. Set it to discover new files through the queue. If unset,
 	// new files are discovered through the file events of the source's Unity
 	// Catalog external location when it has them configured, and by directory
-	// listing otherwise. A datasource that sets `update_mode` can't set this
-	// field; one that reads content appended to files it has already ingested
-	// uses directory listing, since appends raise no file events. Cannot be
-	// changed after creation.
+	// listing otherwise. Cannot be changed after creation.
 	QueueUrl types.String `tfsdk:"queue_url"`
-	// Table that stores the raw data before parsers schematize it. Every Auto
-	// Loader datasource writes its raw rows to this table before any parser
-	// reads them. The table must be in the datasource's catalog and schema; an
-	// omitted `catalog_name` or `schema_name` defaults to them. Cannot be
-	// changed after creation. Reads return the value as supplied; the table the
-	// data is written to is reported in `effective_raw_table`.
+	// Table that stores the raw data before parsers schematize it. Lakewatch
+	// manages this table. Do not write to it or alter it. When
+	// `status.ingestion_pipeline` is set, this is the pipeline's streaming
+	// table. Every Auto Loader datasource writes its raw rows to this table
+	// before any parser reads them. The table must be in the datasource's
+	// catalog and schema; an omitted `catalog_name` or `schema_name` defaults
+	// to them. Cannot be changed after creation. Reads return the value as
+	// supplied; the table the data is written to is reported in
+	// `effective_raw_table`.
 	RawTable types.Object `tfsdk:"raw_table"`
 	// Name of the Unity Catalog service credential to use.
 	ServiceCredentials types.String `tfsdk:"service_credentials"`
@@ -1090,9 +1090,8 @@ func (m *CommonConfig) SetUpdatedBy(ctx context.Context, v Principal) {
 	m.UpdatedBy = vs
 }
 
-// A rule in the Content Library. List omits `template`, `revision` and
-// `release_notes`, while GetContentLibraryRule always returns `template` and
-// `revision`.
+// A rule in the Content Library. List omits `template`, while
+// GetContentLibraryRule always returns it.
 type ContentLibraryRule struct {
 	// The immutable UUID identifies the authored rule.
 	ContentResourceId types.String `tfsdk:"content_resource_id"`
@@ -1114,16 +1113,9 @@ type ContentLibraryRule struct {
 	// Parser IDs the rule uses. Flat union of the parser IDs in
 	// `template.table_parameters`.
 	ParserIds types.List `tfsdk:"parser_ids"`
-	// Release notes for `revision`, when the publisher wrote them. Set by
-	// GetContentLibraryRule; List omits it.
-	ReleaseNotes types.String `tfsdk:"release_notes"`
 	// The rule's authored name in the Content Library. A rule created from it
 	// may have a different name.
 	Resource types.String `tfsdk:"resource"`
-	// The rule's own revision in the Content Library. It goes up only when this
-	// rule's published content changes. Set by GetContentLibraryRule; List
-	// omits it.
-	Revision types.Int64 `tfsdk:"revision"`
 	// How the rule runs: on a schedule or on a stream. List includes this field
 	// but omits `template.streaming`.
 	RuleType types.String `tfsdk:"rule_type"`
@@ -1213,10 +1205,8 @@ func (m ContentLibraryRule) ApplySchemaCustomizations(attrs map[string]tfschema.
 	attrs["mitre_techniques"] = attrs["mitre_techniques"].SetComputed()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["parser_ids"] = attrs["parser_ids"].SetComputed()
-	attrs["release_notes"] = attrs["release_notes"].SetComputed()
 	attrs["resource"] = attrs["resource"].SetComputed()
 	attrs["resource"] = attrs["resource"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
-	attrs["revision"] = attrs["revision"].SetComputed()
 	attrs["rule_type"] = attrs["rule_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["template"] = attrs["template"].SetComputed()
@@ -1255,9 +1245,7 @@ func (m ContentLibraryRule) ToObjectValue(ctx context.Context) basetypes.ObjectV
 			"mitre_techniques":    m.MitreTechniques,
 			"name":                m.Name,
 			"parser_ids":          m.ParserIds,
-			"release_notes":       m.ReleaseNotes,
 			"resource":            m.Resource,
-			"revision":            m.Revision,
 			"rule_type":           m.RuleType,
 			"severity":            m.Severity,
 			"template":            m.Template,
@@ -1283,12 +1271,10 @@ func (m ContentLibraryRule) Type(ctx context.Context) attr.Type {
 			"parser_ids": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"release_notes": types.StringType,
-			"resource":      types.StringType,
-			"revision":      types.Int64Type,
-			"rule_type":     types.StringType,
-			"severity":      types.StringType,
-			"template":      ContentLibraryRuleTemplate{}.Type(ctx),
+			"resource":  types.StringType,
+			"rule_type": types.StringType,
+			"severity":  types.StringType,
+			"template":  ContentLibraryRuleTemplate{}.Type(ctx),
 		},
 	}
 }
@@ -3184,6 +3170,15 @@ type Datasource struct {
 	// so callers can observe the live name without having to update the
 	// client-owned `datasource_name`; unset until resolved.
 	EffectiveDatasourceName types.String `tfsdk:"effective_datasource_name"`
+	// Whether event recovery is in effect, and the table that retains the
+	// records the datasource cannot parse or match.
+	EffectiveEventRecoveryQueue types.Object `tfsdk:"effective_event_recovery_queue"`
+	// The health check settings in effect for the datasource: the settings in
+	// `health_checks`, with the default filled in for each value left unset.
+	// Returned only while the no-data check is available in the workspace, and
+	// omitted otherwise. A check that is off is still returned, with `enabled`
+	// false.
+	EffectiveHealthChecks types.Object `tfsdk:"effective_health_checks"`
 	// The identity the datasource runs as: the resolved `run_as_principal`, or
 	// the requester's identity if `run_as_principal` was omitted on create or
 	// cleared on update. Given as a user email or service principal application
@@ -3201,8 +3196,20 @@ type Datasource struct {
 	// datasource not having changed since it was read, pass this value as the
 	// update request's `etag`. Changes to `status` do not change the etag.
 	Etag types.String `tfsdk:"etag"`
+	// Event recovery settings, returned exactly as supplied, including an
+	// omitted or empty stanza. The settings in effect are reported in
+	// `effective_event_recovery_queue`.
+	EventRecoveryQueue types.Object `tfsdk:"event_recovery_queue"`
 
 	ExistingTable types.Object `tfsdk:"existing_table"`
+	// Health check settings for the datasource, returned exactly as supplied.
+	// Only `no_data_check` is available. A value left unset keeps its default,
+	// and `effective_health_checks` reports the settings in effect. A request
+	// that changes `no_data_check` while the no-data check is not available in
+	// the workspace is rejected. When the datasource is managed by Terraform,
+	// an apply whose configuration has no `health_checks` block resets the
+	// no-data check to its defaults, replacing settings made in the UI.
+	HealthChecks types.Object `tfsdk:"health_checks"`
 	// Resource name of the datasource, in the format
 	// `datasources/{datasource_id}`. Unlike the datasource's Unity Catalog
 	// location (`catalog_name`, `schema_name`, and `datasource_name`), the name
@@ -3285,12 +3292,48 @@ func (to *Datasource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from D
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EffectiveEventRecoveryQueue
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				// Recursively sync the fields of EffectiveHealthChecks
+				toEffectiveHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EventRecoveryQueue
+				toEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				// Recursively sync the fields of ExistingTable
 				toExistingTable.SyncFieldsDuringCreateOrUpdate(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				// Recursively sync the fields of HealthChecks
+				toHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -3387,11 +3430,43 @@ func (to *Datasource) SyncFieldsDuringRead(ctx context.Context, from Datasource)
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				toEffectiveHealthChecks.SyncFieldsDuringRead(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				toEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				toExistingTable.SyncFieldsDuringRead(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				toHealthChecks.SyncFieldsDuringRead(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -3473,10 +3548,14 @@ func (m Datasource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_catalog_name"] = attrs["effective_catalog_name"].SetComputed()
 	attrs["effective_datasource_name"] = attrs["effective_datasource_name"].SetComputed()
+	attrs["effective_event_recovery_queue"] = attrs["effective_event_recovery_queue"].SetComputed()
+	attrs["effective_health_checks"] = attrs["effective_health_checks"].SetComputed()
 	attrs["effective_run_as_principal"] = attrs["effective_run_as_principal"].SetComputed()
 	attrs["effective_schema_name"] = attrs["effective_schema_name"].SetComputed()
 	attrs["etag"] = attrs["etag"].SetComputed()
+	attrs["event_recovery_queue"] = attrs["event_recovery_queue"].SetOptional()
 	attrs["existing_table"] = attrs["existing_table"].SetOptional()
+	attrs["health_checks"] = attrs["health_checks"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetComputed()
 	attrs["parsers"] = attrs["parsers"].SetOptional()
@@ -3505,16 +3584,20 @@ func (m Datasource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Datasource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"annotations":              reflect.TypeFor[types.String](),
-		"autoloader":               reflect.TypeFor[AutoLoader](),
-		"created_by":               reflect.TypeFor[Principal](),
-		"existing_table":           reflect.TypeFor[ExistingTable](),
-		"owner":                    reflect.TypeFor[Principal](),
-		"parsers":                  reflect.TypeFor[ParserRef](),
-		"schedule":                 reflect.TypeFor[Schedule](),
-		"status":                   reflect.TypeFor[DatasourceStatus](),
-		"unity_catalog_connection": reflect.TypeFor[UnityCatalogConnection](),
-		"updated_by":               reflect.TypeFor[Principal](),
+		"annotations":                    reflect.TypeFor[types.String](),
+		"autoloader":                     reflect.TypeFor[AutoLoader](),
+		"created_by":                     reflect.TypeFor[Principal](),
+		"effective_event_recovery_queue": reflect.TypeFor[EffectiveEventRecoveryQueue](),
+		"effective_health_checks":        reflect.TypeFor[DatasourceEffectiveHealthChecks](),
+		"event_recovery_queue":           reflect.TypeFor[EventRecoveryQueue](),
+		"existing_table":                 reflect.TypeFor[ExistingTable](),
+		"health_checks":                  reflect.TypeFor[DatasourceHealth](),
+		"owner":                          reflect.TypeFor[Principal](),
+		"parsers":                        reflect.TypeFor[ParserRef](),
+		"schedule":                       reflect.TypeFor[Schedule](),
+		"status":                         reflect.TypeFor[DatasourceStatus](),
+		"unity_catalog_connection":       reflect.TypeFor[UnityCatalogConnection](),
+		"updated_by":                     reflect.TypeFor[Principal](),
 	}
 }
 
@@ -3525,34 +3608,38 @@ func (m Datasource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"annotations":                m.Annotations,
-			"autoloader":                 m.Autoloader,
-			"catalog_name":               m.CatalogName,
-			"compute_mode":               m.ComputeMode,
-			"compute_workspace_id":       m.ComputeWorkspaceId,
-			"create_time":                m.CreateTime,
-			"created_by":                 m.CreatedBy,
-			"datasource_id":              m.DatasourceId,
-			"datasource_name":            m.DatasourceName,
-			"description":                m.Description,
-			"effective_catalog_name":     m.EffectiveCatalogName,
-			"effective_datasource_name":  m.EffectiveDatasourceName,
-			"effective_run_as_principal": m.EffectiveRunAsPrincipal,
-			"effective_schema_name":      m.EffectiveSchemaName,
-			"etag":                       m.Etag,
-			"existing_table":             m.ExistingTable,
-			"name":                       m.Name,
-			"owner":                      m.Owner,
-			"parsers":                    m.Parsers,
-			"run_as_principal":           m.RunAsPrincipal,
-			"schedule":                   m.Schedule,
-			"schema_name":                m.SchemaName,
-			"status":                     m.Status,
-			"unity_catalog_connection":   m.UnityCatalogConnection,
-			"update_time":                m.UpdateTime,
-			"updated_by":                 m.UpdatedBy,
-			"version":                    m.Version,
-			"warehouse_id":               m.WarehouseId,
+			"annotations":                    m.Annotations,
+			"autoloader":                     m.Autoloader,
+			"catalog_name":                   m.CatalogName,
+			"compute_mode":                   m.ComputeMode,
+			"compute_workspace_id":           m.ComputeWorkspaceId,
+			"create_time":                    m.CreateTime,
+			"created_by":                     m.CreatedBy,
+			"datasource_id":                  m.DatasourceId,
+			"datasource_name":                m.DatasourceName,
+			"description":                    m.Description,
+			"effective_catalog_name":         m.EffectiveCatalogName,
+			"effective_datasource_name":      m.EffectiveDatasourceName,
+			"effective_event_recovery_queue": m.EffectiveEventRecoveryQueue,
+			"effective_health_checks":        m.EffectiveHealthChecks,
+			"effective_run_as_principal":     m.EffectiveRunAsPrincipal,
+			"effective_schema_name":          m.EffectiveSchemaName,
+			"etag":                           m.Etag,
+			"event_recovery_queue":           m.EventRecoveryQueue,
+			"existing_table":                 m.ExistingTable,
+			"health_checks":                  m.HealthChecks,
+			"name":                           m.Name,
+			"owner":                          m.Owner,
+			"parsers":                        m.Parsers,
+			"run_as_principal":               m.RunAsPrincipal,
+			"schedule":                       m.Schedule,
+			"schema_name":                    m.SchemaName,
+			"status":                         m.Status,
+			"unity_catalog_connection":       m.UnityCatalogConnection,
+			"update_time":                    m.UpdateTime,
+			"updated_by":                     m.UpdatedBy,
+			"version":                        m.Version,
+			"warehouse_id":                   m.WarehouseId,
 		})
 }
 
@@ -3563,23 +3650,27 @@ func (m Datasource) Type(ctx context.Context) attr.Type {
 			"annotations": basetypes.MapType{
 				ElemType: types.StringType,
 			},
-			"autoloader":                 AutoLoader{}.Type(ctx),
-			"catalog_name":               types.StringType,
-			"compute_mode":               types.StringType,
-			"compute_workspace_id":       types.StringType,
-			"create_time":                timetypes.RFC3339{}.Type(ctx),
-			"created_by":                 Principal{}.Type(ctx),
-			"datasource_id":              types.StringType,
-			"datasource_name":            types.StringType,
-			"description":                types.StringType,
-			"effective_catalog_name":     types.StringType,
-			"effective_datasource_name":  types.StringType,
-			"effective_run_as_principal": types.StringType,
-			"effective_schema_name":      types.StringType,
-			"etag":                       types.StringType,
-			"existing_table":             ExistingTable{}.Type(ctx),
-			"name":                       types.StringType,
-			"owner":                      Principal{}.Type(ctx),
+			"autoloader":                     AutoLoader{}.Type(ctx),
+			"catalog_name":                   types.StringType,
+			"compute_mode":                   types.StringType,
+			"compute_workspace_id":           types.StringType,
+			"create_time":                    timetypes.RFC3339{}.Type(ctx),
+			"created_by":                     Principal{}.Type(ctx),
+			"datasource_id":                  types.StringType,
+			"datasource_name":                types.StringType,
+			"description":                    types.StringType,
+			"effective_catalog_name":         types.StringType,
+			"effective_datasource_name":      types.StringType,
+			"effective_event_recovery_queue": EffectiveEventRecoveryQueue{}.Type(ctx),
+			"effective_health_checks":        DatasourceEffectiveHealthChecks{}.Type(ctx),
+			"effective_run_as_principal":     types.StringType,
+			"effective_schema_name":          types.StringType,
+			"etag":                           types.StringType,
+			"event_recovery_queue":           EventRecoveryQueue{}.Type(ctx),
+			"existing_table":                 ExistingTable{}.Type(ctx),
+			"health_checks":                  DatasourceHealth{}.Type(ctx),
+			"name":                           types.StringType,
+			"owner":                          Principal{}.Type(ctx),
 			"parsers": basetypes.ListType{
 				ElemType: ParserRef{}.Type(ctx),
 			},
@@ -3672,6 +3763,81 @@ func (m *Datasource) SetCreatedBy(ctx context.Context, v Principal) {
 	m.CreatedBy = vs
 }
 
+// GetEffectiveEventRecoveryQueue returns the value of the EffectiveEventRecoveryQueue field in Datasource as
+// a EffectiveEventRecoveryQueue value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEffectiveEventRecoveryQueue(ctx context.Context) (EffectiveEventRecoveryQueue, bool) {
+	var e EffectiveEventRecoveryQueue
+	if m.EffectiveEventRecoveryQueue.IsNull() || m.EffectiveEventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v EffectiveEventRecoveryQueue
+	d := m.EffectiveEventRecoveryQueue.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveEventRecoveryQueue sets the value of the EffectiveEventRecoveryQueue field in Datasource.
+func (m *Datasource) SetEffectiveEventRecoveryQueue(ctx context.Context, v EffectiveEventRecoveryQueue) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveEventRecoveryQueue = vs
+}
+
+// GetEffectiveHealthChecks returns the value of the EffectiveHealthChecks field in Datasource as
+// a DatasourceEffectiveHealthChecks value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEffectiveHealthChecks(ctx context.Context) (DatasourceEffectiveHealthChecks, bool) {
+	var e DatasourceEffectiveHealthChecks
+	if m.EffectiveHealthChecks.IsNull() || m.EffectiveHealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v DatasourceEffectiveHealthChecks
+	d := m.EffectiveHealthChecks.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveHealthChecks sets the value of the EffectiveHealthChecks field in Datasource.
+func (m *Datasource) SetEffectiveHealthChecks(ctx context.Context, v DatasourceEffectiveHealthChecks) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveHealthChecks = vs
+}
+
+// GetEventRecoveryQueue returns the value of the EventRecoveryQueue field in Datasource as
+// a EventRecoveryQueue value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEventRecoveryQueue(ctx context.Context) (EventRecoveryQueue, bool) {
+	var e EventRecoveryQueue
+	if m.EventRecoveryQueue.IsNull() || m.EventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v EventRecoveryQueue
+	d := m.EventRecoveryQueue.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEventRecoveryQueue sets the value of the EventRecoveryQueue field in Datasource.
+func (m *Datasource) SetEventRecoveryQueue(ctx context.Context, v EventRecoveryQueue) {
+	vs := v.ToObjectValue(ctx)
+	m.EventRecoveryQueue = vs
+}
+
 // GetExistingTable returns the value of the ExistingTable field in Datasource as
 // a ExistingTable value.
 // If the field is unknown or null, the boolean return value is false.
@@ -3695,6 +3861,31 @@ func (m *Datasource) GetExistingTable(ctx context.Context) (ExistingTable, bool)
 func (m *Datasource) SetExistingTable(ctx context.Context, v ExistingTable) {
 	vs := v.ToObjectValue(ctx)
 	m.ExistingTable = vs
+}
+
+// GetHealthChecks returns the value of the HealthChecks field in Datasource as
+// a DatasourceHealth value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetHealthChecks(ctx context.Context) (DatasourceHealth, bool) {
+	var e DatasourceHealth
+	if m.HealthChecks.IsNull() || m.HealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v DatasourceHealth
+	d := m.HealthChecks.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetHealthChecks sets the value of the HealthChecks field in Datasource.
+func (m *Datasource) SetHealthChecks(ctx context.Context, v DatasourceHealth) {
+	vs := v.ToObjectValue(ctx)
+	m.HealthChecks = vs
 }
 
 // GetOwner returns the value of the Owner field in Datasource as
@@ -3852,8 +4043,7 @@ func (m *Datasource) SetUpdatedBy(ctx context.Context, v Principal) {
 // `catalogs/{catalog}/datasourceConfig`.
 type DatasourceConfig struct {
 	// Default compute mode applied to datasource ingestion jobs when the
-	// individual datasource doesn't override it. v1
-	// `datasources.defaultComputeMode`.
+	// individual datasource doesn't override it.
 	DefaultComputeMode types.String `tfsdk:"default_compute_mode"`
 	// Schema name of the registered folder (in this catalog) that a new
 	// datasource is placed in when the request does not specify a schema. Must
@@ -3988,14 +4178,337 @@ func (m *DatasourceConfig) SetUpdatedBy(ctx context.Context, v Principal) {
 	m.UpdatedBy = vs
 }
 
+// The health check settings in effect for a datasource.
+type DatasourceEffectiveHealthChecks struct {
+	// The no-data check settings in effect, with defaults filled in for any
+	// value `health_checks.no_data_check` leaves unset.
+	NoDataCheck types.Object `tfsdk:"no_data_check"`
+}
+
+func (to *DatasourceEffectiveHealthChecks) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceEffectiveHealthChecks) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				// Recursively sync the fields of NoDataCheck
+				toNoDataCheck.SyncFieldsDuringCreateOrUpdate(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (to *DatasourceEffectiveHealthChecks) SyncFieldsDuringRead(ctx context.Context, from DatasourceEffectiveHealthChecks) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				toNoDataCheck.SyncFieldsDuringRead(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (m DatasourceEffectiveHealthChecks) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["no_data_check"] = attrs["no_data_check"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceEffectiveHealthChecks.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceEffectiveHealthChecks) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"no_data_check": reflect.TypeFor[DatasourceEffectiveNoDataCheck](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceEffectiveHealthChecks
+// only implements ToObjectValue() and Type().
+func (m DatasourceEffectiveHealthChecks) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"no_data_check": m.NoDataCheck,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceEffectiveHealthChecks) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"no_data_check": DatasourceEffectiveNoDataCheck{}.Type(ctx),
+		},
+	}
+}
+
+// GetNoDataCheck returns the value of the NoDataCheck field in DatasourceEffectiveHealthChecks as
+// a DatasourceEffectiveNoDataCheck value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DatasourceEffectiveHealthChecks) GetNoDataCheck(ctx context.Context) (DatasourceEffectiveNoDataCheck, bool) {
+	var e DatasourceEffectiveNoDataCheck
+	if m.NoDataCheck.IsNull() || m.NoDataCheck.IsUnknown() {
+		return e, false
+	}
+	var v DatasourceEffectiveNoDataCheck
+	d := m.NoDataCheck.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetNoDataCheck sets the value of the NoDataCheck field in DatasourceEffectiveHealthChecks.
+func (m *DatasourceEffectiveHealthChecks) SetNoDataCheck(ctx context.Context, v DatasourceEffectiveNoDataCheck) {
+	vs := v.ToObjectValue(ctx)
+	m.NoDataCheck = vs
+}
+
+// The no-data check settings in effect for the datasource: the requested
+// settings, with the default filled in for each value left unset.
+type DatasourceEffectiveNoDataCheck struct {
+	// Whether the check is on for the datasource. False when the check was
+	// turned off, is off by default for the datasource, or is not supported by
+	// it. It reports the settings in effect, not whether a check is running
+	// right now.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// How long the datasource can go without new data before the check reports
+	// it: the requested `health_checks.no_data_check.threshold`, or 24 hours if
+	// none was requested. Always a whole number of hours.
+	Threshold timetypes.GoDuration `tfsdk:"threshold"`
+}
+
+func (to *DatasourceEffectiveNoDataCheck) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceEffectiveNoDataCheck) {
+}
+
+func (to *DatasourceEffectiveNoDataCheck) SyncFieldsDuringRead(ctx context.Context, from DatasourceEffectiveNoDataCheck) {
+}
+
+func (m DatasourceEffectiveNoDataCheck) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetComputed()
+	attrs["threshold"] = attrs["threshold"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceEffectiveNoDataCheck.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceEffectiveNoDataCheck) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceEffectiveNoDataCheck
+// only implements ToObjectValue() and Type().
+func (m DatasourceEffectiveNoDataCheck) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled":   m.Enabled,
+			"threshold": m.Threshold,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceEffectiveNoDataCheck) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled":   types.BoolType,
+			"threshold": timetypes.GoDuration{}.Type(ctx),
+		},
+	}
+}
+
+// Health check settings for a datasource. Only the no-data check, configured in
+// `no_data_check`, is available.
+type DatasourceHealth struct {
+	// The requested no-data check settings, returned exactly as supplied. A
+	// value left unset uses the default that
+	// `effective_health_checks.no_data_check` reports.
+	NoDataCheck types.Object `tfsdk:"no_data_check"`
+}
+
+func (to *DatasourceHealth) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceHealth) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				// Recursively sync the fields of NoDataCheck
+				toNoDataCheck.SyncFieldsDuringCreateOrUpdate(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (to *DatasourceHealth) SyncFieldsDuringRead(ctx context.Context, from DatasourceHealth) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				toNoDataCheck.SyncFieldsDuringRead(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (m DatasourceHealth) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["no_data_check"] = attrs["no_data_check"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceHealth.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceHealth) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"no_data_check": reflect.TypeFor[DatasourceHealthNoDataCheck](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceHealth
+// only implements ToObjectValue() and Type().
+func (m DatasourceHealth) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"no_data_check": m.NoDataCheck,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceHealth) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"no_data_check": DatasourceHealthNoDataCheck{}.Type(ctx),
+		},
+	}
+}
+
+// GetNoDataCheck returns the value of the NoDataCheck field in DatasourceHealth as
+// a DatasourceHealthNoDataCheck value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DatasourceHealth) GetNoDataCheck(ctx context.Context) (DatasourceHealthNoDataCheck, bool) {
+	var e DatasourceHealthNoDataCheck
+	if m.NoDataCheck.IsNull() || m.NoDataCheck.IsUnknown() {
+		return e, false
+	}
+	var v DatasourceHealthNoDataCheck
+	d := m.NoDataCheck.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetNoDataCheck sets the value of the NoDataCheck field in DatasourceHealth.
+func (m *DatasourceHealth) SetNoDataCheck(ctx context.Context, v DatasourceHealthNoDataCheck) {
+	vs := v.ToObjectValue(ctx)
+	m.NoDataCheck = vs
+}
+
+// Settings for the no-data check. The check runs every hour. It raises a
+// critical system error when the datasource has received no new data for longer
+// than `threshold`, and a medium system error when the check cannot run, for
+// example because it cannot read the datasource's tables. Returned exactly as
+// supplied; the settings in effect are reported in
+// `effective_health_checks.no_data_check`.
+type DatasourceHealthNoDataCheck struct {
+	// Whether the check runs. If unset, the datasource keeps its default: on
+	// for a supported datasource created after the check became available in
+	// its workspace, and off otherwise. Setting it to `true` on a datasource
+	// the check does not support is rejected.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// How long the datasource can go without new data before the check reports
+	// it, measured from the later of the last data received and the
+	// datasource's creation. Must be a whole number of hours from 1 to 720 (30
+	// days), inclusive; any other value, including one with minutes or seconds,
+	// is rejected. If unset, the threshold is 24 hours. The check reports at
+	// its first hourly run after the threshold passes.
+	Threshold timetypes.GoDuration `tfsdk:"threshold"`
+}
+
+func (to *DatasourceHealthNoDataCheck) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceHealthNoDataCheck) {
+}
+
+func (to *DatasourceHealthNoDataCheck) SyncFieldsDuringRead(ctx context.Context, from DatasourceHealthNoDataCheck) {
+}
+
+func (m DatasourceHealthNoDataCheck) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetOptional()
+	attrs["threshold"] = attrs["threshold"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceHealthNoDataCheck.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceHealthNoDataCheck) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceHealthNoDataCheck
+// only implements ToObjectValue() and Type().
+func (m DatasourceHealthNoDataCheck) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled":   m.Enabled,
+			"threshold": m.Threshold,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceHealthNoDataCheck) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled":   types.BoolType,
+			"threshold": timetypes.GoDuration{}.Type(ctx),
+		},
+	}
+}
+
 // Read-only runtime status of a datasource, with the status of each job and
 // pipeline that runs it.
 type DatasourceStatus struct {
-	// Status of the datasource's ingestion job.
+	// Status of the datasource's ingestion job. It can be a `SYSTEM_MANAGED`
+	// Job. In that case, the datasource's creator and the identity it runs as
+	// (`effective_run_as_principal`) have view-only access, and the default
+	// Jobs list doesn't show it. Lakewatch can replace this Job, so its
+	// `job_id` can change.
 	IngestionJob types.Object `tfsdk:"ingestion_job"`
-	// Status of the managed ingestion pipeline. Populated only when
-	// `unity_catalog_connection` is set, with `pipeline_id` identifying the
-	// pipeline.
+	// Recorded status of the pipeline that runs the datasource, set once that
+	// pipeline exists. `pipeline_id` identifies it, and `lifecycle_state` and
+	// `run_state` report its state. `run_state` can be the state of the Job run
+	// that starts the pipeline, so it can be `FAILED` for a run that failed
+	// before any pipeline update started.
 	IngestionPipeline types.Object `tfsdk:"ingestion_pipeline"`
 }
 
@@ -4327,6 +4840,115 @@ func (m DeleteRuleRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Event recovery settings currently in effect for a datasource.
+type EffectiveEventRecoveryQueue struct {
+	// Whether event recovery is in effect for the datasource. False when event
+	// recovery is turned off or off by default for the datasource, or when the
+	// datasource does not support it. True for a datasource with no parsers
+	// even when it retains nothing, as described for
+	// `EventRecoveryQueue.enabled`.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// Recovery table, assigned when event recovery is first enabled. The table
+	// and its records are retained when event recovery is disabled or the
+	// datasource is deleted. Turning event recovery on again writes to this
+	// table while the datasource stays in the same schema. Renaming the
+	// datasource does not change this table's name. Get, create and update
+	// report its catalog and schema under their current names, so they follow
+	// renames of the datasource's catalog and schema; list reports the names
+	// stored when the table was assigned.
+	Table types.Object `tfsdk:"table"`
+}
+
+func (to *EffectiveEventRecoveryQueue) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EffectiveEventRecoveryQueue) {
+	if !from.Table.IsNull() && !from.Table.IsUnknown() {
+		if toTable, ok := to.GetTable(ctx); ok {
+			if fromTable, ok := from.GetTable(ctx); ok {
+				// Recursively sync the fields of Table
+				toTable.SyncFieldsDuringCreateOrUpdate(ctx, fromTable)
+				to.SetTable(ctx, toTable)
+			}
+		}
+	}
+}
+
+func (to *EffectiveEventRecoveryQueue) SyncFieldsDuringRead(ctx context.Context, from EffectiveEventRecoveryQueue) {
+	if !from.Table.IsNull() && !from.Table.IsUnknown() {
+		if toTable, ok := to.GetTable(ctx); ok {
+			if fromTable, ok := from.GetTable(ctx); ok {
+				toTable.SyncFieldsDuringRead(ctx, fromTable)
+				to.SetTable(ctx, toTable)
+			}
+		}
+	}
+}
+
+func (m EffectiveEventRecoveryQueue) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetComputed()
+	attrs["table"] = attrs["table"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EffectiveEventRecoveryQueue.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EffectiveEventRecoveryQueue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"table": reflect.TypeFor[TableName](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EffectiveEventRecoveryQueue
+// only implements ToObjectValue() and Type().
+func (m EffectiveEventRecoveryQueue) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled": m.Enabled,
+			"table":   m.Table,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EffectiveEventRecoveryQueue) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled": types.BoolType,
+			"table":   TableName{}.Type(ctx),
+		},
+	}
+}
+
+// GetTable returns the value of the Table field in EffectiveEventRecoveryQueue as
+// a TableName value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EffectiveEventRecoveryQueue) GetTable(ctx context.Context) (TableName, bool) {
+	var e TableName
+	if m.Table.IsNull() || m.Table.IsUnknown() {
+		return e, false
+	}
+	var v TableName
+	d := m.Table.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTable sets the value of the Table field in EffectiveEventRecoveryQueue.
+func (m *EffectiveEventRecoveryQueue) SetTable(ctx context.Context, v TableName) {
+	vs := v.ToObjectValue(ctx)
+	m.Table = vs
+}
+
 // Unwraps a transport envelope from the source data so that each contained
 // event becomes its own row. Applied when the source data is read, before
 // parsing.
@@ -4515,6 +5137,68 @@ func (m *Envelope) GetJsonArray(ctx context.Context) (JsonArrayEnvelope, bool) {
 func (m *Envelope) SetJsonArray(ctx context.Context, v JsonArrayEnvelope) {
 	vs := v.ToObjectValue(ctx)
 	m.JsonArray = vs
+}
+
+// Settings for event recovery, which keeps the records a datasource reads but
+// cannot parse or match in a recovery table, where they can be queried and
+// recovered. The other records continue to their usual tables. Event recovery
+// retains records that no parser matched. On an Auto Loader datasource it also
+// retains malformed records in the JSON, JSONL, CSV and XML formats, and source
+// records that the configured `envelope` could not unwrap.
+type EventRecoveryQueue struct {
+	// Whether event recovery retains the records the datasource cannot parse or
+	// match. On create, an omitted value defaults to enabled for a datasource
+	// that supports event recovery, and to disabled otherwise. On update,
+	// clearing this value leaves the saved setting unchanged. A change takes
+	// effect on the next ingestion run. Turning event recovery on for a
+	// datasource that does not support it is rejected. With no parsers, only an
+	// Auto Loader datasource in the JSON, JSONL, CSV or XML format retains
+	// records: its malformed records and the records that could not be
+	// unwrapped. Any other datasource with no parsers retains nothing.
+	Enabled types.Bool `tfsdk:"enabled"`
+}
+
+func (to *EventRecoveryQueue) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EventRecoveryQueue) {
+}
+
+func (to *EventRecoveryQueue) SyncFieldsDuringRead(ctx context.Context, from EventRecoveryQueue) {
+}
+
+func (m EventRecoveryQueue) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EventRecoveryQueue.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EventRecoveryQueue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EventRecoveryQueue
+// only implements ToObjectValue() and Type().
+func (m EventRecoveryQueue) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled": m.Enabled,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EventRecoveryQueue) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled": types.BoolType,
+		},
+	}
 }
 
 // Uses an existing Unity Catalog Delta table or view as the datasource's
@@ -7591,22 +8275,21 @@ func (m Principal) Type(ctx context.Context) attr.Type {
 
 // Read-only runtime status of one job or pipeline backing a resource.
 //
-// Shared across resources: a Rule's single job, a Datasource's main / health /
-// historical-ingestion jobs, and a Datasource's ingestion pipeline (the
-// `pipeline_id` field is set only for the pipeline). For a datasource's
-// historical ingestion, the shard count is simply the number of
-// `historical_job_statuses` entries — there is no separate count field.
+// Shared across resources: a Rule's job or pipeline, a Datasource's ingestion
+// job, health-check job or ingestion pipeline, and a data model's pipeline and
+// the job that runs it.
 //
-// Two orthogonal axes are modeled separately (v1 conflated them into a single
-// `jobStatus` enum): `lifecycle` (is it configured / does it still exist) and
-// `run_state` (what the most recent or in-flight run did).
+// Two orthogonal axes are modeled separately: `lifecycle_state` (is it
+// configured / does it still exist) and `run_state` (what the most recent or
+// in-flight run did).
 //
 // Every field that holds a `ResourceStatus` is OUTPUT_ONLY at its use site
-// (Datasource ingest/health/historical/pipeline statuses, Rule status), so the
-// inner fields don't repeat the annotation.
+// (Datasource, Rule and data model statuses), so the inner fields don't repeat
+// the annotation.
 type ResourceStatus struct {
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Databricks Jobs API job ID. Unset for a pure ingestion pipeline.
+	// ID of the Databricks Job behind this status. When `pipeline_id` is also
+	// set, this is the Job that starts the pipeline.
 	JobId types.String `tfsdk:"job_id"`
 	// When the most recent run completed. Pairs with `run_state = SUCCEEDED`.
 	LastCompleteTime timetypes.RFC3339 `tfsdk:"last_complete_time"`
@@ -7622,8 +8305,7 @@ type ResourceStatus struct {
 	// it is unscheduled, scheduled, stopped, or deleted. Distinct from
 	// `run_state`, which reports the outcome of the most recent run.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// DLT ingestion-pipeline ID. Set only when this status represents the
-	// datasource's ingestion pipeline (unset for job statuses).
+	// ID of the pipeline behind this status. Unset when only a Job backs it.
 	PipelineId types.String `tfsdk:"pipeline_id"`
 
 	RunState types.String `tfsdk:"run_state"`
@@ -9627,8 +10309,18 @@ type Schedule struct {
 	CronExpression types.String `tfsdk:"cron_expression"`
 	// Whether the job is scheduled to run. Defaults to true.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// Run when new files arrive at the datasource's location. Only datasource
-	// schedules accept this timing.
+	// Run when new files arrive at the datasource's location. Only Auto Loader
+	// datasource schedules accept this timing. The source must be a Unity
+	// Catalog volume or external location. The request is rejected when
+	// Lakewatch finds file events unavailable on that external location. A
+	// successful request doesn't prove that file events are delivered. It
+	// cannot be combined with `autoloader.queue_url` or
+	// `autoloader.aws_secret_scope`. If file events stop working later, the
+	// Jobs file arrival trigger lists the folder to decide when to start a run,
+	// and Lakewatch raises an alert on the datasource. Exceeding the folder's
+	// listing limit fails the check, so no run starts until a check succeeds.
+	// Auto Loader keeps discovering files as it did when the datasource was
+	// saved, so a run that reads file events can fail until they work again.
 	FileArrival types.Object `tfsdk:"file_arrival"`
 }
 
@@ -10891,7 +11583,10 @@ type WebhookExportConfig struct {
 	// receiving more without its owner asking.
 	ExportUpdates types.Bool `tfsdk:"export_updates"`
 	// Webhook destination the server POSTs payloads to, in plaintext. Userinfo
-	// (`user:password@`) is sent as HTTP Basic auth.
+	// (`user:password@`) is sent as HTTP Basic auth, but anyone who can read
+	// this config sees it: prefer `basic_auth_uc_secret`. Userinfo is refused
+	// when `basic_auth_uc_secret` is set, and may be refused in a workspace
+	// that no longer accepts it.
 	Url types.String `tfsdk:"url"`
 }
 

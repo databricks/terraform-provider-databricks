@@ -115,6 +115,7 @@ func (m *AwsCredentials_SdkV2) GetStsRole(ctx context.Context) (StsRole_SdkV2, b
 func (m *AwsCredentials_SdkV2) SetStsRole(ctx context.Context, v StsRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sts_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StsRole = types.ListValueMust(t, vs)
 }
 
@@ -304,6 +305,7 @@ func (m *AzureKeyInfo_SdkV2) GetKeyAccessConfiguration(ctx context.Context) (Key
 func (m *AzureKeyInfo_SdkV2) SetKeyAccessConfiguration(ctx context.Context, v KeyAccessConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["key_access_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KeyAccessConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -452,6 +454,7 @@ func (m *CloudResourceContainer_SdkV2) GetGcp(ctx context.Context) (CustomerFaci
 func (m *CloudResourceContainer_SdkV2) SetGcp(ctx context.Context, v CustomerFacingGcpCloudResourceContainer_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Gcp = types.ListValueMust(t, vs)
 }
 
@@ -641,6 +644,7 @@ func (m *CreateAzureKeyInfo_SdkV2) GetKeyAccessConfiguration(ctx context.Context
 func (m *CreateAzureKeyInfo_SdkV2) SetKeyAccessConfiguration(ctx context.Context, v KeyAccessConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["key_access_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KeyAccessConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -736,6 +740,7 @@ func (m *CreateCredentialAwsCredentials_SdkV2) GetStsRole(ctx context.Context) (
 func (m *CreateCredentialAwsCredentials_SdkV2) SetStsRole(ctx context.Context, v CreateCredentialStsRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sts_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StsRole = types.ListValueMust(t, vs)
 }
 
@@ -837,6 +842,7 @@ func (m *CreateCredentialRequest_SdkV2) GetAwsCredentials(ctx context.Context) (
 func (m *CreateCredentialRequest_SdkV2) SetAwsCredentials(ctx context.Context, v CreateCredentialAwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsCredentials = types.ListValueMust(t, vs)
 }
 
@@ -1041,6 +1047,7 @@ func (m *CreateCustomerManagedKeyRequest_SdkV2) GetAwsKeyInfo(ctx context.Contex
 func (m *CreateCustomerManagedKeyRequest_SdkV2) SetAwsKeyInfo(ctx context.Context, v CreateAwsKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -1067,6 +1074,7 @@ func (m *CreateCustomerManagedKeyRequest_SdkV2) GetAzureKeyInfo(ctx context.Cont
 func (m *CreateCustomerManagedKeyRequest_SdkV2) SetAzureKeyInfo(ctx context.Context, v CreateAzureKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -1093,6 +1101,7 @@ func (m *CreateCustomerManagedKeyRequest_SdkV2) GetGcpKeyInfo(ctx context.Contex
 func (m *CreateCustomerManagedKeyRequest_SdkV2) SetGcpKeyInfo(ctx context.Context, v CreateGcpKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -1229,6 +1238,7 @@ func (m *CreateGcpKeyInfo_SdkV2) GetGcpServiceAccount(ctx context.Context) (GcpS
 func (m *CreateGcpKeyInfo_SdkV2) SetGcpServiceAccount(ctx context.Context, v GcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -1405,6 +1415,7 @@ func (m *CreateNetworkRequest_SdkV2) GetGcpNetworkInfo(ctx context.Context) (Gcp
 func (m *CreateNetworkRequest_SdkV2) SetGcpNetworkInfo(ctx context.Context, v GcpNetworkInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_network_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpNetworkInfo = types.ListValueMust(t, vs)
 }
 
@@ -1483,6 +1494,7 @@ func (m *CreateNetworkRequest_SdkV2) GetVpcEndpoints(ctx context.Context) (Netwo
 func (m *CreateNetworkRequest_SdkV2) SetVpcEndpoints(ctx context.Context, v NetworkVpcEndpoints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["vpc_endpoints"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.VpcEndpoints = types.ListValueMust(t, vs)
 }
 
@@ -1724,6 +1736,7 @@ func (m *CreateStorageConfigurationRequest_SdkV2) GetRootBucketInfo(ctx context.
 func (m *CreateStorageConfigurationRequest_SdkV2) SetRootBucketInfo(ctx context.Context, v RootBucketInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["root_bucket_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RootBucketInfo = types.ListValueMust(t, vs)
 }
 
@@ -1836,6 +1849,7 @@ func (m *CreateVpcEndpointRequest_SdkV2) GetGcpVpcEndpointInfo(ctx context.Conte
 func (m *CreateVpcEndpointRequest_SdkV2) SetGcpVpcEndpointInfo(ctx context.Context, v GcpVpcEndpointInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_vpc_endpoint_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpVpcEndpointInfo = types.ListValueMust(t, vs)
 }
 
@@ -2128,6 +2142,7 @@ func (m *CreateWorkspaceRequest_SdkV2) GetCloudResourceContainer(ctx context.Con
 func (m *CreateWorkspaceRequest_SdkV2) SetCloudResourceContainer(ctx context.Context, v CloudResourceContainer_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloud_resource_container"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudResourceContainer = types.ListValueMust(t, vs)
 }
 
@@ -2180,6 +2195,7 @@ func (m *CreateWorkspaceRequest_SdkV2) GetGcpManagedNetworkConfig(ctx context.Co
 func (m *CreateWorkspaceRequest_SdkV2) SetGcpManagedNetworkConfig(ctx context.Context, v GcpManagedNetworkConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_managed_network_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpManagedNetworkConfig = types.ListValueMust(t, vs)
 }
 
@@ -2206,6 +2222,7 @@ func (m *CreateWorkspaceRequest_SdkV2) GetGkeConfig(ctx context.Context) (GkeCon
 func (m *CreateWorkspaceRequest_SdkV2) SetGkeConfig(ctx context.Context, v GkeConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gke_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GkeConfig = types.ListValueMust(t, vs)
 }
 
@@ -2322,6 +2339,7 @@ func (m *Credential_SdkV2) GetAwsCredentials(ctx context.Context) (AwsCredential
 func (m *Credential_SdkV2) SetAwsCredentials(ctx context.Context, v AwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsCredentials = types.ListValueMust(t, vs)
 }
 
@@ -2552,6 +2570,7 @@ func (m *CustomerManagedKey_SdkV2) GetAwsKeyInfo(ctx context.Context) (AwsKeyInf
 func (m *CustomerManagedKey_SdkV2) SetAwsKeyInfo(ctx context.Context, v AwsKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -2578,6 +2597,7 @@ func (m *CustomerManagedKey_SdkV2) GetAzureKeyInfo(ctx context.Context) (AzureKe
 func (m *CustomerManagedKey_SdkV2) SetAzureKeyInfo(ctx context.Context, v AzureKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -2604,6 +2624,7 @@ func (m *CustomerManagedKey_SdkV2) GetGcpKeyInfo(ctx context.Context) (GcpKeyInf
 func (m *CustomerManagedKey_SdkV2) SetGcpKeyInfo(ctx context.Context, v GcpKeyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_key_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpKeyInfo = types.ListValueMust(t, vs)
 }
 
@@ -3137,6 +3158,7 @@ func (m *GcpKeyInfo_SdkV2) GetGcpServiceAccount(ctx context.Context) (GcpService
 func (m *GcpKeyInfo_SdkV2) SetGcpServiceAccount(ctx context.Context, v GcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -4453,6 +4475,7 @@ func (m *Network_SdkV2) GetGcpNetworkInfo(ctx context.Context) (GcpNetworkInfo_S
 func (m *Network_SdkV2) SetGcpNetworkInfo(ctx context.Context, v GcpNetworkInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_network_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpNetworkInfo = types.ListValueMust(t, vs)
 }
 
@@ -4531,6 +4554,7 @@ func (m *Network_SdkV2) GetVpcEndpoints(ctx context.Context) (NetworkVpcEndpoint
 func (m *Network_SdkV2) SetVpcEndpoints(ctx context.Context, v NetworkVpcEndpoints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["vpc_endpoints"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.VpcEndpoints = types.ListValueMust(t, vs)
 }
 
@@ -5042,6 +5066,7 @@ func (m *ReplacePrivateAccessSettingsRequest_SdkV2) GetCustomerFacingPrivateAcce
 func (m *ReplacePrivateAccessSettingsRequest_SdkV2) SetCustomerFacingPrivateAccessSettings(ctx context.Context, v PrivateAccessSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["customer_facing_private_access_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomerFacingPrivateAccessSettings = types.ListValueMust(t, vs)
 }
 
@@ -5216,6 +5241,7 @@ func (m *StorageConfiguration_SdkV2) GetRootBucketInfo(ctx context.Context) (Roo
 func (m *StorageConfiguration_SdkV2) SetRootBucketInfo(ctx context.Context, v RootBucketInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["root_bucket_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RootBucketInfo = types.ListValueMust(t, vs)
 }
 
@@ -5380,6 +5406,7 @@ func (m *UpdateWorkspaceRequest_SdkV2) GetCustomerFacingWorkspace(ctx context.Co
 func (m *UpdateWorkspaceRequest_SdkV2) SetCustomerFacingWorkspace(ctx context.Context, v Workspace_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["customer_facing_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomerFacingWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -5539,6 +5566,7 @@ func (m *VpcEndpoint_SdkV2) GetGcpVpcEndpointInfo(ctx context.Context) (GcpVpcEn
 func (m *VpcEndpoint_SdkV2) SetGcpVpcEndpointInfo(ctx context.Context, v GcpVpcEndpointInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_vpc_endpoint_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpVpcEndpointInfo = types.ListValueMust(t, vs)
 }
 
@@ -5882,6 +5910,7 @@ func (m *Workspace_SdkV2) GetAzureWorkspaceInfo(ctx context.Context) (AzureWorks
 func (m *Workspace_SdkV2) SetAzureWorkspaceInfo(ctx context.Context, v AzureWorkspaceInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_workspace_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureWorkspaceInfo = types.ListValueMust(t, vs)
 }
 
@@ -5908,6 +5937,7 @@ func (m *Workspace_SdkV2) GetCloudResourceContainer(ctx context.Context) (CloudR
 func (m *Workspace_SdkV2) SetCloudResourceContainer(ctx context.Context, v CloudResourceContainer_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloud_resource_container"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudResourceContainer = types.ListValueMust(t, vs)
 }
 
@@ -5960,6 +5990,7 @@ func (m *Workspace_SdkV2) GetGcpManagedNetworkConfig(ctx context.Context) (GcpMa
 func (m *Workspace_SdkV2) SetGcpManagedNetworkConfig(ctx context.Context, v GcpManagedNetworkConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_managed_network_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpManagedNetworkConfig = types.ListValueMust(t, vs)
 }
 
@@ -5986,6 +6017,7 @@ func (m *Workspace_SdkV2) GetGkeConfig(ctx context.Context) (GkeConfig_SdkV2, bo
 func (m *Workspace_SdkV2) SetGkeConfig(ctx context.Context, v GkeConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gke_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GkeConfig = types.ListValueMust(t, vs)
 }
 
@@ -6012,6 +6044,7 @@ func (m *Workspace_SdkV2) GetNetwork(ctx context.Context) (WorkspaceNetwork_SdkV
 func (m *Workspace_SdkV2) SetNetwork(ctx context.Context, v WorkspaceNetwork_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Network = types.ListValueMust(t, vs)
 }
 
@@ -6149,6 +6182,7 @@ func (m *WorkspaceNetwork_SdkV2) GetGcpCommonNetworkConfig(ctx context.Context) 
 func (m *WorkspaceNetwork_SdkV2) SetGcpCommonNetworkConfig(ctx context.Context, v GcpCommonNetworkConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_common_network_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpCommonNetworkConfig = types.ListValueMust(t, vs)
 }
 
@@ -6175,5 +6209,6 @@ func (m *WorkspaceNetwork_SdkV2) GetGcpManagedNetworkConfig(ctx context.Context)
 func (m *WorkspaceNetwork_SdkV2) SetGcpManagedNetworkConfig(ctx context.Context, v GcpManagedNetworkConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_managed_network_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpManagedNetworkConfig = types.ListValueMust(t, vs)
 }

@@ -18,9 +18,10 @@ import (
 // resourceSchema returns the Plugin Framework schema for
 // databricks_mws_ncc_private_endpoint_rule. The attribute set matches the
 // SDKv2 implementation in mws/resource_mws_ncc_private_endpoint_rule.go so
-// opting in needs no config change. `make diff-schema` does NOT
-// guard this parity: it dumps the default (SDKv2) provider, and this resource
-// is opt-in, so the PF schema below is never introspected by that gate.
+// opting in needs no config change. The schema breaking-change check that
+// runs on pull requests does NOT guard this parity: it dumps the default
+// (SDKv2) provider, and this resource is opt-in, so the PF schema below is
+// never introspected by that gate.
 // TestSchema_MatchesSDKv2 asserts the parity instead. The one intentional
 // divergence is gcp_endpoint.service_attachment: SDKv2 leaves it updatable
 // (ForceNew=false), but the API does not update it in place, so PF replaces

@@ -547,6 +547,7 @@ func (m *ConversionRun_SdkV2) GetSkillSelection(ctx context.Context) (SkillSelec
 func (m *ConversionRun_SdkV2) SetSkillSelection(ctx context.Context, v SkillSelection_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["skill_selection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SkillSelection = types.ListValueMust(t, vs)
 }
 
@@ -765,6 +766,7 @@ func (m *ConvertProjectFilesRequest_SdkV2) GetSkillSelection(ctx context.Context
 func (m *ConvertProjectFilesRequest_SdkV2) SetSkillSelection(ctx context.Context, v SkillSelection_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["skill_selection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SkillSelection = types.ListValueMust(t, vs)
 }
 
@@ -862,6 +864,7 @@ func (m *ConvertProjectFilesResponse_SdkV2) GetRun(ctx context.Context) (Convers
 func (m *ConvertProjectFilesResponse_SdkV2) SetRun(ctx context.Context, v ConversionRun_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Run = types.ListValueMust(t, vs)
 }
 
@@ -958,6 +961,7 @@ func (m *CreateProjectRequest_SdkV2) GetProject(ctx context.Context) (Project_Sd
 func (m *CreateProjectRequest_SdkV2) SetProject(ctx context.Context, v Project_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["project"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Project = types.ListValueMust(t, vs)
 }
 
@@ -1778,6 +1782,7 @@ func (m *Location_SdkV2) GetWorkspace(ctx context.Context) (WorkspaceLocation_Sd
 func (m *Location_SdkV2) SetWorkspace(ctx context.Context, v WorkspaceLocation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Workspace = types.ListValueMust(t, vs)
 }
 
@@ -1902,6 +1907,7 @@ func (m *Operation_SdkV2) GetError(ctx context.Context) (DatabricksServiceExcept
 func (m *Operation_SdkV2) SetError(ctx context.Context, v DatabricksServiceExceptionWithDetailsProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -2039,6 +2045,7 @@ func (m *Project_SdkV2) GetProjectConfig(ctx context.Context) (ProjectConfig_Sdk
 func (m *Project_SdkV2) SetProjectConfig(ctx context.Context, v ProjectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["project_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProjectConfig = types.ListValueMust(t, vs)
 }
 
@@ -2180,6 +2187,7 @@ func (m *ProjectConfig_SdkV2) GetDestinationLocation(ctx context.Context) (Locat
 func (m *ProjectConfig_SdkV2) SetDestinationLocation(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_location"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DestinationLocation = types.ListValueMust(t, vs)
 }
 
@@ -2206,6 +2214,7 @@ func (m *ProjectConfig_SdkV2) GetLineageLocation(ctx context.Context) (Location_
 func (m *ProjectConfig_SdkV2) SetLineageLocation(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["lineage_location"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LineageLocation = types.ListValueMust(t, vs)
 }
 
@@ -2622,6 +2631,7 @@ func (m *ProjectFile_SdkV2) GetDerivedFrom(ctx context.Context) (Location_SdkV2,
 func (m *ProjectFile_SdkV2) SetDerivedFrom(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["derived_from"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DerivedFrom = types.ListValueMust(t, vs)
 }
 
@@ -2648,6 +2658,7 @@ func (m *ProjectFile_SdkV2) GetDestination(ctx context.Context) (Location_SdkV2,
 func (m *ProjectFile_SdkV2) SetDestination(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Destination = types.ListValueMust(t, vs)
 }
 
@@ -2674,6 +2685,7 @@ func (m *ProjectFile_SdkV2) GetDestinationResource(ctx context.Context) (Destina
 func (m *ProjectFile_SdkV2) SetDestinationResource(ctx context.Context, v DestinationResource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_resource"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DestinationResource = types.ListValueMust(t, vs)
 }
 
@@ -2726,6 +2738,7 @@ func (m *ProjectFile_SdkV2) GetSource(ctx context.Context) (Location_SdkV2, bool
 func (m *ProjectFile_SdkV2) SetSource(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -3400,6 +3413,7 @@ func (m *SourceFileRef_SdkV2) GetDerivedFrom(ctx context.Context) (Location_SdkV
 func (m *SourceFileRef_SdkV2) SetDerivedFrom(ctx context.Context, v Location_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["derived_from"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DerivedFrom = types.ListValueMust(t, vs)
 }
 
@@ -3426,6 +3440,7 @@ func (m *SourceFileRef_SdkV2) GetWorkspace(ctx context.Context) (WorkspaceLocati
 func (m *SourceFileRef_SdkV2) SetWorkspace(ctx context.Context, v WorkspaceLocation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Workspace = types.ListValueMust(t, vs)
 }
 
@@ -3741,6 +3756,7 @@ func (m *UpdateProjectRequest_SdkV2) GetProject(ctx context.Context) (Project_Sd
 func (m *UpdateProjectRequest_SdkV2) SetProject(ctx context.Context, v Project_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["project"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Project = types.ListValueMust(t, vs)
 }
 

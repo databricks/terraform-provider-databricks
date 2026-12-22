@@ -539,6 +539,7 @@ func (JobSettingsResource) CustomizeSchema(s *common.CustomizableSchema) *common
 	s.SchemaPath("task", "dbt_task", "schema").SetDefault("default")
 	s.SchemaPath("task", "for_each_task", "task", "dbt_task", "schema").SetDefault("default")
 	s.SchemaPath("queue").SetSuppressDiff()
+	s.SchemaPath("triggers", "overrides", "job_parameters").SetSensitive()
 
 	jobSettingsSchema(s.GetSchemaMap(), "")
 	jobSettingsSchema(common.MustSchemaMap(s.GetSchemaMap(), "task"), "task.0.")
@@ -602,27 +603,7 @@ func (JobSettingsResource) CustomizeSchema(s *common.CustomizableSchema) *common
 	s.SchemaPath("trigger", "table_update", "table_names").SetMinItems(1)                                                                         //.SetRequired()
 	s.SchemaPath("trigger", "table_update", "condition").SetValidateFunc(validation.StringInSlice([]string{"ANY_UPDATED", "ALL_UPDATED"}, false)) // .SetRequired()
 
-	// Deprecated Job API 2.0 attributes
-	var topLevelDeprecatedAttr = []string{
-		"max_retries",
-		"min_retry_interval_millis",
-		"retry_on_timeout",
-		"notebook_task",
-		"spark_jar_task",
-		"spark_python_task",
-		"spark_submit_task",
-		"pipeline_task",
-		"python_wheel_task",
-		"dbt_task",
-		"run_job_task",
-	}
-
-	for _, attr := range topLevelDeprecatedAttr {
-		s.SchemaPath(attr).SetDeprecated("should be used inside a task block and not inside a job block")
-		if strings.HasSuffix(attr, "_task") {
-			s.SchemaPath(attr).SetConflictsWith([]string{"parameter"})
-		}
-	}
+	customizeLegacyJobFields(s)
 
 	s.SchemaPath("library", "egg").SetDeprecated(clusters.EggDeprecationWarning)
 
@@ -668,6 +649,30 @@ func (JobSettingsResource) CustomizeSchema(s *common.CustomizableSchema) *common
 	common.NamespaceCustomizeSchema(s)
 
 	return s
+}
+
+func customizeLegacyJobFields(s *common.CustomizableSchema) {
+	// Deprecated Job API 2.0 attributes
+	var topLevelDeprecatedAttr = []string{
+		"max_retries",
+		"min_retry_interval_millis",
+		"retry_on_timeout",
+		"notebook_task",
+		"spark_jar_task",
+		"spark_python_task",
+		"spark_submit_task",
+		"pipeline_task",
+		"python_wheel_task",
+		"dbt_task",
+		"run_job_task",
+	}
+
+	for _, attr := range topLevelDeprecatedAttr {
+		s.SchemaPath(attr).SetDeprecated("should be used inside a task block and not inside a job block")
+		if strings.HasSuffix(attr, "_task") {
+			s.SchemaPath(attr).SetConflictsWith([]string{"parameter"})
+		}
+	}
 }
 
 func (JobSettingsResource) MaxDepthForTypes() map[string]int {
@@ -1083,7 +1088,79 @@ func readJobGoSdk(ctx context.Context, d *schema.ResourceData, c *common.Databri
 	}
 	d.Set("url", c.FormatURL("#job/", d.Id()))
 	res := JobSettingsResource{JobSettings: *job.Settings}
+	// Jobs GET omits empty overrides. Preserve the empty block for convergence.
+	for i := range res.Triggers {
+		if res.Triggers[i].Overrides != nil {
+			continue
+		}
+		path := fmt.Sprintf("triggers.%d.overrides", i)
+		if d.Get(path+".#") != 1 {
+			continue
+		}
+		if _, hasParameters := d.GetOk(path + ".0.job_parameters"); !hasParameters {
+			res.Triggers[i].Overrides = &jobs.TriggerConfigurationOverrides{}
+		}
+	}
 	return common.StructToData(res, jobsGoSdkSchema, d)
+}
+
+func (js *JobSettingsResource) hasLegacyTaskSettings() bool {
+	legacyRetrySettings := !js.isMultiTask() &&
+		(js.MaxRetries != 0 || js.MinRetryIntervalMillis != 0 || js.RetryOnTimeout)
+	return js.ExistingClusterID != "" || js.NewCluster != nil || len(js.Libraries) > 0 ||
+		js.NotebookTask != nil || js.SparkJarTask != nil || js.SparkPythonTask != nil ||
+		js.SparkSubmitTask != nil || js.PipelineTask != nil || js.PythonWheelTask != nil ||
+		js.DbtTask != nil || js.RunJobTask != nil || legacyRetrySettings
+}
+
+func (js *JobSettingsResource) validateTriggerParameterOverrides(taskFormatKnown bool) error {
+	if (!taskFormatKnown || js.isMultiTask()) && !js.hasLegacyTaskSettings() {
+		return nil
+	}
+	for _, trigger := range js.Triggers {
+		if trigger.Overrides != nil && len(trigger.Overrides.JobParameters) > 0 {
+			return errors.New("triggers.overrides.job_parameters requires Jobs API 2.2. Define tasks and their cluster settings inside task blocks")
+		}
+	}
+	return nil
+}
+
+// Defensive: Jobs stores empty overrides as absent, and omitting them keeps
+// requests from depending on that. Update the check if
+// TriggerConfigurationOverrides gains fields besides JobParameters.
+func omitEmptyTriggerOverrides(triggers []jobs.TriggerConfiguration) {
+	for i := range triggers {
+		if overrides := triggers[i].Overrides; overrides != nil && len(overrides.JobParameters) == 0 {
+			triggers[i].Overrides = nil
+		}
+	}
+}
+
+func customizeJobDiff(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
+	var jsr JobSettingsResource
+	common.DiffToStructPointer(d, jobsGoSdkSchema, &jsr)
+	taskFormatKnown := d.NewValueKnown("task")
+	if config := d.GetRawConfig(); !config.IsNull() {
+		taskFormatKnown = taskFormatKnown && config.IsKnown() && config.GetAttr("format").IsKnown()
+	}
+	if err := jsr.validateTriggerParameterOverrides(taskFormatKnown); err != nil {
+		return err
+	}
+
+	alwaysRunning := d.Get("always_running").(bool)
+	if alwaysRunning && jsr.MaxConcurrentRuns > 1 {
+		return fmt.Errorf("`always_running` must be specified only with `max_concurrent_runs = 1`")
+	}
+	controlRunState := d.Get("control_run_state").(bool)
+	if controlRunState {
+		if jsr.Continuous == nil {
+			return fmt.Errorf("`control_run_state` must be specified only with `continuous`")
+		}
+		if jsr.MaxConcurrentRuns > 1 {
+			return fmt.Errorf("`control_run_state` must be specified only with `max_concurrent_runs = 1`")
+		}
+	}
+	return common.NamespaceCustomizeDiff(ctx, d, c)
 }
 
 func ResourceJob() common.Resource {
@@ -1102,27 +1179,13 @@ func ResourceJob() common.Resource {
 			Create: schema.DefaultTimeout(clusters.DefaultProvisionTimeout),
 			Update: schema.DefaultTimeout(clusters.DefaultProvisionTimeout),
 		},
-		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, c *common.DatabricksClient) error {
-			var jsr JobSettingsResource
-			common.DiffToStructPointer(d, jobsGoSdkSchema, &jsr)
-			alwaysRunning := d.Get("always_running").(bool)
-			if alwaysRunning && jsr.MaxConcurrentRuns > 1 {
-				return fmt.Errorf("`always_running` must be specified only with `max_concurrent_runs = 1`")
-			}
-			controlRunState := d.Get("control_run_state").(bool)
-			if controlRunState {
-				if jsr.Continuous == nil {
-					return fmt.Errorf("`control_run_state` must be specified only with `continuous`")
-				}
-				if jsr.MaxConcurrentRuns > 1 {
-					return fmt.Errorf("`control_run_state` must be specified only with `max_concurrent_runs = 1`")
-				}
-			}
-			return common.NamespaceCustomizeDiff(ctx, d, c)
-		},
+		CustomizeDiff: customizeJobDiff,
 		Create: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			var jsr JobSettingsResource
 			common.DataToStructPointer(d, jobsGoSdkSchema, &jsr)
+			if err := jsr.validateTriggerParameterOverrides(true); err != nil {
+				return err
+			}
 			if jsr.isMultiTask() {
 				// Api 2.2 (via Go SDK)
 				w, err := c.WorkspaceClientUnifiedProvider(ctx, d)
@@ -1135,6 +1198,7 @@ func ResourceJob() common.Resource {
 				if err != nil {
 					return err
 				}
+				omitEmptyTriggerOverrides(cj.Triggers)
 				jobId, err := Create(cj.CreateJob, w, ctx)
 				if err != nil {
 					return err
@@ -1174,6 +1238,9 @@ func ResourceJob() common.Resource {
 		Update: func(ctx context.Context, d *schema.ResourceData, c *common.DatabricksClient) error {
 			var jsr JobSettingsResource
 			common.DataToStructPointer(d, jobsGoSdkSchema, &jsr)
+			if err := jsr.validateTriggerParameterOverrides(true); err != nil {
+				return err
+			}
 			if jsr.isMultiTask() {
 				// Api 2.2 (via Go SDK)
 				err := prepareJobSettingsForUpdateGoSdk(d, &jsr)
@@ -1188,6 +1255,7 @@ func ResourceJob() common.Resource {
 				if err != nil {
 					return err
 				}
+				omitEmptyTriggerOverrides(jsr.Triggers)
 				err = Update(jobID, jsr, w, ctx)
 				if err != nil {
 					return err

@@ -54,6 +54,13 @@ type App struct {
 	ComputeSize types.String `tfsdk:"compute_size"`
 	// Status of the compute that runs the app.
 	ComputeStatus types.Object `tfsdk:"compute_status"`
+	// The kind of compute the app asks for. LIQUID requires a space.
+	// PROVISIONED is available outside a space and is the default there.
+	// Omitting this field in a space creates a micro app. The kind of compute
+	// can't change after the app is created. This field returns the last value
+	// the client set and is omitted if the client never set it;
+	// effective_compute_type has the kind of compute the app runs on.
+	ComputeType types.String `tfsdk:"compute_type"`
 	// The creation time of the app. Formatted timestamp in ISO 8601.
 	CreateTime types.String `tfsdk:"create_time"`
 	// The email of the user that created the app.
@@ -72,6 +79,9 @@ type App struct {
 	// ID of the budget policy in effect for the app, after Databricks applies
 	// any defaults.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
+	// The kind of compute the app runs on. Omitted for a micro app created
+	// without compute_type.
+	EffectiveComputeType types.String `tfsdk:"effective_compute_type"`
 	// Resources added to the app, plus the resources it inherits from its
 	// space. Empty for apps that are not in a space.
 	EffectiveResources types.List `tfsdk:"effective_resources"`
@@ -430,12 +440,14 @@ func (m App) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 	attrs["compute_min_instances"] = attrs["compute_min_instances"].SetOptional()
 	attrs["compute_size"] = attrs["compute_size"].SetOptional()
 	attrs["compute_status"] = attrs["compute_status"].SetComputed()
+	attrs["compute_type"] = attrs["compute_type"].SetOptional()
 	attrs["create_time"] = attrs["create_time"].SetComputed()
 	attrs["creator"] = attrs["creator"].SetComputed()
 	attrs["default_git_source"] = attrs["default_git_source"].SetComputed()
 	attrs["default_source_code_path"] = attrs["default_source_code_path"].SetComputed()
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_budget_policy_id"] = attrs["effective_budget_policy_id"].SetComputed()
+	attrs["effective_compute_type"] = attrs["effective_compute_type"].SetComputed()
 	attrs["effective_resources"] = attrs["effective_resources"].SetComputed()
 	attrs["effective_usage_policy_id"] = attrs["effective_usage_policy_id"].SetComputed()
 	attrs["effective_user_api_scopes"] = attrs["effective_user_api_scopes"].SetComputed()
@@ -506,12 +518,14 @@ func (m App) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"compute_min_instances":         m.ComputeMinInstances,
 			"compute_size":                  m.ComputeSize,
 			"compute_status":                m.ComputeStatus,
+			"compute_type":                  m.ComputeType,
 			"create_time":                   m.CreateTime,
 			"creator":                       m.Creator,
 			"default_git_source":            m.DefaultGitSource,
 			"default_source_code_path":      m.DefaultSourceCodePath,
 			"description":                   m.Description,
 			"effective_budget_policy_id":    m.EffectiveBudgetPolicyId,
+			"effective_compute_type":        m.EffectiveComputeType,
 			"effective_resources":           m.EffectiveResources,
 			"effective_usage_policy_id":     m.EffectiveUsagePolicyId,
 			"effective_user_api_scopes":     m.EffectiveUserApiScopes,
@@ -550,12 +564,14 @@ func (m App) Type(ctx context.Context) attr.Type {
 			"compute_min_instances":      types.Int64Type,
 			"compute_size":               types.StringType,
 			"compute_status":             ComputeStatus{}.Type(ctx),
+			"compute_type":               types.StringType,
 			"create_time":                types.StringType,
 			"creator":                    types.StringType,
 			"default_git_source":         GitSource{}.Type(ctx),
 			"default_source_code_path":   types.StringType,
 			"description":                types.StringType,
 			"effective_budget_policy_id": types.StringType,
+			"effective_compute_type":     types.StringType,
 			"effective_resources": basetypes.ListType{
 				ElemType: AppResource{}.Type(ctx),
 			},
@@ -1128,6 +1144,10 @@ type AppDeployment struct {
 	// The mode in which the deployment manages the source code. The mode
 	// defaults to `SNAPSHOT`, which is the only supported mode.
 	Mode types.String `tfsdk:"mode"`
+	// Whether the scan ran where app code could not tamper with its results:
+	// false when the scan ran in the app's own environment (a classic app's
+	// pod), true in the secure sandbox.
+	ScanIntegrityProtected types.Bool `tfsdk:"scan_integrity_protected"`
 	// Whether `scan_omitted_findings_count` is a lower bound rather than an
 	// exact count, because the scanner itself stopped counting.
 	ScanOmittedCountIsLowerBound types.Bool `tfsdk:"scan_omitted_count_is_lower_bound"`
@@ -1140,6 +1160,14 @@ type AppDeployment struct {
 	// recording one, so don't wait indefinitely for it to change. The other
 	// values are terminal.
 	ScanStatus types.String `tfsdk:"scan_status"`
+	// The total number of findings the scan found suppressed inline in the
+	// app's source code, counted before the per-deployment findings cap. It can
+	// exceed the number of listed findings with `suppressed_in_source` set.
+	// Unset when suppressed findings aren't reported for the workspace.
+	ScanSuppressedFindingsCount types.Int64 `tfsdk:"scan_suppressed_findings_count"`
+	// When the vulnerability database the dependency scan used was built. Unset
+	// when the scan did not use one.
+	ScanVulnerabilityDbUpdateTime timetypes.RFC3339 `tfsdk:"scan_vulnerability_db_update_time"`
 	// The workspace file system path of the source code used to create the app
 	// deployment. This is different from
 	// `deployment_artifacts.source_code_path`, which is the path used by the
@@ -1290,9 +1318,12 @@ func (m AppDeployment) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["git_source"] = attrs["git_source"].SetOptional()
 	attrs["health_check"] = attrs["health_check"].SetOptional()
 	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["scan_integrity_protected"] = attrs["scan_integrity_protected"].SetComputed()
 	attrs["scan_omitted_count_is_lower_bound"] = attrs["scan_omitted_count_is_lower_bound"].SetComputed()
 	attrs["scan_omitted_findings_count"] = attrs["scan_omitted_findings_count"].SetComputed()
 	attrs["scan_status"] = attrs["scan_status"].SetComputed()
+	attrs["scan_suppressed_findings_count"] = attrs["scan_suppressed_findings_count"].SetComputed()
+	attrs["scan_vulnerability_db_update_time"] = attrs["scan_vulnerability_db_update_time"].SetComputed()
 	attrs["source_code_path"] = attrs["source_code_path"].SetOptional()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -1334,9 +1365,12 @@ func (m AppDeployment) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 			"git_source":                        m.GitSource,
 			"health_check":                      m.HealthCheck,
 			"mode":                              m.Mode,
+			"scan_integrity_protected":          m.ScanIntegrityProtected,
 			"scan_omitted_count_is_lower_bound": m.ScanOmittedCountIsLowerBound,
 			"scan_omitted_findings_count":       m.ScanOmittedFindingsCount,
 			"scan_status":                       m.ScanStatus,
+			"scan_suppressed_findings_count":    m.ScanSuppressedFindingsCount,
+			"scan_vulnerability_db_update_time": m.ScanVulnerabilityDbUpdateTime,
 			"source_code_path":                  m.SourceCodePath,
 			"status":                            m.Status,
 			"update_time":                       m.UpdateTime,
@@ -1360,9 +1394,12 @@ func (m AppDeployment) Type(ctx context.Context) attr.Type {
 			"git_source":                        GitSource{}.Type(ctx),
 			"health_check":                      AppHealthCheck{}.Type(ctx),
 			"mode":                              types.StringType,
+			"scan_integrity_protected":          types.BoolType,
 			"scan_omitted_count_is_lower_bound": types.BoolType,
 			"scan_omitted_findings_count":       types.Int64Type,
 			"scan_status":                       types.StringType,
+			"scan_suppressed_findings_count":    types.Int64Type,
+			"scan_vulnerability_db_update_time": timetypes.RFC3339{}.Type(ctx),
 			"source_code_path":                  types.StringType,
 			"status":                            AppDeploymentStatus{}.Type(ctx),
 			"update_time":                       types.StringType,
@@ -1575,6 +1612,18 @@ func (m AppDeploymentArtifacts) Type(ctx context.Context) attr.Type {
 // when a deployment's source code is scanned, and their triage `status` is
 // preserved across re-scans of the same deployment.
 type AppDeploymentScanFinding struct {
+	// Other IDs of the same vulnerability (for example, the GHSA for a CVE).
+	// Set only for dependency findings.
+	Aliases types.List `tfsdk:"aliases"`
+	// The category of the finding. Unset when the category is not recognized.
+	Category types.String `tfsdk:"category"`
+	// The CVSS base score, from 0 to 10. Set only for dependency findings with
+	// a known score.
+	CvssScore types.Float64 `tfsdk:"cvss_score"`
+	// The CVSS base vector the score was computed from, for example
+	// `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Set only for dependency
+	// findings.
+	CvssVector types.String `tfsdk:"cvss_vector"`
 	// The app-relative path of the file the finding was reported in.
 	FilePath types.String `tfsdk:"file_path"`
 	// The stable ID of the finding (the last segment of `name`). Code and
@@ -1582,6 +1631,12 @@ type AppDeploymentScanFinding struct {
 	// the rule, lockfile and full versioned package URL. A dependency version
 	// change creates a new finding and does not carry over triage.
 	FindingId types.String `tfsdk:"finding_id"`
+	// The first version that fixes the vulnerability, when one is known. Set
+	// only for dependency findings.
+	FixedVersion types.String `tfsdk:"fixed_version"`
+	// The version of the package the app locks. Set only for dependency
+	// findings.
+	InstalledVersion types.String `tfsdk:"installed_version"`
 	// The line number the finding was reported at.
 	Line types.Int64 `tfsdk:"line"`
 	// A human-readable description of the finding.
@@ -1589,6 +1644,9 @@ type AppDeploymentScanFinding struct {
 	// The resource name of the finding, in the form
 	// `apps/{app}/deployments/{deployment}/scanFindings/{finding_id}`.
 	Name types.String `tfsdk:"name"`
+	// The package URL of the vulnerable package. Set only for dependency
+	// findings.
+	Purl types.String `tfsdk:"purl"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
 	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
@@ -1600,24 +1658,50 @@ type AppDeploymentScanFinding struct {
 	// The triage status of the finding. This is the only client-writable field;
 	// set it to resolve or ignore a finding.
 	Status types.String `tfsdk:"status"`
+	// Whether the app's source code suppresses this finding inline, for example
+	// with a `# noscan` or `# nosemgrep` comment. When suppressed findings are
+	// reported for the workspace, they're listed with this set so that the
+	// suppression is visible, and their `status` can still be updated like any
+	// other finding. Otherwise they aren't listed.
+	SuppressedInSource types.Bool `tfsdk:"suppressed_in_source"`
 }
 
 func (to *AppDeploymentScanFinding) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AppDeploymentScanFinding) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (to *AppDeploymentScanFinding) SyncFieldsDuringRead(ctx context.Context, from AppDeploymentScanFinding) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (m AppDeploymentScanFinding) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["aliases"] = attrs["aliases"].SetComputed()
+	attrs["category"] = attrs["category"].SetComputed()
+	attrs["cvss_score"] = attrs["cvss_score"].SetComputed()
+	attrs["cvss_vector"] = attrs["cvss_vector"].SetComputed()
 	attrs["file_path"] = attrs["file_path"].SetComputed()
 	attrs["finding_id"] = attrs["finding_id"].SetComputed()
+	attrs["fixed_version"] = attrs["fixed_version"].SetComputed()
+	attrs["installed_version"] = attrs["installed_version"].SetComputed()
 	attrs["line"] = attrs["line"].SetComputed()
 	attrs["message"] = attrs["message"].SetComputed()
 	attrs["name"] = attrs["name"].SetRequired()
+	attrs["purl"] = attrs["purl"].SetComputed()
 	attrs["rule_id"] = attrs["rule_id"].SetComputed()
 	attrs["scanner_type"] = attrs["scanner_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["status"] = attrs["status"].SetOptional()
+	attrs["suppressed_in_source"] = attrs["suppressed_in_source"].SetComputed()
 
 	return attrs
 }
@@ -1630,7 +1714,9 @@ func (m AppDeploymentScanFinding) ApplySchemaCustomizations(attrs map[string]tfs
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m AppDeploymentScanFinding) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"aliases": reflect.TypeFor[types.String](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -1640,15 +1726,23 @@ func (m AppDeploymentScanFinding) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"file_path":    m.FilePath,
-			"finding_id":   m.FindingId,
-			"line":         m.Line,
-			"message":      m.Message,
-			"name":         m.Name,
-			"rule_id":      m.RuleId,
-			"scanner_type": m.ScannerType,
-			"severity":     m.Severity,
-			"status":       m.Status,
+			"aliases":              m.Aliases,
+			"category":             m.Category,
+			"cvss_score":           m.CvssScore,
+			"cvss_vector":          m.CvssVector,
+			"file_path":            m.FilePath,
+			"finding_id":           m.FindingId,
+			"fixed_version":        m.FixedVersion,
+			"installed_version":    m.InstalledVersion,
+			"line":                 m.Line,
+			"message":              m.Message,
+			"name":                 m.Name,
+			"purl":                 m.Purl,
+			"rule_id":              m.RuleId,
+			"scanner_type":         m.ScannerType,
+			"severity":             m.Severity,
+			"status":               m.Status,
+			"suppressed_in_source": m.SuppressedInSource,
 		})
 }
 
@@ -1656,17 +1750,53 @@ func (m AppDeploymentScanFinding) ToObjectValue(ctx context.Context) basetypes.O
 func (m AppDeploymentScanFinding) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"file_path":    types.StringType,
-			"finding_id":   types.StringType,
-			"line":         types.Int64Type,
-			"message":      types.StringType,
-			"name":         types.StringType,
-			"rule_id":      types.StringType,
-			"scanner_type": types.StringType,
-			"severity":     types.StringType,
-			"status":       types.StringType,
+			"aliases": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"category":             types.StringType,
+			"cvss_score":           types.Float64Type,
+			"cvss_vector":          types.StringType,
+			"file_path":            types.StringType,
+			"finding_id":           types.StringType,
+			"fixed_version":        types.StringType,
+			"installed_version":    types.StringType,
+			"line":                 types.Int64Type,
+			"message":              types.StringType,
+			"name":                 types.StringType,
+			"purl":                 types.StringType,
+			"rule_id":              types.StringType,
+			"scanner_type":         types.StringType,
+			"severity":             types.StringType,
+			"status":               types.StringType,
+			"suppressed_in_source": types.BoolType,
 		},
 	}
+}
+
+// GetAliases returns the value of the Aliases field in AppDeploymentScanFinding as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AppDeploymentScanFinding) GetAliases(ctx context.Context) ([]types.String, bool) {
+	if m.Aliases.IsNull() || m.Aliases.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Aliases.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAliases sets the value of the Aliases field in AppDeploymentScanFinding.
+func (m *AppDeploymentScanFinding) SetAliases(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aliases"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Aliases = types.ListValueMust(t, vs)
 }
 
 type AppDeploymentStatus struct {

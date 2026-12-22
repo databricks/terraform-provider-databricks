@@ -8922,6 +8922,96 @@ func (m *GitSource) SetSparseCheckout(ctx context.Context, v SparseCheckout) {
 	m.SparseCheckout = vs
 }
 
+// Configuration for Power BI incremental refresh applied to all IMPORT mode
+// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
+// use date-based partitioning for incremental imports instead of full
+// refreshes. The refresh windows and mode are shared across all tables; the
+// partition column is specified per-table on PowerBiTable.
+type IncrementalRefreshConfig struct {
+	// Granularity for the archive window. Default: MONTH
+	ArchiveWindowGranularity types.String `tfsdk:"archive_window_granularity"`
+	// Number of periods in the archive window (total data retained). Must be
+	// greater than the refresh window when using the same granularity. Default:
+	// 3 (with YEAR granularity = 3 years)
+	ArchiveWindowPeriods types.Int64 `tfsdk:"archive_window_periods"`
+	// If true, Power BI will check whether data has changed in each partition
+	// before reimporting. Partitions with unchanged data are skipped, reducing
+	// refresh cost further. Uses MAX(datetime_column) as the change detector.
+	DetectDataChanges types.Bool `tfsdk:"detect_data_changes"`
+	// The refresh policy mode. Hybrid adds a real-time DirectQuery partition
+	// for the most recent data; Import uses only batch-imported partitions.
+	// Default: HYBRID
+	Mode types.String `tfsdk:"mode"`
+	// If true, only refresh complete periods (e.g., skip today's partial data).
+	OnlyRefreshCompletePeriods types.Bool `tfsdk:"only_refresh_complete_periods"`
+	// Granularity for the refresh window. Default: DAY
+	RefreshWindowGranularity types.String `tfsdk:"refresh_window_granularity"`
+	// Number of periods in the rolling refresh window. Partitions within this
+	// window are re-imported on each refresh. Default: 1
+	RefreshWindowPeriods types.Int64 `tfsdk:"refresh_window_periods"`
+}
+
+func (to *IncrementalRefreshConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IncrementalRefreshConfig) {
+}
+
+func (to *IncrementalRefreshConfig) SyncFieldsDuringRead(ctx context.Context, from IncrementalRefreshConfig) {
+}
+
+func (m IncrementalRefreshConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["archive_window_granularity"] = attrs["archive_window_granularity"].SetOptional()
+	attrs["archive_window_periods"] = attrs["archive_window_periods"].SetOptional()
+	attrs["detect_data_changes"] = attrs["detect_data_changes"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["only_refresh_complete_periods"] = attrs["only_refresh_complete_periods"].SetOptional()
+	attrs["refresh_window_granularity"] = attrs["refresh_window_granularity"].SetOptional()
+	attrs["refresh_window_periods"] = attrs["refresh_window_periods"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in IncrementalRefreshConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m IncrementalRefreshConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, IncrementalRefreshConfig
+// only implements ToObjectValue() and Type().
+func (m IncrementalRefreshConfig) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"archive_window_granularity":    m.ArchiveWindowGranularity,
+			"archive_window_periods":        m.ArchiveWindowPeriods,
+			"detect_data_changes":           m.DetectDataChanges,
+			"mode":                          m.Mode,
+			"only_refresh_complete_periods": m.OnlyRefreshCompletePeriods,
+			"refresh_window_granularity":    m.RefreshWindowGranularity,
+			"refresh_window_periods":        m.RefreshWindowPeriods,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m IncrementalRefreshConfig) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"archive_window_granularity":    types.StringType,
+			"archive_window_periods":        types.Int64Type,
+			"detect_data_changes":           types.BoolType,
+			"mode":                          types.StringType,
+			"only_refresh_complete_periods": types.BoolType,
+			"refresh_window_granularity":    types.StringType,
+			"refresh_window_periods":        types.Int64Type,
+		},
+	}
+}
+
 // Job was retrieved successfully.
 type Job struct {
 	// The time at which this job was created in epoch milliseconds
@@ -15359,6 +15449,21 @@ func (m PowerBiModel) Type(ctx context.Context) attr.Type {
 type PowerBiTable struct {
 	// The catalog name in Databricks
 	Catalog types.String `tfsdk:"catalog"`
+	// The column used for Power BI's "detect data changes" polling expression
+	// on this table. When the task's
+	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
+	// MAX(this_column) per partition and skips partitions whose value hasn't
+	// changed since the previous refresh. Falls back to
+	// incremental_refresh_datetime_column when unset, which is fine for the
+	// common case where the partition column is also a good change-detection
+	// signal. Set this explicitly when you want to partition on one column
+	// (e.g., event_date) but detect changes on another (e.g.,
+	// last_modified_at).
+	DetectDataChangesColumn types.String `tfsdk:"detect_data_changes_column"`
+	// The datetime column used for incremental refresh partitioning on this
+	// table. e.g., "order_date", "updated_at" Only applicable when the task has
+	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	IncrementalRefreshDatetimeColumn types.String `tfsdk:"incremental_refresh_datetime_column"`
 	// The table name in Databricks
 	Name types.String `tfsdk:"name"`
 	// The schema name in Databricks
@@ -15375,6 +15480,8 @@ func (to *PowerBiTable) SyncFieldsDuringRead(ctx context.Context, from PowerBiTa
 
 func (m PowerBiTable) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["catalog"] = attrs["catalog"].SetOptional()
+	attrs["detect_data_changes_column"] = attrs["detect_data_changes_column"].SetOptional()
+	attrs["incremental_refresh_datetime_column"] = attrs["incremental_refresh_datetime_column"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["schema"] = attrs["schema"].SetOptional()
 	attrs["storage_mode"] = attrs["storage_mode"].SetOptional()
@@ -15400,10 +15507,12 @@ func (m PowerBiTable) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"catalog":      m.Catalog,
-			"name":         m.Name,
-			"schema":       m.Schema,
-			"storage_mode": m.StorageMode,
+			"catalog":                             m.Catalog,
+			"detect_data_changes_column":          m.DetectDataChangesColumn,
+			"incremental_refresh_datetime_column": m.IncrementalRefreshDatetimeColumn,
+			"name":                                m.Name,
+			"schema":                              m.Schema,
+			"storage_mode":                        m.StorageMode,
 		})
 }
 
@@ -15411,10 +15520,12 @@ func (m PowerBiTable) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m PowerBiTable) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"catalog":      types.StringType,
-			"name":         types.StringType,
-			"schema":       types.StringType,
-			"storage_mode": types.StringType,
+			"catalog":                             types.StringType,
+			"detect_data_changes_column":          types.StringType,
+			"incremental_refresh_datetime_column": types.StringType,
+			"name":                                types.StringType,
+			"schema":                              types.StringType,
+			"storage_mode":                        types.StringType,
 		},
 	}
 }
@@ -15423,6 +15534,10 @@ type PowerBiTask struct {
 	// The resource name of the UC connection to authenticate from Databricks to
 	// Power BI
 	ConnectionResourceName types.String `tfsdk:"connection_resource_name"`
+	// Incremental refresh policy applied to all IMPORT mode tables in the
+	// model. Windows and mode are shared; partition columns are set per-table
+	// on PowerBiTable.
+	IncrementalRefreshConfig types.Object `tfsdk:"incremental_refresh_config"`
 	// The semantic model to update
 	PowerBiModel types.Object `tfsdk:"power_bi_model"`
 	// Whether the model should be refreshed after the update
@@ -15435,6 +15550,15 @@ type PowerBiTask struct {
 }
 
 func (to *PowerBiTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PowerBiTask) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				// Recursively sync the fields of IncrementalRefreshConfig
+				toIncrementalRefreshConfig.SyncFieldsDuringCreateOrUpdate(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -15466,6 +15590,14 @@ func (to *PowerBiTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 }
 
 func (to *PowerBiTask) SyncFieldsDuringRead(ctx context.Context, from PowerBiTask) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				toIncrementalRefreshConfig.SyncFieldsDuringRead(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -15496,6 +15628,7 @@ func (to *PowerBiTask) SyncFieldsDuringRead(ctx context.Context, from PowerBiTas
 
 func (m PowerBiTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["connection_resource_name"] = attrs["connection_resource_name"].SetOptional()
+	attrs["incremental_refresh_config"] = attrs["incremental_refresh_config"].SetOptional()
 	attrs["power_bi_model"] = attrs["power_bi_model"].SetOptional()
 	attrs["refresh_after_update"] = attrs["refresh_after_update"].SetOptional()
 	attrs["tables"] = attrs["tables"].SetOptional()
@@ -15513,8 +15646,9 @@ func (m PowerBiTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m PowerBiTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"power_bi_model": reflect.TypeFor[PowerBiModel](),
-		"tables":         reflect.TypeFor[PowerBiTable](),
+		"incremental_refresh_config": reflect.TypeFor[IncrementalRefreshConfig](),
+		"power_bi_model":             reflect.TypeFor[PowerBiModel](),
+		"tables":                     reflect.TypeFor[PowerBiTable](),
 	}
 }
 
@@ -15525,11 +15659,12 @@ func (m PowerBiTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"connection_resource_name": m.ConnectionResourceName,
-			"power_bi_model":           m.PowerBiModel,
-			"refresh_after_update":     m.RefreshAfterUpdate,
-			"tables":                   m.Tables,
-			"warehouse_id":             m.WarehouseId,
+			"connection_resource_name":   m.ConnectionResourceName,
+			"incremental_refresh_config": m.IncrementalRefreshConfig,
+			"power_bi_model":             m.PowerBiModel,
+			"refresh_after_update":       m.RefreshAfterUpdate,
+			"tables":                     m.Tables,
+			"warehouse_id":               m.WarehouseId,
 		})
 }
 
@@ -15537,15 +15672,41 @@ func (m PowerBiTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m PowerBiTask) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"connection_resource_name": types.StringType,
-			"power_bi_model":           PowerBiModel{}.Type(ctx),
-			"refresh_after_update":     types.BoolType,
+			"connection_resource_name":   types.StringType,
+			"incremental_refresh_config": IncrementalRefreshConfig{}.Type(ctx),
+			"power_bi_model":             PowerBiModel{}.Type(ctx),
+			"refresh_after_update":       types.BoolType,
 			"tables": basetypes.ListType{
 				ElemType: PowerBiTable{}.Type(ctx),
 			},
 			"warehouse_id": types.StringType,
 		},
 	}
+}
+
+// GetIncrementalRefreshConfig returns the value of the IncrementalRefreshConfig field in PowerBiTask as
+// a IncrementalRefreshConfig value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PowerBiTask) GetIncrementalRefreshConfig(ctx context.Context) (IncrementalRefreshConfig, bool) {
+	var e IncrementalRefreshConfig
+	if m.IncrementalRefreshConfig.IsNull() || m.IncrementalRefreshConfig.IsUnknown() {
+		return e, false
+	}
+	var v IncrementalRefreshConfig
+	d := m.IncrementalRefreshConfig.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetIncrementalRefreshConfig sets the value of the IncrementalRefreshConfig field in PowerBiTask.
+func (m *PowerBiTask) SetIncrementalRefreshConfig(ctx context.Context, v IncrementalRefreshConfig) {
+	vs := v.ToObjectValue(ctx)
+	m.IncrementalRefreshConfig = vs
 }
 
 // GetPowerBiModel returns the value of the PowerBiModel field in PowerBiTask as
@@ -16407,7 +16568,8 @@ type RepairRun struct {
 	RerunDependentTasks types.Bool `tfsdk:"rerun_dependent_tasks"`
 	// The task keys of the task runs to repair.
 	RerunTasks types.List `tfsdk:"rerun_tasks"`
-	// The job run ID of the run to repair. The run must not be in progress.
+	// The job run ID of the run to repair. The run must be running or
+	// terminated; on a running run, only finished tasks can be repaired.
 	RunId types.Int64 `tfsdk:"run_id"`
 	// A list of parameters for jobs with spark submit task, for example
 	// `"spark_submit_params": ["--class",
@@ -33043,6 +33205,8 @@ type TriggerConfiguration struct {
 	JobCompletion types.Object `tfsdk:"job_completion"`
 	// Model trigger configuration.
 	Model types.Object `tfsdk:"model"`
+	// Overrides applied to runs started by this trigger.
+	Overrides types.Object `tfsdk:"overrides"`
 	// Whether this trigger is paused. Defaults to UNPAUSED when unset; the
 	// server always returns an explicit value on read.
 	PauseStatus types.String `tfsdk:"pause_status"`
@@ -33091,6 +33255,15 @@ func (to *TriggerConfiguration) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 				// Recursively sync the fields of Model
 				toModel.SyncFieldsDuringCreateOrUpdate(ctx, fromModel)
 				to.SetModel(ctx, toModel)
+			}
+		}
+	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				// Recursively sync the fields of Overrides
+				toOverrides.SyncFieldsDuringCreateOrUpdate(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
 			}
 		}
 	}
@@ -33165,6 +33338,14 @@ func (to *TriggerConfiguration) SyncFieldsDuringRead(ctx context.Context, from T
 			}
 		}
 	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				toOverrides.SyncFieldsDuringRead(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
+			}
+		}
+	}
 	if !from.Periodic.IsNull() && !from.Periodic.IsUnknown() {
 		if toPeriodic, ok := to.GetPeriodic(ctx); ok {
 			if fromPeriodic, ok := from.GetPeriodic(ctx); ok {
@@ -33204,6 +33385,7 @@ func (m TriggerConfiguration) ApplySchemaCustomizations(attrs map[string]tfschem
 	attrs["file_arrival"] = attrs["file_arrival"].SetOptional()
 	attrs["job_completion"] = attrs["job_completion"].SetOptional()
 	attrs["model"] = attrs["model"].SetOptional()
+	attrs["overrides"] = attrs["overrides"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].SetOptional()
 	attrs["schedule"] = attrs["schedule"].SetOptional()
@@ -33226,6 +33408,7 @@ func (m TriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[stri
 		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration](),
 		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration](),
 		"model":          reflect.TypeFor[ModelTriggerConfiguration](),
+		"overrides":      reflect.TypeFor[TriggerConfigurationOverrides](),
 		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration](),
 		"schedule":       reflect.TypeFor[CronTriggerConfiguration](),
 		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration](),
@@ -33244,6 +33427,7 @@ func (m TriggerConfiguration) ToObjectValue(ctx context.Context) basetypes.Objec
 			"file_arrival":   m.FileArrival,
 			"job_completion": m.JobCompletion,
 			"model":          m.Model,
+			"overrides":      m.Overrides,
 			"pause_status":   m.PauseStatus,
 			"periodic":       m.Periodic,
 			"schedule":       m.Schedule,
@@ -33260,6 +33444,7 @@ func (m TriggerConfiguration) Type(ctx context.Context) attr.Type {
 			"file_arrival":   FileArrivalTriggerConfiguration{}.Type(ctx),
 			"job_completion": JobCompletionTriggerConfiguration{}.Type(ctx),
 			"model":          ModelTriggerConfiguration{}.Type(ctx),
+			"overrides":      TriggerConfigurationOverrides{}.Type(ctx),
 			"pause_status":   types.StringType,
 			"periodic":       PeriodicTriggerConfiguration{}.Type(ctx),
 			"schedule":       CronTriggerConfiguration{}.Type(ctx),
@@ -33369,6 +33554,31 @@ func (m *TriggerConfiguration) SetModel(ctx context.Context, v ModelTriggerConfi
 	m.Model = vs
 }
 
+// GetOverrides returns the value of the Overrides field in TriggerConfiguration as
+// a TriggerConfigurationOverrides value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfiguration) GetOverrides(ctx context.Context) (TriggerConfigurationOverrides, bool) {
+	var e TriggerConfigurationOverrides
+	if m.Overrides.IsNull() || m.Overrides.IsUnknown() {
+		return e, false
+	}
+	var v TriggerConfigurationOverrides
+	d := m.Overrides.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOverrides sets the value of the Overrides field in TriggerConfiguration.
+func (m *TriggerConfiguration) SetOverrides(ctx context.Context, v TriggerConfigurationOverrides) {
+	vs := v.ToObjectValue(ctx)
+	m.Overrides = vs
+}
+
 // GetPeriodic returns the value of the Periodic field in TriggerConfiguration as
 // a PeriodicTriggerConfiguration value.
 // If the field is unknown or null, the boolean return value is false.
@@ -33467,6 +33677,99 @@ func (m *TriggerConfiguration) GetTableUpdate(ctx context.Context) (TableUpdateT
 func (m *TriggerConfiguration) SetTableUpdate(ctx context.Context, v TableUpdateTriggerConfiguration) {
 	vs := v.ToObjectValue(ctx)
 	m.TableUpdate = vs
+}
+
+// Settings that override job defaults for runs started by this trigger.
+type TriggerConfigurationOverrides struct {
+	// Job parameter values keyed by name. Keys must be defined on the job.
+	// Omitted parameters inherit their job defaults. Values support the dynamic
+	// value references available for this trigger type.
+	JobParameters types.Map `tfsdk:"job_parameters"`
+}
+
+func (to *TriggerConfigurationOverrides) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TriggerConfigurationOverrides) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (to *TriggerConfigurationOverrides) SyncFieldsDuringRead(ctx context.Context, from TriggerConfigurationOverrides) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (m TriggerConfigurationOverrides) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["job_parameters"] = attrs["job_parameters"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TriggerConfigurationOverrides.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TriggerConfigurationOverrides) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"job_parameters": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TriggerConfigurationOverrides
+// only implements ToObjectValue() and Type().
+func (m TriggerConfigurationOverrides) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"job_parameters": m.JobParameters,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TriggerConfigurationOverrides) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"job_parameters": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetJobParameters returns the value of the JobParameters field in TriggerConfigurationOverrides as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfigurationOverrides) GetJobParameters(ctx context.Context) (map[string]types.String, bool) {
+	if m.JobParameters.IsNull() || m.JobParameters.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.JobParameters.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobParameters sets the value of the JobParameters field in TriggerConfigurationOverrides.
+func (m *TriggerConfigurationOverrides) SetJobParameters(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.JobParameters = types.MapValueMust(t, vs)
 }
 
 // Per-trigger runtime details returned by `GetJob`. Same length and order as

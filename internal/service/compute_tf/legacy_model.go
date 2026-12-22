@@ -318,6 +318,7 @@ func (m *AllowedComputeProducts_SdkV2) GetAutomated(ctx context.Context) (Automa
 func (m *AllowedComputeProducts_SdkV2) SetAutomated(ctx context.Context, v AutomatedConstraints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["automated"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Automated = types.ListValueMust(t, vs)
 }
 
@@ -344,6 +345,7 @@ func (m *AllowedComputeProducts_SdkV2) GetLakebase(ctx context.Context) (Lakebas
 func (m *AllowedComputeProducts_SdkV2) SetLakebase(ctx context.Context, v LakebaseConstraints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["lakebase"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Lakebase = types.ListValueMust(t, vs)
 }
 
@@ -498,6 +500,7 @@ func (m *AutomatedConstraints_SdkV2) GetPerWorkloadMax(ctx context.Context) (Rat
 func (m *AutomatedConstraints_SdkV2) SetPerWorkloadMax(ctx context.Context, v RateLimitConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["per_workload_max"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PerWorkloadMax = types.ListValueMust(t, vs)
 }
 
@@ -798,6 +801,7 @@ func (m *AzureAttributes_SdkV2) GetLogAnalyticsInfo(ctx context.Context) (LogAna
 func (m *AzureAttributes_SdkV2) SetLogAnalyticsInfo(ctx context.Context, v LogAnalyticsInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_analytics_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogAnalyticsInfo = types.ListValueMust(t, vs)
 }
 
@@ -2102,6 +2106,7 @@ func (m *ClusterAttributes_SdkV2) GetAwsAttributes(ctx context.Context) (AwsAttr
 func (m *ClusterAttributes_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -2128,6 +2133,7 @@ func (m *ClusterAttributes_SdkV2) GetAzureAttributes(ctx context.Context) (Azure
 func (m *ClusterAttributes_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -2154,6 +2160,7 @@ func (m *ClusterAttributes_SdkV2) GetClusterLogConf(ctx context.Context) (Cluste
 func (m *ClusterAttributes_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -2206,6 +2213,7 @@ func (m *ClusterAttributes_SdkV2) GetDockerImage(ctx context.Context) (DockerIma
 func (m *ClusterAttributes_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -2232,6 +2240,7 @@ func (m *ClusterAttributes_SdkV2) GetDriverNodeTypeFlexibility(ctx context.Conte
 func (m *ClusterAttributes_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -2258,6 +2267,7 @@ func (m *ClusterAttributes_SdkV2) GetGcpAttributes(ctx context.Context) (GcpAttr
 func (m *ClusterAttributes_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -2388,6 +2398,7 @@ func (m *ClusterAttributes_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.Conte
 func (m *ClusterAttributes_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -2414,6 +2425,7 @@ func (m *ClusterAttributes_SdkV2) GetWorkloadType(ctx context.Context) (Workload
 func (m *ClusterAttributes_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -2545,6 +2557,7 @@ func (m *ClusterCompliance_SdkV2) GetPendingEnforcement(ctx context.Context) (Pe
 func (m *ClusterCompliance_SdkV2) SetPendingEnforcement(ctx context.Context, v PendingEnforcement_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pending_enforcement"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PendingEnforcement = types.ListValueMust(t, vs)
 }
 
@@ -3498,6 +3511,7 @@ func (m *ClusterDetails_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV
 func (m *ClusterDetails_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -3524,6 +3538,7 @@ func (m *ClusterDetails_SdkV2) GetAwsAttributes(ctx context.Context) (AwsAttribu
 func (m *ClusterDetails_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -3550,6 +3565,7 @@ func (m *ClusterDetails_SdkV2) GetAzureAttributes(ctx context.Context) (AzureAtt
 func (m *ClusterDetails_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -3576,6 +3592,7 @@ func (m *ClusterDetails_SdkV2) GetClusterLogConf(ctx context.Context) (ClusterLo
 func (m *ClusterDetails_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -3602,6 +3619,7 @@ func (m *ClusterDetails_SdkV2) GetClusterLogStatus(ctx context.Context) (LogSync
 func (m *ClusterDetails_SdkV2) SetClusterLogStatus(ctx context.Context, v LogSyncStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogStatus = types.ListValueMust(t, vs)
 }
 
@@ -3680,6 +3698,7 @@ func (m *ClusterDetails_SdkV2) GetDockerImage(ctx context.Context) (DockerImage_
 func (m *ClusterDetails_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -3706,6 +3725,7 @@ func (m *ClusterDetails_SdkV2) GetDriver(ctx context.Context) (SparkNode_SdkV2, 
 func (m *ClusterDetails_SdkV2) SetDriver(ctx context.Context, v SparkNode_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Driver = types.ListValueMust(t, vs)
 }
 
@@ -3732,6 +3752,7 @@ func (m *ClusterDetails_SdkV2) GetDriverNodeTypeFlexibility(ctx context.Context)
 func (m *ClusterDetails_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -3784,6 +3805,7 @@ func (m *ClusterDetails_SdkV2) GetGcpAttributes(ctx context.Context) (GcpAttribu
 func (m *ClusterDetails_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -3888,6 +3910,7 @@ func (m *ClusterDetails_SdkV2) GetSpec(ctx context.Context) (ClusterSpec_SdkV2, 
 func (m *ClusterDetails_SdkV2) SetSpec(ctx context.Context, v ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -3940,6 +3963,7 @@ func (m *ClusterDetails_SdkV2) GetTerminationReason(ctx context.Context) (Termin
 func (m *ClusterDetails_SdkV2) SetTerminationReason(ctx context.Context, v TerminationReason_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["termination_reason"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TerminationReason = types.ListValueMust(t, vs)
 }
 
@@ -3966,6 +3990,7 @@ func (m *ClusterDetails_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.Context)
 func (m *ClusterDetails_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -3992,6 +4017,7 @@ func (m *ClusterDetails_SdkV2) GetWorkloadType(ctx context.Context) (WorkloadTyp
 func (m *ClusterDetails_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -4132,6 +4158,7 @@ func (m *ClusterEvent_SdkV2) GetDataPlaneEventDetails(ctx context.Context) (Data
 func (m *ClusterEvent_SdkV2) SetDataPlaneEventDetails(ctx context.Context, v DataPlaneEventDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_plane_event_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataPlaneEventDetails = types.ListValueMust(t, vs)
 }
 
@@ -4158,6 +4185,7 @@ func (m *ClusterEvent_SdkV2) GetDetails(ctx context.Context) (EventDetails_SdkV2
 func (m *ClusterEvent_SdkV2) SetDetails(ctx context.Context, v EventDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Details = types.ListValueMust(t, vs)
 }
 
@@ -4433,6 +4461,7 @@ func (m *ClusterLogConf_SdkV2) GetDbfs(ctx context.Context) (DbfsStorageInfo_Sdk
 func (m *ClusterLogConf_SdkV2) SetDbfs(ctx context.Context, v DbfsStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbfs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dbfs = types.ListValueMust(t, vs)
 }
 
@@ -4459,6 +4488,7 @@ func (m *ClusterLogConf_SdkV2) GetS3(ctx context.Context) (S3StorageInfo_SdkV2, 
 func (m *ClusterLogConf_SdkV2) SetS3(ctx context.Context, v S3StorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["s3"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.S3 = types.ListValueMust(t, vs)
 }
 
@@ -4485,6 +4515,7 @@ func (m *ClusterLogConf_SdkV2) GetVolumes(ctx context.Context) (VolumesStorageIn
 func (m *ClusterLogConf_SdkV2) SetVolumes(ctx context.Context, v VolumesStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volumes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Volumes = types.ListValueMust(t, vs)
 }
 
@@ -5649,6 +5680,7 @@ func (m *ClusterSize_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV2, 
 func (m *ClusterSize_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -6321,6 +6353,7 @@ func (m *ClusterSpec_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV2, 
 func (m *ClusterSpec_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -6347,6 +6380,7 @@ func (m *ClusterSpec_SdkV2) GetAwsAttributes(ctx context.Context) (AwsAttributes
 func (m *ClusterSpec_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -6373,6 +6407,7 @@ func (m *ClusterSpec_SdkV2) GetAzureAttributes(ctx context.Context) (AzureAttrib
 func (m *ClusterSpec_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -6399,6 +6434,7 @@ func (m *ClusterSpec_SdkV2) GetClusterLogConf(ctx context.Context) (ClusterLogCo
 func (m *ClusterSpec_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -6451,6 +6487,7 @@ func (m *ClusterSpec_SdkV2) GetDockerImage(ctx context.Context) (DockerImage_Sdk
 func (m *ClusterSpec_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -6477,6 +6514,7 @@ func (m *ClusterSpec_SdkV2) GetDriverNodeTypeFlexibility(ctx context.Context) (N
 func (m *ClusterSpec_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -6503,6 +6541,7 @@ func (m *ClusterSpec_SdkV2) GetGcpAttributes(ctx context.Context) (GcpAttributes
 func (m *ClusterSpec_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -6633,6 +6672,7 @@ func (m *ClusterSpec_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.Context) (N
 func (m *ClusterSpec_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -6659,6 +6699,7 @@ func (m *ClusterSpec_SdkV2) GetWorkloadType(ctx context.Context) (WorkloadType_S
 func (m *ClusterSpec_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -6943,6 +6984,7 @@ func (m *CommandStatusResponse_SdkV2) GetResults(ctx context.Context) (Results_S
 func (m *CommandStatusResponse_SdkV2) SetResults(ctx context.Context, v Results_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["results"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Results = types.ListValueMust(t, vs)
 }
 
@@ -7098,6 +7140,7 @@ func (m *ComputePolicy_SdkV2) GetAllowedComputeProducts(ctx context.Context) (Al
 func (m *ComputePolicy_SdkV2) SetAllowedComputeProducts(ctx context.Context, v AllowedComputeProducts_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_compute_products"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AllowedComputeProducts = types.ListValueMust(t, vs)
 }
 
@@ -7930,6 +7973,7 @@ func (m *CreateCluster_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV2
 func (m *CreateCluster_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -7956,6 +8000,7 @@ func (m *CreateCluster_SdkV2) GetAwsAttributes(ctx context.Context) (AwsAttribut
 func (m *CreateCluster_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -7982,6 +8027,7 @@ func (m *CreateCluster_SdkV2) GetAzureAttributes(ctx context.Context) (AzureAttr
 func (m *CreateCluster_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -8008,6 +8054,7 @@ func (m *CreateCluster_SdkV2) GetCloneFrom(ctx context.Context) (CloneCluster_Sd
 func (m *CreateCluster_SdkV2) SetCloneFrom(ctx context.Context, v CloneCluster_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clone_from"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloneFrom = types.ListValueMust(t, vs)
 }
 
@@ -8034,6 +8081,7 @@ func (m *CreateCluster_SdkV2) GetClusterLogConf(ctx context.Context) (ClusterLog
 func (m *CreateCluster_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -8086,6 +8134,7 @@ func (m *CreateCluster_SdkV2) GetDockerImage(ctx context.Context) (DockerImage_S
 func (m *CreateCluster_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -8112,6 +8161,7 @@ func (m *CreateCluster_SdkV2) GetDriverNodeTypeFlexibility(ctx context.Context) 
 func (m *CreateCluster_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -8138,6 +8188,7 @@ func (m *CreateCluster_SdkV2) GetGcpAttributes(ctx context.Context) (GcpAttribut
 func (m *CreateCluster_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -8268,6 +8319,7 @@ func (m *CreateCluster_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.Context) 
 func (m *CreateCluster_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -8294,6 +8346,7 @@ func (m *CreateCluster_SdkV2) GetWorkloadType(ctx context.Context) (WorkloadType
 func (m *CreateCluster_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -8437,6 +8490,7 @@ func (m *CreateComputePolicyRequest_SdkV2) GetComputePolicy(ctx context.Context)
 func (m *CreateComputePolicyRequest_SdkV2) SetComputePolicy(ctx context.Context, v ComputePolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ComputePolicy = types.ListValueMust(t, vs)
 }
 
@@ -8863,6 +8917,7 @@ func (m *CreateInstancePool_SdkV2) GetAwsAttributes(ctx context.Context) (Instan
 func (m *CreateInstancePool_SdkV2) SetAwsAttributes(ctx context.Context, v InstancePoolAwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -8889,6 +8944,7 @@ func (m *CreateInstancePool_SdkV2) GetAzureAttributes(ctx context.Context) (Inst
 func (m *CreateInstancePool_SdkV2) SetAzureAttributes(ctx context.Context, v InstancePoolAzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -8941,6 +8997,7 @@ func (m *CreateInstancePool_SdkV2) GetDiskSpec(ctx context.Context) (DiskSpec_Sd
 func (m *CreateInstancePool_SdkV2) SetDiskSpec(ctx context.Context, v DiskSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disk_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DiskSpec = types.ListValueMust(t, vs)
 }
 
@@ -8967,6 +9024,7 @@ func (m *CreateInstancePool_SdkV2) GetGcpAttributes(ctx context.Context) (Instan
 func (m *CreateInstancePool_SdkV2) SetGcpAttributes(ctx context.Context, v InstancePoolGcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -8993,6 +9051,7 @@ func (m *CreateInstancePool_SdkV2) GetNodeTypeFlexibility(ctx context.Context) (
 func (m *CreateInstancePool_SdkV2) SetNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -10209,6 +10268,7 @@ func (m *DiskSpec_SdkV2) GetDiskType(ctx context.Context) (DiskType_SdkV2, bool)
 func (m *DiskSpec_SdkV2) SetDiskType(ctx context.Context, v DiskType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disk_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DiskType = types.ListValueMust(t, vs)
 }
 
@@ -10416,6 +10476,7 @@ func (m *DockerImage_SdkV2) GetBasicAuth(ctx context.Context) (DockerBasicAuth_S
 func (m *DockerImage_SdkV2) SetBasicAuth(ctx context.Context, v DockerBasicAuth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["basic_auth"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BasicAuth = types.ListValueMust(t, vs)
 }
 
@@ -11091,6 +11152,7 @@ func (m *EditCluster_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV2, 
 func (m *EditCluster_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -11117,6 +11179,7 @@ func (m *EditCluster_SdkV2) GetAwsAttributes(ctx context.Context) (AwsAttributes
 func (m *EditCluster_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -11143,6 +11206,7 @@ func (m *EditCluster_SdkV2) GetAzureAttributes(ctx context.Context) (AzureAttrib
 func (m *EditCluster_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -11169,6 +11233,7 @@ func (m *EditCluster_SdkV2) GetClusterLogConf(ctx context.Context) (ClusterLogCo
 func (m *EditCluster_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -11221,6 +11286,7 @@ func (m *EditCluster_SdkV2) GetDockerImage(ctx context.Context) (DockerImage_Sdk
 func (m *EditCluster_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -11247,6 +11313,7 @@ func (m *EditCluster_SdkV2) GetDriverNodeTypeFlexibility(ctx context.Context) (N
 func (m *EditCluster_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -11273,6 +11340,7 @@ func (m *EditCluster_SdkV2) GetGcpAttributes(ctx context.Context) (GcpAttributes
 func (m *EditCluster_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -11403,6 +11471,7 @@ func (m *EditCluster_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.Context) (N
 func (m *EditCluster_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -11429,6 +11498,7 @@ func (m *EditCluster_SdkV2) GetWorkloadType(ctx context.Context) (WorkloadType_S
 func (m *EditCluster_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -12781,6 +12851,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetAuto
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -12807,6 +12878,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetAwsA
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -12833,6 +12905,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetAzur
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -12859,6 +12932,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetClus
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -12911,6 +12985,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetDock
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -12937,6 +13012,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetDriv
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -12963,6 +13039,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetGcpA
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -13093,6 +13170,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetWork
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -13119,6 +13197,7 @@ func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) GetWork
 func (m *EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -13623,6 +13702,7 @@ func (m *EventDetails_SdkV2) GetAttributes(ctx context.Context) (ClusterAttribut
 func (m *EventDetails_SdkV2) SetAttributes(ctx context.Context, v ClusterAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Attributes = types.ListValueMust(t, vs)
 }
 
@@ -13649,6 +13729,7 @@ func (m *EventDetails_SdkV2) GetClusterSize(ctx context.Context) (ClusterSize_Sd
 func (m *EventDetails_SdkV2) SetClusterSize(ctx context.Context, v ClusterSize_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_size"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterSize = types.ListValueMust(t, vs)
 }
 
@@ -13675,6 +13756,7 @@ func (m *EventDetails_SdkV2) GetInitScripts(ctx context.Context) (InitScriptEven
 func (m *EventDetails_SdkV2) SetInitScripts(ctx context.Context, v InitScriptEventDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["init_scripts"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitScripts = types.ListValueMust(t, vs)
 }
 
@@ -13701,6 +13783,7 @@ func (m *EventDetails_SdkV2) GetPreviousAttributes(ctx context.Context) (Cluster
 func (m *EventDetails_SdkV2) SetPreviousAttributes(ctx context.Context, v ClusterAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["previous_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PreviousAttributes = types.ListValueMust(t, vs)
 }
 
@@ -13727,6 +13810,7 @@ func (m *EventDetails_SdkV2) GetPreviousClusterSize(ctx context.Context) (Cluste
 func (m *EventDetails_SdkV2) SetPreviousClusterSize(ctx context.Context, v ClusterSize_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["previous_cluster_size"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PreviousClusterSize = types.ListValueMust(t, vs)
 }
 
@@ -13753,6 +13837,7 @@ func (m *EventDetails_SdkV2) GetReason(ctx context.Context) (TerminationReason_S
 func (m *EventDetails_SdkV2) SetReason(ctx context.Context, v TerminationReason_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reason"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Reason = types.ListValueMust(t, vs)
 }
 
@@ -14090,6 +14175,7 @@ func (m *GetClusterComplianceResponse_SdkV2) GetPendingEnforcement(ctx context.C
 func (m *GetClusterComplianceResponse_SdkV2) SetPendingEnforcement(ctx context.Context, v PendingEnforcement_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pending_enforcement"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PendingEnforcement = types.ListValueMust(t, vs)
 }
 
@@ -15020,6 +15106,7 @@ func (m *GetEventsResponse_SdkV2) GetNextPage(ctx context.Context) (GetEvents_Sd
 func (m *GetEventsResponse_SdkV2) SetNextPage(ctx context.Context, v GetEvents_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["next_page"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NextPage = types.ListValueMust(t, vs)
 }
 
@@ -15529,6 +15616,7 @@ func (m *GetInstancePool_SdkV2) GetAwsAttributes(ctx context.Context) (InstanceP
 func (m *GetInstancePool_SdkV2) SetAwsAttributes(ctx context.Context, v InstancePoolAwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -15555,6 +15643,7 @@ func (m *GetInstancePool_SdkV2) GetAzureAttributes(ctx context.Context) (Instanc
 func (m *GetInstancePool_SdkV2) SetAzureAttributes(ctx context.Context, v InstancePoolAzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -15633,6 +15722,7 @@ func (m *GetInstancePool_SdkV2) GetDiskSpec(ctx context.Context) (DiskSpec_SdkV2
 func (m *GetInstancePool_SdkV2) SetDiskSpec(ctx context.Context, v DiskSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disk_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DiskSpec = types.ListValueMust(t, vs)
 }
 
@@ -15659,6 +15749,7 @@ func (m *GetInstancePool_SdkV2) GetGcpAttributes(ctx context.Context) (InstanceP
 func (m *GetInstancePool_SdkV2) SetGcpAttributes(ctx context.Context, v InstancePoolGcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -15685,6 +15776,7 @@ func (m *GetInstancePool_SdkV2) GetNodeTypeFlexibility(ctx context.Context) (Nod
 func (m *GetInstancePool_SdkV2) SetNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -15763,6 +15855,7 @@ func (m *GetInstancePool_SdkV2) GetStats(ctx context.Context) (InstancePoolStats
 func (m *GetInstancePool_SdkV2) SetStats(ctx context.Context, v InstancePoolStats_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["stats"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Stats = types.ListValueMust(t, vs)
 }
 
@@ -15789,6 +15882,7 @@ func (m *GetInstancePool_SdkV2) GetStatus(ctx context.Context) (InstancePoolStat
 func (m *GetInstancePool_SdkV2) SetStatus(ctx context.Context, v InstancePoolStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -17011,6 +17105,7 @@ func (m *InitScriptInfo_SdkV2) GetAbfss(ctx context.Context) (Adlsgen2Info_SdkV2
 func (m *InitScriptInfo_SdkV2) SetAbfss(ctx context.Context, v Adlsgen2Info_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["abfss"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Abfss = types.ListValueMust(t, vs)
 }
 
@@ -17037,6 +17132,7 @@ func (m *InitScriptInfo_SdkV2) GetDbfs(ctx context.Context) (DbfsStorageInfo_Sdk
 func (m *InitScriptInfo_SdkV2) SetDbfs(ctx context.Context, v DbfsStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbfs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dbfs = types.ListValueMust(t, vs)
 }
 
@@ -17063,6 +17159,7 @@ func (m *InitScriptInfo_SdkV2) GetFile(ctx context.Context) (LocalFileInfo_SdkV2
 func (m *InitScriptInfo_SdkV2) SetFile(ctx context.Context, v LocalFileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.File = types.ListValueMust(t, vs)
 }
 
@@ -17089,6 +17186,7 @@ func (m *InitScriptInfo_SdkV2) GetGcs(ctx context.Context) (GcsStorageInfo_SdkV2
 func (m *InitScriptInfo_SdkV2) SetGcs(ctx context.Context, v GcsStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Gcs = types.ListValueMust(t, vs)
 }
 
@@ -17115,6 +17213,7 @@ func (m *InitScriptInfo_SdkV2) GetS3(ctx context.Context) (S3StorageInfo_SdkV2, 
 func (m *InitScriptInfo_SdkV2) SetS3(ctx context.Context, v S3StorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["s3"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.S3 = types.ListValueMust(t, vs)
 }
 
@@ -17141,6 +17240,7 @@ func (m *InitScriptInfo_SdkV2) GetVolumes(ctx context.Context) (VolumesStorageIn
 func (m *InitScriptInfo_SdkV2) SetVolumes(ctx context.Context, v VolumesStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volumes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Volumes = types.ListValueMust(t, vs)
 }
 
@@ -17167,6 +17267,7 @@ func (m *InitScriptInfo_SdkV2) GetWorkspace(ctx context.Context) (WorkspaceStora
 func (m *InitScriptInfo_SdkV2) SetWorkspace(ctx context.Context, v WorkspaceStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Workspace = types.ListValueMust(t, vs)
 }
 
@@ -17452,6 +17553,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetAbfss(ctx context.Context) 
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetAbfss(ctx context.Context, v Adlsgen2Info_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["abfss"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Abfss = types.ListValueMust(t, vs)
 }
 
@@ -17478,6 +17580,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetDbfs(ctx context.Context) (
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetDbfs(ctx context.Context, v DbfsStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbfs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dbfs = types.ListValueMust(t, vs)
 }
 
@@ -17504,6 +17607,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetFile(ctx context.Context) (
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetFile(ctx context.Context, v LocalFileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.File = types.ListValueMust(t, vs)
 }
 
@@ -17530,6 +17634,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetGcs(ctx context.Context) (G
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetGcs(ctx context.Context, v GcsStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Gcs = types.ListValueMust(t, vs)
 }
 
@@ -17556,6 +17661,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetS3(ctx context.Context) (S3
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetS3(ctx context.Context, v S3StorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["s3"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.S3 = types.ListValueMust(t, vs)
 }
 
@@ -17582,6 +17688,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetVolumes(ctx context.Context
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetVolumes(ctx context.Context, v VolumesStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volumes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Volumes = types.ListValueMust(t, vs)
 }
 
@@ -17608,6 +17715,7 @@ func (m *InitScriptInfoAndExecutionDetails_SdkV2) GetWorkspace(ctx context.Conte
 func (m *InitScriptInfoAndExecutionDetails_SdkV2) SetWorkspace(ctx context.Context, v WorkspaceStorageInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Workspace = types.ListValueMust(t, vs)
 }
 
@@ -18416,6 +18524,7 @@ func (m *InstancePoolAndStats_SdkV2) GetAwsAttributes(ctx context.Context) (Inst
 func (m *InstancePoolAndStats_SdkV2) SetAwsAttributes(ctx context.Context, v InstancePoolAwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -18442,6 +18551,7 @@ func (m *InstancePoolAndStats_SdkV2) GetAzureAttributes(ctx context.Context) (In
 func (m *InstancePoolAndStats_SdkV2) SetAzureAttributes(ctx context.Context, v InstancePoolAzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -18520,6 +18630,7 @@ func (m *InstancePoolAndStats_SdkV2) GetDiskSpec(ctx context.Context) (DiskSpec_
 func (m *InstancePoolAndStats_SdkV2) SetDiskSpec(ctx context.Context, v DiskSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disk_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DiskSpec = types.ListValueMust(t, vs)
 }
 
@@ -18546,6 +18657,7 @@ func (m *InstancePoolAndStats_SdkV2) GetGcpAttributes(ctx context.Context) (Inst
 func (m *InstancePoolAndStats_SdkV2) SetGcpAttributes(ctx context.Context, v InstancePoolGcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -18572,6 +18684,7 @@ func (m *InstancePoolAndStats_SdkV2) GetNodeTypeFlexibility(ctx context.Context)
 func (m *InstancePoolAndStats_SdkV2) SetNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -18650,6 +18763,7 @@ func (m *InstancePoolAndStats_SdkV2) GetStats(ctx context.Context) (InstancePool
 func (m *InstancePoolAndStats_SdkV2) SetStats(ctx context.Context, v InstancePoolStats_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["stats"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Stats = types.ListValueMust(t, vs)
 }
 
@@ -18676,6 +18790,7 @@ func (m *InstancePoolAndStats_SdkV2) GetStatus(ctx context.Context) (InstancePoo
 func (m *InstancePoolAndStats_SdkV2) SetStatus(ctx context.Context, v InstancePoolStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -19860,6 +19975,7 @@ func (m *Library_SdkV2) GetCran(ctx context.Context) (RCranLibrary_SdkV2, bool) 
 func (m *Library_SdkV2) SetCran(ctx context.Context, v RCranLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cran"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Cran = types.ListValueMust(t, vs)
 }
 
@@ -19886,6 +20002,7 @@ func (m *Library_SdkV2) GetMaven(ctx context.Context) (MavenLibrary_SdkV2, bool)
 func (m *Library_SdkV2) SetMaven(ctx context.Context, v MavenLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maven"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Maven = types.ListValueMust(t, vs)
 }
 
@@ -19912,6 +20029,7 @@ func (m *Library_SdkV2) GetPypi(ctx context.Context) (PythonPyPiLibrary_SdkV2, b
 func (m *Library_SdkV2) SetPypi(ctx context.Context, v PythonPyPiLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pypi"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Pypi = types.ListValueMust(t, vs)
 }
 
@@ -20046,6 +20164,7 @@ func (m *LibraryFullStatus_SdkV2) GetLibrary(ctx context.Context) (Library_SdkV2
 func (m *LibraryFullStatus_SdkV2) SetLibrary(ctx context.Context, v Library_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["library"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Library = types.ListValueMust(t, vs)
 }
 
@@ -20850,6 +20969,7 @@ func (m *ListClustersRequest_SdkV2) GetFilterBy(ctx context.Context) (ListCluste
 func (m *ListClustersRequest_SdkV2) SetFilterBy(ctx context.Context, v ListClustersFilterBy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FilterBy = types.ListValueMust(t, vs)
 }
 
@@ -20876,6 +20996,7 @@ func (m *ListClustersRequest_SdkV2) GetSortBy(ctx context.Context) (ListClusters
 func (m *ListClustersRequest_SdkV2) SetSortBy(ctx context.Context, v ListClustersSortBy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sort_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SortBy = types.ListValueMust(t, vs)
 }
 
@@ -22924,6 +23045,7 @@ func (m *NodeType_SdkV2) GetNodeInfo(ctx context.Context) (CloudProviderNodeInfo
 func (m *NodeType_SdkV2) SetNodeInfo(ctx context.Context, v CloudProviderNodeInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeInfo = types.ListValueMust(t, vs)
 }
 
@@ -22950,6 +23072,7 @@ func (m *NodeType_SdkV2) GetNodeInstanceType(ctx context.Context) (NodeInstanceT
 func (m *NodeType_SdkV2) SetNodeInstanceType(ctx context.Context, v NodeInstanceType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_instance_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeInstanceType = types.ListValueMust(t, vs)
 }
 
@@ -23238,6 +23361,7 @@ func (m *PendingEnforcement_SdkV2) GetTargetSpec(ctx context.Context) (EnforcePo
 func (m *PendingEnforcement_SdkV2) SetTargetSpec(ctx context.Context, v EnforcePolicyComplianceForClusterResponseClusterSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TargetSpec = types.ListValueMust(t, vs)
 }
 
@@ -24097,6 +24221,7 @@ func (m *ResizeCluster_SdkV2) GetAutoscale(ctx context.Context) (AutoScale_SdkV2
 func (m *ResizeCluster_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -24733,6 +24858,7 @@ func (m *SparkNode_SdkV2) GetNodeAwsAttributes(ctx context.Context) (SparkNodeAw
 func (m *SparkNode_SdkV2) SetNodeAwsAttributes(ctx context.Context, v SparkNodeAwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["node_aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NodeAwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -25426,6 +25552,7 @@ func (m *UpdateCluster_SdkV2) GetCluster(ctx context.Context) (UpdateClusterReso
 func (m *UpdateCluster_SdkV2) SetCluster(ctx context.Context, v UpdateClusterResource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Cluster = types.ListValueMust(t, vs)
 }
 
@@ -26089,6 +26216,7 @@ func (m *UpdateClusterResource_SdkV2) GetAutoscale(ctx context.Context) (AutoSca
 func (m *UpdateClusterResource_SdkV2) SetAutoscale(ctx context.Context, v AutoScale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -26115,6 +26243,7 @@ func (m *UpdateClusterResource_SdkV2) GetAwsAttributes(ctx context.Context) (Aws
 func (m *UpdateClusterResource_SdkV2) SetAwsAttributes(ctx context.Context, v AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -26141,6 +26270,7 @@ func (m *UpdateClusterResource_SdkV2) GetAzureAttributes(ctx context.Context) (A
 func (m *UpdateClusterResource_SdkV2) SetAzureAttributes(ctx context.Context, v AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -26167,6 +26297,7 @@ func (m *UpdateClusterResource_SdkV2) GetClusterLogConf(ctx context.Context) (Cl
 func (m *UpdateClusterResource_SdkV2) SetClusterLogConf(ctx context.Context, v ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -26219,6 +26350,7 @@ func (m *UpdateClusterResource_SdkV2) GetDockerImage(ctx context.Context) (Docke
 func (m *UpdateClusterResource_SdkV2) SetDockerImage(ctx context.Context, v DockerImage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["docker_image"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DockerImage = types.ListValueMust(t, vs)
 }
 
@@ -26245,6 +26377,7 @@ func (m *UpdateClusterResource_SdkV2) GetDriverNodeTypeFlexibility(ctx context.C
 func (m *UpdateClusterResource_SdkV2) SetDriverNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["driver_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DriverNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -26271,6 +26404,7 @@ func (m *UpdateClusterResource_SdkV2) GetGcpAttributes(ctx context.Context) (Gcp
 func (m *UpdateClusterResource_SdkV2) SetGcpAttributes(ctx context.Context, v GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -26401,6 +26535,7 @@ func (m *UpdateClusterResource_SdkV2) GetWorkerNodeTypeFlexibility(ctx context.C
 func (m *UpdateClusterResource_SdkV2) SetWorkerNodeTypeFlexibility(ctx context.Context, v NodeTypeFlexibility_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["worker_node_type_flexibility"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkerNodeTypeFlexibility = types.ListValueMust(t, vs)
 }
 
@@ -26427,6 +26562,7 @@ func (m *UpdateClusterResource_SdkV2) GetWorkloadType(ctx context.Context) (Work
 func (m *UpdateClusterResource_SdkV2) SetWorkloadType(ctx context.Context, v WorkloadType_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workload_type"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkloadType = types.ListValueMust(t, vs)
 }
 
@@ -26586,6 +26722,7 @@ func (m *UpdateComputePolicyRequest_SdkV2) GetComputePolicy(ctx context.Context)
 func (m *UpdateComputePolicyRequest_SdkV2) SetComputePolicy(ctx context.Context, v ComputePolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ComputePolicy = types.ListValueMust(t, vs)
 }
 
@@ -26775,6 +26912,7 @@ func (m *WorkloadType_SdkV2) GetClients(ctx context.Context) (ClientsTypes_SdkV2
 func (m *WorkloadType_SdkV2) SetClients(ctx context.Context, v ClientsTypes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clients"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Clients = types.ListValueMust(t, vs)
 }
 

@@ -135,6 +135,7 @@ func (m *CreateFailoverGroupRequest_SdkV2) GetFailoverGroup(ctx context.Context)
 func (m *CreateFailoverGroupRequest_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailoverGroup = types.ListValueMust(t, vs)
 }
 
@@ -250,6 +251,7 @@ func (m *CreateStableUrlRequest_SdkV2) GetStableUrl(ctx context.Context) (Stable
 func (m *CreateStableUrlRequest_SdkV2) SetStableUrl(ctx context.Context, v StableUrl_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["stable_url"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StableUrl = types.ListValueMust(t, vs)
 }
 
@@ -674,6 +676,7 @@ func (m *FailoverGroup_SdkV2) GetInitialReplicationProgress(ctx context.Context)
 func (m *FailoverGroup_SdkV2) SetInitialReplicationProgress(ctx context.Context, v InitialReplicationProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_replication_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialReplicationProgress = types.ListValueMust(t, vs)
 }
 
@@ -726,6 +729,7 @@ func (m *FailoverGroup_SdkV2) GetUnityCatalogAssets(ctx context.Context) (UcRepl
 func (m *FailoverGroup_SdkV2) SetUnityCatalogAssets(ctx context.Context, v UcReplicationConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["unity_catalog_assets"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UnityCatalogAssets = types.ListValueMust(t, vs)
 }
 
@@ -1595,6 +1599,7 @@ func (m *RefreshAssetReplicationConfigResponse_SdkV2) GetFailoverGroup(ctx conte
 func (m *RefreshAssetReplicationConfigResponse_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailoverGroup = types.ListValueMust(t, vs)
 }
 
@@ -2056,6 +2061,7 @@ func (m *UpdateFailoverGroupRequest_SdkV2) GetFailoverGroup(ctx context.Context)
 func (m *UpdateFailoverGroupRequest_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailoverGroup = types.ListValueMust(t, vs)
 }
 

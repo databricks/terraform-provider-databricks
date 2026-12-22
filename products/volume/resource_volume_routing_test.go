@@ -344,8 +344,7 @@ func TestVolumeHostChangeFailsRefreshBeforeRead(t *testing.T) {
 // TestVolumeWithoutWorkspaceIDSendsNoWorkspaceHeader pins that a workspace-level
 // provider without any known workspace ID, from configuration or host metadata, sends
 // no X-Databricks-Workspace-Id header on any call, including after SCIM /Me resolved
-// the ID into state. Replay ignores unlisted headers, so it can't assert an absence.
-// Each operation uses a fresh client, as each Terraform command does.
+// the ID into state. Each operation uses a fresh client, as each Terraform command does.
 func TestVolumeWithoutWorkspaceIDSendsNoWorkspaceHeader(t *testing.T) {
 	workspace, workspaceURL := newRoutingServer(t, `{"host_type": "workspace",
 		"cloud": "AWS"}`, map[string]routingResponse{

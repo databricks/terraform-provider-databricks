@@ -2541,6 +2541,45 @@ func (s GitSource) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// Configuration for Power BI incremental refresh applied to all IMPORT mode
+// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
+// use date-based partitioning for incremental imports instead of full
+// refreshes. The refresh windows and mode are shared across all tables; the
+// partition column is specified per-table on PowerBiTable.
+type IncrementalRefreshConfig struct {
+	// Granularity for the archive window. Default: MONTH
+	ArchiveWindowGranularity RefreshGranularity `json:"archive_window_granularity,omitempty"`
+	// Number of periods in the archive window (total data retained). Must be
+	// greater than the refresh window when using the same granularity. Default:
+	// 3 (with YEAR granularity = 3 years)
+	ArchiveWindowPeriods int `json:"archive_window_periods,omitempty"`
+	// If true, Power BI will check whether data has changed in each partition
+	// before reimporting. Partitions with unchanged data are skipped, reducing
+	// refresh cost further. Uses MAX(datetime_column) as the change detector.
+	DetectDataChanges bool `json:"detect_data_changes,omitempty"`
+	// The refresh policy mode. Hybrid adds a real-time DirectQuery partition
+	// for the most recent data; Import uses only batch-imported partitions.
+	// Default: HYBRID
+	Mode RefreshPolicyMode `json:"mode,omitempty"`
+	// If true, only refresh complete periods (e.g., skip today's partial data).
+	OnlyRefreshCompletePeriods bool `json:"only_refresh_complete_periods,omitempty"`
+	// Granularity for the refresh window. Default: DAY
+	RefreshWindowGranularity RefreshGranularity `json:"refresh_window_granularity,omitempty"`
+	// Number of periods in the rolling refresh window. Partitions within this
+	// window are re-imported on each refresh. Default: 1
+	RefreshWindowPeriods int `json:"refresh_window_periods,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *IncrementalRefreshConfig) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s IncrementalRefreshConfig) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Job was retrieved successfully.
 type Job struct {
 	// The time at which this job was created in epoch milliseconds
@@ -4087,6 +4126,8 @@ func (s *PerTriggerState) UnmarshalJSON(b []byte) error {
 // Cluster Manager (see cluster-common PerformanceTarget).
 type PerformanceTarget string
 
+const PerformanceTargetCostOptimized PerformanceTarget = `COST_OPTIMIZED`
+
 const PerformanceTargetPerformanceOptimized PerformanceTarget = `PERFORMANCE_OPTIMIZED`
 
 const PerformanceTargetStandard PerformanceTarget = `STANDARD`
@@ -4099,11 +4140,11 @@ func (f *PerformanceTarget) String() string {
 // Set raw string value and validate it against allowed values
 func (f *PerformanceTarget) Set(v string) error {
 	switch v {
-	case `PERFORMANCE_OPTIMIZED`, `STANDARD`:
+	case `COST_OPTIMIZED`, `PERFORMANCE_OPTIMIZED`, `STANDARD`:
 		*f = PerformanceTarget(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "PERFORMANCE_OPTIMIZED", "STANDARD"`, v)
+		return fmt.Errorf(`value "%s" is not one of "COST_OPTIMIZED", "PERFORMANCE_OPTIMIZED", "STANDARD"`, v)
 	}
 }
 
@@ -4112,6 +4153,7 @@ func (f *PerformanceTarget) Set(v string) error {
 // There is no guarantee on the order of the values in the slice.
 func (f *PerformanceTarget) Values() []PerformanceTarget {
 	return []PerformanceTarget{
+		PerformanceTargetCostOptimized,
 		PerformanceTargetPerformanceOptimized,
 		PerformanceTargetStandard,
 	}
@@ -4273,6 +4315,21 @@ func (s PowerBiModel) MarshalJSON() ([]byte, error) {
 type PowerBiTable struct {
 	// The catalog name in Databricks
 	Catalog string `json:"catalog,omitempty"`
+	// The column used for Power BI's "detect data changes" polling expression
+	// on this table. When the task's
+	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
+	// MAX(this_column) per partition and skips partitions whose value hasn't
+	// changed since the previous refresh. Falls back to
+	// incremental_refresh_datetime_column when unset, which is fine for the
+	// common case where the partition column is also a good change-detection
+	// signal. Set this explicitly when you want to partition on one column
+	// (e.g., event_date) but detect changes on another (e.g.,
+	// last_modified_at).
+	DetectDataChangesColumn string `json:"detect_data_changes_column,omitempty"`
+	// The datetime column used for incremental refresh partitioning on this
+	// table. e.g., "order_date", "updated_at" Only applicable when the task has
+	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	IncrementalRefreshDatetimeColumn string `json:"incremental_refresh_datetime_column,omitempty"`
 	// The table name in Databricks
 	Name string `json:"name,omitempty"`
 	// The schema name in Databricks
@@ -4295,6 +4352,10 @@ type PowerBiTask struct {
 	// The resource name of the UC connection to authenticate from Databricks to
 	// Power BI
 	ConnectionResourceName string `json:"connection_resource_name,omitempty"`
+	// Incremental refresh policy applied to all IMPORT mode tables in the
+	// model. Windows and mode are shared; partition columns are set per-table
+	// on PowerBiTable.
+	IncrementalRefreshConfig *IncrementalRefreshConfig `json:"incremental_refresh_config,omitempty"`
 	// The semantic model to update
 	PowerBiModel *PowerBiModel `json:"power_bi_model,omitempty"`
 	// Whether the model should be refreshed after the update
@@ -4464,6 +4525,88 @@ type QueueSettings struct {
 
 func (s *QueueSettings) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// Granularity for incremental refresh windows.
+type RefreshGranularity string
+
+const RefreshGranularityRefreshGranularityDay RefreshGranularity = `REFRESH_GRANULARITY_DAY`
+
+const RefreshGranularityRefreshGranularityMonth RefreshGranularity = `REFRESH_GRANULARITY_MONTH`
+
+const RefreshGranularityRefreshGranularityQuarter RefreshGranularity = `REFRESH_GRANULARITY_QUARTER`
+
+const RefreshGranularityRefreshGranularityYear RefreshGranularity = `REFRESH_GRANULARITY_YEAR`
+
+// String representation for [fmt.Print]
+func (f *RefreshGranularity) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *RefreshGranularity) Set(v string) error {
+	switch v {
+	case `REFRESH_GRANULARITY_DAY`, `REFRESH_GRANULARITY_MONTH`, `REFRESH_GRANULARITY_QUARTER`, `REFRESH_GRANULARITY_YEAR`:
+		*f = RefreshGranularity(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "REFRESH_GRANULARITY_DAY", "REFRESH_GRANULARITY_MONTH", "REFRESH_GRANULARITY_QUARTER", "REFRESH_GRANULARITY_YEAR"`, v)
+	}
+}
+
+// Values returns all possible values for RefreshGranularity.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *RefreshGranularity) Values() []RefreshGranularity {
+	return []RefreshGranularity{
+		RefreshGranularityRefreshGranularityDay,
+		RefreshGranularityRefreshGranularityMonth,
+		RefreshGranularityRefreshGranularityQuarter,
+		RefreshGranularityRefreshGranularityYear,
+	}
+}
+
+// Type always returns RefreshGranularity to satisfy [pflag.Value] interface
+func (f *RefreshGranularity) Type() string {
+	return "RefreshGranularity"
+}
+
+// The refresh policy mode for incremental refresh.
+type RefreshPolicyMode string
+
+const RefreshPolicyModeRefreshPolicyModeHybrid RefreshPolicyMode = `REFRESH_POLICY_MODE_HYBRID`
+
+const RefreshPolicyModeRefreshPolicyModeImportOnly RefreshPolicyMode = `REFRESH_POLICY_MODE_IMPORT_ONLY`
+
+// String representation for [fmt.Print]
+func (f *RefreshPolicyMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *RefreshPolicyMode) Set(v string) error {
+	switch v {
+	case `REFRESH_POLICY_MODE_HYBRID`, `REFRESH_POLICY_MODE_IMPORT_ONLY`:
+		*f = RefreshPolicyMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "REFRESH_POLICY_MODE_HYBRID", "REFRESH_POLICY_MODE_IMPORT_ONLY"`, v)
+	}
+}
+
+// Values returns all possible values for RefreshPolicyMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *RefreshPolicyMode) Values() []RefreshPolicyMode {
+	return []RefreshPolicyMode{
+		RefreshPolicyModeRefreshPolicyModeHybrid,
+		RefreshPolicyModeRefreshPolicyModeImportOnly,
+	}
+}
+
+// Type always returns RefreshPolicyMode to satisfy [pflag.Value] interface
+func (f *RefreshPolicyMode) Type() string {
+	return "RefreshPolicyMode"
 }
 
 type RepairHistoryItem struct {
@@ -4646,7 +4789,8 @@ type RepairRun struct {
 	RerunDependentTasks bool `json:"rerun_dependent_tasks,omitempty"`
 	// The task keys of the task runs to repair.
 	RerunTasks []string `json:"rerun_tasks,omitempty"`
-	// The job run ID of the run to repair. The run must not be in progress.
+	// The job run ID of the run to repair. The run must be running or
+	// terminated; on a running run, only finished tasks can be repaired.
 	RunId int64 `json:"run_id"`
 	// A list of parameters for jobs with spark submit task, for example
 	// `"spark_submit_params": ["--class",
@@ -8052,6 +8196,8 @@ type TriggerConfiguration struct {
 	JobCompletion *JobCompletionTriggerConfiguration `json:"job_completion,omitempty"`
 	// Model trigger configuration.
 	Model *ModelTriggerConfiguration `json:"model,omitempty"`
+	// Overrides applied to runs started by this trigger.
+	Overrides *TriggerConfigurationOverrides `json:"overrides,omitempty"`
 	// Whether this trigger is paused. Defaults to UNPAUSED when unset; the
 	// server always returns an explicit value on read.
 	PauseStatus PauseStatus `json:"pause_status,omitempty"`
@@ -8067,6 +8213,18 @@ type TriggerConfiguration struct {
 }
 
 func (s *TriggerConfiguration) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Settings that override job defaults for runs started by this trigger.
+type TriggerConfigurationOverrides struct {
+	// Job parameter values keyed by name. Keys must be defined on the job.
+	// Omitted parameters inherit their job defaults. Values support the dynamic
+	// value references available for this trigger type.
+	JobParameters map[string]string `json:"job_parameters,omitempty"`
+}
+
+func (s *TriggerConfigurationOverrides) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 

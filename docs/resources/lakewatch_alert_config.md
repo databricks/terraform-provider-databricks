@@ -102,7 +102,9 @@ The following arguments are supported:
   the alert it already handled. A destination configured before this event existed must not start
   receiving more without its owner asking
 * `url` (string, optional) - Webhook destination the server POSTs payloads to, in plaintext. Userinfo
-  (`user:password@`) is sent as HTTP Basic auth
+  (`user:password@`) is sent as HTTP Basic auth, but anyone who can read this config sees it:
+  prefer `basic_auth_uc_secret`. Userinfo is refused when `basic_auth_uc_secret` is set, and may be
+  refused in a workspace that no longer accepts it
 
 ## Attributes
 In addition to the above arguments, the following attributes are exported:

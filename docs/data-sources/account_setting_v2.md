@@ -219,6 +219,8 @@ The following attributes are exported:
 * `permission` (string) - Possible values are: `ALLOWLISTED_CLONE_COMMIT_PUSH`, `ALLOWLISTED_COMMIT_PUSH`, `ALL_REPOS`
 
 ### RestrictWorkspaceAdminsMessage
+* `disable_domain_creation` (boolean) - When true, workspace admins cannot create discovery domains.
+  ALLOW_ALL status does not override this; they are independent
 * `disable_gov_tag_creation` (boolean) - When true, workspace admins cannot create governance tags.
   ALLOW_ALL status does not override this; they are independent
 * `status` (string) - Controls what workspace admins can do with service principal tokens and job identities. With

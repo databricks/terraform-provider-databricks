@@ -112,6 +112,10 @@ func recordFile(t *testing.T, discovered, profileName string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The normalizer reads routing IDs from every step's HCL, config_file included.
+	if err := definition.loadFiles(filepath.Dir(path)); err != nil {
+		t.Fatal(err)
+	}
 	if err := validateRecordingSetup(definition); err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +160,7 @@ func recordLoadedFile(t *testing.T, path string, original []byte, definition *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	live, err := recordingDefinition(path, original, normalizer)
+	live, err := recordingDefinition(path, original, definition, normalizer)
 	if err != nil {
 		t.Fatal(err)
 	}

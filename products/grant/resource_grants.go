@@ -28,6 +28,30 @@ type PermissionsList struct {
 	common.Namespace
 }
 
+// privilegesNotImpliedByAllPrivileges survive a revoke of ALL_PRIVILEGES, as https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference#all-privileges lists, plus MANAGE_ACCESS_CONTROL, which is part of MANAGE.
+var privilegesNotImpliedByAllPrivileges = map[string]bool{
+	"EXTERNAL_USE_LOCATION": true,
+	"EXTERNAL_USE_SCHEMA":   true,
+	"MANAGE":                true,
+	"MANAGE_ACCESS_CONTROL": true,
+	"READ_METADATA":         true,
+}
+
+// privilegesToAdd returns the configured privileges missing from remote. Unity Catalog revokes the
+// privileges ALL_PRIVILEGES implies together with it, so when the update removes ALL_PRIVILEGES it
+// also returns the kept privileges that the revoke would take away.
+func privilegesToAdd(configured, remote *schema.Set) []catalog.Privilege {
+	add := configured.Difference(remote)
+	if remote.Contains("ALL_PRIVILEGES") && !configured.Contains("ALL_PRIVILEGES") {
+		for _, p := range configured.Intersection(remote).List() {
+			if !privilegesNotImpliedByAllPrivileges[p.(string)] {
+				add.Add(p)
+			}
+		}
+	}
+	return SetToSlice(add)
+}
+
 // diffPermissions returns an array of catalog.PermissionsChange of this permissions list with `diff` privileges removed
 func diffPermissions(pl []catalog.PrivilegeAssignment, existing []catalog.PrivilegeAssignment) (diff []catalog.PermissionsChange) {
 	// diffs change sets
@@ -46,7 +70,7 @@ func diffPermissions(pl []catalog.PrivilegeAssignment, existing []catalog.Privil
 		if !ok {
 			remotePrivs = SliceToSet([]catalog.Privilege{})
 		}
-		add := SetToSlice(confPrivs.Difference(remotePrivs))
+		add := privilegesToAdd(confPrivs, remotePrivs)
 		remove := SetToSlice(remotePrivs.Difference(confPrivs))
 		if len(add) == 0 && len(remove) == 0 {
 			continue

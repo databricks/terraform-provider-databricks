@@ -14,9 +14,10 @@ import (
 type AutoTaggingConfig struct {
 	// Whether auto-tagging is enabled or disabled for this classification tag.
 	AutoTaggingMode AutoTaggingConfigAutoTaggingMode `json:"auto_tagging_mode"`
-	// The Classification Tag. For built-in classes this is a system tag (e.g.,
-	// "class.name", "class.location"); for custom classes it is a user-defined
-	// governance tag key. The built-in tags are listed at
+	// The tag key that auto-tagging applies. A built-in class uses its system
+	// tag (e.g., "class.name", "class.location") unless its classifier sets
+	// another key; a custom class uses a governance tag key. The built-in tags
+	// are listed at
 	// https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification-tags.
 	ClassificationTag string `json:"classification_tag"`
 }

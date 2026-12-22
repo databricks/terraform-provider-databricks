@@ -146,8 +146,9 @@ type ComputeSpec struct {
 	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
 	Cpu types.Float64 `tfsdk:"cpu"`
 	// Idle time after which the sandbox is automatically stopped. Unset or 0
-	// disables inactivity auto-stop. Negative values are rejected. Can be
-	// changed on an existing sandbox with UpdateSandbox.
+	// disables inactivity auto-stop. Otherwise the minimum is 30s; shorter and
+	// negative values are rejected. Can be changed on an existing sandbox with
+	// UpdateSandbox.
 	InactivityTimeout timetypes.GoDuration `tfsdk:"inactivity_timeout"`
 	// Memory in MiB, set at creation. See [compute sizes].
 	//
@@ -785,13 +786,17 @@ func (m EnvironmentSpec) Type(ctx context.Context) attr.Type {
 type ExecuteCommandSyncRequest struct {
 	// Arguments passed to `cmd`.
 	Args types.List `tfsdk:"args"`
-	// Executable or command to run (e.g. `/bin/echo`, `python3`).
+	// Program to execute (e.g. `/bin/echo`).
 	Cmd types.String `tfsdk:"cmd"`
 	// Extra environment variables for the command's process, merged over the
 	// sandbox's default environment.
 	Envs types.Map `tfsdk:"envs"`
-	// Maximum time to wait for the command to finish; expiration returns
-	// TIMED_OUT. Zero, negative or invalid durations are rejected with
+	// Maximum execution duration. If omitted, the service default applies. The
+	// whole request, including sandbox startup, is limited to 55 seconds.
+	// Larger values are not rejected. They are lowered automatically to fit the
+	// time left in that limit. Expiration returns TIMED_OUT and terminates the
+	// command. The execution limit is separate from transport deadlines and
+	// cleanup. Zero, negative or invalid durations are rejected with
 	// INVALID_ARGUMENT.
 	ExecutionTimeout timetypes.GoDuration `tfsdk:"execution_timeout"`
 	// Resource name of the sandbox to run the command in, in the form
@@ -940,12 +945,11 @@ func (m *ExecuteCommandSyncRequest) SetEnvs(ctx context.Context, v map[string]ty
 // Result of a completed unary command execution: captured output, exit code,
 // and terminal status.
 type ExecuteCommandSyncResponse struct {
-	// Daemon-generated identifier for this command execution, for correlation
-	// (for example in `ListCommands`).
+	// Identifier for this execution, for correlation (for example in
+	// ListCommands).
 	CommandId types.String `tfsdk:"command_id"`
-	// Process exit code. Unset when the process was terminated by a signal
-	// (e.g. on `TIMED_OUT`) or never started (`FAILED`) rather than exiting
-	// normally.
+	// Process exit code. Unset for signal termination (e.g. TIMED_OUT) or
+	// failure to start (FAILED).
 	ExitCode types.Int64 `tfsdk:"exit_code"`
 	// Terminal status of the command execution. Always set on a successful
 	// response; never `EXECUTE_COMMAND_STATUS_UNSPECIFIED`.
@@ -955,7 +959,8 @@ type ExecuteCommandSyncResponse struct {
 	// Captured standard output as UTF-8 text. Invalid UTF-8 bytes are replaced
 	// with the Unicode replacement character (U+FFFD).
 	Stdout types.String `tfsdk:"stdout"`
-	// True when stdout or stderr exceeded its independent 512 KiB capture cap.
+	// True if any output was omitted. Stdout and stderr each retain at most 512
+	// KiB, independently.
 	Truncated types.Bool `tfsdk:"truncated"`
 }
 

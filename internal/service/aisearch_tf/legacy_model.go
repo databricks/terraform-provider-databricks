@@ -191,6 +191,7 @@ func (m *CreateEndpointRequest_SdkV2) GetEndpoint(ctx context.Context) (Endpoint
 func (m *CreateEndpointRequest_SdkV2) SetEndpoint(ctx context.Context, v Endpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Endpoint = types.ListValueMust(t, vs)
 }
 
@@ -302,6 +303,7 @@ func (m *CreateIndexRequest_SdkV2) GetIndex(ctx context.Context) (Index_SdkV2, b
 func (m *CreateIndexRequest_SdkV2) SetIndex(ctx context.Context, v Index_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["index"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Index = types.ListValueMust(t, vs)
 }
 
@@ -1160,10 +1162,11 @@ type Endpoint_SdkV2 struct {
 	EndpointStatus types.List `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
-	// Guidance for this endpoint: the guidance types that can apply to it and
-	// when Target QPS was last changed. Returned by `GetEndpoint` and
-	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
-	// unset otherwise.
+	// Guidance for this endpoint: the guidance types that can apply to it, when
+	// Target QPS was last changed and, when the `GetEndpoint` request sets
+	// `include_target_qps_recommendation`, Target QPS recommendations. Returned
+	// by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
+	// in the workspace; unset otherwise.
 	Guidance types.List `tfsdk:"guidance"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
@@ -1197,8 +1200,8 @@ type Endpoint_SdkV2 struct {
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
 	// Advisory warnings about the endpoint's indexes that can limit its query
 	// throughput, covering only the indexes the caller can access. Returned
-	// only by `GetEndpoint`, and only for a Standard endpoint with a Target QPS
-	// set. Can be empty.
+	// only by `GetEndpoint` when the request sets `include_warnings`, and only
+	// for a Standard endpoint with a Target QPS set. Can be empty.
 	Warnings types.List `tfsdk:"warnings"`
 }
 
@@ -1514,6 +1517,7 @@ func (m *Endpoint_SdkV2) GetEndpointStatus(ctx context.Context) (EndpointStatus_
 func (m *Endpoint_SdkV2) SetEndpointStatus(ctx context.Context, v EndpointStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EndpointStatus = types.ListValueMust(t, vs)
 }
 
@@ -1540,6 +1544,7 @@ func (m *Endpoint_SdkV2) GetGuidance(ctx context.Context) (EndpointGuidance_SdkV
 func (m *Endpoint_SdkV2) SetGuidance(ctx context.Context, v EndpointGuidance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["guidance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Guidance = types.ListValueMust(t, vs)
 }
 
@@ -1566,6 +1571,7 @@ func (m *Endpoint_SdkV2) GetScalingInfo(ctx context.Context) (EndpointScalingInf
 func (m *Endpoint_SdkV2) SetScalingInfo(ctx context.Context, v EndpointScalingInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["scaling_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ScalingInfo = types.ListValueMust(t, vs)
 }
 
@@ -1592,6 +1598,7 @@ func (m *Endpoint_SdkV2) GetThroughputInfo(ctx context.Context) (EndpointThrough
 func (m *Endpoint_SdkV2) SetThroughputInfo(ctx context.Context, v EndpointThroughputInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["throughput_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ThroughputInfo = types.ListValueMust(t, vs)
 }
 
@@ -1628,6 +1635,15 @@ type EndpointGuidance_SdkV2 struct {
 	// Target QPS types (`TARGET_QPS_NOT_SET`, `RAISE_TARGET_QPS`,
 	// `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out.
 	ApplicableTypes types.List `tfsdk:"applicable_types"`
+	// A higher or starting Target QPS for the endpoint's recent query traffic.
+	// Set only when the request sets `include_target_qps_recommendation`; best
+	// effort, so it can be unset even then.
+	TargetQpsIncrease types.List `tfsdk:"target_qps_increase"`
+	// A lower Target QPS that would still serve the endpoint's recent peak
+	// query traffic. Set only when the request sets
+	// `include_target_qps_recommendation`; best effort, so it can be unset even
+	// then.
+	TargetQpsRecommendation types.List `tfsdk:"target_qps_recommendation"`
 	// When Target QPS was last changed. Unset when it has never been changed or
 	// the time is not available.
 	TargetQpsUpdateTime timetypes.RFC3339 `tfsdk:"target_qps_update_time"`
@@ -1640,6 +1656,24 @@ func (to *EndpointGuidance_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Con
 		// set the resulting resource state to the empty list to match the planned value.
 		to.ApplicableTypes = from.ApplicableTypes
 	}
+	if !from.TargetQpsIncrease.IsNull() && !from.TargetQpsIncrease.IsUnknown() {
+		if toTargetQpsIncrease, ok := to.GetTargetQpsIncrease(ctx); ok {
+			if fromTargetQpsIncrease, ok := from.GetTargetQpsIncrease(ctx); ok {
+				// Recursively sync the fields of TargetQpsIncrease
+				toTargetQpsIncrease.SyncFieldsDuringCreateOrUpdate(ctx, fromTargetQpsIncrease)
+				to.SetTargetQpsIncrease(ctx, toTargetQpsIncrease)
+			}
+		}
+	}
+	if !from.TargetQpsRecommendation.IsNull() && !from.TargetQpsRecommendation.IsUnknown() {
+		if toTargetQpsRecommendation, ok := to.GetTargetQpsRecommendation(ctx); ok {
+			if fromTargetQpsRecommendation, ok := from.GetTargetQpsRecommendation(ctx); ok {
+				// Recursively sync the fields of TargetQpsRecommendation
+				toTargetQpsRecommendation.SyncFieldsDuringCreateOrUpdate(ctx, fromTargetQpsRecommendation)
+				to.SetTargetQpsRecommendation(ctx, toTargetQpsRecommendation)
+			}
+		}
+	}
 }
 
 func (to *EndpointGuidance_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointGuidance_SdkV2) {
@@ -1649,10 +1683,30 @@ func (to *EndpointGuidance_SdkV2) SyncFieldsDuringRead(ctx context.Context, from
 		// set the resulting resource state to the empty list to match the planned value.
 		to.ApplicableTypes = from.ApplicableTypes
 	}
+	if !from.TargetQpsIncrease.IsNull() && !from.TargetQpsIncrease.IsUnknown() {
+		if toTargetQpsIncrease, ok := to.GetTargetQpsIncrease(ctx); ok {
+			if fromTargetQpsIncrease, ok := from.GetTargetQpsIncrease(ctx); ok {
+				toTargetQpsIncrease.SyncFieldsDuringRead(ctx, fromTargetQpsIncrease)
+				to.SetTargetQpsIncrease(ctx, toTargetQpsIncrease)
+			}
+		}
+	}
+	if !from.TargetQpsRecommendation.IsNull() && !from.TargetQpsRecommendation.IsUnknown() {
+		if toTargetQpsRecommendation, ok := to.GetTargetQpsRecommendation(ctx); ok {
+			if fromTargetQpsRecommendation, ok := from.GetTargetQpsRecommendation(ctx); ok {
+				toTargetQpsRecommendation.SyncFieldsDuringRead(ctx, fromTargetQpsRecommendation)
+				to.SetTargetQpsRecommendation(ctx, toTargetQpsRecommendation)
+			}
+		}
+	}
 }
 
 func (m EndpointGuidance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["applicable_types"] = attrs["applicable_types"].SetComputed()
+	attrs["target_qps_increase"] = attrs["target_qps_increase"].SetComputed()
+	attrs["target_qps_increase"] = attrs["target_qps_increase"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["target_qps_recommendation"] = attrs["target_qps_recommendation"].SetComputed()
+	attrs["target_qps_recommendation"] = attrs["target_qps_recommendation"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["target_qps_update_time"] = attrs["target_qps_update_time"].SetComputed()
 
 	return attrs
@@ -1667,7 +1721,9 @@ func (m EndpointGuidance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m EndpointGuidance_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"applicable_types": reflect.TypeFor[types.String](),
+		"applicable_types":          reflect.TypeFor[types.String](),
+		"target_qps_increase":       reflect.TypeFor[TargetQpsIncreaseRecommendation_SdkV2](),
+		"target_qps_recommendation": reflect.TypeFor[TargetQpsRecommendation_SdkV2](),
 	}
 }
 
@@ -1678,8 +1734,10 @@ func (m EndpointGuidance_SdkV2) ToObjectValue(ctx context.Context) basetypes.Obj
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"applicable_types":       m.ApplicableTypes,
-			"target_qps_update_time": m.TargetQpsUpdateTime,
+			"applicable_types":          m.ApplicableTypes,
+			"target_qps_increase":       m.TargetQpsIncrease,
+			"target_qps_recommendation": m.TargetQpsRecommendation,
+			"target_qps_update_time":    m.TargetQpsUpdateTime,
 		})
 }
 
@@ -1689,6 +1747,12 @@ func (m EndpointGuidance_SdkV2) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"applicable_types": basetypes.ListType{
 				ElemType: types.StringType,
+			},
+			"target_qps_increase": basetypes.ListType{
+				ElemType: TargetQpsIncreaseRecommendation_SdkV2{}.Type(ctx),
+			},
+			"target_qps_recommendation": basetypes.ListType{
+				ElemType: TargetQpsRecommendation_SdkV2{}.Type(ctx),
 			},
 			"target_qps_update_time": timetypes.RFC3339{}.Type(ctx),
 		},
@@ -1719,6 +1783,60 @@ func (m *EndpointGuidance_SdkV2) SetApplicableTypes(ctx context.Context, v []typ
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["applicable_types"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApplicableTypes = types.ListValueMust(t, vs)
+}
+
+// GetTargetQpsIncrease returns the value of the TargetQpsIncrease field in EndpointGuidance_SdkV2 as
+// a TargetQpsIncreaseRecommendation_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointGuidance_SdkV2) GetTargetQpsIncrease(ctx context.Context) (TargetQpsIncreaseRecommendation_SdkV2, bool) {
+	var e TargetQpsIncreaseRecommendation_SdkV2
+	if m.TargetQpsIncrease.IsNull() || m.TargetQpsIncrease.IsUnknown() {
+		return e, false
+	}
+	var v []TargetQpsIncreaseRecommendation_SdkV2
+	d := m.TargetQpsIncrease.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTargetQpsIncrease sets the value of the TargetQpsIncrease field in EndpointGuidance_SdkV2.
+func (m *EndpointGuidance_SdkV2) SetTargetQpsIncrease(ctx context.Context, v TargetQpsIncreaseRecommendation_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_qps_increase"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TargetQpsIncrease = types.ListValueMust(t, vs)
+}
+
+// GetTargetQpsRecommendation returns the value of the TargetQpsRecommendation field in EndpointGuidance_SdkV2 as
+// a TargetQpsRecommendation_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointGuidance_SdkV2) GetTargetQpsRecommendation(ctx context.Context) (TargetQpsRecommendation_SdkV2, bool) {
+	var e TargetQpsRecommendation_SdkV2
+	if m.TargetQpsRecommendation.IsNull() || m.TargetQpsRecommendation.IsUnknown() {
+		return e, false
+	}
+	var v []TargetQpsRecommendation_SdkV2
+	d := m.TargetQpsRecommendation.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTargetQpsRecommendation sets the value of the TargetQpsRecommendation field in EndpointGuidance_SdkV2.
+func (m *EndpointGuidance_SdkV2) SetTargetQpsRecommendation(ctx context.Context, v TargetQpsRecommendation_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_qps_recommendation"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TargetQpsRecommendation = types.ListValueMust(t, vs)
 }
 
 // An endpoint metric, optionally narrowed by labels or a percentile.
@@ -2106,6 +2224,7 @@ func (m *EndpointMetricSeries_SdkV2) GetMetric(ctx context.Context) (EndpointMet
 func (m *EndpointMetricSeries_SdkV2) SetMetric(ctx context.Context, v EndpointMetric_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metric"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metric = types.ListValueMust(t, vs)
 }
 
@@ -2577,6 +2696,15 @@ func (m *FacetResultData_SdkV2) SetFacetArray(ctx context.Context, v []types.Obj
 }
 
 type GetEndpointRequest_SdkV2 struct {
+	// Whether to add Target QPS recommendations
+	// (`guidance.target_qps_recommendation` and `guidance.target_qps_increase`)
+	// to the endpoint's guidance. Recommendations are computed only for some
+	// Standard endpoints.
+	IncludeTargetQpsRecommendation types.Bool `tfsdk:"-"`
+	// Whether to compute and return the endpoint's `warnings`; see
+	// `Endpoint.warnings` for when they are returned. Defaults to false because
+	// computing warnings adds work to the request.
+	IncludeWarnings types.Bool `tfsdk:"-"`
 	// Full resource name of the endpoint. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
 	Name types.String `tfsdk:"-"`
@@ -2590,6 +2718,8 @@ func (to *GetEndpointRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 
 func (m GetEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["name"] = attrs["name"].SetRequired()
+	attrs["include_warnings"] = attrs["include_warnings"].SetOptional()
+	attrs["include_target_qps_recommendation"] = attrs["include_target_qps_recommendation"].SetOptional()
 
 	return attrs
 }
@@ -2612,7 +2742,9 @@ func (m GetEndpointRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"name": m.Name,
+			"include_target_qps_recommendation": m.IncludeTargetQpsRecommendation,
+			"include_warnings":                  m.IncludeWarnings,
+			"name":                              m.Name,
 		})
 }
 
@@ -2620,7 +2752,9 @@ func (m GetEndpointRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m GetEndpointRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"name": types.StringType,
+			"include_target_qps_recommendation": types.BoolType,
+			"include_warnings":                  types.BoolType,
+			"name":                              types.StringType,
 		},
 	}
 }
@@ -2874,6 +3008,7 @@ func (m *Index_SdkV2) GetDeltaSyncIndexSpec(ctx context.Context) (DeltaSyncIndex
 func (m *Index_SdkV2) SetDeltaSyncIndexSpec(ctx context.Context, v DeltaSyncIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_sync_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaSyncIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -2900,6 +3035,7 @@ func (m *Index_SdkV2) GetDirectAccessIndexSpec(ctx context.Context) (DirectAcces
 func (m *Index_SdkV2) SetDirectAccessIndexSpec(ctx context.Context, v DirectAccessIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_access_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectAccessIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -2926,6 +3062,7 @@ func (m *Index_SdkV2) GetStatus(ctx context.Context) (IndexStatus_SdkV2, bool) {
 func (m *Index_SdkV2) SetStatus(ctx context.Context, v IndexStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -3393,7 +3530,7 @@ type MetricsEndpointRequest_SdkV2 struct {
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
 	Name types.String `tfsdk:"-"`
 	// Maximum number of series to return in one page. Must not be negative.
-	// Defaults to 100; values above 1000 are reduced to 1000.
+	// Defaults to 100; values above 10000 are reduced to 10000.
 	PageSize types.Int64 `tfsdk:"page_size"`
 	// Page token from a previous response. If not provided, returns the first
 	// page. All other request fields except `page_size` must match the request
@@ -4026,6 +4163,7 @@ func (m *QueryIndexRequest_SdkV2) GetReranker(ctx context.Context) (RerankerConf
 func (m *QueryIndexRequest_SdkV2) SetReranker(ctx context.Context, v RerankerConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reranker"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Reranker = types.ListValueMust(t, vs)
 }
 
@@ -4201,6 +4339,7 @@ func (m *QueryIndexResponse_SdkV2) GetFacetResult(ctx context.Context) (FacetRes
 func (m *QueryIndexResponse_SdkV2) SetFacetResult(ctx context.Context, v FacetResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["facet_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FacetResult = types.ListValueMust(t, vs)
 }
 
@@ -4227,6 +4366,7 @@ func (m *QueryIndexResponse_SdkV2) GetManifest(ctx context.Context) (ResultManif
 func (m *QueryIndexResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -4253,6 +4393,7 @@ func (m *QueryIndexResponse_SdkV2) GetResult(ctx context.Context) (ResultData_Sd
 func (m *QueryIndexResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -4445,6 +4586,7 @@ func (m *RemoveDataResponse_SdkV2) GetResult(ctx context.Context) (DataModificat
 func (m *RemoveDataResponse_SdkV2) SetResult(ctx context.Context, v DataModificationResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -4553,6 +4695,7 @@ func (m *RerankerConfig_SdkV2) GetParameters(ctx context.Context) (RerankerConfi
 func (m *RerankerConfig_SdkV2) SetParameters(ctx context.Context, v RerankerConfigRerankerParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Parameters = types.ListValueMust(t, vs)
 }
 
@@ -5201,6 +5344,149 @@ func (m SyncIndexResponse_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A higher Target QPS for the endpoint's recent traffic, or a starting Target
+// QPS when none is set. Field observations cover the evaluation window: the
+// last 7 days, or since Target QPS last changed if that is later.
+type TargetQpsIncreaseRecommendation_SdkV2 struct {
+	// Guidance type this recommendation backs.
+	GuidanceType types.String `tfsdk:"guidance_type"`
+	// Why the suggestion is limited.
+	Limit types.String `tfsdk:"limit"`
+	// Highest hourly served plus capacity-rejected query rate in the evaluation
+	// window, in queries per second. For `NEAR_TARGET_QPS`, the served query
+	// rate only.
+	PeakDemandQps types.Float64 `tfsdk:"peak_demand_qps"`
+	// Highest hourly endpoint utilization percentage in the evaluation window.
+	PeakUtilizationPercent types.Float64 `tfsdk:"peak_utilization_percent"`
+	// Capacity-rejected queries in the evaluation window.
+	RejectedQueryCount types.Int64 `tfsdk:"rejected_query_count"`
+	// Suggested Target QPS; unset for `AT_MAX_TARGET_QPS` and `CAPACITY_LIMIT`.
+	SuggestedTargetQps types.Int64 `tfsdk:"suggested_target_qps"`
+}
+
+func (to *TargetQpsIncreaseRecommendation_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TargetQpsIncreaseRecommendation_SdkV2) {
+}
+
+func (to *TargetQpsIncreaseRecommendation_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TargetQpsIncreaseRecommendation_SdkV2) {
+}
+
+func (m TargetQpsIncreaseRecommendation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["guidance_type"] = attrs["guidance_type"].SetComputed()
+	attrs["limit"] = attrs["limit"].SetComputed()
+	attrs["peak_demand_qps"] = attrs["peak_demand_qps"].SetComputed()
+	attrs["peak_utilization_percent"] = attrs["peak_utilization_percent"].SetComputed()
+	attrs["rejected_query_count"] = attrs["rejected_query_count"].SetComputed()
+	attrs["suggested_target_qps"] = attrs["suggested_target_qps"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TargetQpsIncreaseRecommendation.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TargetQpsIncreaseRecommendation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TargetQpsIncreaseRecommendation_SdkV2
+// only implements ToObjectValue() and Type().
+func (m TargetQpsIncreaseRecommendation_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"guidance_type":            m.GuidanceType,
+			"limit":                    m.Limit,
+			"peak_demand_qps":          m.PeakDemandQps,
+			"peak_utilization_percent": m.PeakUtilizationPercent,
+			"rejected_query_count":     m.RejectedQueryCount,
+			"suggested_target_qps":     m.SuggestedTargetQps,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TargetQpsIncreaseRecommendation_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"guidance_type":            types.StringType,
+			"limit":                    types.StringType,
+			"peak_demand_qps":          types.Float64Type,
+			"peak_utilization_percent": types.Float64Type,
+			"rejected_query_count":     types.Int64Type,
+			"suggested_target_qps":     types.Int64Type,
+		},
+	}
+}
+
+// A lower Target QPS that would still serve the endpoint's recent peak query
+// traffic.
+type TargetQpsRecommendation_SdkV2 struct {
+	// Severity of this recommendation.
+	Level types.String `tfsdk:"level"`
+	// Highest hourly query rate over the last 7 days, in queries per second.
+	PeakQps types.Float64 `tfsdk:"peak_qps"`
+	// Highest hourly endpoint utilization percentage over the last 7 days.
+	PeakUtilizationPercent types.Float64 `tfsdk:"peak_utilization_percent"`
+	// Suggested Target QPS.
+	SuggestedTargetQps types.Int64 `tfsdk:"suggested_target_qps"`
+}
+
+func (to *TargetQpsRecommendation_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TargetQpsRecommendation_SdkV2) {
+}
+
+func (to *TargetQpsRecommendation_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TargetQpsRecommendation_SdkV2) {
+}
+
+func (m TargetQpsRecommendation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["level"] = attrs["level"].SetComputed()
+	attrs["peak_qps"] = attrs["peak_qps"].SetComputed()
+	attrs["peak_utilization_percent"] = attrs["peak_utilization_percent"].SetComputed()
+	attrs["suggested_target_qps"] = attrs["suggested_target_qps"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TargetQpsRecommendation.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TargetQpsRecommendation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TargetQpsRecommendation_SdkV2
+// only implements ToObjectValue() and Type().
+func (m TargetQpsRecommendation_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"level":                    m.Level,
+			"peak_qps":                 m.PeakQps,
+			"peak_utilization_percent": m.PeakUtilizationPercent,
+			"suggested_target_qps":     m.SuggestedTargetQps,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TargetQpsRecommendation_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"level":                    types.StringType,
+			"peak_qps":                 types.Float64Type,
+			"peak_utilization_percent": types.Float64Type,
+			"suggested_target_qps":     types.Int64Type,
+		},
+	}
+}
+
 type UpdateEndpointRequest_SdkV2 struct {
 	// The Endpoint resource to update. `endpoint.name` carries the full
 	// resource path.
@@ -5312,6 +5598,7 @@ func (m *UpdateEndpointRequest_SdkV2) GetEndpoint(ctx context.Context) (Endpoint
 func (m *UpdateEndpointRequest_SdkV2) SetEndpoint(ctx context.Context, v Endpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Endpoint = types.ListValueMust(t, vs)
 }
 
@@ -5475,5 +5762,6 @@ func (m *UpsertDataResponse_SdkV2) GetResult(ctx context.Context) (DataModificat
 func (m *UpsertDataResponse_SdkV2) SetResult(ctx context.Context, v DataModificationResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }

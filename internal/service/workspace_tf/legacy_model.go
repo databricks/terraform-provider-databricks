@@ -441,6 +441,7 @@ func (m *CreateRepoRequest_SdkV2) GetSparseCheckout(ctx context.Context) (Sparse
 func (m *CreateRepoRequest_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckout_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
 }
 
@@ -572,6 +573,7 @@ func (m *CreateRepoResponse_SdkV2) GetSparseCheckout(ctx context.Context) (Spars
 func (m *CreateRepoResponse_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckout_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
 }
 
@@ -684,6 +686,7 @@ func (m *CreateScope_SdkV2) GetBackendAzureKeyvault(ctx context.Context) (AzureK
 func (m *CreateScope_SdkV2) SetBackendAzureKeyvault(ctx context.Context, v AzureKeyVaultSecretScopeMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backend_azure_keyvault"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackendAzureKeyvault = types.ListValueMust(t, vs)
 }
 
@@ -2027,6 +2030,7 @@ func (m *GetRepoResponse_SdkV2) GetSparseCheckout(ctx context.Context) (SparseCh
 func (m *GetRepoResponse_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckout_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
 }
 
@@ -3770,6 +3774,7 @@ func (m *ObjectInfo_SdkV2) GetDirectoryInfo(ctx context.Context) (DirectoryInfo_
 func (m *ObjectInfo_SdkV2) SetDirectoryInfo(ctx context.Context, v DirectoryInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["directory_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectoryInfo = types.ListValueMust(t, vs)
 }
 
@@ -4228,6 +4233,7 @@ func (m *RepoInfo_SdkV2) GetSparseCheckout(ctx context.Context) (SparseCheckout_
 func (m *RepoInfo_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckout_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
 }
 
@@ -4787,6 +4793,7 @@ func (m *SecretScope_SdkV2) GetKeyvaultMetadata(ctx context.Context) (AzureKeyVa
 func (m *SecretScope_SdkV2) SetKeyvaultMetadata(ctx context.Context, v AzureKeyVaultSecretScopeMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["keyvault_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KeyvaultMetadata = types.ListValueMust(t, vs)
 }
 
@@ -5260,6 +5267,7 @@ func (m *UpdateRepoRequest_SdkV2) GetSparseCheckout(ctx context.Context) (Sparse
 func (m *UpdateRepoRequest_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckoutUpdate_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
 }
 

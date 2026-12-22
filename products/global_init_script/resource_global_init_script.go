@@ -64,12 +64,7 @@ func ResourceGlobalInitScript() common.Resource {
 			if err != nil {
 				return err
 			}
-			created, err := w.GlobalInitScripts.Create(ctx, compute.GlobalInitScriptCreateRequest{
-				Script:   base64.StdEncoding.EncodeToString(content),
-				Enabled:  d.Get("enabled").(bool),
-				Position: d.Get("position").(int),
-				Name:     d.Get("name").(string),
-			})
+			created, err := w.GlobalInitScripts.Create(ctx, newGlobalInitScriptCreateRequest(d, content))
 			if err != nil {
 				return err
 			}
@@ -131,4 +126,21 @@ func ResourceGlobalInitScript() common.Resource {
 		SchemaVersion: 1,
 		Timeouts:      &schema.ResourceTimeout{},
 	}
+}
+
+func newGlobalInitScriptCreateRequest(d *schema.ResourceData, content []byte) compute.GlobalInitScriptCreateRequest {
+	request := compute.GlobalInitScriptCreateRequest{
+		Script:   base64.StdEncoding.EncodeToString(content),
+		Enabled:  d.Get("enabled").(bool),
+		Position: d.Get("position").(int),
+		Name:     d.Get("name").(string),
+	}
+	// The API appends a script whose position is omitted, so a configured 0 must be sent. `position` is
+	// computed, so only the raw config tells whether the user set it. An omitted `enabled` already
+	// creates a disabled script, so it isn't force-sent.
+	config := d.GetRawConfig()
+	if !config.IsNull() && config.IsKnown() && !config.GetAttr("position").IsNull() {
+		common.SetForceSendFields(&request, d, []string{"position"})
+	}
+	return request
 }

@@ -5,23 +5,25 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/databricks/databricks-sdk-go"
 	"github.com/databricks/databricks-sdk-go/apierr"
 	"github.com/databricks/databricks-sdk-go/retries"
 	"github.com/databricks/databricks-sdk-go/service/apps"
-	"github.com/databricks/terraform-provider-databricks/common"
-	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
-	pluginfwcontext "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/context"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/converters"
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
-	"github.com/databricks/terraform-provider-databricks/internal/service/apps_tf"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/databricks/terraform-provider-databricks/common"
+	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
+	pluginfwcontext "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/context"
+	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/converters"
+	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
+	"github.com/databricks/terraform-provider-databricks/internal/service/apps_tf"
 )
 
 const (
@@ -503,12 +505,50 @@ func (a *resourceApp) Delete(ctx context.Context, req resource.DeleteRequest, re
 		return
 	}
 
-	// Delete the app
-	_, err := w.Apps.DeleteByName(ctx, app.Name.ValueString())
-	if err != nil && !apierr.IsMissing(err) {
+	deleted, err := w.Apps.DeleteByName(ctx, app.Name.ValueString())
+	if apierr.IsMissing(err) {
+		return
+	}
+	if err != nil {
 		resp.Diagnostics.AddError("failed to delete app", err.Error())
 		return
 	}
+	deletedID := ""
+	if deleted != nil {
+		deletedID = deleted.Id
+	}
+	if err := waitForAppDeleted(ctx, w.Apps, app.Name.ValueString(), deletedID); err != nil {
+		resp.Diagnostics.AddError("error waiting for app to be deleted", err.Error())
+	}
+}
+
+// deleteTimeout caps how long Delete waits for the app to be gone. The delete API returns while
+// the app is still DELETING, and objects that contain the app, such as its space, can't be
+// deleted until it is gone. Deletion usually takes seconds to a few minutes.
+const deleteTimeout = 20 * time.Minute
+
+// waitForAppDeleted waits until reading the app returns not found, or returns an app with a
+// different ID, which is a new app created later with the same name. The ID check is skipped
+// when deletedID is empty (older apps have no ID).
+func waitForAppDeleted(ctx context.Context, a apps.AppsInterface, name, deletedID string) error {
+	retrier := retries.New[struct{}](retries.WithTimeout(deleteTimeout), retries.WithRetryFunc(shouldRetry))
+	return retrier.Wait(ctx, func(ctx context.Context) error {
+		app, err := a.GetByName(ctx, name)
+		if apierr.IsMissing(err) {
+			return nil
+		}
+		if err != nil {
+			return retries.Halt(err)
+		}
+		if deletedID != "" && app.Id != "" && app.Id != deletedID {
+			return nil
+		}
+		if app.ComputeStatus != nil && app.ComputeStatus.State == apps.ComputeStateError {
+			return retries.Halt(fmt.Errorf("app %s is in state %s: %s",
+				name, app.ComputeStatus.State, app.ComputeStatus.Message))
+		}
+		return retries.Continues(fmt.Sprintf("app %s is still being deleted", name))
+	})
 }
 
 func (a *resourceApp) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {

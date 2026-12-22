@@ -2054,7 +2054,8 @@ type ConnectorOptions struct {
 	SharepointOptions types.Object `tfsdk:"sharepoint_options"`
 
 	SmartsheetOptions types.Object `tfsdk:"smartsheet_options"`
-
+	// TikTok Ads options for this object, such as the lookback window, sync
+	// start date and custom report definition.
 	TiktokAdsOptions types.Object `tfsdk:"tiktok_ads_options"`
 
 	ZendeskSupportOptions types.Object `tfsdk:"zendesk_support_options"`

@@ -71,7 +71,8 @@
             "tagging.py.lock",
             "tagging.yml",
             "next-changelog.yml",
-            ".release_metadata.json"
+            ".release_metadata.json",
+            "diff-schema.sh"
         ],
         "rename_on_sync": {
             "CLAUDE.public.md": "CLAUDE.md"

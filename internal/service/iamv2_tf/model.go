@@ -8747,6 +8747,7 @@ func (m UserFullName) Type(ctx context.Context) attr.Type {
 
 // The details of a principal's access to a workspace.
 type WorkspaceAccessDetail struct {
+	// Whether access is direct or inherited through a group.
 	AccessType types.String `tfsdk:"access_type"`
 	// The account ID parent of the workspace where the principal has access.
 	AccountId types.String `tfsdk:"account_id"`
@@ -8759,7 +8760,7 @@ type WorkspaceAccessDetail struct {
 	Permissions types.List `tfsdk:"permissions"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The activity status of the principal in the workspace. Not applicable for
 	// groups at the moment.
@@ -9111,7 +9112,7 @@ type WorkspaceAssignmentDetail struct {
 	Entitlements types.Set `tfsdk:"entitlements"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The workspace ID where the principal is assigned.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`

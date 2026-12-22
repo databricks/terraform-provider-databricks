@@ -229,6 +229,7 @@ func (m *AlertConfig_SdkV2) GetSecurityAlertExportConfig(ctx context.Context) (E
 func (m *AlertConfig_SdkV2) SetSecurityAlertExportConfig(ctx context.Context, v ExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["security_alert_export_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecurityAlertExportConfig = types.ListValueMust(t, vs)
 }
 
@@ -255,6 +256,7 @@ func (m *AlertConfig_SdkV2) GetSystemAlertExportConfig(ctx context.Context) (Exp
 func (m *AlertConfig_SdkV2) SetSystemAlertExportConfig(ctx context.Context, v ExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["system_alert_export_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SystemAlertExportConfig = types.ListValueMust(t, vs)
 }
 
@@ -281,6 +283,7 @@ func (m *AlertConfig_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_SdkV2, 
 func (m *AlertConfig_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
 }
 
@@ -327,17 +330,17 @@ type AutoLoader_SdkV2 struct {
 	// notifications. Set it to discover new files through the queue. If unset,
 	// new files are discovered through the file events of the source's Unity
 	// Catalog external location when it has them configured, and by directory
-	// listing otherwise. A datasource that sets `update_mode` can't set this
-	// field; one that reads content appended to files it has already ingested
-	// uses directory listing, since appends raise no file events. Cannot be
-	// changed after creation.
+	// listing otherwise. Cannot be changed after creation.
 	QueueUrl types.String `tfsdk:"queue_url"`
-	// Table that stores the raw data before parsers schematize it. Every Auto
-	// Loader datasource writes its raw rows to this table before any parser
-	// reads them. The table must be in the datasource's catalog and schema; an
-	// omitted `catalog_name` or `schema_name` defaults to them. Cannot be
-	// changed after creation. Reads return the value as supplied; the table the
-	// data is written to is reported in `effective_raw_table`.
+	// Table that stores the raw data before parsers schematize it. Lakewatch
+	// manages this table. Do not write to it or alter it. When
+	// `status.ingestion_pipeline` is set, this is the pipeline's streaming
+	// table. Every Auto Loader datasource writes its raw rows to this table
+	// before any parser reads them. The table must be in the datasource's
+	// catalog and schema; an omitted `catalog_name` or `schema_name` defaults
+	// to them. Cannot be changed after creation. Reads return the value as
+	// supplied; the table the data is written to is reported in
+	// `effective_raw_table`.
 	RawTable types.List `tfsdk:"raw_table"`
 	// Name of the Unity Catalog service credential to use.
 	ServiceCredentials types.String `tfsdk:"service_credentials"`
@@ -536,6 +539,7 @@ func (m *AutoLoader_SdkV2) GetEffectiveRawTable(ctx context.Context) (TableName_
 func (m *AutoLoader_SdkV2) SetEffectiveRawTable(ctx context.Context, v TableName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_raw_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveRawTable = types.ListValueMust(t, vs)
 }
 
@@ -562,6 +566,7 @@ func (m *AutoLoader_SdkV2) GetEnvelope(ctx context.Context) (Envelope_SdkV2, boo
 func (m *AutoLoader_SdkV2) SetEnvelope(ctx context.Context, v Envelope_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["envelope"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Envelope = types.ListValueMust(t, vs)
 }
 
@@ -640,6 +645,7 @@ func (m *AutoLoader_SdkV2) GetRawTable(ctx context.Context) (TableName_SdkV2, bo
 func (m *AutoLoader_SdkV2) SetRawTable(ctx context.Context, v TableName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["raw_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RawTable = types.ListValueMust(t, vs)
 }
 
@@ -1116,12 +1122,12 @@ func (m *CommonConfig_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_SdkV2,
 func (m *CommonConfig_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
 }
 
-// A rule in the Content Library. List omits `template`, `revision` and
-// `release_notes`, while GetContentLibraryRule always returns `template` and
-// `revision`.
+// A rule in the Content Library. List omits `template`, while
+// GetContentLibraryRule always returns it.
 type ContentLibraryRule_SdkV2 struct {
 	// The immutable UUID identifies the authored rule.
 	ContentResourceId types.String `tfsdk:"content_resource_id"`
@@ -1143,16 +1149,9 @@ type ContentLibraryRule_SdkV2 struct {
 	// Parser IDs the rule uses. Flat union of the parser IDs in
 	// `template.table_parameters`.
 	ParserIds types.List `tfsdk:"parser_ids"`
-	// Release notes for `revision`, when the publisher wrote them. Set by
-	// GetContentLibraryRule; List omits it.
-	ReleaseNotes types.String `tfsdk:"release_notes"`
 	// The rule's authored name in the Content Library. A rule created from it
 	// may have a different name.
 	Resource types.String `tfsdk:"resource"`
-	// The rule's own revision in the Content Library. It goes up only when this
-	// rule's published content changes. Set by GetContentLibraryRule; List
-	// omits it.
-	Revision types.Int64 `tfsdk:"revision"`
 	// How the rule runs: on a schedule or on a stream. List includes this field
 	// but omits `template.streaming`.
 	RuleType types.String `tfsdk:"rule_type"`
@@ -1242,10 +1241,8 @@ func (m ContentLibraryRule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 	attrs["mitre_techniques"] = attrs["mitre_techniques"].SetComputed()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["parser_ids"] = attrs["parser_ids"].SetComputed()
-	attrs["release_notes"] = attrs["release_notes"].SetComputed()
 	attrs["resource"] = attrs["resource"].SetComputed()
 	attrs["resource"] = attrs["resource"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
-	attrs["revision"] = attrs["revision"].SetComputed()
 	attrs["rule_type"] = attrs["rule_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["template"] = attrs["template"].SetComputed()
@@ -1285,9 +1282,7 @@ func (m ContentLibraryRule_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 			"mitre_techniques":    m.MitreTechniques,
 			"name":                m.Name,
 			"parser_ids":          m.ParserIds,
-			"release_notes":       m.ReleaseNotes,
 			"resource":            m.Resource,
-			"revision":            m.Revision,
 			"rule_type":           m.RuleType,
 			"severity":            m.Severity,
 			"template":            m.Template,
@@ -1313,11 +1308,9 @@ func (m ContentLibraryRule_SdkV2) Type(ctx context.Context) attr.Type {
 			"parser_ids": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"release_notes": types.StringType,
-			"resource":      types.StringType,
-			"revision":      types.Int64Type,
-			"rule_type":     types.StringType,
-			"severity":      types.StringType,
+			"resource":  types.StringType,
+			"rule_type": types.StringType,
+			"severity":  types.StringType,
 			"template": basetypes.ListType{
 				ElemType: ContentLibraryRuleTemplate_SdkV2{}.Type(ctx),
 			},
@@ -1452,6 +1445,7 @@ func (m *ContentLibraryRule_SdkV2) GetTemplate(ctx context.Context) (ContentLibr
 func (m *ContentLibraryRule_SdkV2) SetTemplate(ctx context.Context, v ContentLibraryRuleTemplate_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["template"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Template = types.ListValueMust(t, vs)
 }
 
@@ -1876,6 +1870,7 @@ func (m *ContentLibraryRuleTemplate_SdkV2) GetBatch(ctx context.Context) (RuleIn
 func (m *ContentLibraryRuleTemplate_SdkV2) SetBatch(ctx context.Context, v RuleInputBatch_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["batch"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Batch = types.ListValueMust(t, vs)
 }
 
@@ -1928,6 +1923,7 @@ func (m *ContentLibraryRuleTemplate_SdkV2) GetOutput(ctx context.Context) (RuleO
 func (m *ContentLibraryRuleTemplate_SdkV2) SetOutput(ctx context.Context, v RuleOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Output = types.ListValueMust(t, vs)
 }
 
@@ -1980,6 +1976,7 @@ func (m *ContentLibraryRuleTemplate_SdkV2) GetSchedule(ctx context.Context) (Rul
 func (m *ContentLibraryRuleTemplate_SdkV2) SetSchedule(ctx context.Context, v RuleSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -2006,6 +2003,7 @@ func (m *ContentLibraryRuleTemplate_SdkV2) GetStreaming(ctx context.Context) (Ru
 func (m *ContentLibraryRuleTemplate_SdkV2) SetStreaming(ctx context.Context, v RuleInputStreaming_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["streaming"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Streaming = types.ListValueMust(t, vs)
 }
 
@@ -2058,6 +2056,7 @@ func (m *ContentLibraryRuleTemplate_SdkV2) GetTimerange(ctx context.Context) (Ru
 func (m *ContentLibraryRuleTemplate_SdkV2) SetTimerange(ctx context.Context, v RuleTimeRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["timerange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Timerange = types.ListValueMust(t, vs)
 }
 
@@ -2304,6 +2303,7 @@ func (m *CreateDatasourceRequest_SdkV2) GetDatasource(ctx context.Context) (Data
 func (m *CreateDatasourceRequest_SdkV2) SetDatasource(ctx context.Context, v Datasource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["datasource"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Datasource = types.ListValueMust(t, vs)
 }
 
@@ -2400,6 +2400,7 @@ func (m *CreateParserRequest_SdkV2) GetParser(ctx context.Context) (Parser_SdkV2
 func (m *CreateParserRequest_SdkV2) SetParser(ctx context.Context, v Parser_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parser"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Parser = types.ListValueMust(t, vs)
 }
 
@@ -2502,6 +2503,7 @@ func (m *CreateParserVersionRequest_SdkV2) GetParserVersion(ctx context.Context)
 func (m *CreateParserVersionRequest_SdkV2) SetParserVersion(ctx context.Context, v ParserVersion_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parser_version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ParserVersion = types.ListValueMust(t, vs)
 }
 
@@ -2599,6 +2601,7 @@ func (m *CreateRuleRequest_SdkV2) GetRule(ctx context.Context) (Rule_SdkV2, bool
 func (m *CreateRuleRequest_SdkV2) SetRule(ctx context.Context, v Rule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Rule = types.ListValueMust(t, vs)
 }
 
@@ -2703,6 +2706,7 @@ func (m *CriblEnvelope_SdkV2) GetInputFormat(ctx context.Context) (CriblEnvelope
 func (m *CriblEnvelope_SdkV2) SetInputFormat(ctx context.Context, v CriblEnvelopeInputFormat_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_format"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InputFormat = types.ListValueMust(t, vs)
 }
 
@@ -2878,6 +2882,7 @@ func (m *CriblEnvelopeInputFormat_SdkV2) GetCsv(ctx context.Context) (CriblEnvel
 func (m *CriblEnvelopeInputFormat_SdkV2) SetCsv(ctx context.Context, v CriblEnvelopeInputFormatCsv_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["csv"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Csv = types.ListValueMust(t, vs)
 }
 
@@ -2904,6 +2909,7 @@ func (m *CriblEnvelopeInputFormat_SdkV2) GetJsonObject(ctx context.Context) (Cri
 func (m *CriblEnvelopeInputFormat_SdkV2) SetJsonObject(ctx context.Context, v CriblEnvelopeInputFormatJsonObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["json_object"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JsonObject = types.ListValueMust(t, vs)
 }
 
@@ -2930,6 +2936,7 @@ func (m *CriblEnvelopeInputFormat_SdkV2) GetJsonString(ctx context.Context) (Cri
 func (m *CriblEnvelopeInputFormat_SdkV2) SetJsonString(ctx context.Context, v CriblEnvelopeInputFormatJsonString_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["json_string"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JsonString = types.ListValueMust(t, vs)
 }
 
@@ -2956,6 +2963,7 @@ func (m *CriblEnvelopeInputFormat_SdkV2) GetXml(ctx context.Context) (CriblEnvel
 func (m *CriblEnvelopeInputFormat_SdkV2) SetXml(ctx context.Context, v CriblEnvelopeInputFormatXml_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["xml"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Xml = types.ListValueMust(t, vs)
 }
 
@@ -3273,6 +3281,15 @@ type Datasource_SdkV2 struct {
 	// so callers can observe the live name without having to update the
 	// client-owned `datasource_name`; unset until resolved.
 	EffectiveDatasourceName types.String `tfsdk:"effective_datasource_name"`
+	// Whether event recovery is in effect, and the table that retains the
+	// records the datasource cannot parse or match.
+	EffectiveEventRecoveryQueue types.List `tfsdk:"effective_event_recovery_queue"`
+	// The health check settings in effect for the datasource: the settings in
+	// `health_checks`, with the default filled in for each value left unset.
+	// Returned only while the no-data check is available in the workspace, and
+	// omitted otherwise. A check that is off is still returned, with `enabled`
+	// false.
+	EffectiveHealthChecks types.List `tfsdk:"effective_health_checks"`
 	// The identity the datasource runs as: the resolved `run_as_principal`, or
 	// the requester's identity if `run_as_principal` was omitted on create or
 	// cleared on update. Given as a user email or service principal application
@@ -3290,8 +3307,20 @@ type Datasource_SdkV2 struct {
 	// datasource not having changed since it was read, pass this value as the
 	// update request's `etag`. Changes to `status` do not change the etag.
 	Etag types.String `tfsdk:"etag"`
+	// Event recovery settings, returned exactly as supplied, including an
+	// omitted or empty stanza. The settings in effect are reported in
+	// `effective_event_recovery_queue`.
+	EventRecoveryQueue types.List `tfsdk:"event_recovery_queue"`
 
 	ExistingTable types.List `tfsdk:"existing_table"`
+	// Health check settings for the datasource, returned exactly as supplied.
+	// Only `no_data_check` is available. A value left unset keeps its default,
+	// and `effective_health_checks` reports the settings in effect. A request
+	// that changes `no_data_check` while the no-data check is not available in
+	// the workspace is rejected. When the datasource is managed by Terraform,
+	// an apply whose configuration has no `health_checks` block resets the
+	// no-data check to its defaults, replacing settings made in the UI.
+	HealthChecks types.List `tfsdk:"health_checks"`
 	// Resource name of the datasource, in the format
 	// `datasources/{datasource_id}`. Unlike the datasource's Unity Catalog
 	// location (`catalog_name`, `schema_name`, and `datasource_name`), the name
@@ -3374,12 +3403,48 @@ func (to *Datasource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, 
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EffectiveEventRecoveryQueue
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				// Recursively sync the fields of EffectiveHealthChecks
+				toEffectiveHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EventRecoveryQueue
+				toEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				// Recursively sync the fields of ExistingTable
 				toExistingTable.SyncFieldsDuringCreateOrUpdate(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				// Recursively sync the fields of HealthChecks
+				toHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -3476,11 +3541,43 @@ func (to *Datasource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Datas
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				toEffectiveHealthChecks.SyncFieldsDuringRead(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				toEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				toExistingTable.SyncFieldsDuringRead(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				toHealthChecks.SyncFieldsDuringRead(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -3564,11 +3661,19 @@ func (m Datasource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_catalog_name"] = attrs["effective_catalog_name"].SetComputed()
 	attrs["effective_datasource_name"] = attrs["effective_datasource_name"].SetComputed()
+	attrs["effective_event_recovery_queue"] = attrs["effective_event_recovery_queue"].SetComputed()
+	attrs["effective_event_recovery_queue"] = attrs["effective_event_recovery_queue"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["effective_health_checks"] = attrs["effective_health_checks"].SetComputed()
+	attrs["effective_health_checks"] = attrs["effective_health_checks"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["effective_run_as_principal"] = attrs["effective_run_as_principal"].SetComputed()
 	attrs["effective_schema_name"] = attrs["effective_schema_name"].SetComputed()
 	attrs["etag"] = attrs["etag"].SetComputed()
+	attrs["event_recovery_queue"] = attrs["event_recovery_queue"].SetOptional()
+	attrs["event_recovery_queue"] = attrs["event_recovery_queue"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["existing_table"] = attrs["existing_table"].SetOptional()
 	attrs["existing_table"] = attrs["existing_table"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["health_checks"] = attrs["health_checks"].SetOptional()
+	attrs["health_checks"] = attrs["health_checks"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetComputed()
 	attrs["owner"] = attrs["owner"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
@@ -3602,16 +3707,20 @@ func (m Datasource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Datasource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"annotations":              reflect.TypeFor[types.String](),
-		"autoloader":               reflect.TypeFor[AutoLoader_SdkV2](),
-		"created_by":               reflect.TypeFor[Principal_SdkV2](),
-		"existing_table":           reflect.TypeFor[ExistingTable_SdkV2](),
-		"owner":                    reflect.TypeFor[Principal_SdkV2](),
-		"parsers":                  reflect.TypeFor[ParserRef_SdkV2](),
-		"schedule":                 reflect.TypeFor[Schedule_SdkV2](),
-		"status":                   reflect.TypeFor[DatasourceStatus_SdkV2](),
-		"unity_catalog_connection": reflect.TypeFor[UnityCatalogConnection_SdkV2](),
-		"updated_by":               reflect.TypeFor[Principal_SdkV2](),
+		"annotations":                    reflect.TypeFor[types.String](),
+		"autoloader":                     reflect.TypeFor[AutoLoader_SdkV2](),
+		"created_by":                     reflect.TypeFor[Principal_SdkV2](),
+		"effective_event_recovery_queue": reflect.TypeFor[EffectiveEventRecoveryQueue_SdkV2](),
+		"effective_health_checks":        reflect.TypeFor[DatasourceEffectiveHealthChecks_SdkV2](),
+		"event_recovery_queue":           reflect.TypeFor[EventRecoveryQueue_SdkV2](),
+		"existing_table":                 reflect.TypeFor[ExistingTable_SdkV2](),
+		"health_checks":                  reflect.TypeFor[DatasourceHealth_SdkV2](),
+		"owner":                          reflect.TypeFor[Principal_SdkV2](),
+		"parsers":                        reflect.TypeFor[ParserRef_SdkV2](),
+		"schedule":                       reflect.TypeFor[Schedule_SdkV2](),
+		"status":                         reflect.TypeFor[DatasourceStatus_SdkV2](),
+		"unity_catalog_connection":       reflect.TypeFor[UnityCatalogConnection_SdkV2](),
+		"updated_by":                     reflect.TypeFor[Principal_SdkV2](),
 	}
 }
 
@@ -3622,34 +3731,38 @@ func (m Datasource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVal
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"annotations":                m.Annotations,
-			"autoloader":                 m.Autoloader,
-			"catalog_name":               m.CatalogName,
-			"compute_mode":               m.ComputeMode,
-			"compute_workspace_id":       m.ComputeWorkspaceId,
-			"create_time":                m.CreateTime,
-			"created_by":                 m.CreatedBy,
-			"datasource_id":              m.DatasourceId,
-			"datasource_name":            m.DatasourceName,
-			"description":                m.Description,
-			"effective_catalog_name":     m.EffectiveCatalogName,
-			"effective_datasource_name":  m.EffectiveDatasourceName,
-			"effective_run_as_principal": m.EffectiveRunAsPrincipal,
-			"effective_schema_name":      m.EffectiveSchemaName,
-			"etag":                       m.Etag,
-			"existing_table":             m.ExistingTable,
-			"name":                       m.Name,
-			"owner":                      m.Owner,
-			"parsers":                    m.Parsers,
-			"run_as_principal":           m.RunAsPrincipal,
-			"schedule":                   m.Schedule,
-			"schema_name":                m.SchemaName,
-			"status":                     m.Status,
-			"unity_catalog_connection":   m.UnityCatalogConnection,
-			"update_time":                m.UpdateTime,
-			"updated_by":                 m.UpdatedBy,
-			"version":                    m.Version,
-			"warehouse_id":               m.WarehouseId,
+			"annotations":                    m.Annotations,
+			"autoloader":                     m.Autoloader,
+			"catalog_name":                   m.CatalogName,
+			"compute_mode":                   m.ComputeMode,
+			"compute_workspace_id":           m.ComputeWorkspaceId,
+			"create_time":                    m.CreateTime,
+			"created_by":                     m.CreatedBy,
+			"datasource_id":                  m.DatasourceId,
+			"datasource_name":                m.DatasourceName,
+			"description":                    m.Description,
+			"effective_catalog_name":         m.EffectiveCatalogName,
+			"effective_datasource_name":      m.EffectiveDatasourceName,
+			"effective_event_recovery_queue": m.EffectiveEventRecoveryQueue,
+			"effective_health_checks":        m.EffectiveHealthChecks,
+			"effective_run_as_principal":     m.EffectiveRunAsPrincipal,
+			"effective_schema_name":          m.EffectiveSchemaName,
+			"etag":                           m.Etag,
+			"event_recovery_queue":           m.EventRecoveryQueue,
+			"existing_table":                 m.ExistingTable,
+			"health_checks":                  m.HealthChecks,
+			"name":                           m.Name,
+			"owner":                          m.Owner,
+			"parsers":                        m.Parsers,
+			"run_as_principal":               m.RunAsPrincipal,
+			"schedule":                       m.Schedule,
+			"schema_name":                    m.SchemaName,
+			"status":                         m.Status,
+			"unity_catalog_connection":       m.UnityCatalogConnection,
+			"update_time":                    m.UpdateTime,
+			"updated_by":                     m.UpdatedBy,
+			"version":                        m.Version,
+			"warehouse_id":                   m.WarehouseId,
 		})
 }
 
@@ -3670,16 +3783,28 @@ func (m Datasource_SdkV2) Type(ctx context.Context) attr.Type {
 			"created_by": basetypes.ListType{
 				ElemType: Principal_SdkV2{}.Type(ctx),
 			},
-			"datasource_id":              types.StringType,
-			"datasource_name":            types.StringType,
-			"description":                types.StringType,
-			"effective_catalog_name":     types.StringType,
-			"effective_datasource_name":  types.StringType,
+			"datasource_id":             types.StringType,
+			"datasource_name":           types.StringType,
+			"description":               types.StringType,
+			"effective_catalog_name":    types.StringType,
+			"effective_datasource_name": types.StringType,
+			"effective_event_recovery_queue": basetypes.ListType{
+				ElemType: EffectiveEventRecoveryQueue_SdkV2{}.Type(ctx),
+			},
+			"effective_health_checks": basetypes.ListType{
+				ElemType: DatasourceEffectiveHealthChecks_SdkV2{}.Type(ctx),
+			},
 			"effective_run_as_principal": types.StringType,
 			"effective_schema_name":      types.StringType,
 			"etag":                       types.StringType,
+			"event_recovery_queue": basetypes.ListType{
+				ElemType: EventRecoveryQueue_SdkV2{}.Type(ctx),
+			},
 			"existing_table": basetypes.ListType{
 				ElemType: ExistingTable_SdkV2{}.Type(ctx),
+			},
+			"health_checks": basetypes.ListType{
+				ElemType: DatasourceHealth_SdkV2{}.Type(ctx),
 			},
 			"name": types.StringType,
 			"owner": basetypes.ListType{
@@ -3758,6 +3883,7 @@ func (m *Datasource_SdkV2) GetAutoloader(ctx context.Context) (AutoLoader_SdkV2,
 func (m *Datasource_SdkV2) SetAutoloader(ctx context.Context, v AutoLoader_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoloader"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoloader = types.ListValueMust(t, vs)
 }
 
@@ -3784,7 +3910,89 @@ func (m *Datasource_SdkV2) GetCreatedBy(ctx context.Context) (Principal_SdkV2, b
 func (m *Datasource_SdkV2) SetCreatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["created_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CreatedBy = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveEventRecoveryQueue returns the value of the EffectiveEventRecoveryQueue field in Datasource_SdkV2 as
+// a EffectiveEventRecoveryQueue_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource_SdkV2) GetEffectiveEventRecoveryQueue(ctx context.Context) (EffectiveEventRecoveryQueue_SdkV2, bool) {
+	var e EffectiveEventRecoveryQueue_SdkV2
+	if m.EffectiveEventRecoveryQueue.IsNull() || m.EffectiveEventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v []EffectiveEventRecoveryQueue_SdkV2
+	d := m.EffectiveEventRecoveryQueue.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetEffectiveEventRecoveryQueue sets the value of the EffectiveEventRecoveryQueue field in Datasource_SdkV2.
+func (m *Datasource_SdkV2) SetEffectiveEventRecoveryQueue(ctx context.Context, v EffectiveEventRecoveryQueue_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_event_recovery_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveEventRecoveryQueue = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveHealthChecks returns the value of the EffectiveHealthChecks field in Datasource_SdkV2 as
+// a DatasourceEffectiveHealthChecks_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource_SdkV2) GetEffectiveHealthChecks(ctx context.Context) (DatasourceEffectiveHealthChecks_SdkV2, bool) {
+	var e DatasourceEffectiveHealthChecks_SdkV2
+	if m.EffectiveHealthChecks.IsNull() || m.EffectiveHealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v []DatasourceEffectiveHealthChecks_SdkV2
+	d := m.EffectiveHealthChecks.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetEffectiveHealthChecks sets the value of the EffectiveHealthChecks field in Datasource_SdkV2.
+func (m *Datasource_SdkV2) SetEffectiveHealthChecks(ctx context.Context, v DatasourceEffectiveHealthChecks_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_health_checks"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveHealthChecks = types.ListValueMust(t, vs)
+}
+
+// GetEventRecoveryQueue returns the value of the EventRecoveryQueue field in Datasource_SdkV2 as
+// a EventRecoveryQueue_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource_SdkV2) GetEventRecoveryQueue(ctx context.Context) (EventRecoveryQueue_SdkV2, bool) {
+	var e EventRecoveryQueue_SdkV2
+	if m.EventRecoveryQueue.IsNull() || m.EventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v []EventRecoveryQueue_SdkV2
+	d := m.EventRecoveryQueue.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetEventRecoveryQueue sets the value of the EventRecoveryQueue field in Datasource_SdkV2.
+func (m *Datasource_SdkV2) SetEventRecoveryQueue(ctx context.Context, v EventRecoveryQueue_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_recovery_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EventRecoveryQueue = types.ListValueMust(t, vs)
 }
 
 // GetExistingTable returns the value of the ExistingTable field in Datasource_SdkV2 as
@@ -3810,7 +4018,35 @@ func (m *Datasource_SdkV2) GetExistingTable(ctx context.Context) (ExistingTable_
 func (m *Datasource_SdkV2) SetExistingTable(ctx context.Context, v ExistingTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["existing_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExistingTable = types.ListValueMust(t, vs)
+}
+
+// GetHealthChecks returns the value of the HealthChecks field in Datasource_SdkV2 as
+// a DatasourceHealth_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource_SdkV2) GetHealthChecks(ctx context.Context) (DatasourceHealth_SdkV2, bool) {
+	var e DatasourceHealth_SdkV2
+	if m.HealthChecks.IsNull() || m.HealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v []DatasourceHealth_SdkV2
+	d := m.HealthChecks.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetHealthChecks sets the value of the HealthChecks field in Datasource_SdkV2.
+func (m *Datasource_SdkV2) SetHealthChecks(ctx context.Context, v DatasourceHealth_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health_checks"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.HealthChecks = types.ListValueMust(t, vs)
 }
 
 // GetOwner returns the value of the Owner field in Datasource_SdkV2 as
@@ -3836,6 +4072,7 @@ func (m *Datasource_SdkV2) GetOwner(ctx context.Context) (Principal_SdkV2, bool)
 func (m *Datasource_SdkV2) SetOwner(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["owner"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Owner = types.ListValueMust(t, vs)
 }
 
@@ -3888,6 +4125,7 @@ func (m *Datasource_SdkV2) GetSchedule(ctx context.Context) (Schedule_SdkV2, boo
 func (m *Datasource_SdkV2) SetSchedule(ctx context.Context, v Schedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -3914,6 +4152,7 @@ func (m *Datasource_SdkV2) GetStatus(ctx context.Context) (DatasourceStatus_SdkV
 func (m *Datasource_SdkV2) SetStatus(ctx context.Context, v DatasourceStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -3940,6 +4179,7 @@ func (m *Datasource_SdkV2) GetUnityCatalogConnection(ctx context.Context) (Unity
 func (m *Datasource_SdkV2) SetUnityCatalogConnection(ctx context.Context, v UnityCatalogConnection_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["unity_catalog_connection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UnityCatalogConnection = types.ListValueMust(t, vs)
 }
 
@@ -3966,6 +4206,7 @@ func (m *Datasource_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_SdkV2, b
 func (m *Datasource_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
 }
 
@@ -3973,8 +4214,7 @@ func (m *Datasource_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) 
 // `catalogs/{catalog}/datasourceConfig`.
 type DatasourceConfig_SdkV2 struct {
 	// Default compute mode applied to datasource ingestion jobs when the
-	// individual datasource doesn't override it. v1
-	// `datasources.defaultComputeMode`.
+	// individual datasource doesn't override it.
 	DefaultComputeMode types.String `tfsdk:"default_compute_mode"`
 	// Schema name of the registered folder (in this catalog) that a new
 	// datasource is placed in when the request does not specify a schema. Must
@@ -4110,17 +4350,351 @@ func (m *DatasourceConfig_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_Sd
 func (m *DatasourceConfig_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
+}
+
+// The health check settings in effect for a datasource.
+type DatasourceEffectiveHealthChecks_SdkV2 struct {
+	// The no-data check settings in effect, with defaults filled in for any
+	// value `health_checks.no_data_check` leaves unset.
+	NoDataCheck types.List `tfsdk:"no_data_check"`
+}
+
+func (to *DatasourceEffectiveHealthChecks_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceEffectiveHealthChecks_SdkV2) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				// Recursively sync the fields of NoDataCheck
+				toNoDataCheck.SyncFieldsDuringCreateOrUpdate(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (to *DatasourceEffectiveHealthChecks_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DatasourceEffectiveHealthChecks_SdkV2) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				toNoDataCheck.SyncFieldsDuringRead(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (m DatasourceEffectiveHealthChecks_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["no_data_check"] = attrs["no_data_check"].SetComputed()
+	attrs["no_data_check"] = attrs["no_data_check"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceEffectiveHealthChecks.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceEffectiveHealthChecks_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"no_data_check": reflect.TypeFor[DatasourceEffectiveNoDataCheck_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceEffectiveHealthChecks_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DatasourceEffectiveHealthChecks_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"no_data_check": m.NoDataCheck,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceEffectiveHealthChecks_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"no_data_check": basetypes.ListType{
+				ElemType: DatasourceEffectiveNoDataCheck_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetNoDataCheck returns the value of the NoDataCheck field in DatasourceEffectiveHealthChecks_SdkV2 as
+// a DatasourceEffectiveNoDataCheck_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DatasourceEffectiveHealthChecks_SdkV2) GetNoDataCheck(ctx context.Context) (DatasourceEffectiveNoDataCheck_SdkV2, bool) {
+	var e DatasourceEffectiveNoDataCheck_SdkV2
+	if m.NoDataCheck.IsNull() || m.NoDataCheck.IsUnknown() {
+		return e, false
+	}
+	var v []DatasourceEffectiveNoDataCheck_SdkV2
+	d := m.NoDataCheck.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetNoDataCheck sets the value of the NoDataCheck field in DatasourceEffectiveHealthChecks_SdkV2.
+func (m *DatasourceEffectiveHealthChecks_SdkV2) SetNoDataCheck(ctx context.Context, v DatasourceEffectiveNoDataCheck_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["no_data_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.NoDataCheck = types.ListValueMust(t, vs)
+}
+
+// The no-data check settings in effect for the datasource: the requested
+// settings, with the default filled in for each value left unset.
+type DatasourceEffectiveNoDataCheck_SdkV2 struct {
+	// Whether the check is on for the datasource. False when the check was
+	// turned off, is off by default for the datasource, or is not supported by
+	// it. It reports the settings in effect, not whether a check is running
+	// right now.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// How long the datasource can go without new data before the check reports
+	// it: the requested `health_checks.no_data_check.threshold`, or 24 hours if
+	// none was requested. Always a whole number of hours.
+	Threshold timetypes.GoDuration `tfsdk:"threshold"`
+}
+
+func (to *DatasourceEffectiveNoDataCheck_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceEffectiveNoDataCheck_SdkV2) {
+}
+
+func (to *DatasourceEffectiveNoDataCheck_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DatasourceEffectiveNoDataCheck_SdkV2) {
+}
+
+func (m DatasourceEffectiveNoDataCheck_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetComputed()
+	attrs["threshold"] = attrs["threshold"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceEffectiveNoDataCheck.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceEffectiveNoDataCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceEffectiveNoDataCheck_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DatasourceEffectiveNoDataCheck_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled":   m.Enabled,
+			"threshold": m.Threshold,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceEffectiveNoDataCheck_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled":   types.BoolType,
+			"threshold": timetypes.GoDuration{}.Type(ctx),
+		},
+	}
+}
+
+// Health check settings for a datasource. Only the no-data check, configured in
+// `no_data_check`, is available.
+type DatasourceHealth_SdkV2 struct {
+	// The requested no-data check settings, returned exactly as supplied. A
+	// value left unset uses the default that
+	// `effective_health_checks.no_data_check` reports.
+	NoDataCheck types.List `tfsdk:"no_data_check"`
+}
+
+func (to *DatasourceHealth_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceHealth_SdkV2) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				// Recursively sync the fields of NoDataCheck
+				toNoDataCheck.SyncFieldsDuringCreateOrUpdate(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (to *DatasourceHealth_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DatasourceHealth_SdkV2) {
+	if !from.NoDataCheck.IsNull() && !from.NoDataCheck.IsUnknown() {
+		if toNoDataCheck, ok := to.GetNoDataCheck(ctx); ok {
+			if fromNoDataCheck, ok := from.GetNoDataCheck(ctx); ok {
+				toNoDataCheck.SyncFieldsDuringRead(ctx, fromNoDataCheck)
+				to.SetNoDataCheck(ctx, toNoDataCheck)
+			}
+		}
+	}
+}
+
+func (m DatasourceHealth_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["no_data_check"] = attrs["no_data_check"].SetOptional()
+	attrs["no_data_check"] = attrs["no_data_check"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceHealth.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceHealth_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"no_data_check": reflect.TypeFor[DatasourceHealthNoDataCheck_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceHealth_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DatasourceHealth_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"no_data_check": m.NoDataCheck,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceHealth_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"no_data_check": basetypes.ListType{
+				ElemType: DatasourceHealthNoDataCheck_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetNoDataCheck returns the value of the NoDataCheck field in DatasourceHealth_SdkV2 as
+// a DatasourceHealthNoDataCheck_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DatasourceHealth_SdkV2) GetNoDataCheck(ctx context.Context) (DatasourceHealthNoDataCheck_SdkV2, bool) {
+	var e DatasourceHealthNoDataCheck_SdkV2
+	if m.NoDataCheck.IsNull() || m.NoDataCheck.IsUnknown() {
+		return e, false
+	}
+	var v []DatasourceHealthNoDataCheck_SdkV2
+	d := m.NoDataCheck.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetNoDataCheck sets the value of the NoDataCheck field in DatasourceHealth_SdkV2.
+func (m *DatasourceHealth_SdkV2) SetNoDataCheck(ctx context.Context, v DatasourceHealthNoDataCheck_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["no_data_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.NoDataCheck = types.ListValueMust(t, vs)
+}
+
+// Settings for the no-data check. The check runs every hour. It raises a
+// critical system error when the datasource has received no new data for longer
+// than `threshold`, and a medium system error when the check cannot run, for
+// example because it cannot read the datasource's tables. Returned exactly as
+// supplied; the settings in effect are reported in
+// `effective_health_checks.no_data_check`.
+type DatasourceHealthNoDataCheck_SdkV2 struct {
+	// Whether the check runs. If unset, the datasource keeps its default: on
+	// for a supported datasource created after the check became available in
+	// its workspace, and off otherwise. Setting it to `true` on a datasource
+	// the check does not support is rejected.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// How long the datasource can go without new data before the check reports
+	// it, measured from the later of the last data received and the
+	// datasource's creation. Must be a whole number of hours from 1 to 720 (30
+	// days), inclusive; any other value, including one with minutes or seconds,
+	// is rejected. If unset, the threshold is 24 hours. The check reports at
+	// its first hourly run after the threshold passes.
+	Threshold timetypes.GoDuration `tfsdk:"threshold"`
+}
+
+func (to *DatasourceHealthNoDataCheck_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DatasourceHealthNoDataCheck_SdkV2) {
+}
+
+func (to *DatasourceHealthNoDataCheck_SdkV2) SyncFieldsDuringRead(ctx context.Context, from DatasourceHealthNoDataCheck_SdkV2) {
+}
+
+func (m DatasourceHealthNoDataCheck_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetOptional()
+	attrs["threshold"] = attrs["threshold"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DatasourceHealthNoDataCheck.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DatasourceHealthNoDataCheck_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DatasourceHealthNoDataCheck_SdkV2
+// only implements ToObjectValue() and Type().
+func (m DatasourceHealthNoDataCheck_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled":   m.Enabled,
+			"threshold": m.Threshold,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DatasourceHealthNoDataCheck_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled":   types.BoolType,
+			"threshold": timetypes.GoDuration{}.Type(ctx),
+		},
+	}
 }
 
 // Read-only runtime status of a datasource, with the status of each job and
 // pipeline that runs it.
 type DatasourceStatus_SdkV2 struct {
-	// Status of the datasource's ingestion job.
+	// Status of the datasource's ingestion job. It can be a `SYSTEM_MANAGED`
+	// Job. In that case, the datasource's creator and the identity it runs as
+	// (`effective_run_as_principal`) have view-only access, and the default
+	// Jobs list doesn't show it. Lakewatch can replace this Job, so its
+	// `job_id` can change.
 	IngestionJob types.List `tfsdk:"ingestion_job"`
-	// Status of the managed ingestion pipeline. Populated only when
-	// `unity_catalog_connection` is set, with `pipeline_id` identifying the
-	// pipeline.
+	// Recorded status of the pipeline that runs the datasource, set once that
+	// pipeline exists. `pipeline_id` identifies it, and `lifecycle_state` and
+	// `run_state` report its state. `run_state` can be the state of the Job run
+	// that starts the pipeline, so it can be `FAILED` for a run that failed
+	// before any pipeline update started.
 	IngestionPipeline types.List `tfsdk:"ingestion_pipeline"`
 }
 
@@ -4236,6 +4810,7 @@ func (m *DatasourceStatus_SdkV2) GetIngestionJob(ctx context.Context) (ResourceS
 func (m *DatasourceStatus_SdkV2) SetIngestionJob(ctx context.Context, v ResourceStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_job"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionJob = types.ListValueMust(t, vs)
 }
 
@@ -4262,6 +4837,7 @@ func (m *DatasourceStatus_SdkV2) GetIngestionPipeline(ctx context.Context) (Reso
 func (m *DatasourceStatus_SdkV2) SetIngestionPipeline(ctx context.Context, v ResourceStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_pipeline"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionPipeline = types.ListValueMust(t, vs)
 }
 
@@ -4460,6 +5036,120 @@ func (m DeleteRuleRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Event recovery settings currently in effect for a datasource.
+type EffectiveEventRecoveryQueue_SdkV2 struct {
+	// Whether event recovery is in effect for the datasource. False when event
+	// recovery is turned off or off by default for the datasource, or when the
+	// datasource does not support it. True for a datasource with no parsers
+	// even when it retains nothing, as described for
+	// `EventRecoveryQueue.enabled`.
+	Enabled types.Bool `tfsdk:"enabled"`
+	// Recovery table, assigned when event recovery is first enabled. The table
+	// and its records are retained when event recovery is disabled or the
+	// datasource is deleted. Turning event recovery on again writes to this
+	// table while the datasource stays in the same schema. Renaming the
+	// datasource does not change this table's name. Get, create and update
+	// report its catalog and schema under their current names, so they follow
+	// renames of the datasource's catalog and schema; list reports the names
+	// stored when the table was assigned.
+	Table types.List `tfsdk:"table"`
+}
+
+func (to *EffectiveEventRecoveryQueue_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EffectiveEventRecoveryQueue_SdkV2) {
+	if !from.Table.IsNull() && !from.Table.IsUnknown() {
+		if toTable, ok := to.GetTable(ctx); ok {
+			if fromTable, ok := from.GetTable(ctx); ok {
+				// Recursively sync the fields of Table
+				toTable.SyncFieldsDuringCreateOrUpdate(ctx, fromTable)
+				to.SetTable(ctx, toTable)
+			}
+		}
+	}
+}
+
+func (to *EffectiveEventRecoveryQueue_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EffectiveEventRecoveryQueue_SdkV2) {
+	if !from.Table.IsNull() && !from.Table.IsUnknown() {
+		if toTable, ok := to.GetTable(ctx); ok {
+			if fromTable, ok := from.GetTable(ctx); ok {
+				toTable.SyncFieldsDuringRead(ctx, fromTable)
+				to.SetTable(ctx, toTable)
+			}
+		}
+	}
+}
+
+func (m EffectiveEventRecoveryQueue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetComputed()
+	attrs["table"] = attrs["table"].SetComputed()
+	attrs["table"] = attrs["table"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EffectiveEventRecoveryQueue.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EffectiveEventRecoveryQueue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"table": reflect.TypeFor[TableName_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EffectiveEventRecoveryQueue_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EffectiveEventRecoveryQueue_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled": m.Enabled,
+			"table":   m.Table,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EffectiveEventRecoveryQueue_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled": types.BoolType,
+			"table": basetypes.ListType{
+				ElemType: TableName_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetTable returns the value of the Table field in EffectiveEventRecoveryQueue_SdkV2 as
+// a TableName_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EffectiveEventRecoveryQueue_SdkV2) GetTable(ctx context.Context) (TableName_SdkV2, bool) {
+	var e TableName_SdkV2
+	if m.Table.IsNull() || m.Table.IsUnknown() {
+		return e, false
+	}
+	var v []TableName_SdkV2
+	d := m.Table.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTable sets the value of the Table field in EffectiveEventRecoveryQueue_SdkV2.
+func (m *EffectiveEventRecoveryQueue_SdkV2) SetTable(ctx context.Context, v TableName_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Table = types.ListValueMust(t, vs)
+}
+
 // Unwraps a transport envelope from the source data so that each contained
 // event becomes its own row. Applied when the source data is read, before
 // parsing.
@@ -4607,6 +5297,7 @@ func (m *Envelope_SdkV2) GetCloudWatchLogs(ctx context.Context) (CloudWatchLogsE
 func (m *Envelope_SdkV2) SetCloudWatchLogs(ctx context.Context, v CloudWatchLogsEnvelope_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloud_watch_logs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudWatchLogs = types.ListValueMust(t, vs)
 }
 
@@ -4633,6 +5324,7 @@ func (m *Envelope_SdkV2) GetCribl(ctx context.Context) (CriblEnvelope_SdkV2, boo
 func (m *Envelope_SdkV2) SetCribl(ctx context.Context, v CriblEnvelope_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cribl"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Cribl = types.ListValueMust(t, vs)
 }
 
@@ -4659,7 +5351,70 @@ func (m *Envelope_SdkV2) GetJsonArray(ctx context.Context) (JsonArrayEnvelope_Sd
 func (m *Envelope_SdkV2) SetJsonArray(ctx context.Context, v JsonArrayEnvelope_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["json_array"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JsonArray = types.ListValueMust(t, vs)
+}
+
+// Settings for event recovery, which keeps the records a datasource reads but
+// cannot parse or match in a recovery table, where they can be queried and
+// recovered. The other records continue to their usual tables. Event recovery
+// retains records that no parser matched. On an Auto Loader datasource it also
+// retains malformed records in the JSON, JSONL, CSV and XML formats, and source
+// records that the configured `envelope` could not unwrap.
+type EventRecoveryQueue_SdkV2 struct {
+	// Whether event recovery retains the records the datasource cannot parse or
+	// match. On create, an omitted value defaults to enabled for a datasource
+	// that supports event recovery, and to disabled otherwise. On update,
+	// clearing this value leaves the saved setting unchanged. A change takes
+	// effect on the next ingestion run. Turning event recovery on for a
+	// datasource that does not support it is rejected. With no parsers, only an
+	// Auto Loader datasource in the JSON, JSONL, CSV or XML format retains
+	// records: its malformed records and the records that could not be
+	// unwrapped. Any other datasource with no parsers retains nothing.
+	Enabled types.Bool `tfsdk:"enabled"`
+}
+
+func (to *EventRecoveryQueue_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EventRecoveryQueue_SdkV2) {
+}
+
+func (to *EventRecoveryQueue_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EventRecoveryQueue_SdkV2) {
+}
+
+func (m EventRecoveryQueue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enabled"] = attrs["enabled"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EventRecoveryQueue.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EventRecoveryQueue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EventRecoveryQueue_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EventRecoveryQueue_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enabled": m.Enabled,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EventRecoveryQueue_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enabled": types.BoolType,
+		},
+	}
 }
 
 // Uses an existing Unity Catalog Delta table or view as the datasource's
@@ -4946,6 +5701,7 @@ func (m *ExportConfig_SdkV2) GetJira(ctx context.Context) (JiraExportConfig_SdkV
 func (m *ExportConfig_SdkV2) SetJira(ctx context.Context, v JiraExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["jira"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Jira = types.ListValueMust(t, vs)
 }
 
@@ -4972,6 +5728,7 @@ func (m *ExportConfig_SdkV2) GetServiceNow(ctx context.Context) (ServiceNowExpor
 func (m *ExportConfig_SdkV2) SetServiceNow(ctx context.Context, v ServiceNowExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_now"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceNow = types.ListValueMust(t, vs)
 }
 
@@ -4998,6 +5755,7 @@ func (m *ExportConfig_SdkV2) GetTines(ctx context.Context) (TinesExportConfig_Sd
 func (m *ExportConfig_SdkV2) SetTines(ctx context.Context, v TinesExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tines"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tines = types.ListValueMust(t, vs)
 }
 
@@ -5024,6 +5782,7 @@ func (m *ExportConfig_SdkV2) GetWebhook(ctx context.Context) (WebhookExportConfi
 func (m *ExportConfig_SdkV2) SetWebhook(ctx context.Context, v WebhookExportConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Webhook = types.ListValueMust(t, vs)
 }
 
@@ -7314,6 +8073,7 @@ func (m *Parser_SdkV2) GetCreatedBy(ctx context.Context) (Principal_SdkV2, bool)
 func (m *Parser_SdkV2) SetCreatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["created_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CreatedBy = types.ListValueMust(t, vs)
 }
 
@@ -7340,6 +8100,7 @@ func (m *Parser_SdkV2) GetOwner(ctx context.Context) (Principal_SdkV2, bool) {
 func (m *Parser_SdkV2) SetOwner(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["owner"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Owner = types.ListValueMust(t, vs)
 }
 
@@ -7481,6 +8242,7 @@ func (m *ParserRef_SdkV2) GetEffectiveTargetTable(ctx context.Context) (TableNam
 func (m *ParserRef_SdkV2) SetEffectiveTargetTable(ctx context.Context, v TableName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_target_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveTargetTable = types.ListValueMust(t, vs)
 }
 
@@ -7507,6 +8269,7 @@ func (m *ParserRef_SdkV2) GetTargetTable(ctx context.Context) (TableName_SdkV2, 
 func (m *ParserRef_SdkV2) SetTargetTable(ctx context.Context, v TableName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TargetTable = types.ListValueMust(t, vs)
 }
 
@@ -7701,6 +8464,7 @@ func (m *ParserVersion_SdkV2) GetCreatedBy(ctx context.Context) (Principal_SdkV2
 func (m *ParserVersion_SdkV2) SetCreatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["created_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CreatedBy = types.ListValueMust(t, vs)
 }
 
@@ -7772,22 +8536,21 @@ func (m Principal_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Read-only runtime status of one job or pipeline backing a resource.
 //
-// Shared across resources: a Rule's single job, a Datasource's main / health /
-// historical-ingestion jobs, and a Datasource's ingestion pipeline (the
-// `pipeline_id` field is set only for the pipeline). For a datasource's
-// historical ingestion, the shard count is simply the number of
-// `historical_job_statuses` entries — there is no separate count field.
+// Shared across resources: a Rule's job or pipeline, a Datasource's ingestion
+// job, health-check job or ingestion pipeline, and a data model's pipeline and
+// the job that runs it.
 //
-// Two orthogonal axes are modeled separately (v1 conflated them into a single
-// `jobStatus` enum): `lifecycle` (is it configured / does it still exist) and
-// `run_state` (what the most recent or in-flight run did).
+// Two orthogonal axes are modeled separately: `lifecycle_state` (is it
+// configured / does it still exist) and `run_state` (what the most recent or
+// in-flight run did).
 //
 // Every field that holds a `ResourceStatus` is OUTPUT_ONLY at its use site
-// (Datasource ingest/health/historical/pipeline statuses, Rule status), so the
-// inner fields don't repeat the annotation.
+// (Datasource, Rule and data model statuses), so the inner fields don't repeat
+// the annotation.
 type ResourceStatus_SdkV2 struct {
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Databricks Jobs API job ID. Unset for a pure ingestion pipeline.
+	// ID of the Databricks Job behind this status. When `pipeline_id` is also
+	// set, this is the Job that starts the pipeline.
 	JobId types.String `tfsdk:"job_id"`
 	// When the most recent run completed. Pairs with `run_state = SUCCEEDED`.
 	LastCompleteTime timetypes.RFC3339 `tfsdk:"last_complete_time"`
@@ -7803,8 +8566,7 @@ type ResourceStatus_SdkV2 struct {
 	// it is unscheduled, scheduled, stopped, or deleted. Distinct from
 	// `run_state`, which reports the outcome of the most recent run.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// DLT ingestion-pipeline ID. Set only when this status represents the
-	// datasource's ingestion pipeline (unset for job statuses).
+	// ID of the pipeline behind this status. Unset when only a Job backs it.
 	PipelineId types.String `tfsdk:"pipeline_id"`
 
 	RunState types.String `tfsdk:"run_state"`
@@ -8499,6 +9261,7 @@ func (m *Rule_SdkV2) GetBatch(ctx context.Context) (RuleInputBatch_SdkV2, bool) 
 func (m *Rule_SdkV2) SetBatch(ctx context.Context, v RuleInputBatch_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["batch"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Batch = types.ListValueMust(t, vs)
 }
 
@@ -8525,6 +9288,7 @@ func (m *Rule_SdkV2) GetCreatedBy(ctx context.Context) (Principal_SdkV2, bool) {
 func (m *Rule_SdkV2) SetCreatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["created_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CreatedBy = types.ListValueMust(t, vs)
 }
 
@@ -8577,6 +9341,7 @@ func (m *Rule_SdkV2) GetOriginalContentPack(ctx context.Context) (ContentPackRef
 func (m *Rule_SdkV2) SetOriginalContentPack(ctx context.Context, v ContentPackReference_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["original_content_pack"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OriginalContentPack = types.ListValueMust(t, vs)
 }
 
@@ -8603,6 +9368,7 @@ func (m *Rule_SdkV2) GetOutput(ctx context.Context) (RuleOutput_SdkV2, bool) {
 func (m *Rule_SdkV2) SetOutput(ctx context.Context, v RuleOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Output = types.ListValueMust(t, vs)
 }
 
@@ -8629,6 +9395,7 @@ func (m *Rule_SdkV2) GetOwner(ctx context.Context) (Principal_SdkV2, bool) {
 func (m *Rule_SdkV2) SetOwner(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["owner"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Owner = types.ListValueMust(t, vs)
 }
 
@@ -8681,6 +9448,7 @@ func (m *Rule_SdkV2) GetSchedule(ctx context.Context) (RuleSchedule_SdkV2, bool)
 func (m *Rule_SdkV2) SetSchedule(ctx context.Context, v RuleSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -8707,6 +9475,7 @@ func (m *Rule_SdkV2) GetStatus(ctx context.Context) (ResourceStatus_SdkV2, bool)
 func (m *Rule_SdkV2) SetStatus(ctx context.Context, v ResourceStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -8733,6 +9502,7 @@ func (m *Rule_SdkV2) GetStreaming(ctx context.Context) (RuleInputStreaming_SdkV2
 func (m *Rule_SdkV2) SetStreaming(ctx context.Context, v RuleInputStreaming_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["streaming"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Streaming = types.ListValueMust(t, vs)
 }
 
@@ -8759,6 +9529,7 @@ func (m *Rule_SdkV2) GetTimerange(ctx context.Context) (RuleTimeRange_SdkV2, boo
 func (m *Rule_SdkV2) SetTimerange(ctx context.Context, v RuleTimeRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["timerange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Timerange = types.ListValueMust(t, vs)
 }
 
@@ -8785,6 +9556,7 @@ func (m *Rule_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_SdkV2, bool) {
 func (m *Rule_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
 }
 
@@ -9001,6 +9773,7 @@ func (m *RuleConfig_SdkV2) GetDefaultSchedule(ctx context.Context) (RuleSchedule
 func (m *RuleConfig_SdkV2) SetDefaultSchedule(ctx context.Context, v RuleSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultSchedule = types.ListValueMust(t, vs)
 }
 
@@ -9079,6 +9852,7 @@ func (m *RuleConfig_SdkV2) GetUpdatedBy(ctx context.Context) (Principal_SdkV2, b
 func (m *RuleConfig_SdkV2) SetUpdatedBy(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["updated_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdatedBy = types.ListValueMust(t, vs)
 }
 
@@ -9208,6 +9982,7 @@ func (m *RuleInputBatch_SdkV2) GetCustom(ctx context.Context) (RuleInputCustomNo
 func (m *RuleInputBatch_SdkV2) SetCustom(ctx context.Context, v RuleInputCustomNotebook_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Custom = types.ListValueMust(t, vs)
 }
 
@@ -9234,6 +10009,7 @@ func (m *RuleInputBatch_SdkV2) GetSql(ctx context.Context) (RuleInputBatchSql_Sd
 func (m *RuleInputBatch_SdkV2) SetSql(ctx context.Context, v RuleInputBatchSql_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sql = types.ListValueMust(t, vs)
 }
 
@@ -9517,6 +10293,7 @@ func (m *RuleInputStreaming_SdkV2) GetPredicate(ctx context.Context) (StreamingP
 func (m *RuleInputStreaming_SdkV2) SetPredicate(ctx context.Context, v StreamingPredicate_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["predicate"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Predicate = types.ListValueMust(t, vs)
 }
 
@@ -9543,6 +10320,7 @@ func (m *RuleInputStreaming_SdkV2) GetSource(ctx context.Context) (StreamingSour
 func (m *RuleInputStreaming_SdkV2) SetSource(ctx context.Context, v StreamingSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -9872,8 +10650,18 @@ type Schedule_SdkV2 struct {
 	CronExpression types.String `tfsdk:"cron_expression"`
 	// Whether the job is scheduled to run. Defaults to true.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// Run when new files arrive at the datasource's location. Only datasource
-	// schedules accept this timing.
+	// Run when new files arrive at the datasource's location. Only Auto Loader
+	// datasource schedules accept this timing. The source must be a Unity
+	// Catalog volume or external location. The request is rejected when
+	// Lakewatch finds file events unavailable on that external location. A
+	// successful request doesn't prove that file events are delivered. It
+	// cannot be combined with `autoloader.queue_url` or
+	// `autoloader.aws_secret_scope`. If file events stop working later, the
+	// Jobs file arrival trigger lists the folder to decide when to start a run,
+	// and Lakewatch raises an alert on the datasource. Exceeding the folder's
+	// listing limit fails the check, so no run starts until a check succeeds.
+	// Auto Loader keeps discovering files as it did when the datasource was
+	// saved, so a run that reads file events can fail until they work again.
 	FileArrival types.List `tfsdk:"file_arrival"`
 }
 
@@ -9980,6 +10768,7 @@ func (m *Schedule_SdkV2) GetFileArrival(ctx context.Context) (FileArrivalSchedul
 func (m *Schedule_SdkV2) SetFileArrival(ctx context.Context, v FileArrivalSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_arrival"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileArrival = types.ListValueMust(t, vs)
 }
 
@@ -10538,6 +11327,7 @@ func (m *UpdateAlertConfigRequest_SdkV2) GetAlertConfig(ctx context.Context) (Al
 func (m *UpdateAlertConfigRequest_SdkV2) SetAlertConfig(ctx context.Context, v AlertConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertConfig = types.ListValueMust(t, vs)
 }
 
@@ -10660,6 +11450,7 @@ func (m *UpdateCommonConfigRequest_SdkV2) GetCommonConfig(ctx context.Context) (
 func (m *UpdateCommonConfigRequest_SdkV2) SetCommonConfig(ctx context.Context, v CommonConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["common_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CommonConfig = types.ListValueMust(t, vs)
 }
 
@@ -10782,6 +11573,7 @@ func (m *UpdateDatasourceConfigRequest_SdkV2) GetDatasourceConfig(ctx context.Co
 func (m *UpdateDatasourceConfigRequest_SdkV2) SetDatasourceConfig(ctx context.Context, v DatasourceConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["datasource_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatasourceConfig = types.ListValueMust(t, vs)
 }
 
@@ -10909,6 +11701,7 @@ func (m *UpdateDatasourceRequest_SdkV2) GetDatasource(ctx context.Context) (Data
 func (m *UpdateDatasourceRequest_SdkV2) SetDatasource(ctx context.Context, v Datasource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["datasource"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Datasource = types.ListValueMust(t, vs)
 }
 
@@ -11032,6 +11825,7 @@ func (m *UpdateRuleConfigRequest_SdkV2) GetRuleConfig(ctx context.Context) (Rule
 func (m *UpdateRuleConfigRequest_SdkV2) SetRuleConfig(ctx context.Context, v RuleConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RuleConfig = types.ListValueMust(t, vs)
 }
 
@@ -11148,6 +11942,7 @@ func (m *UpdateRuleRequest_SdkV2) GetRule(ctx context.Context) (Rule_SdkV2, bool
 func (m *UpdateRuleRequest_SdkV2) SetRule(ctx context.Context, v Rule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Rule = types.ListValueMust(t, vs)
 }
 
@@ -11164,7 +11959,10 @@ type WebhookExportConfig_SdkV2 struct {
 	// receiving more without its owner asking.
 	ExportUpdates types.Bool `tfsdk:"export_updates"`
 	// Webhook destination the server POSTs payloads to, in plaintext. Userinfo
-	// (`user:password@`) is sent as HTTP Basic auth.
+	// (`user:password@`) is sent as HTTP Basic auth, but anyone who can read
+	// this config sees it: prefer `basic_auth_uc_secret`. Userinfo is refused
+	// when `basic_auth_uc_secret` is set, and may be refused in a workspace
+	// that no longer accepts it.
 	Url types.String `tfsdk:"url"`
 }
 

@@ -1431,6 +1431,32 @@ func (s CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination) MarshalJSO
 	return marshal.Marshal(s)
 }
 
+// A Databricks-managed partner platform identified by name (e.g.,
+// "databricks-slack-app", "powerbi"). Customers reference a partner by name;
+// Databricks keeps the underlying application identifiers or IP ranges current.
+type CustomerFacingIngressNetworkPolicyManagedClientApplication struct {
+	// Name of the partner platform. Examples include "databricks-slack-app" and
+	// "powerbi".
+	Name string `json:"name,omitempty"`
+	// Partner regions to allow, e.g., ["EastUS", "WestEurope"]. Only supported
+	// for partners that connect from published IP ranges; must be empty for
+	// partners that connect through a Databricks-hosted integration, such as
+	// Slack and Microsoft Teams. Each region must belong to the partner named
+	// in `name`. Region casing matches the partner's source, so values are
+	// stored verbatim, not lowercased.
+	Regions []string `json:"regions,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CustomerFacingIngressNetworkPolicyManagedClientApplication) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CustomerFacingIngressNetworkPolicyManagedClientApplication) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Configures how requests arriving over private connectivity, such as
 // registered endpoints, are allowed or denied access.
 type CustomerFacingIngressNetworkPolicyPrivateAccess struct {
@@ -1630,6 +1656,13 @@ type CustomerFacingIngressNetworkPolicyPublicRequestOrigin struct {
 	ExcludedIpRanges *CustomerFacingIngressNetworkPolicyIpRanges `json:"excluded_ip_ranges,omitempty"`
 	// Will not allow IP ranges with private IPs.
 	IncludedIpRanges *CustomerFacingIngressNetworkPolicyIpRanges `json:"included_ip_ranges,omitempty"`
+	// A Databricks-managed partner platform (e.g., Slack, Power BI), identified
+	// by name. OAuth-based partners (e.g., Slack, Microsoft Teams) are matched
+	// by their OAuth application and are supported in workspace-attached
+	// policies only. IP-based partners are matched by their published ranges
+	// and are supported in both workspace-attached policies and the
+	// account-policy. Supported in allow rules only.
+	ManagedClientApplication *CustomerFacingIngressNetworkPolicyManagedClientApplication `json:"managed_client_application,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -5172,6 +5205,9 @@ func (s *ReplaceIpAccessList) UnmarshalJSON(b []byte) error {
 }
 
 type RestrictWorkspaceAdminsMessage struct {
+	// When true, workspace admins cannot create discovery domains. ALLOW_ALL
+	// status does not override this; they are independent.
+	DisableDomainCreation bool `json:"disable_domain_creation,omitempty"`
 	// When true, workspace admins cannot create governance tags. ALLOW_ALL
 	// status does not override this; they are independent.
 	DisableGovTagCreation bool `json:"disable_gov_tag_creation,omitempty"`

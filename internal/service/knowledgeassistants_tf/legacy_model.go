@@ -123,6 +123,7 @@ func (m *CreateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *CreateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -219,6 +220,7 @@ func (m *CreateKnowledgeAssistantRequest_SdkV2) GetKnowledgeAssistant(ctx contex
 func (m *CreateKnowledgeAssistantRequest_SdkV2) SetKnowledgeAssistant(ctx context.Context, v KnowledgeAssistant_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_assistant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeAssistant = types.ListValueMust(t, vs)
 }
 
@@ -320,6 +322,7 @@ func (m *CreateKnowledgeSourceRequest_SdkV2) GetKnowledgeSource(ctx context.Cont
 func (m *CreateKnowledgeSourceRequest_SdkV2) SetKnowledgeSource(ctx context.Context, v KnowledgeSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeSource = types.ListValueMust(t, vs)
 }
 
@@ -2016,6 +2019,7 @@ func (m *KnowledgeSource_SdkV2) GetFileTable(ctx context.Context) (FileTableSpec
 func (m *KnowledgeSource_SdkV2) SetFileTable(ctx context.Context, v FileTableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileTable = types.ListValueMust(t, vs)
 }
 
@@ -2042,6 +2046,7 @@ func (m *KnowledgeSource_SdkV2) GetFiles(ctx context.Context) (FilesSpec_SdkV2, 
 func (m *KnowledgeSource_SdkV2) SetFiles(ctx context.Context, v FilesSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["files"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Files = types.ListValueMust(t, vs)
 }
 
@@ -2068,6 +2073,7 @@ func (m *KnowledgeSource_SdkV2) GetIndex(ctx context.Context) (IndexSpec_SdkV2, 
 func (m *KnowledgeSource_SdkV2) SetIndex(ctx context.Context, v IndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["index"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Index = types.ListValueMust(t, vs)
 }
 
@@ -2768,6 +2774,7 @@ func (m *UpdateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *UpdateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -2880,6 +2887,7 @@ func (m *UpdateKnowledgeAssistantRequest_SdkV2) GetKnowledgeAssistant(ctx contex
 func (m *UpdateKnowledgeAssistantRequest_SdkV2) SetKnowledgeAssistant(ctx context.Context, v KnowledgeAssistant_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_assistant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeAssistant = types.ListValueMust(t, vs)
 }
 
@@ -2992,5 +3000,6 @@ func (m *UpdateKnowledgeSourceRequest_SdkV2) GetKnowledgeSource(ctx context.Cont
 func (m *UpdateKnowledgeSourceRequest_SdkV2) SetKnowledgeSource(ctx context.Context, v KnowledgeSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeSource = types.ListValueMust(t, vs)
 }

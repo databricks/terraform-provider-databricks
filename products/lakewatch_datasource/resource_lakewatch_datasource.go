@@ -151,6 +151,15 @@ type Datasource struct {
 	// so callers can observe the live name without having to update the
 	// client-owned `datasource_name`; unset until resolved.
 	EffectiveDatasourceName types.String `tfsdk:"effective_datasource_name"`
+	// Whether event recovery is in effect, and the table that retains the
+	// records the datasource cannot parse or match.
+	EffectiveEventRecoveryQueue types.Object `tfsdk:"effective_event_recovery_queue"`
+	// The health check settings in effect for the datasource: the settings in
+	// `health_checks`, with the default filled in for each value left unset.
+	// Returned only while the no-data check is available in the workspace, and
+	// omitted otherwise. A check that is off is still returned, with `enabled`
+	// false.
+	EffectiveHealthChecks types.Object `tfsdk:"effective_health_checks"`
 	// The identity the datasource runs as: the resolved `run_as_principal`, or
 	// the requester's identity if `run_as_principal` was omitted on create or
 	// cleared on update. Given as a user email or service principal application
@@ -168,8 +177,20 @@ type Datasource struct {
 	// datasource not having changed since it was read, pass this value as the
 	// update request's `etag`. Changes to `status` do not change the etag.
 	Etag types.String `tfsdk:"etag"`
+	// Event recovery settings, returned exactly as supplied, including an
+	// omitted or empty stanza. The settings in effect are reported in
+	// `effective_event_recovery_queue`.
+	EventRecoveryQueue types.Object `tfsdk:"event_recovery_queue"`
 
 	ExistingTable types.Object `tfsdk:"existing_table"`
+	// Health check settings for the datasource, returned exactly as supplied.
+	// Only `no_data_check` is available. A value left unset keeps its default,
+	// and `effective_health_checks` reports the settings in effect. A request
+	// that changes `no_data_check` while the no-data check is not available in
+	// the workspace is rejected. When the datasource is managed by Terraform,
+	// an apply whose configuration has no `health_checks` block resets the
+	// no-data check to its defaults, replacing settings made in the UI.
+	HealthChecks types.Object `tfsdk:"health_checks"`
 	// Resource name of the datasource, in the format
 	// `datasources/{datasource_id}`. Unlike the datasource's Unity Catalog
 	// location (`catalog_name`, `schema_name`, and `datasource_name`), the name
@@ -237,17 +258,21 @@ type Datasource struct {
 // (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF SDK values.
 func (m Datasource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"annotations":              reflect.TypeFor[types.String](),
-		"autoloader":               reflect.TypeFor[lakewatch_tf.AutoLoader](),
-		"created_by":               reflect.TypeFor[lakewatch_tf.Principal](),
-		"existing_table":           reflect.TypeFor[lakewatch_tf.ExistingTable](),
-		"owner":                    reflect.TypeFor[lakewatch_tf.Principal](),
-		"parsers":                  reflect.TypeFor[lakewatch_tf.ParserRef](),
-		"schedule":                 reflect.TypeFor[lakewatch_tf.Schedule](),
-		"status":                   reflect.TypeFor[lakewatch_tf.DatasourceStatus](),
-		"unity_catalog_connection": reflect.TypeFor[lakewatch_tf.UnityCatalogConnection](),
-		"updated_by":               reflect.TypeFor[lakewatch_tf.Principal](),
-		"provider_config":          reflect.TypeFor[ProviderConfig](),
+		"annotations":                    reflect.TypeFor[types.String](),
+		"autoloader":                     reflect.TypeFor[lakewatch_tf.AutoLoader](),
+		"created_by":                     reflect.TypeFor[lakewatch_tf.Principal](),
+		"effective_event_recovery_queue": reflect.TypeFor[lakewatch_tf.EffectiveEventRecoveryQueue](),
+		"effective_health_checks":        reflect.TypeFor[lakewatch_tf.DatasourceEffectiveHealthChecks](),
+		"event_recovery_queue":           reflect.TypeFor[lakewatch_tf.EventRecoveryQueue](),
+		"existing_table":                 reflect.TypeFor[lakewatch_tf.ExistingTable](),
+		"health_checks":                  reflect.TypeFor[lakewatch_tf.DatasourceHealth](),
+		"owner":                          reflect.TypeFor[lakewatch_tf.Principal](),
+		"parsers":                        reflect.TypeFor[lakewatch_tf.ParserRef](),
+		"schedule":                       reflect.TypeFor[lakewatch_tf.Schedule](),
+		"status":                         reflect.TypeFor[lakewatch_tf.DatasourceStatus](),
+		"unity_catalog_connection":       reflect.TypeFor[lakewatch_tf.UnityCatalogConnection](),
+		"updated_by":                     reflect.TypeFor[lakewatch_tf.Principal](),
+		"provider_config":                reflect.TypeFor[ProviderConfig](),
 	}
 }
 
@@ -261,33 +286,37 @@ func (m Datasource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{"annotations": m.Annotations,
-			"autoloader":                 m.Autoloader,
-			"catalog_name":               m.CatalogName,
-			"compute_mode":               m.ComputeMode,
-			"compute_workspace_id":       m.ComputeWorkspaceId,
-			"create_time":                m.CreateTime,
-			"created_by":                 m.CreatedBy,
-			"datasource_id":              m.DatasourceId,
-			"datasource_name":            m.DatasourceName,
-			"description":                m.Description,
-			"effective_catalog_name":     m.EffectiveCatalogName,
-			"effective_datasource_name":  m.EffectiveDatasourceName,
-			"effective_run_as_principal": m.EffectiveRunAsPrincipal,
-			"effective_schema_name":      m.EffectiveSchemaName,
-			"etag":                       m.Etag,
-			"existing_table":             m.ExistingTable,
-			"name":                       m.Name,
-			"owner":                      m.Owner,
-			"parsers":                    m.Parsers,
-			"run_as_principal":           m.RunAsPrincipal,
-			"schedule":                   m.Schedule,
-			"schema_name":                m.SchemaName,
-			"status":                     m.Status,
-			"unity_catalog_connection":   m.UnityCatalogConnection,
-			"update_time":                m.UpdateTime,
-			"updated_by":                 m.UpdatedBy,
-			"version":                    m.Version,
-			"warehouse_id":               m.WarehouseId,
+			"autoloader":                     m.Autoloader,
+			"catalog_name":                   m.CatalogName,
+			"compute_mode":                   m.ComputeMode,
+			"compute_workspace_id":           m.ComputeWorkspaceId,
+			"create_time":                    m.CreateTime,
+			"created_by":                     m.CreatedBy,
+			"datasource_id":                  m.DatasourceId,
+			"datasource_name":                m.DatasourceName,
+			"description":                    m.Description,
+			"effective_catalog_name":         m.EffectiveCatalogName,
+			"effective_datasource_name":      m.EffectiveDatasourceName,
+			"effective_event_recovery_queue": m.EffectiveEventRecoveryQueue,
+			"effective_health_checks":        m.EffectiveHealthChecks,
+			"effective_run_as_principal":     m.EffectiveRunAsPrincipal,
+			"effective_schema_name":          m.EffectiveSchemaName,
+			"etag":                           m.Etag,
+			"event_recovery_queue":           m.EventRecoveryQueue,
+			"existing_table":                 m.ExistingTable,
+			"health_checks":                  m.HealthChecks,
+			"name":                           m.Name,
+			"owner":                          m.Owner,
+			"parsers":                        m.Parsers,
+			"run_as_principal":               m.RunAsPrincipal,
+			"schedule":                       m.Schedule,
+			"schema_name":                    m.SchemaName,
+			"status":                         m.Status,
+			"unity_catalog_connection":       m.UnityCatalogConnection,
+			"update_time":                    m.UpdateTime,
+			"updated_by":                     m.UpdatedBy,
+			"version":                        m.Version,
+			"warehouse_id":                   m.WarehouseId,
 
 			"provider_config": m.ProviderConfig,
 		},
@@ -301,23 +330,27 @@ func (m Datasource) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{"annotations": basetypes.MapType{
 			ElemType: types.StringType,
 		},
-			"autoloader":                 lakewatch_tf.AutoLoader{}.Type(ctx),
-			"catalog_name":               types.StringType,
-			"compute_mode":               types.StringType,
-			"compute_workspace_id":       types.StringType,
-			"create_time":                timetypes.RFC3339{}.Type(ctx),
-			"created_by":                 lakewatch_tf.Principal{}.Type(ctx),
-			"datasource_id":              types.StringType,
-			"datasource_name":            types.StringType,
-			"description":                types.StringType,
-			"effective_catalog_name":     types.StringType,
-			"effective_datasource_name":  types.StringType,
-			"effective_run_as_principal": types.StringType,
-			"effective_schema_name":      types.StringType,
-			"etag":                       types.StringType,
-			"existing_table":             lakewatch_tf.ExistingTable{}.Type(ctx),
-			"name":                       types.StringType,
-			"owner":                      lakewatch_tf.Principal{}.Type(ctx),
+			"autoloader":                     lakewatch_tf.AutoLoader{}.Type(ctx),
+			"catalog_name":                   types.StringType,
+			"compute_mode":                   types.StringType,
+			"compute_workspace_id":           types.StringType,
+			"create_time":                    timetypes.RFC3339{}.Type(ctx),
+			"created_by":                     lakewatch_tf.Principal{}.Type(ctx),
+			"datasource_id":                  types.StringType,
+			"datasource_name":                types.StringType,
+			"description":                    types.StringType,
+			"effective_catalog_name":         types.StringType,
+			"effective_datasource_name":      types.StringType,
+			"effective_event_recovery_queue": lakewatch_tf.EffectiveEventRecoveryQueue{}.Type(ctx),
+			"effective_health_checks":        lakewatch_tf.DatasourceEffectiveHealthChecks{}.Type(ctx),
+			"effective_run_as_principal":     types.StringType,
+			"effective_schema_name":          types.StringType,
+			"etag":                           types.StringType,
+			"event_recovery_queue":           lakewatch_tf.EventRecoveryQueue{}.Type(ctx),
+			"existing_table":                 lakewatch_tf.ExistingTable{}.Type(ctx),
+			"health_checks":                  lakewatch_tf.DatasourceHealth{}.Type(ctx),
+			"name":                           types.StringType,
+			"owner":                          lakewatch_tf.Principal{}.Type(ctx),
 			"parsers": basetypes.ListType{
 				ElemType: lakewatch_tf.ParserRef{}.Type(ctx),
 			},
@@ -364,12 +397,48 @@ func (to *Datasource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from D
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EffectiveEventRecoveryQueue
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				// Recursively sync the fields of EffectiveHealthChecks
+				toEffectiveHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				// Recursively sync the fields of EventRecoveryQueue
+				toEventRecoveryQueue.SyncFieldsDuringCreateOrUpdate(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				// Recursively sync the fields of ExistingTable
 				toExistingTable.SyncFieldsDuringCreateOrUpdate(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				// Recursively sync the fields of HealthChecks
+				toHealthChecks.SyncFieldsDuringCreateOrUpdate(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -471,11 +540,43 @@ func (to *Datasource) SyncFieldsDuringRead(ctx context.Context, from Datasource)
 			}
 		}
 	}
+	if !from.EffectiveEventRecoveryQueue.IsNull() && !from.EffectiveEventRecoveryQueue.IsUnknown() {
+		if toEffectiveEventRecoveryQueue, ok := to.GetEffectiveEventRecoveryQueue(ctx); ok {
+			if fromEffectiveEventRecoveryQueue, ok := from.GetEffectiveEventRecoveryQueue(ctx); ok {
+				toEffectiveEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEffectiveEventRecoveryQueue)
+				to.SetEffectiveEventRecoveryQueue(ctx, toEffectiveEventRecoveryQueue)
+			}
+		}
+	}
+	if !from.EffectiveHealthChecks.IsNull() && !from.EffectiveHealthChecks.IsUnknown() {
+		if toEffectiveHealthChecks, ok := to.GetEffectiveHealthChecks(ctx); ok {
+			if fromEffectiveHealthChecks, ok := from.GetEffectiveHealthChecks(ctx); ok {
+				toEffectiveHealthChecks.SyncFieldsDuringRead(ctx, fromEffectiveHealthChecks)
+				to.SetEffectiveHealthChecks(ctx, toEffectiveHealthChecks)
+			}
+		}
+	}
+	if !from.EventRecoveryQueue.IsNull() && !from.EventRecoveryQueue.IsUnknown() {
+		if toEventRecoveryQueue, ok := to.GetEventRecoveryQueue(ctx); ok {
+			if fromEventRecoveryQueue, ok := from.GetEventRecoveryQueue(ctx); ok {
+				toEventRecoveryQueue.SyncFieldsDuringRead(ctx, fromEventRecoveryQueue)
+				to.SetEventRecoveryQueue(ctx, toEventRecoveryQueue)
+			}
+		}
+	}
 	if !from.ExistingTable.IsNull() && !from.ExistingTable.IsUnknown() {
 		if toExistingTable, ok := to.GetExistingTable(ctx); ok {
 			if fromExistingTable, ok := from.GetExistingTable(ctx); ok {
 				toExistingTable.SyncFieldsDuringRead(ctx, fromExistingTable)
 				to.SetExistingTable(ctx, toExistingTable)
+			}
+		}
+	}
+	if !from.HealthChecks.IsNull() && !from.HealthChecks.IsUnknown() {
+		if toHealthChecks, ok := to.GetHealthChecks(ctx); ok {
+			if fromHealthChecks, ok := from.GetHealthChecks(ctx); ok {
+				toHealthChecks.SyncFieldsDuringRead(ctx, fromHealthChecks)
+				to.SetHealthChecks(ctx, toHealthChecks)
 			}
 		}
 	}
@@ -559,10 +660,14 @@ func (m Datasource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_catalog_name"] = attrs["effective_catalog_name"].SetComputed()
 	attrs["effective_datasource_name"] = attrs["effective_datasource_name"].SetComputed()
+	attrs["effective_event_recovery_queue"] = attrs["effective_event_recovery_queue"].SetComputed()
+	attrs["effective_health_checks"] = attrs["effective_health_checks"].SetComputed()
 	attrs["effective_run_as_principal"] = attrs["effective_run_as_principal"].SetComputed()
 	attrs["effective_schema_name"] = attrs["effective_schema_name"].SetComputed()
 	attrs["etag"] = attrs["etag"].SetComputed()
+	attrs["event_recovery_queue"] = attrs["event_recovery_queue"].SetOptional()
 	attrs["existing_table"] = attrs["existing_table"].SetOptional()
+	attrs["health_checks"] = attrs["health_checks"].SetOptional()
 	attrs["name"] = attrs["name"].SetComputed()
 	attrs["owner"] = attrs["owner"].SetComputed()
 	attrs["parsers"] = attrs["parsers"].SetOptional()
@@ -663,6 +768,81 @@ func (m *Datasource) SetCreatedBy(ctx context.Context, v lakewatch_tf.Principal)
 	m.CreatedBy = vs
 }
 
+// GetEffectiveEventRecoveryQueue returns the value of the EffectiveEventRecoveryQueue field in Datasource as
+// a lakewatch_tf.EffectiveEventRecoveryQueue value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEffectiveEventRecoveryQueue(ctx context.Context) (lakewatch_tf.EffectiveEventRecoveryQueue, bool) {
+	var e lakewatch_tf.EffectiveEventRecoveryQueue
+	if m.EffectiveEventRecoveryQueue.IsNull() || m.EffectiveEventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v lakewatch_tf.EffectiveEventRecoveryQueue
+	d := m.EffectiveEventRecoveryQueue.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveEventRecoveryQueue sets the value of the EffectiveEventRecoveryQueue field in Datasource.
+func (m *Datasource) SetEffectiveEventRecoveryQueue(ctx context.Context, v lakewatch_tf.EffectiveEventRecoveryQueue) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveEventRecoveryQueue = vs
+}
+
+// GetEffectiveHealthChecks returns the value of the EffectiveHealthChecks field in Datasource as
+// a lakewatch_tf.DatasourceEffectiveHealthChecks value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEffectiveHealthChecks(ctx context.Context) (lakewatch_tf.DatasourceEffectiveHealthChecks, bool) {
+	var e lakewatch_tf.DatasourceEffectiveHealthChecks
+	if m.EffectiveHealthChecks.IsNull() || m.EffectiveHealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v lakewatch_tf.DatasourceEffectiveHealthChecks
+	d := m.EffectiveHealthChecks.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveHealthChecks sets the value of the EffectiveHealthChecks field in Datasource.
+func (m *Datasource) SetEffectiveHealthChecks(ctx context.Context, v lakewatch_tf.DatasourceEffectiveHealthChecks) {
+	vs := v.ToObjectValue(ctx)
+	m.EffectiveHealthChecks = vs
+}
+
+// GetEventRecoveryQueue returns the value of the EventRecoveryQueue field in Datasource as
+// a lakewatch_tf.EventRecoveryQueue value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetEventRecoveryQueue(ctx context.Context) (lakewatch_tf.EventRecoveryQueue, bool) {
+	var e lakewatch_tf.EventRecoveryQueue
+	if m.EventRecoveryQueue.IsNull() || m.EventRecoveryQueue.IsUnknown() {
+		return e, false
+	}
+	var v lakewatch_tf.EventRecoveryQueue
+	d := m.EventRecoveryQueue.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEventRecoveryQueue sets the value of the EventRecoveryQueue field in Datasource.
+func (m *Datasource) SetEventRecoveryQueue(ctx context.Context, v lakewatch_tf.EventRecoveryQueue) {
+	vs := v.ToObjectValue(ctx)
+	m.EventRecoveryQueue = vs
+}
+
 // GetExistingTable returns the value of the ExistingTable field in Datasource as
 // a lakewatch_tf.ExistingTable value.
 // If the field is unknown or null, the boolean return value is false.
@@ -686,6 +866,31 @@ func (m *Datasource) GetExistingTable(ctx context.Context) (lakewatch_tf.Existin
 func (m *Datasource) SetExistingTable(ctx context.Context, v lakewatch_tf.ExistingTable) {
 	vs := v.ToObjectValue(ctx)
 	m.ExistingTable = vs
+}
+
+// GetHealthChecks returns the value of the HealthChecks field in Datasource as
+// a lakewatch_tf.DatasourceHealth value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Datasource) GetHealthChecks(ctx context.Context) (lakewatch_tf.DatasourceHealth, bool) {
+	var e lakewatch_tf.DatasourceHealth
+	if m.HealthChecks.IsNull() || m.HealthChecks.IsUnknown() {
+		return e, false
+	}
+	var v lakewatch_tf.DatasourceHealth
+	d := m.HealthChecks.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetHealthChecks sets the value of the HealthChecks field in Datasource.
+func (m *Datasource) SetHealthChecks(ctx context.Context, v lakewatch_tf.DatasourceHealth) {
+	vs := v.ToObjectValue(ctx)
+	m.HealthChecks = vs
 }
 
 // GetOwner returns the value of the Owner field in Datasource as
@@ -1026,7 +1231,7 @@ func (r *DatasourceResource) update(ctx context.Context, plan Datasource, diags 
 	updateRequest := lakewatch.UpdateDatasourceRequest{
 		Datasource: datasource,
 		Name:       plan.Name.ValueString(),
-		UpdateMask: *fieldmask.New(strings.Split("annotations,autoloader,compute_mode,datasource_name,description,existing_table,parsers,run_as_principal,schedule,unity_catalog_connection,warehouse_id", ",")),
+		UpdateMask: *fieldmask.New(strings.Split("annotations,autoloader,compute_mode,datasource_name,description,event_recovery_queue,existing_table,health_checks,parsers,run_as_principal,schedule,unity_catalog_connection,warehouse_id", ",")),
 	}
 
 	var namespace ProviderConfig

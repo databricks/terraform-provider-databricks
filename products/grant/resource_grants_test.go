@@ -1,6 +1,7 @@
 package grant
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/databricks/databricks-sdk-go/service/catalog"
@@ -571,6 +572,79 @@ func TestPermissionsList_Diff_LocalRemoteDiff(t *testing.T) {
 	assert.Len(t, diff[0].Remove, 1)
 	assert.Equal(t, catalog.Privilege("A"), diff[0].Add[0])
 	assert.Equal(t, catalog.Privilege("C"), diff[0].Remove[0])
+}
+
+func TestPermissionsList_Diff_RevokeAllPrivileges(t *testing.T) {
+	tests := []struct {
+		name   string
+		remote []catalog.Privilege
+		config []catalog.Privilege
+		add    []catalog.Privilege
+		remove []catalog.Privilege
+	}{
+		{
+			name:   "removing ALL_PRIVILEGES adds back kept privileges",
+			remote: []catalog.Privilege{"ALL_PRIVILEGES", "USE_CATALOG"},
+			config: []catalog.Privilege{"SELECT", "USE_CATALOG"},
+			add:    []catalog.Privilege{"SELECT", "USE_CATALOG"},
+			remove: []catalog.Privilege{"ALL_PRIVILEGES"},
+		},
+		{
+			name:   "removing ALL PRIVILEGES spelled with a space adds back kept privileges",
+			remote: []catalog.Privilege{"all privileges", "USE_SCHEMA"},
+			config: []catalog.Privilege{"SELECT", "USE_SCHEMA"},
+			add:    []catalog.Privilege{"SELECT", "USE_SCHEMA"},
+			remove: []catalog.Privilege{"ALL_PRIVILEGES"},
+		},
+		{
+			name:   "removing ALL_PRIVILEGES does not add back MANAGE",
+			remote: []catalog.Privilege{"ALL_PRIVILEGES", "MANAGE"},
+			config: []catalog.Privilege{"MANAGE"},
+			add:    nil,
+			remove: []catalog.Privilege{"ALL_PRIVILEGES"},
+		},
+		{
+			name:   "removing ALL_PRIVILEGES does not add back MANAGE_ACCESS_CONTROL",
+			remote: []catalog.Privilege{"ALL_PRIVILEGES", "MANAGE_ACCESS_CONTROL"},
+			config: []catalog.Privilege{"MANAGE_ACCESS_CONTROL"},
+			add:    nil,
+			remove: []catalog.Privilege{"ALL_PRIVILEGES"},
+		},
+		{
+			name:   "removing ALL_PRIVILEGES adds back only implied kept privileges",
+			remote: []catalog.Privilege{"ALL_PRIVILEGES", "USE_CATALOG", "MANAGE"},
+			config: []catalog.Privilege{"USE_CATALOG", "MANAGE"},
+			add:    []catalog.Privilege{"USE_CATALOG"},
+			remove: []catalog.Privilege{"ALL_PRIVILEGES"},
+		},
+		{
+			name:   "keeping ALL_PRIVILEGES is a plain set difference",
+			remote: []catalog.Privilege{"ALL_PRIVILEGES", "USE_CATALOG"},
+			config: []catalog.Privilege{"ALL_PRIVILEGES", "SELECT"},
+			add:    []catalog.Privilege{"SELECT"},
+			remove: []catalog.Privilege{"USE_CATALOG"},
+		},
+		{
+			name:   "without ALL_PRIVILEGES is a plain set difference",
+			remote: []catalog.Privilege{"SELECT", "USE_CATALOG"},
+			config: []catalog.Privilege{"MODIFY", "USE_CATALOG"},
+			add:    []catalog.Privilege{"MODIFY"},
+			remove: []catalog.Privilege{"SELECT"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			diff := diffPermissions(
+				[]catalog.PrivilegeAssignment{{Principal: "a", Privileges: tt.config}},
+				[]catalog.PrivilegeAssignment{{Principal: "a", Privileges: tt.remote}},
+			)
+			for i := range diff {
+				slices.Sort(diff[i].Add)
+				slices.Sort(diff[i].Remove)
+			}
+			assert.Equal(t, []catalog.PermissionsChange{{Principal: "a", Add: tt.add, Remove: tt.remove}}, diff)
+		})
+	}
 }
 
 func TestShareGrantCreate(t *testing.T) {

@@ -688,3 +688,20 @@ func TestDiffAddUpdateRemove(t *testing.T) {
 	assert.True(t, hasAdd, "Should have ADD action")
 	assert.True(t, hasRemove, "Should have REMOVE action")
 }
+
+func TestClearField(t *testing.T) {
+	type withField struct {
+		Name                     string
+		GlobalDistributionStatus *string
+	}
+	type withoutField struct{ Name string }
+
+	status := "ENABLED"
+	present := withField{Name: "a", GlobalDistributionStatus: &status}
+	clearField(&present, "GlobalDistributionStatus")
+	assert.Equal(t, withField{Name: "a"}, present)
+
+	absent := withoutField{Name: "a"}
+	clearField(&absent, "GlobalDistributionStatus")
+	assert.Equal(t, withoutField{Name: "a"}, absent)
+}

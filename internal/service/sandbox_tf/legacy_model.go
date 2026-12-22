@@ -147,8 +147,9 @@ type ComputeSpec_SdkV2 struct {
 	// [compute sizes]: https://docs.databricks.com/en/compute/serverless/sandbox#compute-size
 	Cpu types.Float64 `tfsdk:"cpu"`
 	// Idle time after which the sandbox is automatically stopped. Unset or 0
-	// disables inactivity auto-stop. Negative values are rejected. Can be
-	// changed on an existing sandbox with UpdateSandbox.
+	// disables inactivity auto-stop. Otherwise the minimum is 30s; shorter and
+	// negative values are rejected. Can be changed on an existing sandbox with
+	// UpdateSandbox.
 	InactivityTimeout timetypes.GoDuration `tfsdk:"inactivity_timeout"`
 	// Memory in MiB, set at creation. See [compute sizes].
 	//
@@ -409,6 +410,7 @@ func (m *CreateSandboxRequest_SdkV2) GetSandbox(ctx context.Context) (Sandbox_Sd
 func (m *CreateSandboxRequest_SdkV2) SetSandbox(ctx context.Context, v Sandbox_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sandbox"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sandbox = types.ListValueMust(t, vs)
 }
 
@@ -790,13 +792,17 @@ func (m EnvironmentSpec_SdkV2) Type(ctx context.Context) attr.Type {
 type ExecuteCommandSyncRequest_SdkV2 struct {
 	// Arguments passed to `cmd`.
 	Args types.List `tfsdk:"args"`
-	// Executable or command to run (e.g. `/bin/echo`, `python3`).
+	// Program to execute (e.g. `/bin/echo`).
 	Cmd types.String `tfsdk:"cmd"`
 	// Extra environment variables for the command's process, merged over the
 	// sandbox's default environment.
 	Envs types.Map `tfsdk:"envs"`
-	// Maximum time to wait for the command to finish; expiration returns
-	// TIMED_OUT. Zero, negative or invalid durations are rejected with
+	// Maximum execution duration. If omitted, the service default applies. The
+	// whole request, including sandbox startup, is limited to 55 seconds.
+	// Larger values are not rejected. They are lowered automatically to fit the
+	// time left in that limit. Expiration returns TIMED_OUT and terminates the
+	// command. The execution limit is separate from transport deadlines and
+	// cleanup. Zero, negative or invalid durations are rejected with
 	// INVALID_ARGUMENT.
 	ExecutionTimeout timetypes.GoDuration `tfsdk:"execution_timeout"`
 	// Resource name of the sandbox to run the command in, in the form
@@ -945,12 +951,11 @@ func (m *ExecuteCommandSyncRequest_SdkV2) SetEnvs(ctx context.Context, v map[str
 // Result of a completed unary command execution: captured output, exit code,
 // and terminal status.
 type ExecuteCommandSyncResponse_SdkV2 struct {
-	// Daemon-generated identifier for this command execution, for correlation
-	// (for example in `ListCommands`).
+	// Identifier for this execution, for correlation (for example in
+	// ListCommands).
 	CommandId types.String `tfsdk:"command_id"`
-	// Process exit code. Unset when the process was terminated by a signal
-	// (e.g. on `TIMED_OUT`) or never started (`FAILED`) rather than exiting
-	// normally.
+	// Process exit code. Unset for signal termination (e.g. TIMED_OUT) or
+	// failure to start (FAILED).
 	ExitCode types.Int64 `tfsdk:"exit_code"`
 	// Terminal status of the command execution. Always set on a successful
 	// response; never `EXECUTE_COMMAND_STATUS_UNSPECIFIED`.
@@ -960,7 +965,8 @@ type ExecuteCommandSyncResponse_SdkV2 struct {
 	// Captured standard output as UTF-8 text. Invalid UTF-8 bytes are replaced
 	// with the Unicode replacement character (U+FFFD).
 	Stdout types.String `tfsdk:"stdout"`
-	// True when stdout or stderr exceeded its independent 512 KiB capture cap.
+	// True if any output was omitted. Stdout and stderr each retain at most 512
+	// KiB, independently.
 	Truncated types.Bool `tfsdk:"truncated"`
 }
 
@@ -1168,6 +1174,7 @@ func (m *GetMetadataResponse_SdkV2) GetFile(ctx context.Context) (SandboxFileInf
 func (m *GetMetadataResponse_SdkV2) SetFile(ctx context.Context, v SandboxFileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.File = types.ListValueMust(t, vs)
 }
 
@@ -2179,6 +2186,7 @@ func (m *Sandbox_SdkV2) GetMetadata(ctx context.Context) (SandboxMetadata_SdkV2,
 func (m *Sandbox_SdkV2) SetMetadata(ctx context.Context, v SandboxMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -2205,6 +2213,7 @@ func (m *Sandbox_SdkV2) GetSpec(ctx context.Context) (SandboxSpec_SdkV2, bool) {
 func (m *Sandbox_SdkV2) SetSpec(ctx context.Context, v SandboxSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -2231,6 +2240,7 @@ func (m *Sandbox_SdkV2) GetStatus(ctx context.Context) (SandboxStatus_SdkV2, boo
 func (m *Sandbox_SdkV2) SetStatus(ctx context.Context, v SandboxStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -2628,6 +2638,7 @@ func (m *SandboxSpec_SdkV2) GetCompute(ctx context.Context) (ComputeSpec_SdkV2, 
 func (m *SandboxSpec_SdkV2) SetCompute(ctx context.Context, v ComputeSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -2654,6 +2665,7 @@ func (m *SandboxSpec_SdkV2) GetEnvironment(ctx context.Context) (EnvironmentSpec
 func (m *SandboxSpec_SdkV2) SetEnvironment(ctx context.Context, v EnvironmentSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -2680,6 +2692,7 @@ func (m *SandboxSpec_SdkV2) GetIdentity(ctx context.Context) (IdentitySpec_SdkV2
 func (m *SandboxSpec_SdkV2) SetIdentity(ctx context.Context, v IdentitySpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Identity = types.ListValueMust(t, vs)
 }
 
@@ -2706,6 +2719,7 @@ func (m *SandboxSpec_SdkV2) GetNetwork(ctx context.Context) (NetworkSpec_SdkV2, 
 func (m *SandboxSpec_SdkV2) SetNetwork(ctx context.Context, v NetworkSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Network = types.ListValueMust(t, vs)
 }
 
@@ -2732,6 +2746,7 @@ func (m *SandboxSpec_SdkV2) GetStorage(ctx context.Context) (StorageSpec_SdkV2, 
 func (m *SandboxSpec_SdkV2) SetStorage(ctx context.Context, v StorageSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["storage"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Storage = types.ListValueMust(t, vs)
 }
 
@@ -3042,6 +3057,7 @@ func (m *UpdateSandboxRequest_SdkV2) GetSandbox(ctx context.Context) (Sandbox_Sd
 func (m *UpdateSandboxRequest_SdkV2) SetSandbox(ctx context.Context, v Sandbox_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sandbox"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sandbox = types.ListValueMust(t, vs)
 }
 

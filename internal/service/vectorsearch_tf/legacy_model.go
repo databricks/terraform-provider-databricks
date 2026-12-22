@@ -306,6 +306,7 @@ func (m *CreateVectorIndexRequest_SdkV2) GetDeltaSyncIndexSpec(ctx context.Conte
 func (m *CreateVectorIndexRequest_SdkV2) SetDeltaSyncIndexSpec(ctx context.Context, v DeltaSyncVectorIndexSpecRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_sync_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaSyncIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -332,6 +333,7 @@ func (m *CreateVectorIndexRequest_SdkV2) GetDirectAccessIndexSpec(ctx context.Co
 func (m *CreateVectorIndexRequest_SdkV2) SetDirectAccessIndexSpec(ctx context.Context, v DirectAccessVectorIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_access_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectAccessIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -665,6 +667,7 @@ func (m *DeleteDataVectorIndexResponse_SdkV2) GetResult(ctx context.Context) (De
 func (m *DeleteDataVectorIndexResponse_SdkV2) SetResult(ctx context.Context, v DeleteDataResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -2040,6 +2043,7 @@ func (m *EndpointInfo_SdkV2) GetEndpointStatus(ctx context.Context) (EndpointSta
 func (m *EndpointInfo_SdkV2) SetEndpointStatus(ctx context.Context, v EndpointStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EndpointStatus = types.ListValueMust(t, vs)
 }
 
@@ -2066,6 +2070,7 @@ func (m *EndpointInfo_SdkV2) GetScalingInfo(ctx context.Context) (EndpointScalin
 func (m *EndpointInfo_SdkV2) SetScalingInfo(ctx context.Context, v EndpointScalingInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["scaling_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ScalingInfo = types.ListValueMust(t, vs)
 }
 
@@ -3257,6 +3262,7 @@ func (m *MapStringValueEntry_SdkV2) GetValue(ctx context.Context) (Value_SdkV2, 
 func (m *MapStringValueEntry_SdkV2) SetValue(ctx context.Context, v Value_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
@@ -3647,6 +3653,7 @@ func (m *MetricValues_SdkV2) GetMetric(ctx context.Context) (Metric_SdkV2, bool)
 func (m *MetricValues_SdkV2) SetMetric(ctx context.Context, v Metric_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metric"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metric = types.ListValueMust(t, vs)
 }
 
@@ -4381,6 +4388,7 @@ func (m *QueryVectorIndexRequest_SdkV2) GetReranker(ctx context.Context) (Rerank
 func (m *QueryVectorIndexRequest_SdkV2) SetReranker(ctx context.Context, v RerankerConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reranker"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Reranker = types.ListValueMust(t, vs)
 }
 
@@ -4563,6 +4571,7 @@ func (m *QueryVectorIndexResponse_SdkV2) GetFacetResult(ctx context.Context) (Fa
 func (m *QueryVectorIndexResponse_SdkV2) SetFacetResult(ctx context.Context, v FacetResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["facet_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FacetResult = types.ListValueMust(t, vs)
 }
 
@@ -4589,6 +4598,7 @@ func (m *QueryVectorIndexResponse_SdkV2) GetManifest(ctx context.Context) (Resul
 func (m *QueryVectorIndexResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -4615,6 +4625,7 @@ func (m *QueryVectorIndexResponse_SdkV2) GetResult(ctx context.Context) (ResultD
 func (m *QueryVectorIndexResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -4718,6 +4729,7 @@ func (m *RerankerConfig_SdkV2) GetParameters(ctx context.Context) (RerankerConfi
 func (m *RerankerConfig_SdkV2) SetParameters(ctx context.Context, v RerankerConfigRerankerParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Parameters = types.ListValueMust(t, vs)
 }
 
@@ -6333,6 +6345,7 @@ func (m *UpsertDataVectorIndexResponse_SdkV2) GetResult(ctx context.Context) (Up
 func (m *UpsertDataVectorIndexResponse_SdkV2) SetResult(ctx context.Context, v UpsertDataResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -6469,6 +6482,7 @@ func (m *Value_SdkV2) GetListValue(ctx context.Context) (ListValue_SdkV2, bool) 
 func (m *Value_SdkV2) SetListValue(ctx context.Context, v ListValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["list_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ListValue = types.ListValueMust(t, vs)
 }
 
@@ -6495,6 +6509,7 @@ func (m *Value_SdkV2) GetStructValue(ctx context.Context) (Struct_SdkV2, bool) {
 func (m *Value_SdkV2) SetStructValue(ctx context.Context, v Struct_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["struct_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StructValue = types.ListValueMust(t, vs)
 }
 
@@ -6692,6 +6707,7 @@ func (m *VectorIndex_SdkV2) GetDeltaSyncIndexSpec(ctx context.Context) (DeltaSyn
 func (m *VectorIndex_SdkV2) SetDeltaSyncIndexSpec(ctx context.Context, v DeltaSyncVectorIndexSpecResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_sync_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaSyncIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -6718,6 +6734,7 @@ func (m *VectorIndex_SdkV2) GetDirectAccessIndexSpec(ctx context.Context) (Direc
 func (m *VectorIndex_SdkV2) SetDirectAccessIndexSpec(ctx context.Context, v DirectAccessVectorIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_access_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectAccessIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -6744,6 +6761,7 @@ func (m *VectorIndex_SdkV2) GetStatus(ctx context.Context) (VectorIndexStatus_Sd
 func (m *VectorIndex_SdkV2) SetStatus(ctx context.Context, v VectorIndexStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -6869,6 +6887,7 @@ func (m *VectorIndexStatus_SdkV2) GetFailedStatus(ctx context.Context) (FailedSt
 func (m *VectorIndexStatus_SdkV2) SetFailedStatus(ctx context.Context, v FailedStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failed_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailedStatus = types.ListValueMust(t, vs)
 }
 

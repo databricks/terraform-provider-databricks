@@ -135,6 +135,7 @@ func (m *AdobeAnalyticsOptions_SdkV2) GetCustomReportOptions(ctx context.Context
 func (m *AdobeAnalyticsOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -865,6 +866,7 @@ func (m *AvroTransformerOptions_SdkV2) GetSchemaRegistry(ctx context.Context) (S
 func (m *AvroTransformerOptions_SdkV2) SetSchemaRegistry(ctx context.Context, v SchemaRegistryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema_registry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SchemaRegistry = types.ListValueMust(t, vs)
 }
 
@@ -1537,6 +1539,7 @@ func (m *ClonePipelineRequest_SdkV2) GetDeployment(ctx context.Context) (Pipelin
 func (m *ClonePipelineRequest_SdkV2) SetDeployment(ctx context.Context, v PipelineDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -1563,6 +1566,7 @@ func (m *ClonePipelineRequest_SdkV2) GetEnvironment(ctx context.Context) (Pipeli
 func (m *ClonePipelineRequest_SdkV2) SetEnvironment(ctx context.Context, v PipelinesEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -1589,6 +1593,7 @@ func (m *ClonePipelineRequest_SdkV2) GetEventLog(ctx context.Context) (EventLogS
 func (m *ClonePipelineRequest_SdkV2) SetEventLog(ctx context.Context, v EventLogSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EventLog = types.ListValueMust(t, vs)
 }
 
@@ -1615,6 +1620,7 @@ func (m *ClonePipelineRequest_SdkV2) GetFilters(ctx context.Context) (Filters_Sd
 func (m *ClonePipelineRequest_SdkV2) SetFilters(ctx context.Context, v Filters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filters = types.ListValueMust(t, vs)
 }
 
@@ -1641,6 +1647,7 @@ func (m *ClonePipelineRequest_SdkV2) GetGatewayDefinition(ctx context.Context) (
 func (m *ClonePipelineRequest_SdkV2) SetGatewayDefinition(ctx context.Context, v IngestionGatewayPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gateway_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GatewayDefinition = types.ListValueMust(t, vs)
 }
 
@@ -1667,6 +1674,7 @@ func (m *ClonePipelineRequest_SdkV2) GetIngestionDefinition(ctx context.Context)
 func (m *ClonePipelineRequest_SdkV2) SetIngestionDefinition(ctx context.Context, v IngestionPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionDefinition = types.ListValueMust(t, vs)
 }
 
@@ -1745,6 +1753,7 @@ func (m *ClonePipelineRequest_SdkV2) GetRestartWindow(ctx context.Context) (Rest
 func (m *ClonePipelineRequest_SdkV2) SetRestartWindow(ctx context.Context, v RestartWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restart_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestartWindow = types.ListValueMust(t, vs)
 }
 
@@ -1797,6 +1806,7 @@ func (m *ClonePipelineRequest_SdkV2) GetTesting(ctx context.Context) (PipelineTe
 func (m *ClonePipelineRequest_SdkV2) SetTesting(ctx context.Context, v PipelineTesting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["testing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Testing = types.ListValueMust(t, vs)
 }
 
@@ -1823,6 +1833,7 @@ func (m *ClonePipelineRequest_SdkV2) GetTrigger(ctx context.Context) (PipelineTr
 func (m *ClonePipelineRequest_SdkV2) SetTrigger(ctx context.Context, v PipelineTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -2099,7 +2110,8 @@ type ConnectorOptions_SdkV2 struct {
 	SharepointOptions types.List `tfsdk:"sharepoint_options"`
 
 	SmartsheetOptions types.List `tfsdk:"smartsheet_options"`
-
+	// TikTok Ads options for this object, such as the lookback window, sync
+	// start date and custom report definition.
 	TiktokAdsOptions types.List `tfsdk:"tiktok_ads_options"`
 
 	ZendeskSupportOptions types.List `tfsdk:"zendesk_support_options"`
@@ -2601,6 +2613,7 @@ func (m *ConnectorOptions_SdkV2) GetAdobeAnalyticsOptions(ctx context.Context) (
 func (m *ConnectorOptions_SdkV2) SetAdobeAnalyticsOptions(ctx context.Context, v AdobeAnalyticsOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["adobe_analytics_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AdobeAnalyticsOptions = types.ListValueMust(t, vs)
 }
 
@@ -2627,6 +2640,7 @@ func (m *ConnectorOptions_SdkV2) GetApiSourceConnectorOptions(ctx context.Contex
 func (m *ConnectorOptions_SdkV2) SetApiSourceConnectorOptions(ctx context.Context, v ApiSourceConnectorOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_source_connector_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiSourceConnectorOptions = types.ListValueMust(t, vs)
 }
 
@@ -2653,6 +2667,7 @@ func (m *ConnectorOptions_SdkV2) GetConfluenceOptions(ctx context.Context) (Conf
 func (m *ConnectorOptions_SdkV2) SetConfluenceOptions(ctx context.Context, v ConfluenceConnectorOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["confluence_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfluenceOptions = types.ListValueMust(t, vs)
 }
 
@@ -2679,6 +2694,7 @@ func (m *ConnectorOptions_SdkV2) GetGdriveOptions(ctx context.Context) (GoogleDr
 func (m *ConnectorOptions_SdkV2) SetGdriveOptions(ctx context.Context, v GoogleDriveOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gdrive_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GdriveOptions = types.ListValueMust(t, vs)
 }
 
@@ -2705,6 +2721,7 @@ func (m *ConnectorOptions_SdkV2) GetGoogleAdsOptions(ctx context.Context) (Googl
 func (m *ConnectorOptions_SdkV2) SetGoogleAdsOptions(ctx context.Context, v GoogleAdsOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["google_ads_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GoogleAdsOptions = types.ListValueMust(t, vs)
 }
 
@@ -2731,6 +2748,7 @@ func (m *ConnectorOptions_SdkV2) GetJiraOptions(ctx context.Context) (JiraConnec
 func (m *ConnectorOptions_SdkV2) SetJiraOptions(ctx context.Context, v JiraConnectorOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["jira_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JiraOptions = types.ListValueMust(t, vs)
 }
 
@@ -2757,6 +2775,7 @@ func (m *ConnectorOptions_SdkV2) GetKafkaOptions(ctx context.Context) (KafkaOpti
 func (m *ConnectorOptions_SdkV2) SetKafkaOptions(ctx context.Context, v KafkaOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["kafka_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KafkaOptions = types.ListValueMust(t, vs)
 }
 
@@ -2783,6 +2802,7 @@ func (m *ConnectorOptions_SdkV2) GetLinkedinAdsOptions(ctx context.Context) (Lin
 func (m *ConnectorOptions_SdkV2) SetLinkedinAdsOptions(ctx context.Context, v LinkedInAdsOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["linkedin_ads_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LinkedinAdsOptions = types.ListValueMust(t, vs)
 }
 
@@ -2809,6 +2829,7 @@ func (m *ConnectorOptions_SdkV2) GetMarketoOptions(ctx context.Context) (Marketo
 func (m *ConnectorOptions_SdkV2) SetMarketoOptions(ctx context.Context, v MarketoOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["marketo_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MarketoOptions = types.ListValueMust(t, vs)
 }
 
@@ -2835,6 +2856,7 @@ func (m *ConnectorOptions_SdkV2) GetMetaAdsOptions(ctx context.Context) (MetaMar
 func (m *ConnectorOptions_SdkV2) SetMetaAdsOptions(ctx context.Context, v MetaMarketingOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta_ads_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetaAdsOptions = types.ListValueMust(t, vs)
 }
 
@@ -2861,6 +2883,7 @@ func (m *ConnectorOptions_SdkV2) GetOnedriveOptions(ctx context.Context) (OneDri
 func (m *ConnectorOptions_SdkV2) SetOnedriveOptions(ctx context.Context, v OneDriveOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["onedrive_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnedriveOptions = types.ListValueMust(t, vs)
 }
 
@@ -2887,6 +2910,7 @@ func (m *ConnectorOptions_SdkV2) GetOutlookOptions(ctx context.Context) (Outlook
 func (m *ConnectorOptions_SdkV2) SetOutlookOptions(ctx context.Context, v OutlookOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["outlook_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutlookOptions = types.ListValueMust(t, vs)
 }
 
@@ -2913,6 +2937,7 @@ func (m *ConnectorOptions_SdkV2) GetRabbitmqOptions(ctx context.Context) (Rabbit
 func (m *ConnectorOptions_SdkV2) SetRabbitmqOptions(ctx context.Context, v RabbitmqOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rabbitmq_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RabbitmqOptions = types.ListValueMust(t, vs)
 }
 
@@ -2939,6 +2964,7 @@ func (m *ConnectorOptions_SdkV2) GetRedditAdsOptions(ctx context.Context) (Reddi
 func (m *ConnectorOptions_SdkV2) SetRedditAdsOptions(ctx context.Context, v RedditAdsOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reddit_ads_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RedditAdsOptions = types.ListValueMust(t, vs)
 }
 
@@ -2965,6 +2991,7 @@ func (m *ConnectorOptions_SdkV2) GetSharepointOptions(ctx context.Context) (Shar
 func (m *ConnectorOptions_SdkV2) SetSharepointOptions(ctx context.Context, v SharepointOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sharepoint_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SharepointOptions = types.ListValueMust(t, vs)
 }
 
@@ -2991,6 +3018,7 @@ func (m *ConnectorOptions_SdkV2) GetSmartsheetOptions(ctx context.Context) (Smar
 func (m *ConnectorOptions_SdkV2) SetSmartsheetOptions(ctx context.Context, v SmartsheetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["smartsheet_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SmartsheetOptions = types.ListValueMust(t, vs)
 }
 
@@ -3017,6 +3045,7 @@ func (m *ConnectorOptions_SdkV2) GetTiktokAdsOptions(ctx context.Context) (TikTo
 func (m *ConnectorOptions_SdkV2) SetTiktokAdsOptions(ctx context.Context, v TikTokAdsOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tiktok_ads_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TiktokAdsOptions = types.ListValueMust(t, vs)
 }
 
@@ -3043,6 +3072,7 @@ func (m *ConnectorOptions_SdkV2) GetZendeskSupportOptions(ctx context.Context) (
 func (m *ConnectorOptions_SdkV2) SetZendeskSupportOptions(ctx context.Context, v ZendeskSupportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["zendesk_support_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ZendeskSupportOptions = types.ListValueMust(t, vs)
 }
 
@@ -3757,6 +3787,7 @@ func (m *CreatePipeline_SdkV2) GetDeployment(ctx context.Context) (PipelineDeplo
 func (m *CreatePipeline_SdkV2) SetDeployment(ctx context.Context, v PipelineDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -3783,6 +3814,7 @@ func (m *CreatePipeline_SdkV2) GetEnvironment(ctx context.Context) (PipelinesEnv
 func (m *CreatePipeline_SdkV2) SetEnvironment(ctx context.Context, v PipelinesEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -3809,6 +3841,7 @@ func (m *CreatePipeline_SdkV2) GetEventLog(ctx context.Context) (EventLogSpec_Sd
 func (m *CreatePipeline_SdkV2) SetEventLog(ctx context.Context, v EventLogSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EventLog = types.ListValueMust(t, vs)
 }
 
@@ -3835,6 +3868,7 @@ func (m *CreatePipeline_SdkV2) GetFilters(ctx context.Context) (Filters_SdkV2, b
 func (m *CreatePipeline_SdkV2) SetFilters(ctx context.Context, v Filters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filters = types.ListValueMust(t, vs)
 }
 
@@ -3861,6 +3895,7 @@ func (m *CreatePipeline_SdkV2) GetGatewayDefinition(ctx context.Context) (Ingest
 func (m *CreatePipeline_SdkV2) SetGatewayDefinition(ctx context.Context, v IngestionGatewayPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gateway_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GatewayDefinition = types.ListValueMust(t, vs)
 }
 
@@ -3887,6 +3922,7 @@ func (m *CreatePipeline_SdkV2) GetIngestionDefinition(ctx context.Context) (Inge
 func (m *CreatePipeline_SdkV2) SetIngestionDefinition(ctx context.Context, v IngestionPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionDefinition = types.ListValueMust(t, vs)
 }
 
@@ -3991,6 +4027,7 @@ func (m *CreatePipeline_SdkV2) GetRestartWindow(ctx context.Context) (RestartWin
 func (m *CreatePipeline_SdkV2) SetRestartWindow(ctx context.Context, v RestartWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restart_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestartWindow = types.ListValueMust(t, vs)
 }
 
@@ -4017,6 +4054,7 @@ func (m *CreatePipeline_SdkV2) GetRunAs(ctx context.Context) (RunAs_SdkV2, bool)
 func (m *CreatePipeline_SdkV2) SetRunAs(ctx context.Context, v RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -4069,6 +4107,7 @@ func (m *CreatePipeline_SdkV2) GetTesting(ctx context.Context) (PipelineTesting_
 func (m *CreatePipeline_SdkV2) SetTesting(ctx context.Context, v PipelineTesting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["testing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Testing = types.ListValueMust(t, vs)
 }
 
@@ -4095,6 +4134,7 @@ func (m *CreatePipeline_SdkV2) GetTrigger(ctx context.Context) (PipelineTrigger_
 func (m *CreatePipeline_SdkV2) SetTrigger(ctx context.Context, v PipelineTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -4197,6 +4237,7 @@ func (m *CreatePipelineResponse_SdkV2) GetEffectiveSettings(ctx context.Context)
 func (m *CreatePipelineResponse_SdkV2) SetEffectiveSettings(ctx context.Context, v PipelineSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveSettings = types.ListValueMust(t, vs)
 }
 
@@ -5290,6 +5331,7 @@ func (m *EditPipeline_SdkV2) GetDeployment(ctx context.Context) (PipelineDeploym
 func (m *EditPipeline_SdkV2) SetDeployment(ctx context.Context, v PipelineDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -5316,6 +5358,7 @@ func (m *EditPipeline_SdkV2) GetEnvironment(ctx context.Context) (PipelinesEnvir
 func (m *EditPipeline_SdkV2) SetEnvironment(ctx context.Context, v PipelinesEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -5342,6 +5385,7 @@ func (m *EditPipeline_SdkV2) GetEventLog(ctx context.Context) (EventLogSpec_SdkV
 func (m *EditPipeline_SdkV2) SetEventLog(ctx context.Context, v EventLogSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EventLog = types.ListValueMust(t, vs)
 }
 
@@ -5368,6 +5412,7 @@ func (m *EditPipeline_SdkV2) GetFilters(ctx context.Context) (Filters_SdkV2, boo
 func (m *EditPipeline_SdkV2) SetFilters(ctx context.Context, v Filters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filters = types.ListValueMust(t, vs)
 }
 
@@ -5394,6 +5439,7 @@ func (m *EditPipeline_SdkV2) GetGatewayDefinition(ctx context.Context) (Ingestio
 func (m *EditPipeline_SdkV2) SetGatewayDefinition(ctx context.Context, v IngestionGatewayPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gateway_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GatewayDefinition = types.ListValueMust(t, vs)
 }
 
@@ -5420,6 +5466,7 @@ func (m *EditPipeline_SdkV2) GetIngestionDefinition(ctx context.Context) (Ingest
 func (m *EditPipeline_SdkV2) SetIngestionDefinition(ctx context.Context, v IngestionPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionDefinition = types.ListValueMust(t, vs)
 }
 
@@ -5524,6 +5571,7 @@ func (m *EditPipeline_SdkV2) GetRestartWindow(ctx context.Context) (RestartWindo
 func (m *EditPipeline_SdkV2) SetRestartWindow(ctx context.Context, v RestartWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restart_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestartWindow = types.ListValueMust(t, vs)
 }
 
@@ -5550,6 +5598,7 @@ func (m *EditPipeline_SdkV2) GetRunAs(ctx context.Context) (RunAs_SdkV2, bool) {
 func (m *EditPipeline_SdkV2) SetRunAs(ctx context.Context, v RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -5602,6 +5651,7 @@ func (m *EditPipeline_SdkV2) GetTesting(ctx context.Context) (PipelineTesting_Sd
 func (m *EditPipeline_SdkV2) SetTesting(ctx context.Context, v PipelineTesting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["testing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Testing = types.ListValueMust(t, vs)
 }
 
@@ -5628,6 +5678,7 @@ func (m *EditPipeline_SdkV2) GetTrigger(ctx context.Context) (PipelineTrigger_Sd
 func (m *EditPipeline_SdkV2) SetTrigger(ctx context.Context, v PipelineTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -6976,6 +7027,7 @@ func (m *GetPipelineResponse_SdkV2) GetRunAs(ctx context.Context) (RunAs_SdkV2, 
 func (m *GetPipelineResponse_SdkV2) SetRunAs(ctx context.Context, v RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -7002,6 +7054,7 @@ func (m *GetPipelineResponse_SdkV2) GetSpec(ctx context.Context) (PipelineSpec_S
 func (m *GetPipelineResponse_SdkV2) SetSpec(ctx context.Context, v PipelineSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -7151,6 +7204,7 @@ func (m *GetUpdateResponse_SdkV2) GetUpdate(ctx context.Context) (UpdateInfo_Sdk
 func (m *GetUpdateResponse_SdkV2) SetUpdate(ctx context.Context, v UpdateInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["update"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Update = types.ListValueMust(t, vs)
 }
 
@@ -7532,6 +7586,7 @@ func (m *GoogleAdsOptions_SdkV2) GetCustomReportOptions(ctx context.Context) (Go
 func (m *GoogleAdsOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v GoogleAdsCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -7637,6 +7692,7 @@ func (m *GoogleDriveOptions_SdkV2) GetFileIngestionOptions(ctx context.Context) 
 func (m *GoogleDriveOptions_SdkV2) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_ingestion_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileIngestionOptions = types.ListValueMust(t, vs)
 }
 
@@ -7797,6 +7853,7 @@ func (m *GraphElement_SdkV2) GetDataset(ctx context.Context) (Dataset_SdkV2, boo
 func (m *GraphElement_SdkV2) SetDataset(ctx context.Context, v Dataset_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dataset"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dataset = types.ListValueMust(t, vs)
 }
 
@@ -7823,6 +7880,7 @@ func (m *GraphElement_SdkV2) GetFlow(ctx context.Context) (Flow_SdkV2, bool) {
 func (m *GraphElement_SdkV2) SetFlow(ctx context.Context, v Flow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["flow"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Flow = types.ListValueMust(t, vs)
 }
 
@@ -7849,6 +7907,7 @@ func (m *GraphElement_SdkV2) GetSink(ctx context.Context) (Sink_SdkV2, bool) {
 func (m *GraphElement_SdkV2) SetSink(ctx context.Context, v Sink_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sink"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sink = types.ListValueMust(t, vs)
 }
 
@@ -7997,6 +8056,7 @@ func (m *IngestionConfig_SdkV2) GetReport(ctx context.Context) (ReportSpec_SdkV2
 func (m *IngestionConfig_SdkV2) SetReport(ctx context.Context, v ReportSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["report"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Report = types.ListValueMust(t, vs)
 }
 
@@ -8023,6 +8083,7 @@ func (m *IngestionConfig_SdkV2) GetSchema(ctx context.Context) (SchemaSpec_SdkV2
 func (m *IngestionConfig_SdkV2) SetSchema(ctx context.Context, v SchemaSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schema = types.ListValueMust(t, vs)
 }
 
@@ -8049,6 +8110,7 @@ func (m *IngestionConfig_SdkV2) GetTable(ctx context.Context) (TableSpec_SdkV2, 
 func (m *IngestionConfig_SdkV2) SetTable(ctx context.Context, v TableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -8179,6 +8241,7 @@ func (m *IngestionGatewayPipelineDefinition_SdkV2) GetConnectionParameters(ctx c
 func (m *IngestionGatewayPipelineDefinition_SdkV2) SetConnectionParameters(ctx context.Context, v ConnectionParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["connection_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConnectionParameters = types.ListValueMust(t, vs)
 }
 
@@ -8475,6 +8538,7 @@ func (m *IngestionPipelineDefinition_SdkV2) GetDataStagingOptions(ctx context.Co
 func (m *IngestionPipelineDefinition_SdkV2) SetDataStagingOptions(ctx context.Context, v DataStagingOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_staging_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataStagingOptions = types.ListValueMust(t, vs)
 }
 
@@ -8501,6 +8565,7 @@ func (m *IngestionPipelineDefinition_SdkV2) GetFullRefreshWindow(ctx context.Con
 func (m *IngestionPipelineDefinition_SdkV2) SetFullRefreshWindow(ctx context.Context, v OperationTimeWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_refresh_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FullRefreshWindow = types.ListValueMust(t, vs)
 }
 
@@ -8579,6 +8644,7 @@ func (m *IngestionPipelineDefinition_SdkV2) GetTableConfiguration(ctx context.Co
 func (m *IngestionPipelineDefinition_SdkV2) SetTableConfiguration(ctx context.Context, v TableSpecificConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -9427,6 +9493,7 @@ func (m *KafkaOptions_SdkV2) GetKeyTransformer(ctx context.Context) (Transformer
 func (m *KafkaOptions_SdkV2) SetKeyTransformer(ctx context.Context, v Transformer_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["key_transformer"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KeyTransformer = types.ListValueMust(t, vs)
 }
 
@@ -9479,6 +9546,7 @@ func (m *KafkaOptions_SdkV2) GetValueTransformer(ctx context.Context) (Transform
 func (m *KafkaOptions_SdkV2) SetValueTransformer(ctx context.Context, v Transformer_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value_transformer"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ValueTransformer = types.ListValueMust(t, vs)
 }
 
@@ -9597,6 +9665,7 @@ func (m *LinkedInAdsOptions_SdkV2) GetCustomReportOptions(ctx context.Context) (
 func (m *LinkedInAdsOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v LinkedInAdsOptionsLinkedInAdsCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -10984,6 +11053,7 @@ func (m *MetaMarketingOptions_SdkV2) GetCustomReportOptions(ctx context.Context)
 func (m *MetaMarketingOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v MetaMarketingOptionsMetaMarketingCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -11485,6 +11555,7 @@ func (m *OneDriveOptions_SdkV2) GetFileIngestionOptions(ctx context.Context) (Fi
 func (m *OneDriveOptions_SdkV2) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_ingestion_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileIngestionOptions = types.ListValueMust(t, vs)
 }
 
@@ -12824,6 +12895,7 @@ func (m *PipelineCluster_SdkV2) GetAutoscale(ctx context.Context) (PipelineClust
 func (m *PipelineCluster_SdkV2) SetAutoscale(ctx context.Context, v PipelineClusterAutoscale_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["autoscale"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Autoscale = types.ListValueMust(t, vs)
 }
 
@@ -12850,6 +12922,7 @@ func (m *PipelineCluster_SdkV2) GetAwsAttributes(ctx context.Context) (compute_t
 func (m *PipelineCluster_SdkV2) SetAwsAttributes(ctx context.Context, v compute_tf.AwsAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAttributes = types.ListValueMust(t, vs)
 }
 
@@ -12876,6 +12949,7 @@ func (m *PipelineCluster_SdkV2) GetAzureAttributes(ctx context.Context) (compute
 func (m *PipelineCluster_SdkV2) SetAzureAttributes(ctx context.Context, v compute_tf.AzureAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAttributes = types.ListValueMust(t, vs)
 }
 
@@ -12902,6 +12976,7 @@ func (m *PipelineCluster_SdkV2) GetClusterLogConf(ctx context.Context) (compute_
 func (m *PipelineCluster_SdkV2) SetClusterLogConf(ctx context.Context, v compute_tf.ClusterLogConf_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_log_conf"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterLogConf = types.ListValueMust(t, vs)
 }
 
@@ -12954,6 +13029,7 @@ func (m *PipelineCluster_SdkV2) GetGcpAttributes(ctx context.Context) (compute_t
 func (m *PipelineCluster_SdkV2) SetGcpAttributes(ctx context.Context, v compute_tf.GcpAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpAttributes = types.ListValueMust(t, vs)
 }
 
@@ -13397,6 +13473,7 @@ func (m *PipelineEvent_SdkV2) GetError(ctx context.Context) (ErrorDetail_SdkV2, 
 func (m *PipelineEvent_SdkV2) SetError(ctx context.Context, v ErrorDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -13423,6 +13500,7 @@ func (m *PipelineEvent_SdkV2) GetOrigin(ctx context.Context) (Origin_SdkV2, bool
 func (m *PipelineEvent_SdkV2) SetOrigin(ctx context.Context, v Origin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["origin"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Origin = types.ListValueMust(t, vs)
 }
 
@@ -13449,6 +13527,7 @@ func (m *PipelineEvent_SdkV2) GetSequence(ctx context.Context) (Sequencing_SdkV2
 func (m *PipelineEvent_SdkV2) SetSequence(ctx context.Context, v Sequencing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sequence"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Sequence = types.ListValueMust(t, vs)
 }
 
@@ -13475,6 +13554,7 @@ func (m *PipelineEvent_SdkV2) GetTruncation(ctx context.Context) (Truncation_Sdk
 func (m *PipelineEvent_SdkV2) SetTruncation(ctx context.Context, v Truncation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["truncation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Truncation = types.ListValueMust(t, vs)
 }
 
@@ -13663,6 +13743,7 @@ func (m *PipelineLibrary_SdkV2) GetFile(ctx context.Context) (FileLibrary_SdkV2,
 func (m *PipelineLibrary_SdkV2) SetFile(ctx context.Context, v FileLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.File = types.ListValueMust(t, vs)
 }
 
@@ -13689,6 +13770,7 @@ func (m *PipelineLibrary_SdkV2) GetGlob(ctx context.Context) (PathPattern_SdkV2,
 func (m *PipelineLibrary_SdkV2) SetGlob(ctx context.Context, v PathPattern_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["glob"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Glob = types.ListValueMust(t, vs)
 }
 
@@ -13715,6 +13797,7 @@ func (m *PipelineLibrary_SdkV2) GetMaven(ctx context.Context) (compute_tf.MavenL
 func (m *PipelineLibrary_SdkV2) SetMaven(ctx context.Context, v compute_tf.MavenLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maven"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Maven = types.ListValueMust(t, vs)
 }
 
@@ -13741,6 +13824,7 @@ func (m *PipelineLibrary_SdkV2) GetNotebook(ctx context.Context) (NotebookLibrar
 func (m *PipelineLibrary_SdkV2) SetNotebook(ctx context.Context, v NotebookLibrary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notebook = types.ListValueMust(t, vs)
 }
 
@@ -14784,6 +14868,7 @@ func (m *PipelineSpec_SdkV2) GetDeployment(ctx context.Context) (PipelineDeploym
 func (m *PipelineSpec_SdkV2) SetDeployment(ctx context.Context, v PipelineDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -14810,6 +14895,7 @@ func (m *PipelineSpec_SdkV2) GetEnvironment(ctx context.Context) (PipelinesEnvir
 func (m *PipelineSpec_SdkV2) SetEnvironment(ctx context.Context, v PipelinesEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -14836,6 +14922,7 @@ func (m *PipelineSpec_SdkV2) GetEventLog(ctx context.Context) (EventLogSpec_SdkV
 func (m *PipelineSpec_SdkV2) SetEventLog(ctx context.Context, v EventLogSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EventLog = types.ListValueMust(t, vs)
 }
 
@@ -14862,6 +14949,7 @@ func (m *PipelineSpec_SdkV2) GetFilters(ctx context.Context) (Filters_SdkV2, boo
 func (m *PipelineSpec_SdkV2) SetFilters(ctx context.Context, v Filters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filters = types.ListValueMust(t, vs)
 }
 
@@ -14888,6 +14976,7 @@ func (m *PipelineSpec_SdkV2) GetGatewayDefinition(ctx context.Context) (Ingestio
 func (m *PipelineSpec_SdkV2) SetGatewayDefinition(ctx context.Context, v IngestionGatewayPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gateway_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GatewayDefinition = types.ListValueMust(t, vs)
 }
 
@@ -14914,6 +15003,7 @@ func (m *PipelineSpec_SdkV2) GetIngestionDefinition(ctx context.Context) (Ingest
 func (m *PipelineSpec_SdkV2) SetIngestionDefinition(ctx context.Context, v IngestionPipelineDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingestion_definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngestionDefinition = types.ListValueMust(t, vs)
 }
 
@@ -14992,6 +15082,7 @@ func (m *PipelineSpec_SdkV2) GetRestartWindow(ctx context.Context) (RestartWindo
 func (m *PipelineSpec_SdkV2) SetRestartWindow(ctx context.Context, v RestartWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restart_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestartWindow = types.ListValueMust(t, vs)
 }
 
@@ -15044,6 +15135,7 @@ func (m *PipelineSpec_SdkV2) GetTesting(ctx context.Context) (PipelineTesting_Sd
 func (m *PipelineSpec_SdkV2) SetTesting(ctx context.Context, v PipelineTesting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["testing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Testing = types.ListValueMust(t, vs)
 }
 
@@ -15070,6 +15162,7 @@ func (m *PipelineSpec_SdkV2) GetTrigger(ctx context.Context) (PipelineTrigger_Sd
 func (m *PipelineSpec_SdkV2) SetTrigger(ctx context.Context, v PipelineTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -15563,6 +15656,7 @@ func (m *PipelineTestSource_SdkV2) GetGlob(ctx context.Context) (PathPattern_Sdk
 func (m *PipelineTestSource_SdkV2) SetGlob(ctx context.Context, v PathPattern_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["glob"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Glob = types.ListValueMust(t, vs)
 }
 
@@ -15707,6 +15801,7 @@ func (m *PipelineTesting_SdkV2) GetEnvironment(ctx context.Context) (PipelineTes
 func (m *PipelineTesting_SdkV2) SetEnvironment(ctx context.Context, v PipelineTestEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Environment = types.ListValueMust(t, vs)
 }
 
@@ -15854,6 +15949,7 @@ func (m *PipelineTrigger_SdkV2) GetCron(ctx context.Context) (CronTrigger_SdkV2,
 func (m *PipelineTrigger_SdkV2) SetCron(ctx context.Context, v CronTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cron"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Cron = types.ListValueMust(t, vs)
 }
 
@@ -15880,6 +15976,7 @@ func (m *PipelineTrigger_SdkV2) GetManual(ctx context.Context) (ManualTrigger_Sd
 func (m *PipelineTrigger_SdkV2) SetManual(ctx context.Context, v ManualTrigger_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manual"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manual = types.ListValueMust(t, vs)
 }
 
@@ -16091,6 +16188,7 @@ func (m *PostgresCatalogConfig_SdkV2) GetSlotConfig(ctx context.Context) (Postgr
 func (m *PostgresCatalogConfig_SdkV2) SetSlotConfig(ctx context.Context, v PostgresSlotConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["slot_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SlotConfig = types.ListValueMust(t, vs)
 }
 
@@ -16267,6 +16365,7 @@ func (m *ProtobufTransformerOptions_SdkV2) GetSchemaRegistry(ctx context.Context
 func (m *ProtobufTransformerOptions_SdkV2) SetSchemaRegistry(ctx context.Context, v SchemaRegistryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema_registry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SchemaRegistry = types.ListValueMust(t, vs)
 }
 
@@ -16432,6 +16531,7 @@ func (m *RedditAdsOptions_SdkV2) GetCustomReportOptions(ctx context.Context) (Re
 func (m *RedditAdsOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v RedditAdsOptionsRedditAdsCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -16698,6 +16798,7 @@ func (m *RepairRequest_SdkV2) GetRepositionCursorParams(ctx context.Context) (Re
 func (m *RepairRequest_SdkV2) SetRepositionCursorParams(ctx context.Context, v RepositionCursorParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reposition_cursor_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RepositionCursorParams = types.ListValueMust(t, vs)
 }
 
@@ -16898,6 +16999,7 @@ func (m *ReportSpec_SdkV2) GetTableConfiguration(ctx context.Context) (TableSpec
 func (m *ReportSpec_SdkV2) SetTableConfiguration(ctx context.Context, v TableSpecificConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -17423,6 +17525,7 @@ func (m *SchemaRegistryConfig_SdkV2) GetConfluentOptions(ctx context.Context) (C
 func (m *SchemaRegistryConfig_SdkV2) SetConfluentOptions(ctx context.Context, v ConfluentSchemaRegistryOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["confluent_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfluentOptions = types.ListValueMust(t, vs)
 }
 
@@ -17602,6 +17705,7 @@ func (m *SchemaSpec_SdkV2) GetConnectorOptions(ctx context.Context) (ConnectorOp
 func (m *SchemaSpec_SdkV2) SetConnectorOptions(ctx context.Context, v ConnectorOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["connector_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConnectorOptions = types.ListValueMust(t, vs)
 }
 
@@ -17628,6 +17732,7 @@ func (m *SchemaSpec_SdkV2) GetFanoutOptions(ctx context.Context) (IngestionPipel
 func (m *SchemaSpec_SdkV2) SetFanoutOptions(ctx context.Context, v IngestionPipelineDefinitionFanoutOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fanout_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FanoutOptions = types.ListValueMust(t, vs)
 }
 
@@ -17654,6 +17759,7 @@ func (m *SchemaSpec_SdkV2) GetTableConfiguration(ctx context.Context) (TableSpec
 func (m *SchemaSpec_SdkV2) SetTableConfiguration(ctx context.Context, v TableSpecificConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -17755,6 +17861,7 @@ func (m *Sequencing_SdkV2) GetDataPlaneId(ctx context.Context) (DataPlaneId_SdkV
 func (m *Sequencing_SdkV2) SetDataPlaneId(ctx context.Context, v DataPlaneId_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_plane_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataPlaneId = types.ListValueMust(t, vs)
 }
 
@@ -17987,6 +18094,7 @@ func (m *SharepointOptions_SdkV2) GetFileIngestionOptions(ctx context.Context) (
 func (m *SharepointOptions_SdkV2) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_ingestion_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileIngestionOptions = types.ListValueMust(t, vs)
 }
 
@@ -18239,6 +18347,7 @@ func (m *SourceCatalogConfig_SdkV2) GetPostgres(ctx context.Context) (PostgresCa
 func (m *SourceCatalogConfig_SdkV2) SetPostgres(ctx context.Context, v PostgresCatalogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["postgres"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Postgres = types.ListValueMust(t, vs)
 }
 
@@ -18389,6 +18498,7 @@ func (m *SourceConfig_SdkV2) GetApiSourceConnectorConfig(ctx context.Context) (A
 func (m *SourceConfig_SdkV2) SetApiSourceConnectorConfig(ctx context.Context, v ApiSourceConnectorConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_source_connector_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiSourceConnectorConfig = types.ListValueMust(t, vs)
 }
 
@@ -18415,6 +18525,7 @@ func (m *SourceConfig_SdkV2) GetCatalog(ctx context.Context) (SourceCatalogConfi
 func (m *SourceConfig_SdkV2) SetCatalog(ctx context.Context, v SourceCatalogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Catalog = types.ListValueMust(t, vs)
 }
 
@@ -18441,6 +18552,7 @@ func (m *SourceConfig_SdkV2) GetGoogleAdsConfig(ctx context.Context) (GoogleAdsC
 func (m *SourceConfig_SdkV2) SetGoogleAdsConfig(ctx context.Context, v GoogleAdsConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["google_ads_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GoogleAdsConfig = types.ListValueMust(t, vs)
 }
 
@@ -19108,6 +19220,7 @@ func (m *StartUpdate_SdkV2) GetRewindSpec(ctx context.Context) (RewindSpec_SdkV2
 func (m *StartUpdate_SdkV2) SetRewindSpec(ctx context.Context, v RewindSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rewind_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RewindSpec = types.ListValueMust(t, vs)
 }
 
@@ -19134,6 +19247,7 @@ func (m *StartUpdate_SdkV2) GetTestOptions(ctx context.Context) (PipelineTestOpt
 func (m *StartUpdate_SdkV2) SetTestOptions(ctx context.Context, v PipelineTestOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["test_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TestOptions = types.ListValueMust(t, vs)
 }
 
@@ -19430,6 +19544,7 @@ func (m *TableSpec_SdkV2) GetConnectorOptions(ctx context.Context) (ConnectorOpt
 func (m *TableSpec_SdkV2) SetConnectorOptions(ctx context.Context, v ConnectorOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["connector_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConnectorOptions = types.ListValueMust(t, vs)
 }
 
@@ -19456,6 +19571,7 @@ func (m *TableSpec_SdkV2) GetTableConfiguration(ctx context.Context) (TableSpeci
 func (m *TableSpec_SdkV2) SetTableConfiguration(ctx context.Context, v TableSpecificConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -19784,6 +19900,7 @@ func (m *TableSpecificConfig_SdkV2) GetAutoFullRefreshPolicy(ctx context.Context
 func (m *TableSpecificConfig_SdkV2) SetAutoFullRefreshPolicy(ctx context.Context, v AutoFullRefreshPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_full_refresh_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoFullRefreshPolicy = types.ListValueMust(t, vs)
 }
 
@@ -19914,6 +20031,7 @@ func (m *TableSpecificConfig_SdkV2) GetQueryBasedConnectorConfig(ctx context.Con
 func (m *TableSpecificConfig_SdkV2) SetQueryBasedConnectorConfig(ctx context.Context, v IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_based_connector_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryBasedConnectorConfig = types.ListValueMust(t, vs)
 }
 
@@ -19992,6 +20110,7 @@ func (m *TableSpecificConfig_SdkV2) GetWorkdayReportParameters(ctx context.Conte
 func (m *TableSpecificConfig_SdkV2) SetWorkdayReportParameters(ctx context.Context, v IngestionPipelineDefinitionWorkdayReportParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workday_report_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkdayReportParameters = types.ListValueMust(t, vs)
 }
 
@@ -20162,6 +20281,7 @@ func (m *TikTokAdsOptions_SdkV2) GetCustomReportOptions(ctx context.Context) (Ti
 func (m *TikTokAdsOptions_SdkV2) SetCustomReportOptions(ctx context.Context, v TikTokAdsOptionsTikTokAdsCustomReportOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_report_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomReportOptions = types.ListValueMust(t, vs)
 }
 
@@ -20540,6 +20660,7 @@ func (m *Transformer_SdkV2) GetAvroOptions(ctx context.Context) (AvroTransformer
 func (m *Transformer_SdkV2) SetAvroOptions(ctx context.Context, v AvroTransformerOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["avro_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AvroOptions = types.ListValueMust(t, vs)
 }
 
@@ -20566,6 +20687,7 @@ func (m *Transformer_SdkV2) GetJsonOptions(ctx context.Context) (JsonTransformer
 func (m *Transformer_SdkV2) SetJsonOptions(ctx context.Context, v JsonTransformerOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["json_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JsonOptions = types.ListValueMust(t, vs)
 }
 
@@ -20592,6 +20714,7 @@ func (m *Transformer_SdkV2) GetProtobufOptions(ctx context.Context) (ProtobufTra
 func (m *Transformer_SdkV2) SetProtobufOptions(ctx context.Context, v ProtobufTransformerOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["protobuf_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProtobufOptions = types.ListValueMust(t, vs)
 }
 
@@ -21017,6 +21140,7 @@ func (m *UpdateInfo_SdkV2) GetConfig(ctx context.Context) (PipelineSpec_SdkV2, b
 func (m *UpdateInfo_SdkV2) SetConfig(ctx context.Context, v PipelineSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 

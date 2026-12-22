@@ -205,6 +205,7 @@ func (m *AiClassifyRequest_SdkV2) GetOptions(ctx context.Context) (AiClassifyOpt
 func (m *AiClassifyRequest_SdkV2) SetOptions(ctx context.Context, v AiClassifyOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -310,6 +311,7 @@ func (m *AiClassifyResponse_SdkV2) GetMetadata(ctx context.Context) (AiClassifyR
 func (m *AiClassifyResponse_SdkV2) SetMetadata(ctx context.Context, v AiClassifyResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -575,6 +577,7 @@ func (m *AiDecideRequest_SdkV2) GetOptions(ctx context.Context) (AiDecideOptions
 func (m *AiDecideRequest_SdkV2) SetOptions(ctx context.Context, v AiDecideOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -712,6 +715,7 @@ func (m *AiDecideResponse_SdkV2) GetMetadata(ctx context.Context) (AiDecideRespo
 func (m *AiDecideResponse_SdkV2) SetMetadata(ctx context.Context, v AiDecideResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -1196,6 +1200,7 @@ func (m *AiExtractRequest_SdkV2) GetOptions(ctx context.Context) (AiExtractOptio
 func (m *AiExtractRequest_SdkV2) SetOptions(ctx context.Context, v AiExtractOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1299,6 +1304,7 @@ func (m *AiExtractResponse_SdkV2) GetMetadata(ctx context.Context) (AiExtractRes
 func (m *AiExtractResponse_SdkV2) SetMetadata(ctx context.Context, v AiExtractResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -1725,6 +1731,7 @@ func (m *AiParseDocumentRequest_SdkV2) GetOptions(ctx context.Context) (AiParseD
 func (m *AiParseDocumentRequest_SdkV2) SetOptions(ctx context.Context, v AiParseDocumentOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1899,6 +1906,7 @@ func (m *AiParseDocumentResponse_SdkV2) GetMetadata(ctx context.Context) (AiPars
 func (m *AiParseDocumentResponse_SdkV2) SetMetadata(ctx context.Context, v AiParseDocumentResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -2005,13 +2013,12 @@ func (m *AiParseDocumentResponseMetadata_SdkV2) GetFileMetadata(ctx context.Cont
 func (m *AiParseDocumentResponseMetadata_SdkV2) SetFileMetadata(ctx context.Context, v AiParseDocumentFileMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileMetadata = types.ListValueMust(t, vs)
 }
 
 // The AI Functions Asynchronous API lets you process large volumes of requests
-// as a batch in a single call. It is in Beta: a workspace admin must turn on
-// the **AI Functions Asynchronous API** preview on the workspace Previews page
-// before you can call it.
+// as a batch in a single call.
 //
 // For examples, see
 // [`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),
@@ -2020,11 +2027,28 @@ func (m *AiParseDocumentResponseMetadata_SdkV2) SetFileMetadata(ctx context.Cont
 type Batch_SdkV2 struct {
 	// Output only. The time when the batch was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The AI function, for example `ai_parse_document`.
+	// The AI function: `ai_classify`, `ai_decide`, `ai_extract`, or
+	// `ai_parse_document`.
 	Endpoint types.String `tfsdk:"endpoint"`
-	// Unity Catalog volume path of the JSONL input file. Each line is one
-	// request, in the form `{"custom_id": ..., "body": ...}`. The file can hold
-	// up to 50,000 requests and be up to 200 MiB.
+	// Unity Catalog volume path of the JSONL input file (or a volume directory
+	// for `ai_parse_document`). Each line is one request in the form
+	// `{"custom_id": ..., "body": ...}`, up to 50,000 requests and 200 MiB.
+	//
+	// `body` holds per-request arguments under their SQL parameter names (see
+	// `params`). Inline binary and base64 media inputs are not supported; pass
+	// Unity Catalog volume paths for multimodal media (for example, documents
+	// for `ai_parse_document` and image files for `ai_decide`).
+	//
+	// For example, a line for `ai_classify` with per-row `labels`:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"content": "The mug arrived
+	// damaged.", "labels": ["refund", "support"]}} ```
+	//
+	// For example, a line for `ai_decide` with an image in a volume:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"state": [{"type": "text",
+	// "text": "The mug arrived damaged."}, {"type": "image", "file":
+	// "/Volumes/main/default/batch/ticket-1.png"}]}} ```
 	InputRef types.String `tfsdk:"input_ref"`
 	// Output only. Unique identifier of the batch, returned by create. Format:
 	// `batch_<id>`.
@@ -2035,10 +2059,20 @@ type Batch_SdkV2 struct {
 	// ...}`, or `{"custom_id": ..., "error": {"type": ..., "message": ...}}`
 	// for a request that failed or did not finish.
 	OutputRef types.String `tfsdk:"output_ref"`
-	// Parameters of the function other than its input, applied to every request
-	// in the batch, for example `schema` for `ai_extract`. Put function
-	// options, such as `version`, in a nested `options` object. For the
-	// parameters of each function, see [AI
+	// Parameters applied to every request in the batch, using each function's
+	// SQL parameter names. Put function options, such as `version`, in a nested
+	// `options` object.
+	//
+	// Argument placement follows each function's SQL signature:
+	//
+	// - **Constant literal parameters in SQL** (for example, `schema`,
+	// `questions`, or `options`): go in `params` only. - **SQL expression
+	// parameters** (for example, `content`, `state`, or `labels`): go in every
+	// request's `body`. Non-input expression parameters (such as `labels`) can
+	// alternatively go in `params` to share one value across the batch, never
+	// in both.
+	//
+	// For each function's parameters, see the SQL docs at [AI
 	// Functions](/large-language-models/ai-functions).
 	Params types.Map `tfsdk:"params"`
 	// Output only. The percentage of requests that are processed, from 0 to
@@ -2048,10 +2082,10 @@ type Batch_SdkV2 struct {
 	// when you get a batch, not when you list batches.
 	RequestCounts types.List `tfsdk:"request_counts"`
 	// Output only. The status of the batch. A batch starts as `PENDING`, runs
-	// as `IN_PROGRESS`, is `FINALIZING` while the output file is written, and
-	// ends as `COMPLETED`. A running batch that is cancelled is `CANCELLING`,
-	// then `CANCELLED`. A `COMPLETED` batch can include requests that failed,
-	// and a `FAILED` batch has no `output_ref`.
+	// as `IN_PROGRESS` until the output file is written, and ends as
+	// `COMPLETED`. A running batch that is cancelled is `CANCELLING`, then
+	// `CANCELLED`. A `COMPLETED` batch can include requests that failed, and a
+	// `FAILED` batch has no `output_ref`.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -2208,6 +2242,7 @@ func (m *Batch_SdkV2) GetRequestCounts(ctx context.Context) (BatchRequestCounts_
 func (m *Batch_SdkV2) SetRequestCounts(ctx context.Context, v BatchRequestCounts_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["request_counts"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RequestCounts = types.ListValueMust(t, vs)
 }
 
@@ -2453,6 +2488,7 @@ func (m *CreateBatchRequest_SdkV2) GetBatch(ctx context.Context) (Batch_SdkV2, b
 func (m *CreateBatchRequest_SdkV2) SetBatch(ctx context.Context, v Batch_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["batch"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Batch = types.ListValueMust(t, vs)
 }
 

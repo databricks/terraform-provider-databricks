@@ -20,6 +20,10 @@ func (ShareDetail) CustomizeSchema(s *common.CustomizableSchema) *common.Customi
 	s.SchemaPath("name").SetComputed()
 	s.SchemaPath("object", "added_at").SetComputed()
 	s.SchemaPath("object", "added_by").SetComputed()
+	// The SDK only has this server-set field once the API promotes it.
+	if sch, err := common.SchemaPath(s.GetSchemaMap(), "object", "global_distribution_status"); err == nil {
+		sch.Computed = true
+	}
 	s.SchemaPath("object", "data_object_type").SetRequired()
 	s.SchemaPath("object", "status").SetComputed()
 	s.SchemaPath("object", "partition", "value", "op").SetRequired()

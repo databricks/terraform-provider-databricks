@@ -114,13 +114,15 @@ type GenieAgent struct {
 	// Time when the Genie Agent was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The definition of the Genie Agent: its sample questions, resources,
-	// instructions, and benchmarks. Create requires at least one table, volume,
-	// MCP connection, or sub-agent in `resources`. Returned on get and on list
-	// with `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted
-	// definition unchanged. A definition that the service would not store
-	// exactly as submitted is rejected with INVALID_PARAMETER_VALUE, for
-	// example a column config for a column that doesn't exist, or a column
-	// display name when display names are disabled for the workspace.
+	// instructions, benchmarks, and skills. Create requires at least one table,
+	// volume, MCP connection, or sub-agent in `resources`. Returned on get and
+	// on list with `GENIE_AGENT_VIEW_FULL`. Update preserves stored skills when
+	// `skills` is omitted and keeps attached sub-agents when their list is
+	// empty or omitted. Empty `skills` clears the list and is omitted from the
+	// response. Values the service cannot store as submitted are rejected with
+	// INVALID_PARAMETER_VALUE, for example a column config for a column that
+	// doesn't exist or a column display name when display names are disabled
+	// for the workspace.
 	Definition types.Object `tfsdk:"definition"`
 	// Description of the Genie Agent.
 	//

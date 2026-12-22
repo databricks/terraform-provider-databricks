@@ -2,7 +2,9 @@
 subcategory: "AI/BI"
 ---
 # databricks_zero_ops_agent Data Source
-[![Private Preview](https://img.shields.io/badge/Release_Stage-Private_Preview-blueviolet)](https://docs.databricks.com/aws/en/release-notes/release-types)
+[![Public Beta](https://img.shields.io/badge/Release_Stage-Public_Beta-orange)](https://docs.databricks.com/aws/en/release-notes/release-types)
+
+[API Documentation](https://docs.databricks.com/api/workspace/zeroops)
 
 Reads the configuration of a Genie ZeroOps Agent by its resource name.
 The caller must have the `CAN_VIEW` permission level or higher on the agent.
@@ -29,7 +31,9 @@ The following arguments are supported:
 
 ## Attributes
 The following attributes are exported:
-* `automatic_maintenance` (ZeroOpsAgentAutomaticMaintenance) - Configures automatic maintenance. This field must be explicitly set
+* `automatic_maintenance` (ZeroOpsAgentAutomaticMaintenance) - Configures automatic maintenance. This field must be explicitly set.
+  
+  Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger retries yet
 * `create_time` (string) - Time the agent was created, in UTC
 * `custom_instructions_path` (string) - Path to a workspace file containing custom instructions for the agent.
   
@@ -80,10 +84,14 @@ The following attributes are exported:
   Use other selectors, such as `tag`, to monitor more jobs
 * `owner` (OwnerSelector) - Selects assets owned by the specified identity. Supports one owner selector
   per scope list
-* `run_as` (RunAsSelector) - Selects assets running as this identity. Supports up to 3 run-as selectors
+* `run_as` (RunAsSelector) - Selects assets running as this identity. Supports up to 10 run-as selectors
   per scope list
 * `schema` (string) - Fully qualified name of a Unity Catalog schema whose tables the agent monitors,
-  in the format `catalog.schema`. Supports up to 500 schema selectors per scope list
+  in the format `catalog.schema`. Supports up to 500 schema selectors per scope list.
+  
+  Newly added schemas must be accessible to the caller and have Data Quality Monitoring
+  (DQM) enabled. This API does not enable DQM. Without DQM, ZeroOps cannot detect
+  data quality issues in the schema
 * `tag` (TagSelector) - Selects assets carrying this tag. Supports up to 10 tag selectors per
   scope list
 
@@ -111,7 +119,9 @@ The following attributes are exported:
 
 ### ZeroOpsAgentAutomaticMaintenance
 * `mode` (string) - Controls which maintenance actions the agent may take automatically.
-  This field must be explicitly set. Possible values are: `BASIC_RETRY_ONLY`, `NO_AUTOMATIC_MAINTENANCE`
+  This field must be explicitly set.
+  
+  Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger retries yet. Possible values are: `BASIC_RETRY_ONLY`, `NO_AUTOMATIC_MAINTENANCE`
 
 ### ZeroOpsAgentScope
 * `exclude` (list of ExcludeAssetSelector) - Assets to exclude by ID, even if an inclusion rule matches

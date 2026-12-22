@@ -763,3 +763,20 @@ func TestUpdateShareComplexDiff(t *testing.T) {
 		Resource: ResourceShare(),
 	}.ApplyNoError(t)
 }
+
+func TestClearField(t *testing.T) {
+	type withField struct {
+		Name                     string
+		GlobalDistributionStatus *string
+	}
+	type withoutField struct{ Name string }
+
+	status := "ENABLED"
+	present := withField{Name: "a", GlobalDistributionStatus: &status}
+	clearField(&present, "GlobalDistributionStatus")
+	assert.Equal(t, withField{Name: "a"}, present)
+
+	absent := withoutField{Name: "a"}
+	clearField(&absent, "GlobalDistributionStatus")
+	assert.Equal(t, withoutField{Name: "a"}, absent)
+}

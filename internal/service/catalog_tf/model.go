@@ -4264,8 +4264,8 @@ func (m ColumnTagValueExtraction) Type(ctx context.Context) attr.Type {
 
 // A connection that is dependent on a SQL object.
 type ConnectionDependency struct {
-	// Full name of the dependent connection, in the form of
-	// __connection_name__.
+	// Name of the dependent connection: connection_name or
+	// catalog.schema.connection_name.
 	ConnectionName types.String `tfsdk:"connection_name"`
 }
 
@@ -46022,13 +46022,15 @@ type UpdatePolicyRequest struct {
 	// Required. The type of the securable to update the policy for.
 	OnSecurableType types.String `tfsdk:"-"`
 	// Optional fields to update. This is the request body for updating a
-	// policy. Use `update_mask` field to specify which fields in the request is
-	// to be updated. - If `update_mask` is empty or "*", all specified fields
-	// will be updated. - If `update_mask` is specified, only the fields
-	// specified in the `update_mask` will be updated. If a field is specified
-	// in `update_mask` and not set in the request, the field will be cleared.
-	// Users can use the update mask to explicitly unset optional fields such as
-	// `exception_principals` and `when_condition`.
+	// policy. Use the `update_mask` field to specify which fields in the
+	// request are updated. - If `update_mask` is unset, only the fields set in
+	// the request are updated. - If `update_mask` is empty, none of the request
+	// is applied. - If `update_mask` is "*", the request must set
+	// `for_securable_type`, `policy_type` and `to_principals`. Fields the
+	// request leaves out keep their stored values. - If `update_mask` lists
+	// fields, only those fields are updated. A listed `comment`,
+	// `except_principals`, `when_condition` or `match_columns` that the request
+	// leaves out is cleared.
 	PolicyInfo types.Object `tfsdk:"policy_info"`
 	// Optional. The update mask field for specifying user intentions on which
 	// fields to update in the request.

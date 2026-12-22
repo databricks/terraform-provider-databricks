@@ -2558,8 +2558,9 @@ type UpdateDeploymentRequest struct {
 	// Resource name of the deployment. Format: deployments/{deployment_id}
 	Name types.String `tfsdk:"-"`
 	// The fields to update; supported paths are `display_name`,
-	// `deployment_mode`, `target_name`, and `workspace_info`. An empty mask or
-	// any other path returns INVALID_PARAMETER_VALUE.
+	// `deployment_mode`, `target_name`, `workspace_info`, and
+	// `sibling_targets`. An empty mask or any other path returns
+	// INVALID_PARAMETER_VALUE.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -2824,6 +2825,10 @@ type Version struct {
 	// mismatch, so a deploy racing against a concurrent deploy is rejected
 	// rather than silently overwriting it.
 	PreviousVersionId types.String `tfsdk:"previous_version_id"`
+	// What created this version, as the client reports it. Set by the client on
+	// creation and immutable thereafter. Unset when the client does not report
+	// it.
+	Source types.Object `tfsdk:"source"`
 	// Status of the version: IN_PROGRESS or COMPLETED.
 	Status types.String `tfsdk:"status"`
 	// Target name of the deployment, captured at the time of this version.
@@ -2874,6 +2879,15 @@ func (to *Version) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Vers
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				// Recursively sync the fields of Source
+				toSource.SyncFieldsDuringCreateOrUpdate(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2916,6 +2930,14 @@ func (to *Version) SyncFieldsDuringRead(ctx context.Context, from Version) {
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				toSource.SyncFieldsDuringRead(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2946,6 +2968,7 @@ func (m Version) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["operations"] = attrs["operations"].(tfschema.ListNestedAttributeBuilder).AddPlanModifier(listplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["previous_version_id"] = attrs["previous_version_id"].SetOptional()
 	attrs["previous_version_id"] = attrs["previous_version_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["source"] = attrs["source"].SetOptional()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["target_name"] = attrs["target_name"].SetOptional()
 	attrs["target_name"] = attrs["target_name"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
@@ -2969,6 +2992,7 @@ func (m Version) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Ty
 	return map[string]reflect.Type{
 		"git_info":       reflect.TypeFor[GitInfo](),
 		"operations":     reflect.TypeFor[StagedOperation](),
+		"source":         reflect.TypeFor[VersionSource](),
 		"workspace_info": reflect.TypeFor[WorkspaceInfo](),
 	}
 }
@@ -2992,6 +3016,7 @@ func (m Version) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"name":                m.Name,
 			"operations":          m.Operations,
 			"previous_version_id": m.PreviousVersionId,
+			"source":              m.Source,
 			"status":              m.Status,
 			"target_name":         m.TargetName,
 			"version_id":          m.VersionId,
@@ -3018,6 +3043,7 @@ func (m Version) Type(ctx context.Context) attr.Type {
 				ElemType: StagedOperation{}.Type(ctx),
 			},
 			"previous_version_id": types.StringType,
+			"source":              VersionSource{}.Type(ctx),
 			"status":              types.StringType,
 			"target_name":         types.StringType,
 			"version_id":          types.StringType,
@@ -3078,6 +3104,31 @@ func (m *Version) SetOperations(ctx context.Context, v []StagedOperation) {
 	m.Operations = types.ListValueMust(t, vs)
 }
 
+// GetSource returns the value of the Source field in Version as
+// a VersionSource value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Version) GetSource(ctx context.Context) (VersionSource, bool) {
+	var e VersionSource
+	if m.Source.IsNull() || m.Source.IsUnknown() {
+		return e, false
+	}
+	var v VersionSource
+	d := m.Source.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSource sets the value of the Source field in Version.
+func (m *Version) SetSource(ctx context.Context, v VersionSource) {
+	vs := v.ToObjectValue(ctx)
+	m.Source = vs
+}
+
 // GetWorkspaceInfo returns the value of the WorkspaceInfo field in Version as
 // a WorkspaceInfo value.
 // If the field is unknown or null, the boolean return value is false.
@@ -3101,6 +3152,62 @@ func (m *Version) GetWorkspaceInfo(ctx context.Context) (WorkspaceInfo, bool) {
 func (m *Version) SetWorkspaceInfo(ctx context.Context, v WorkspaceInfo) {
 	vs := v.ToObjectValue(ctx)
 	m.WorkspaceInfo = vs
+}
+
+// What created a version, as the client reports it.
+type VersionSource struct {
+	// The auto-deploy attempt that created the version, in the format
+	// `webhook-triggers/{trigger_id}/attempts/{attempt_id}`, where both IDs are
+	// lowercase UUIDs. Requires `kind` to be `VERSION_SOURCE_KIND_AUTO_DEPLOY`.
+	AutoDeployAttempt types.String `tfsdk:"auto_deploy_attempt"`
+	// The kind of client that created the version.
+	Kind types.String `tfsdk:"kind"`
+}
+
+func (to *VersionSource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from VersionSource) {
+}
+
+func (to *VersionSource) SyncFieldsDuringRead(ctx context.Context, from VersionSource) {
+}
+
+func (m VersionSource) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["auto_deploy_attempt"] = attrs["auto_deploy_attempt"].SetOptional()
+	attrs["kind"] = attrs["kind"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in VersionSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m VersionSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, VersionSource
+// only implements ToObjectValue() and Type().
+func (m VersionSource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"auto_deploy_attempt": m.AutoDeployAttempt,
+			"kind":                m.Kind,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m VersionSource) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"auto_deploy_attempt": types.StringType,
+			"kind":                types.StringType,
+		},
+	}
 }
 
 // Workspace location of a bundle deployment, captured at deploy time.

@@ -6,7 +6,7 @@ subcategory: "Lakewatch"
 
 [API Documentation](https://docs.databricks.com/api/workspace/lakewatch)
 
-Lists the detection rule templates that Databricks publishes in the Lakewatch Content Library. Results contain rule metadata without `template`, `revision` and `release_notes`. Use the `databricks_lakewatch_content_library_rule` data source to retrieve them for one rule.
+Lists the detection rule templates that Databricks publishes in the Lakewatch Content Library. Results contain rule metadata without `template`. Use the `databricks_lakewatch_content_library_rule` data source to retrieve the template of one rule.
 
 This data source can only be used with a workspace-level provider.
 
@@ -22,7 +22,7 @@ output "content_library_rule_names" {
 }
 ```
 
-Filter the list by its fields, such as `severity`, `rule_type`, `parser_ids`, `mitre_tactics` and `mitre_technique_ids`. The list does not include `template`, `revision` or `release_notes`, so it has no description, SQL or revision. Read those for one rule with `databricks_lakewatch_content_library_rule`.
+Filter the list by its fields, such as `severity`, `rule_type`, `parser_ids`, `mitre_tactics` and `mitre_technique_ids`. The list does not include `template`, so it has no description or SQL. Read those for one rule with `databricks_lakewatch_content_library_rule`.
 
 ```hcl
 variable "parser_id" {
@@ -73,12 +73,8 @@ This data source exports a single attribute, `content_library_rules`. It is a li
   IDs. Empty when the publisher indexed no technique names
 * `name` (string) - Resource name. Format: `content-library/rules/{content_resource_id}`
 * `parser_ids` (list of string) - Parser IDs the rule uses. Flat union of the parser IDs in `template.table_parameters`
-* `release_notes` (string) - Release notes for `revision`, when the publisher wrote them. Set by GetContentLibraryRule;
-  List omits it
 * `resource` (string) - The rule's authored name in the Content Library. A rule created from it may have a different
   name
-* `revision` (integer) - The rule's own revision in the Content Library. It goes up only when this rule's published
-  content changes. Set by GetContentLibraryRule; List omits it
 * `rule_type` (string) - How the rule runs: on a schedule or on a stream. List includes this field but omits
   `template.streaming`. Possible values are: `SCHEDULED`, `STREAMING`
 * `severity` (string) - Free-form severity label. Unset when no severity is provided

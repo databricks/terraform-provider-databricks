@@ -318,9 +318,9 @@ func NewVectorSearchIndexes(client *client.DatabricksClient) *VectorSearchIndexe
 	}
 }
 
-// **Index**: An efficient representation of your embedding vectors that
-// supports real-time and efficient approximate nearest neighbor (ANN) search
-// queries.
+// **Index**: An efficient representation of your data that supports real-time
+// vector (approximate nearest neighbor, ANN), full-text keyword, and hybrid
+// search queries.
 //
 // There are 2 types of AI Search indexes: - **Delta Sync Index**: An index that
 // automatically syncs with a source Delta Table, automatically and

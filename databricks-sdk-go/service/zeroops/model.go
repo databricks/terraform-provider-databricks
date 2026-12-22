@@ -64,8 +64,8 @@ type CreateZeroOpsAgentRequest struct {
 	ZeroOpsAgent ZeroOpsAgent `json:"zero_ops_agent"`
 	// Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or
 	// hyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If
-	// omitted, the server generates an ID. An ID that would produce an existing
-	// resource name returns `ALREADY_EXISTS`.
+	// you omit the ID, the server generates one. If the ID is already in use,
+	// the API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`.
 	ZeroOpsAgentId string `json:"-" url:"zero_ops_agent_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -80,7 +80,7 @@ func (s CreateZeroOpsAgentRequest) MarshalJSON() ([]byte, error) {
 }
 
 type DeleteZeroOpsAgentRequest struct {
-	// The agent to delete, identified by its resource name:
+	// The agent to remove, identified by its resource name:
 	// `agents/{zero_ops_agent_id}`.
 	Name string `json:"-" url:"-"`
 }
@@ -197,12 +197,16 @@ type IncludeAssetSelector struct {
 	// Selects assets owned by the specified identity. Supports one owner
 	// selector per scope list.
 	Owner *OwnerSelector `json:"owner,omitempty"`
-	// Selects assets running as this identity. Supports up to 3 run-as
+	// Selects assets running as this identity. Supports up to 10 run-as
 	// selectors per scope list.
 	RunAs *RunAsSelector `json:"run_as,omitempty"`
 	// Fully qualified name of a Unity Catalog schema whose tables the agent
 	// monitors, in the format `catalog.schema`. Supports up to 500 schema
 	// selectors per scope list.
+	//
+	// Newly added schemas must be accessible to the caller and have Data
+	// Quality Monitoring (DQM) enabled. This API does not enable DQM. Without
+	// DQM, ZeroOps cannot detect data quality issues in the schema.
 	Schema string `json:"schema,omitempty"`
 	// Selects assets carrying this tag. Supports up to 10 tag selectors per
 	// scope list.
@@ -546,6 +550,9 @@ func (s *UpdateZeroOpsAgentRequest) UnmarshalJSON(b []byte) error {
 // investigating issues, and other maintenance settings.
 type ZeroOpsAgent struct {
 	// Configures automatic maintenance. This field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	AutomaticMaintenance *ZeroOpsAgentAutomaticMaintenance `json:"automatic_maintenance,omitempty"`
 	// Time the agent was created, in UTC.
 	CreateTime *time.Time `json:"create_time,omitempty"`
@@ -582,7 +589,7 @@ type ZeroOpsAgent struct {
 	//
 	// The agent can monitor assets and query data only if the `run_as` identity
 	// can access them.
-	RunAs ExecutionIdentity `json:"run_as"`
+	RunAs *ExecutionIdentity `json:"run_as,omitempty"`
 	// Rules defining which assets the agent monitors. If the scope is omitted
 	// or its inclusion list is empty, the agent does not monitor any assets.
 	// When determining the scope, all "include" rules are applied first, and
@@ -650,6 +657,9 @@ func (s ZeroOpsAgentAccessControlResponse) MarshalJSON() ([]byte, error) {
 type ZeroOpsAgentAutomaticMaintenance struct {
 	// Controls which maintenance actions the agent may take automatically. This
 	// field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	Mode ZeroOpsAgentAutomaticMaintenanceMode `json:"mode,omitempty"`
 }
 

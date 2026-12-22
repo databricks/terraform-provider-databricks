@@ -452,6 +452,7 @@ func (m *CreateManagedMemoryEntryRequest_SdkV2) GetManagedMemoryEntry(ctx contex
 func (m *CreateManagedMemoryEntryRequest_SdkV2) SetManagedMemoryEntry(ctx context.Context, v ManagedMemoryEntry_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_memory_entry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedMemoryEntry = types.ListValueMust(t, vs)
 }
 
@@ -557,6 +558,7 @@ func (m *CreateManagedMemoryStoreRequest_SdkV2) GetManagedMemoryStore(ctx contex
 func (m *CreateManagedMemoryStoreRequest_SdkV2) SetManagedMemoryStore(ctx context.Context, v ManagedMemoryStore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_memory_store"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedMemoryStore = types.ListValueMust(t, vs)
 }
 
@@ -668,6 +670,7 @@ func (m *CreateSessionRequest_SdkV2) GetSession(ctx context.Context) (Session_Sd
 func (m *CreateSessionRequest_SdkV2) SetSession(ctx context.Context, v Session_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["session"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Session = types.ListValueMust(t, vs)
 }
 
@@ -771,6 +774,7 @@ func (m *CreateSessionStoreRequest_SdkV2) GetSessionStore(ctx context.Context) (
 func (m *CreateSessionStoreRequest_SdkV2) SetSessionStore(ctx context.Context, v SessionStore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["session_store"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SessionStore = types.ListValueMust(t, vs)
 }
 
@@ -1379,6 +1383,7 @@ func (m *ForkSessionResponse_SdkV2) GetSession(ctx context.Context) (Session_Sdk
 func (m *ForkSessionResponse_SdkV2) SetSession(ctx context.Context, v Session_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["session"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Session = types.ListValueMust(t, vs)
 }
 
@@ -1785,6 +1790,7 @@ func (m *GrantMemoryStorePermissionRequest_SdkV2) GetPrincipal(ctx context.Conte
 func (m *GrantMemoryStorePermissionRequest_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -1935,6 +1941,7 @@ func (m *GrantSessionStorePermissionRequest_SdkV2) GetPrincipal(ctx context.Cont
 func (m *GrantSessionStorePermissionRequest_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -3496,6 +3503,7 @@ func (m *ManagedMemoryEntrySearchResult_SdkV2) GetManagedMemoryEntry(ctx context
 func (m *ManagedMemoryEntrySearchResult_SdkV2) SetManagedMemoryEntry(ctx context.Context, v ManagedMemoryEntry_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_memory_entry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedMemoryEntry = types.ListValueMust(t, vs)
 }
 
@@ -3645,6 +3653,7 @@ func (m *ManagedMemoryStore_SdkV2) GetStorageBackend(ctx context.Context) (Stora
 func (m *ManagedMemoryStore_SdkV2) SetStorageBackend(ctx context.Context, v StorageBackend_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["storage_backend"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StorageBackend = types.ListValueMust(t, vs)
 }
 
@@ -3748,6 +3757,7 @@ func (m *MemoryStorePermission_SdkV2) GetPrincipal(ctx context.Context) (StorePr
 func (m *MemoryStorePermission_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -3895,6 +3905,7 @@ func (m *PopSessionItemResponse_SdkV2) GetItem(ctx context.Context) (SessionItem
 func (m *PopSessionItemResponse_SdkV2) SetItem(ctx context.Context, v SessionItem_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["item"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Item = types.ListValueMust(t, vs)
 }
 
@@ -3998,6 +4009,7 @@ func (m *RevokeMemoryStorePermissionRequest_SdkV2) GetPrincipal(ctx context.Cont
 func (m *RevokeMemoryStorePermissionRequest_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -4143,6 +4155,7 @@ func (m *RevokeSessionStorePermissionRequest_SdkV2) GetPrincipal(ctx context.Con
 func (m *RevokeSessionStorePermissionRequest_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -4912,6 +4925,7 @@ func (m *SessionStorePermission_SdkV2) GetPrincipal(ctx context.Context) (StoreP
 func (m *SessionStorePermission_SdkV2) SetPrincipal(ctx context.Context, v StorePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -5134,6 +5148,7 @@ func (m *UpdateManagedMemoryEntryRequest_SdkV2) GetManagedMemoryEntry(ctx contex
 func (m *UpdateManagedMemoryEntryRequest_SdkV2) SetManagedMemoryEntry(ctx context.Context, v ManagedMemoryEntry_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_memory_entry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedMemoryEntry = types.ListValueMust(t, vs)
 }
 
@@ -5242,6 +5257,7 @@ func (m *UpdateManagedMemoryStoreRequest_SdkV2) GetManagedMemoryStore(ctx contex
 func (m *UpdateManagedMemoryStoreRequest_SdkV2) SetManagedMemoryStore(ctx context.Context, v ManagedMemoryStore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_memory_store"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedMemoryStore = types.ListValueMust(t, vs)
 }
 
@@ -5351,6 +5367,7 @@ func (m *UpdateSessionRequest_SdkV2) GetSession(ctx context.Context) (Session_Sd
 func (m *UpdateSessionRequest_SdkV2) SetSession(ctx context.Context, v Session_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["session"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Session = types.ListValueMust(t, vs)
 }
 
@@ -5458,5 +5475,6 @@ func (m *UpdateSessionStoreRequest_SdkV2) GetSessionStore(ctx context.Context) (
 func (m *UpdateSessionStoreRequest_SdkV2) SetSessionStore(ctx context.Context, v SessionStore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["session_store"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SessionStore = types.ListValueMust(t, vs)
 }

@@ -29,6 +29,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/iam"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/iamv2"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/jobs"
+	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/knowledge"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/knowledgeassistants"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/lakewatch"
 	"github.com/databricks/databricks-sdk-go/experimental/mocks/service/marketplace"
@@ -133,6 +134,7 @@ func NewMockWorkspaceClient(t interface {
 			InstanceProfiles:                    compute.NewMockInstanceProfilesInterface(t),
 			IpAccessLists:                       settings.NewMockIpAccessListsInterface(t),
 			Jobs:                                jobs.NewMockJobsInterface(t),
+			Knowledge:                           knowledge.NewMockKnowledgeInterface(t),
 			KnowledgeAssistants:                 knowledgeassistants.NewMockKnowledgeAssistantsInterface(t),
 			Lakeview:                            dashboards.NewMockLakeviewInterface(t),
 			LakeviewEmbedded:                    dashboards.NewMockLakeviewEmbeddedInterface(t),
@@ -916,6 +918,14 @@ func (m *MockWorkspaceClient) GetMockJobsAPI() *jobs.MockJobsInterface {
 	api, ok := m.WorkspaceClient.Jobs.(*jobs.MockJobsInterface)
 	if !ok {
 		panic(fmt.Sprintf("expected Jobs to be *jobs.MockJobsInterface, actual was %T", m.WorkspaceClient.Jobs))
+	}
+	return api
+}
+
+func (m *MockWorkspaceClient) GetMockKnowledgeAPI() *knowledge.MockKnowledgeInterface {
+	api, ok := m.WorkspaceClient.Knowledge.(*knowledge.MockKnowledgeInterface)
+	if !ok {
+		panic(fmt.Sprintf("expected Knowledge to be *knowledge.MockKnowledgeInterface, actual was %T", m.WorkspaceClient.Knowledge))
 	}
 	return api
 }

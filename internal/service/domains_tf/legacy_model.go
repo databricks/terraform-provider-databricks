@@ -126,6 +126,7 @@ func (m *CreateDomainRequest_SdkV2) GetDomain(ctx context.Context) (Domain_SdkV2
 func (m *CreateDomainRequest_SdkV2) SetDomain(ctx context.Context, v Domain_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["domain"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Domain = types.ListValueMust(t, vs)
 }
 
@@ -424,6 +425,7 @@ func (m *Domain_SdkV2) GetIcon(ctx context.Context) (DomainIcon_SdkV2, bool) {
 func (m *Domain_SdkV2) SetIcon(ctx context.Context, v DomainIcon_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["icon"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Icon = types.ListValueMust(t, vs)
 }
 
@@ -848,5 +850,6 @@ func (m *UpdateDomainRequest_SdkV2) GetDomain(ctx context.Context) (Domain_SdkV2
 func (m *UpdateDomainRequest_SdkV2) SetDomain(ctx context.Context, v Domain_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["domain"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Domain = types.ListValueMust(t, vs)
 }

@@ -123,8 +123,8 @@ type CreateZeroOpsAgentRequest struct {
 	ZeroOpsAgent types.Object `tfsdk:"zero_ops_agent"`
 	// Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or
 	// hyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If
-	// omitted, the server generates an ID. An ID that would produce an existing
-	// resource name returns `ALREADY_EXISTS`.
+	// you omit the ID, the server generates one. If the ID is already in use,
+	// the API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`.
 	ZeroOpsAgentId types.String `tfsdk:"-"`
 }
 
@@ -219,7 +219,7 @@ func (m *CreateZeroOpsAgentRequest) SetZeroOpsAgent(ctx context.Context, v ZeroO
 }
 
 type DeleteZeroOpsAgentRequest struct {
-	// The agent to delete, identified by its resource name:
+	// The agent to remove, identified by its resource name:
 	// `agents/{zero_ops_agent_id}`.
 	Name types.String `tfsdk:"-"`
 }
@@ -778,12 +778,16 @@ type IncludeAssetSelector struct {
 	// Selects assets owned by the specified identity. Supports one owner
 	// selector per scope list.
 	Owner types.Object `tfsdk:"owner"`
-	// Selects assets running as this identity. Supports up to 3 run-as
+	// Selects assets running as this identity. Supports up to 10 run-as
 	// selectors per scope list.
 	RunAs types.Object `tfsdk:"run_as"`
 	// Fully qualified name of a Unity Catalog schema whose tables the agent
 	// monitors, in the format `catalog.schema`. Supports up to 500 schema
 	// selectors per scope list.
+	//
+	// Newly added schemas must be accessible to the caller and have Data
+	// Quality Monitoring (DQM) enabled. This API does not enable DQM. Without
+	// DQM, ZeroOps cannot detect data quality issues in the schema.
 	Schema types.String `tfsdk:"schema"`
 	// Selects assets carrying this tag. Supports up to 10 tag selectors per
 	// scope list.
@@ -1801,6 +1805,9 @@ func (m *UpdateZeroOpsAgentRequest) SetZeroOpsAgent(ctx context.Context, v ZeroO
 // investigating issues, and other maintenance settings.
 type ZeroOpsAgent struct {
 	// Configures automatic maintenance. This field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	AutomaticMaintenance types.Object `tfsdk:"automatic_maintenance"`
 	// Time the agent was created, in UTC.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -1912,7 +1919,7 @@ func (m ZeroOpsAgent) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["display_name"] = attrs["display_name"].SetRequired()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
-	attrs["run_as"] = attrs["run_as"].SetRequired()
+	attrs["run_as"] = attrs["run_as"].SetOptional()
 	attrs["scope"] = attrs["scope"].SetOptional()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 
@@ -2249,6 +2256,9 @@ func (m *ZeroOpsAgentAccessControlResponse) SetAllPermissions(ctx context.Contex
 type ZeroOpsAgentAutomaticMaintenance struct {
 	// Controls which maintenance actions the agent may take automatically. This
 	// field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	Mode types.String `tfsdk:"mode"`
 }
 

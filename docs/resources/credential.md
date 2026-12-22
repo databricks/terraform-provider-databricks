@@ -7,7 +7,7 @@ subcategory: "Unity Catalog"
 
 A credential represents an authentication and authorization mechanism for accessing services on your cloud tenant. Each credential is subject to Unity Catalog access-control policies that control which users and groups can access the credential.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 The type of credential to be created is determined by the `purpose` field, which should be either `SERVICE` or `STORAGE`:
 

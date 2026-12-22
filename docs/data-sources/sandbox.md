@@ -42,8 +42,8 @@ The following attributes are exported:
 * `cpu` (number) - Number of vCPUs, set at creation. See
   [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 * `inactivity_timeout` (string) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
-  auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
-  UpdateSandbox
+  auto-stop. Otherwise the minimum is 30s; shorter and negative values are rejected. Can be
+  changed on an existing sandbox with UpdateSandbox
 * `memory_mib` (integer) - Memory in MiB, set at creation. See
   [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 

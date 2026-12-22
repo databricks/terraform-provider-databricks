@@ -271,6 +271,7 @@ func (m *Alert_SdkV2) GetCondition(ctx context.Context) (AlertCondition_SdkV2, b
 func (m *Alert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -410,6 +411,7 @@ func (m *AlertCondition_SdkV2) GetOperand(ctx context.Context) (AlertConditionOp
 func (m *AlertCondition_SdkV2) SetOperand(ctx context.Context, v AlertConditionOperand_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operand"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Operand = types.ListValueMust(t, vs)
 }
 
@@ -436,6 +438,7 @@ func (m *AlertCondition_SdkV2) GetThreshold(ctx context.Context) (AlertCondition
 func (m *AlertCondition_SdkV2) SetThreshold(ctx context.Context, v AlertConditionThreshold_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["threshold"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Threshold = types.ListValueMust(t, vs)
 }
 
@@ -532,6 +535,7 @@ func (m *AlertConditionOperand_SdkV2) GetColumn(ctx context.Context) (AlertOpera
 func (m *AlertConditionOperand_SdkV2) SetColumn(ctx context.Context, v AlertOperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Column = types.ListValueMust(t, vs)
 }
 
@@ -628,6 +632,7 @@ func (m *AlertConditionThreshold_SdkV2) GetValue(ctx context.Context) (AlertOper
 func (m *AlertConditionThreshold_SdkV2) SetValue(ctx context.Context, v AlertOperandValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
@@ -1007,6 +1012,7 @@ func (m *AlertQuery_SdkV2) GetOptions(ctx context.Context) (QueryOptions_SdkV2, 
 func (m *AlertQuery_SdkV2) SetOptions(ctx context.Context, v QueryOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1406,6 +1412,7 @@ func (m *AlertV2_SdkV2) GetEffectiveRunAs(ctx context.Context) (AlertV2RunAs_Sdk
 func (m *AlertV2_SdkV2) SetEffectiveRunAs(ctx context.Context, v AlertV2RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveRunAs = types.ListValueMust(t, vs)
 }
 
@@ -1432,6 +1439,7 @@ func (m *AlertV2_SdkV2) GetEvaluation(ctx context.Context) (AlertV2Evaluation_Sd
 func (m *AlertV2_SdkV2) SetEvaluation(ctx context.Context, v AlertV2Evaluation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["evaluation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Evaluation = types.ListValueMust(t, vs)
 }
 
@@ -1484,6 +1492,7 @@ func (m *AlertV2_SdkV2) GetRunAs(ctx context.Context) (AlertV2RunAs_SdkV2, bool)
 func (m *AlertV2_SdkV2) SetRunAs(ctx context.Context, v AlertV2RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -1510,6 +1519,7 @@ func (m *AlertV2_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2, bo
 func (m *AlertV2_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -1685,6 +1695,7 @@ func (m *AlertV2Evaluation_SdkV2) GetNotification(ctx context.Context) (AlertV2N
 func (m *AlertV2Evaluation_SdkV2) SetNotification(ctx context.Context, v AlertV2Notification_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notification = types.ListValueMust(t, vs)
 }
 
@@ -1711,6 +1722,7 @@ func (m *AlertV2Evaluation_SdkV2) GetSource(ctx context.Context) (AlertV2Operand
 func (m *AlertV2Evaluation_SdkV2) SetSource(ctx context.Context, v AlertV2OperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -1737,6 +1749,7 @@ func (m *AlertV2Evaluation_SdkV2) GetThreshold(ctx context.Context) (AlertV2Oper
 func (m *AlertV2Evaluation_SdkV2) SetThreshold(ctx context.Context, v AlertV2Operand_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["threshold"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Threshold = types.ListValueMust(t, vs)
 }
 
@@ -1982,6 +1995,7 @@ func (m *AlertV2Operand_SdkV2) GetColumn(ctx context.Context) (AlertV2OperandCol
 func (m *AlertV2Operand_SdkV2) SetColumn(ctx context.Context, v AlertV2OperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Column = types.ListValueMust(t, vs)
 }
 
@@ -2008,6 +2022,7 @@ func (m *AlertV2Operand_SdkV2) GetValue(ctx context.Context) (AlertV2OperandValu
 func (m *AlertV2Operand_SdkV2) SetValue(ctx context.Context, v AlertV2OperandValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
@@ -2753,6 +2768,7 @@ func (m *CreateAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2,
 func (m *CreateAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -2857,6 +2873,7 @@ func (m *CreateAlertRequest_SdkV2) GetAlert(ctx context.Context) (CreateAlertReq
 func (m *CreateAlertRequest_SdkV2) SetAlert(ctx context.Context, v CreateAlertRequestAlert_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -3008,6 +3025,7 @@ func (m *CreateAlertRequestAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *CreateAlertRequestAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -3103,6 +3121,7 @@ func (m *CreateAlertV2Request_SdkV2) GetAlert(ctx context.Context) (AlertV2_SdkV
 func (m *CreateAlertV2Request_SdkV2) SetAlert(ctx context.Context, v AlertV2_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -3206,6 +3225,7 @@ func (m *CreateDefaultWarehouseOverrideRequest_SdkV2) GetDefaultWarehouseOverrid
 func (m *CreateDefaultWarehouseOverrideRequest_SdkV2) SetDefaultWarehouseOverride(ctx context.Context, v DefaultWarehouseOverride_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_warehouse_override"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWarehouseOverride = types.ListValueMust(t, vs)
 }
 
@@ -3309,6 +3329,7 @@ func (m *CreateQueryRequest_SdkV2) GetQuery(ctx context.Context) (CreateQueryReq
 func (m *CreateQueryRequest_SdkV2) SetQuery(ctx context.Context, v CreateQueryRequestQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -3693,6 +3714,7 @@ func (m *CreateVisualizationRequest_SdkV2) GetVisualization(ctx context.Context)
 func (m *CreateVisualizationRequest_SdkV2) SetVisualization(ctx context.Context, v CreateVisualizationRequestVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -4016,6 +4038,7 @@ func (m *CreateWarehouseRequest_SdkV2) GetChannel(ctx context.Context) (Channel_
 func (m *CreateWarehouseRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -4042,6 +4065,7 @@ func (m *CreateWarehouseRequest_SdkV2) GetTags(ctx context.Context) (EndpointTag
 func (m *CreateWarehouseRequest_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -4208,6 +4232,7 @@ func (m *CreateWidget_SdkV2) GetOptions(ctx context.Context) (WidgetOptions_SdkV
 func (m *CreateWidget_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -4537,6 +4562,7 @@ func (m *Dashboard_SdkV2) GetOptions(ctx context.Context) (DashboardOptions_SdkV
 func (m *Dashboard_SdkV2) SetOptions(ctx context.Context, v DashboardOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -4589,6 +4615,7 @@ func (m *Dashboard_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *Dashboard_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -5034,6 +5061,7 @@ func (m *DateRangeValue_SdkV2) GetDateRangeValue(ctx context.Context) (DateRange
 func (m *DateRangeValue_SdkV2) SetDateRangeValue(ctx context.Context, v DateRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_range_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateRangeValue = types.ListValueMust(t, vs)
 }
 
@@ -5748,6 +5776,7 @@ func (m *EditAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2, b
 func (m *EditAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -6007,6 +6036,7 @@ func (m *EditWarehouseRequest_SdkV2) GetChannel(ctx context.Context) (Channel_Sd
 func (m *EditWarehouseRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -6033,6 +6063,7 @@ func (m *EditWarehouseRequest_SdkV2) GetTags(ctx context.Context) (EndpointTags_
 func (m *EditWarehouseRequest_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -6288,6 +6319,7 @@ func (m *EndpointHealth_SdkV2) GetFailureReason(ctx context.Context) (Terminatio
 func (m *EndpointHealth_SdkV2) SetFailureReason(ctx context.Context, v TerminationReason_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failure_reason"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailureReason = types.ListValueMust(t, vs)
 }
 
@@ -6618,6 +6650,7 @@ func (m *EndpointInfo_SdkV2) GetChannel(ctx context.Context) (Channel_SdkV2, boo
 func (m *EndpointInfo_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -6644,6 +6677,7 @@ func (m *EndpointInfo_SdkV2) GetHealth(ctx context.Context) (EndpointHealth_SdkV
 func (m *EndpointInfo_SdkV2) SetHealth(ctx context.Context, v EndpointHealth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -6670,6 +6704,7 @@ func (m *EndpointInfo_SdkV2) GetOdbcParams(ctx context.Context) (OdbcParams_SdkV
 func (m *EndpointInfo_SdkV2) SetOdbcParams(ctx context.Context, v OdbcParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["odbc_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OdbcParams = types.ListValueMust(t, vs)
 }
 
@@ -6696,6 +6731,7 @@ func (m *EndpointInfo_SdkV2) GetTags(ctx context.Context) (EndpointTags_SdkV2, b
 func (m *EndpointInfo_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -6988,6 +7024,7 @@ func (m *EnumValue_SdkV2) GetMultiValuesOptions(ctx context.Context) (MultiValue
 func (m *EnumValue_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -7658,6 +7695,7 @@ func (m *ExternalQuerySource_SdkV2) GetJobInfo(ctx context.Context) (ExternalQue
 func (m *ExternalQuerySource_SdkV2) SetJobInfo(ctx context.Context, v ExternalQuerySourceJobInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobInfo = types.ListValueMust(t, vs)
 }
 
@@ -8964,6 +9002,7 @@ func (m *GetWarehouseResponse_SdkV2) GetChannel(ctx context.Context) (Channel_Sd
 func (m *GetWarehouseResponse_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -8990,6 +9029,7 @@ func (m *GetWarehouseResponse_SdkV2) GetHealth(ctx context.Context) (EndpointHea
 func (m *GetWarehouseResponse_SdkV2) SetHealth(ctx context.Context, v EndpointHealth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -9016,6 +9056,7 @@ func (m *GetWarehouseResponse_SdkV2) GetOdbcParams(ctx context.Context) (OdbcPar
 func (m *GetWarehouseResponse_SdkV2) SetOdbcParams(ctx context.Context, v OdbcParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["odbc_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OdbcParams = types.ListValueMust(t, vs)
 }
 
@@ -9042,6 +9083,7 @@ func (m *GetWarehouseResponse_SdkV2) GetTags(ctx context.Context) (EndpointTags_
 func (m *GetWarehouseResponse_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -9380,6 +9422,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetChannel(ctx context.Conte
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -9406,6 +9449,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetConfigParam(ctx context.C
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetConfigParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfigParam = types.ListValueMust(t, vs)
 }
 
@@ -9484,6 +9528,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetGlobalParam(ctx context.C
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetGlobalParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["global_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GlobalParam = types.ListValueMust(t, vs)
 }
 
@@ -9510,6 +9555,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetSqlConfigurationParameter
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetSqlConfigurationParameters(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_configuration_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlConfigurationParameters = types.ListValueMust(t, vs)
 }
 
@@ -9702,6 +9748,7 @@ func (m *LegacyAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2,
 func (m *LegacyAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -9728,6 +9775,7 @@ func (m *LegacyAlert_SdkV2) GetQuery(ctx context.Context) (AlertQuery_SdkV2, boo
 func (m *LegacyAlert_SdkV2) SetQuery(ctx context.Context, v AlertQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -9754,6 +9802,7 @@ func (m *LegacyAlert_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *LegacyAlert_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -10082,6 +10131,7 @@ func (m *LegacyQuery_SdkV2) GetLastModifiedBy(ctx context.Context) (User_SdkV2, 
 func (m *LegacyQuery_SdkV2) SetLastModifiedBy(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_modified_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastModifiedBy = types.ListValueMust(t, vs)
 }
 
@@ -10108,6 +10158,7 @@ func (m *LegacyQuery_SdkV2) GetOptions(ctx context.Context) (QueryOptions_SdkV2,
 func (m *LegacyQuery_SdkV2) SetOptions(ctx context.Context, v QueryOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -10160,6 +10211,7 @@ func (m *LegacyQuery_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *LegacyQuery_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -10325,6 +10377,7 @@ func (m *LegacyVisualization_SdkV2) GetQuery(ctx context.Context) (LegacyQuery_S
 func (m *LegacyVisualization_SdkV2) SetQuery(ctx context.Context, v LegacyQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -10685,6 +10738,7 @@ func (m *ListAlertsResponseAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *ListAlertsResponseAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -11479,6 +11533,7 @@ func (m *ListQueryHistoryRequest_SdkV2) GetFilterBy(ctx context.Context) (QueryF
 func (m *ListQueryHistoryRequest_SdkV2) SetFilterBy(ctx context.Context, v QueryFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FilterBy = types.ListValueMust(t, vs)
 }
 
@@ -12674,6 +12729,7 @@ func (m *Parameter_SdkV2) GetMultiValuesOptions(ctx context.Context) (MultiValue
 func (m *Parameter_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -13041,6 +13097,7 @@ func (m *QueryBackedValue_SdkV2) GetMultiValuesOptions(ctx context.Context) (Mul
 func (m *QueryBackedValue_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -13381,6 +13438,7 @@ func (m *QueryFilter_SdkV2) GetQueryStartTimeRange(ctx context.Context) (TimeRan
 func (m *QueryFilter_SdkV2) SetQueryStartTimeRange(ctx context.Context, v TimeRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_start_time_range"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryStartTimeRange = types.ListValueMust(t, vs)
 }
 
@@ -13814,6 +13872,7 @@ func (m *QueryInfo_SdkV2) GetChannelUsed(ctx context.Context) (ChannelInfo_SdkV2
 func (m *QueryInfo_SdkV2) SetChannelUsed(ctx context.Context, v ChannelInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel_used"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ChannelUsed = types.ListValueMust(t, vs)
 }
 
@@ -13840,6 +13899,7 @@ func (m *QueryInfo_SdkV2) GetMetrics(ctx context.Context) (QueryMetrics_SdkV2, b
 func (m *QueryInfo_SdkV2) SetMetrics(ctx context.Context, v QueryMetrics_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metrics"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metrics = types.ListValueMust(t, vs)
 }
 
@@ -13866,6 +13926,7 @@ func (m *QueryInfo_SdkV2) GetQuerySource(ctx context.Context) (ExternalQuerySour
 func (m *QueryInfo_SdkV2) SetQuerySource(ctx context.Context, v ExternalQuerySource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QuerySource = types.ListValueMust(t, vs)
 }
 
@@ -14281,6 +14342,7 @@ func (m *QueryMetrics_SdkV2) GetTaskTimeOverTimeRange(ctx context.Context) (Task
 func (m *QueryMetrics_SdkV2) SetTaskTimeOverTimeRange(ctx context.Context, v TaskTimeOverRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_time_over_time_range"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TaskTimeOverTimeRange = types.ListValueMust(t, vs)
 }
 
@@ -14652,6 +14714,7 @@ func (m *QueryParameter_SdkV2) GetDateRangeValue(ctx context.Context) (DateRange
 func (m *QueryParameter_SdkV2) SetDateRangeValue(ctx context.Context, v DateRangeValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_range_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateRangeValue = types.ListValueMust(t, vs)
 }
 
@@ -14678,6 +14741,7 @@ func (m *QueryParameter_SdkV2) GetDateValue(ctx context.Context) (DateValue_SdkV
 func (m *QueryParameter_SdkV2) SetDateValue(ctx context.Context, v DateValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateValue = types.ListValueMust(t, vs)
 }
 
@@ -14704,6 +14768,7 @@ func (m *QueryParameter_SdkV2) GetEnumValue(ctx context.Context) (EnumValue_SdkV
 func (m *QueryParameter_SdkV2) SetEnumValue(ctx context.Context, v EnumValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enum_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnumValue = types.ListValueMust(t, vs)
 }
 
@@ -14730,6 +14795,7 @@ func (m *QueryParameter_SdkV2) GetNumericValue(ctx context.Context) (NumericValu
 func (m *QueryParameter_SdkV2) SetNumericValue(ctx context.Context, v NumericValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["numeric_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NumericValue = types.ListValueMust(t, vs)
 }
 
@@ -14756,6 +14822,7 @@ func (m *QueryParameter_SdkV2) GetQueryBackedValue(ctx context.Context) (QueryBa
 func (m *QueryParameter_SdkV2) SetQueryBackedValue(ctx context.Context, v QueryBackedValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_backed_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryBackedValue = types.ListValueMust(t, vs)
 }
 
@@ -14782,6 +14849,7 @@ func (m *QueryParameter_SdkV2) GetTextValue(ctx context.Context) (TextValue_SdkV
 func (m *QueryParameter_SdkV2) SetTextValue(ctx context.Context, v TextValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["text_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TextValue = types.ListValueMust(t, vs)
 }
 
@@ -15696,6 +15764,7 @@ func (m *ResultManifest_SdkV2) GetSchema(ctx context.Context) (ResultSchema_SdkV
 func (m *ResultManifest_SdkV2) SetSchema(ctx context.Context, v ResultSchema_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schema = types.ListValueMust(t, vs)
 }
 
@@ -16421,6 +16490,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetChannel(ctx context.Contex
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -16447,6 +16517,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetConfigParam(ctx context.Co
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetConfigParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfigParam = types.ListValueMust(t, vs)
 }
 
@@ -16525,6 +16596,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetGlobalParam(ctx context.Co
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetGlobalParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["global_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GlobalParam = types.ListValueMust(t, vs)
 }
 
@@ -16551,6 +16623,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetSqlConfigurationParameters
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetSqlConfigurationParameters(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_configuration_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlConfigurationParameters = types.ListValueMust(t, vs)
 }
 
@@ -16913,6 +16986,7 @@ func (m *StatementResponse_SdkV2) GetManifest(ctx context.Context) (ResultManife
 func (m *StatementResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -16939,6 +17013,7 @@ func (m *StatementResponse_SdkV2) GetResult(ctx context.Context) (ResultData_Sdk
 func (m *StatementResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -16965,6 +17040,7 @@ func (m *StatementResponse_SdkV2) GetStatus(ctx context.Context) (StatementStatu
 func (m *StatementResponse_SdkV2) SetStatus(ctx context.Context, v StatementStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -17081,6 +17157,7 @@ func (m *StatementStatus_SdkV2) GetError(ctx context.Context) (ServiceError_SdkV
 func (m *StatementStatus_SdkV2) SetError(ctx context.Context, v ServiceError_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -17747,6 +17824,7 @@ func (m *TransferOwnershipRequest_SdkV2) GetObjectId(ctx context.Context) (Trans
 func (m *TransferOwnershipRequest_SdkV2) SetObjectId(ctx context.Context, v TransferOwnershipObjectId_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["object_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ObjectId = types.ListValueMust(t, vs)
 }
 
@@ -18025,6 +18103,7 @@ func (m *UpdateAlertRequest_SdkV2) GetAlert(ctx context.Context) (UpdateAlertReq
 func (m *UpdateAlertRequest_SdkV2) SetAlert(ctx context.Context, v UpdateAlertRequestAlert_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -18175,6 +18254,7 @@ func (m *UpdateAlertRequestAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *UpdateAlertRequestAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -18283,6 +18363,7 @@ func (m *UpdateAlertV2Request_SdkV2) GetAlert(ctx context.Context) (AlertV2_SdkV
 func (m *UpdateAlertV2Request_SdkV2) SetAlert(ctx context.Context, v AlertV2_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -18405,6 +18486,7 @@ func (m *UpdateDefaultWarehouseOverrideRequest_SdkV2) GetDefaultWarehouseOverrid
 func (m *UpdateDefaultWarehouseOverrideRequest_SdkV2) SetDefaultWarehouseOverride(ctx context.Context, v DefaultWarehouseOverride_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_warehouse_override"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWarehouseOverride = types.ListValueMust(t, vs)
 }
 
@@ -18532,6 +18614,7 @@ func (m *UpdateQueryRequest_SdkV2) GetQuery(ctx context.Context) (UpdateQueryReq
 func (m *UpdateQueryRequest_SdkV2) SetQuery(ctx context.Context, v UpdateQueryRequestQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -18904,6 +18987,7 @@ func (m *UpdateVisualizationRequest_SdkV2) GetVisualization(ctx context.Context)
 func (m *UpdateVisualizationRequest_SdkV2) SetVisualization(ctx context.Context, v UpdateVisualizationRequestVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -19094,6 +19178,7 @@ func (m *UpdateWidgetRequest_SdkV2) GetOptions(ctx context.Context) (WidgetOptio
 func (m *UpdateWidgetRequest_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -20022,6 +20107,7 @@ func (m *Widget_SdkV2) GetOptions(ctx context.Context) (WidgetOptions_SdkV2, boo
 func (m *Widget_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -20048,6 +20134,7 @@ func (m *Widget_SdkV2) GetVisualization(ctx context.Context) (LegacyVisualizatio
 func (m *Widget_SdkV2) SetVisualization(ctx context.Context, v LegacyVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -20177,6 +20264,7 @@ func (m *WidgetOptions_SdkV2) GetPosition(ctx context.Context) (WidgetPosition_S
 func (m *WidgetOptions_SdkV2) SetPosition(ctx context.Context, v WidgetPosition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["position"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Position = types.ListValueMust(t, vs)
 }
 

@@ -112,6 +112,9 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 // ZeroOpsAgent extends the main model with additional fields.
 type ZeroOpsAgent struct {
 	// Configures automatic maintenance. This field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	AutomaticMaintenance types.Object `tfsdk:"automatic_maintenance"`
 	// Time the agent was created, in UTC.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -158,8 +161,8 @@ type ZeroOpsAgent struct {
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or
 	// hyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If
-	// omitted, the server generates an ID. An ID that would produce an existing
-	// resource name returns `ALREADY_EXISTS`.
+	// you omit the ID, the server generates one. If the ID is already in use,
+	// the API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`.
 	ZeroOpsAgentId types.String `tfsdk:"zero_ops_agent_id"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }
@@ -308,7 +311,7 @@ func (m ZeroOpsAgent) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["display_name"] = attrs["display_name"].SetRequired()
 	attrs["name"] = attrs["name"].SetComputed()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
-	attrs["run_as"] = attrs["run_as"].SetRequired()
+	attrs["run_as"] = attrs["run_as"].SetOptional()
 	attrs["scope"] = attrs["scope"].SetOptional()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["zero_ops_agent_id"] = attrs["zero_ops_agent_id"].SetComputed()

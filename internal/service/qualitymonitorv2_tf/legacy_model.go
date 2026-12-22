@@ -216,6 +216,7 @@ func (m *CreateQualityMonitorRequest_SdkV2) GetQualityMonitor(ctx context.Contex
 func (m *CreateQualityMonitorRequest_SdkV2) SetQualityMonitor(ctx context.Context, v QualityMonitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["quality_monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QualityMonitor = types.ListValueMust(t, vs)
 }
 
@@ -748,6 +749,7 @@ func (m *QualityMonitor_SdkV2) GetAnomalyDetectionConfig(ctx context.Context) (A
 func (m *QualityMonitor_SdkV2) SetAnomalyDetectionConfig(ctx context.Context, v AnomalyDetectionConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["anomaly_detection_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AnomalyDetectionConfig = types.ListValueMust(t, vs)
 }
 
@@ -1070,6 +1072,7 @@ func (m *UpdateQualityMonitorRequest_SdkV2) GetQualityMonitor(ctx context.Contex
 func (m *UpdateQualityMonitorRequest_SdkV2) SetQualityMonitor(ctx context.Context, v QualityMonitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["quality_monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QualityMonitor = types.ListValueMust(t, vs)
 }
 
@@ -1223,6 +1226,7 @@ func (m *ValidityCheckConfiguration_SdkV2) GetPercentNullValidityCheck(ctx conte
 func (m *ValidityCheckConfiguration_SdkV2) SetPercentNullValidityCheck(ctx context.Context, v PercentNullValidityCheck_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["percent_null_validity_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PercentNullValidityCheck = types.ListValueMust(t, vs)
 }
 
@@ -1249,6 +1253,7 @@ func (m *ValidityCheckConfiguration_SdkV2) GetRangeValidityCheck(ctx context.Con
 func (m *ValidityCheckConfiguration_SdkV2) SetRangeValidityCheck(ctx context.Context, v RangeValidityCheck_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["range_validity_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RangeValidityCheck = types.ListValueMust(t, vs)
 }
 
@@ -1275,5 +1280,6 @@ func (m *ValidityCheckConfiguration_SdkV2) GetUniquenessValidityCheck(ctx contex
 func (m *ValidityCheckConfiguration_SdkV2) SetUniquenessValidityCheck(ctx context.Context, v UniquenessValidityCheck_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["uniqueness_validity_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UniquenessValidityCheck = types.ListValueMust(t, vs)
 }

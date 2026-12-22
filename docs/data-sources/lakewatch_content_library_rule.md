@@ -6,7 +6,7 @@ subcategory: "Lakewatch"
 
 [API Documentation](https://docs.databricks.com/api/workspace/lakewatch)
 
-Reads one detection rule template from the Lakewatch Content Library, with its `template`, the settings that an install sends to create a detection rule, and its `revision` and `release_notes`. Databricks publishes Content Library rules. They cannot be modified or deleted.
+Reads one detection rule template from the Lakewatch Content Library, with its `template`: the settings that an install sends to create a detection rule. Databricks publishes Content Library rules. They cannot be modified or deleted.
 
 This data source can only be used with a workspace-level provider.
 
@@ -15,8 +15,6 @@ This data source can only be used with a workspace-level provider.
 Read one Content Library rule with its `template`, to review what it detects and what it needs before you deploy it. Use `databricks_lakewatch_content_library_rules` to find the `content_resource_id` of a rule.
 
 The query of a scheduled rule is in `template.batch.sql.query`. Streaming rules have `template.streaming` instead. Each `{{table.<name>}}` placeholder in the query has an entry in `template.table_parameters`, with the parsers whose tables can fill it.
-
-`revision` goes up when Databricks publishes a change to this rule, and `release_notes` describes that change when the publisher wrote notes. Compare `revision` with the revision you last reviewed to see whether the rule changed.
 
 ```hcl
 variable "content_library_rule_id" {
@@ -47,14 +45,6 @@ output "table_parameters" {
     for name, parameter in local.library_rule.template.table_parameters :
     name => parameter.parser_ids
   }
-}
-
-output "revision" {
-  value = local.library_rule.revision
-}
-
-output "release_notes" {
-  value = local.library_rule.release_notes
 }
 
 output "mitre_technique_ids" {
@@ -88,12 +78,8 @@ The following attributes are exported:
   IDs. Empty when the publisher indexed no technique names
 * `name` (string) - Resource name. Format: `content-library/rules/{content_resource_id}`
 * `parser_ids` (list of string) - Parser IDs the rule uses. Flat union of the parser IDs in `template.table_parameters`
-* `release_notes` (string) - Release notes for `revision`, when the publisher wrote them. Set by GetContentLibraryRule;
-  List omits it
 * `resource` (string) - The rule's authored name in the Content Library. A rule created from it may have a different
   name
-* `revision` (integer) - The rule's own revision in the Content Library. It goes up only when this rule's published
-  content changes. Set by GetContentLibraryRule; List omits it
 * `rule_type` (string) - How the rule runs: on a schedule or on a stream. List includes this field but omits
   `template.streaming`. Possible values are: `SCHEDULED`, `STREAMING`
 * `severity` (string) - Free-form severity label. Unset when no severity is provided

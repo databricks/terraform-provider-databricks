@@ -1,5 +1,46 @@
 # Version changelog
 
+## Release v1.149.0 (2026-12-22)
+
+### Breaking Changes
+* Remove `release_notes` attribute from data source `databricks_lakewatch_content_library_rule`.
+* Remove `revision` attribute from data source `databricks_lakewatch_content_library_rule`.
+* Remove `content_library_rules.release_notes` attribute from data source `databricks_lakewatch_content_library_rules`.
+* Remove `content_library_rules.revision` attribute from data source `databricks_lakewatch_content_library_rules`.
+
+### New Features and Improvements
+* Configure per-trigger job parameter values with `triggers.overrides.job_parameters` in `databricks_job`.
+* Add `items.ingress.public_access.allow_rules.origin.managed_client_application`, `items.ingress.public_access.deny_rules.origin.managed_client_application`, `items.ingress_dry_run.public_access.allow_rules.origin.managed_client_application`, and `items.ingress_dry_run.public_access.deny_rules.origin.managed_client_application` attributes to data source `databricks_account_network_policies`.
+* Add `ingress.public_access.allow_rules.origin.managed_client_application`, `ingress.public_access.deny_rules.origin.managed_client_application`, `ingress_dry_run.public_access.allow_rules.origin.managed_client_application`, and `ingress_dry_run.public_access.deny_rules.origin.managed_client_application` attributes to resource and data source `databricks_account_network_policy`.
+* Add `effective_restrict_workspace_admins.disable_domain_creation` and `restrict_workspace_admins.disable_domain_creation` attributes to resource and data source `databricks_account_setting_v2`.
+* Add `guidance.target_qps_increase` and `guidance.target_qps_recommendation` attributes to resource and data source `databricks_ai_search_endpoint`.
+* Add `endpoints.guidance.target_qps_increase` and `endpoints.guidance.target_qps_recommendation` attributes to data source `databricks_ai_search_endpoints`.
+* Add `active_deployment.scan_integrity_protected`, `active_deployment.scan_suppressed_findings_count`, `active_deployment.scan_vulnerability_db_update_time`, `compute_type`, `effective_compute_type`, `pending_deployment.scan_integrity_protected`, `pending_deployment.scan_suppressed_findings_count`, and `pending_deployment.scan_vulnerability_db_update_time` attributes to resource `databricks_app`.
+* Add `app.active_deployment.scan_integrity_protected`, `app.active_deployment.scan_suppressed_findings_count`, `app.active_deployment.scan_vulnerability_db_update_time`, `app.compute_type`, `app.effective_compute_type`, `app.pending_deployment.scan_integrity_protected`, `app.pending_deployment.scan_suppressed_findings_count`, and `app.pending_deployment.scan_vulnerability_db_update_time` attributes to data source `databricks_app`.
+* Add `app.active_deployment.scan_integrity_protected`, `app.active_deployment.scan_suppressed_findings_count`, `app.active_deployment.scan_vulnerability_db_update_time`, `app.compute_type`, `app.effective_compute_type`, `app.pending_deployment.scan_integrity_protected`, `app.pending_deployment.scan_suppressed_findings_count`, and `app.pending_deployment.scan_vulnerability_db_update_time` attributes to data source `databricks_apps`.
+* Add `job_settings.settings.task.for_each_task.task.power_bi_task.tables.detect_data_changes_column`, `job_settings.settings.task.for_each_task.task.power_bi_task.tables.incremental_refresh_datetime_column`, `job_settings.settings.task.power_bi_task.tables.detect_data_changes_column`, and `job_settings.settings.task.power_bi_task.tables.incremental_refresh_datetime_column` attributes and `job_settings.settings.task.for_each_task.task.power_bi_task.incremental_refresh_config` and `job_settings.settings.task.power_bi_task.incremental_refresh_config` blocks to data source `databricks_job`.
+* Add `task.for_each_task.task.power_bi_task.tables.detect_data_changes_column`, `task.for_each_task.task.power_bi_task.tables.incremental_refresh_datetime_column`, `task.power_bi_task.tables.detect_data_changes_column`, and `task.power_bi_task.tables.incremental_refresh_datetime_column` attributes and `task.for_each_task.task.power_bi_task.incremental_refresh_config`, `task.power_bi_task.incremental_refresh_config`, and `triggers.overrides` blocks to resource `databricks_job`.
+* Add resource and data source for `databricks_knowledge_page`.
+* Add data source `databricks_knowledge_pages`.
+* Add `effective_event_recovery_queue`, `effective_health_checks`, `event_recovery_queue`, and `health_checks` attributes to resource and data source `databricks_lakewatch_datasource`.
+* Add `datasources.effective_event_recovery_queue`, `datasources.effective_health_checks`, `datasources.event_recovery_queue`, and `datasources.health_checks` attributes to data source `databricks_lakewatch_datasources`.
+* Add `restrict_workspace_admins.disable_domain_creation` attribute to resource `databricks_restrict_workspace_admins_setting`.
+* Add `effective_restrict_workspace_admins.disable_domain_creation` and `restrict_workspace_admins.disable_domain_creation` attributes to resource and data source `databricks_workspace_setting_v2`.
+* Make `run_as` attribute optional in resource `databricks_zero_ops_agent`.
+
+### Bug Fixes
+* Keep the privileges a principal already had when `databricks_grants` or `databricks_grant` removes `ALL_PRIVILEGES`, whether `ALL_PRIVILEGES` was removed from the configuration or granted outside Terraform. Unity Catalog revokes the privileges that `ALL_PRIVILEGES` implies along with it, so such privileges, for example `USE_CATALOG` when changing `["ALL_PRIVILEGES", "USE_CATALOG"]` to `["SELECT", "USE_CATALOG"]`, were lost and the apply timed out. They are now granted again in the same update. `MANAGE`, `MANAGE_ACCESS_CONTROL`, `EXTERNAL_USE_SCHEMA`, `EXTERNAL_USE_LOCATION` and `READ_METADATA`, which the revoke doesn't affect, aren't granted again ([#6197](https://github.com/databricks/terraform-provider-databricks/issues/6197), [#4268](https://github.com/databricks/terraform-provider-databricks/issues/4268)).
+* Fix `databricks_global_init_script` ignoring `position = 0` when creating a script, which added the script last instead of first.
+* Fixed `databricks_app` returning from delete while the app was still being deleted, so destroying an app together with the `databricks_app_space` that contains it failed with `Cannot delete space ... because it contains apps` until a second run. Delete now waits up to 20 minutes until the app is gone and fails with an error if the app reaches the `ERROR` state.
+* Fix recurring plan diffs for empty trigger overrides in `databricks_job`.
+
+### Documentation
+* Quote the `region` value in the GCP example of `databricks_metastore`, so the example is valid HCL.
+* Fix the `databricks_dashboards` data source example: pass `for_each` a set of dashboard IDs with `toset()` and drop the unsupported `depends` argument from `databricks_permissions`.
+
+### Exporter
+* Fix the exporter crashing with a nil pointer dereference when the `-directory` path can't be accessed for a reason other than not existing, for example when a parent of it is a regular file or isn't readable. The exporter now fails with "can't access directory" and the underlying error.
+
 ## Release v1.148.0 (2026-12-16)
 
 ### Breaking Changes

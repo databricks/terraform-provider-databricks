@@ -203,6 +203,7 @@ func (m *CreateFederationPolicyRequest_SdkV2) GetPolicy(ctx context.Context) (Fe
 func (m *CreateFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -565,6 +566,7 @@ func (m *CreateRecipient_SdkV2) GetIpAccessList(ctx context.Context) (IpAccessLi
 func (m *CreateRecipient_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -591,6 +593,7 @@ func (m *CreateRecipient_SdkV2) GetPropertiesKvpairs(ctx context.Context) (Secur
 func (m *CreateRecipient_SdkV2) SetPropertiesKvpairs(ctx context.Context, v SecurablePropertiesKvPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties_kvpairs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PropertiesKvpairs = types.ListValueMust(t, vs)
 }
 
@@ -971,6 +974,7 @@ func (m *DeltaSharingDependency_SdkV2) GetFunction(ctx context.Context) (DeltaSh
 func (m *DeltaSharingDependency_SdkV2) SetFunction(ctx context.Context, v DeltaSharingFunctionDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["function"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Function = types.ListValueMust(t, vs)
 }
 
@@ -997,6 +1001,7 @@ func (m *DeltaSharingDependency_SdkV2) GetTable(ctx context.Context) (DeltaShari
 func (m *DeltaSharingDependency_SdkV2) SetTable(ctx context.Context, v DeltaSharingTableDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -1411,6 +1416,7 @@ func (m *DeltaSharingFunction_SdkV2) GetDependencyList(ctx context.Context) (Del
 func (m *DeltaSharingFunction_SdkV2) SetDependencyList(ctx context.Context, v DeltaSharingDependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dependency_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DependencyList = types.ListValueMust(t, vs)
 }
 
@@ -1437,6 +1443,7 @@ func (m *DeltaSharingFunction_SdkV2) GetInputParams(ctx context.Context) (Functi
 func (m *DeltaSharingFunction_SdkV2) SetInputParams(ctx context.Context, v FunctionParameterInfos_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InputParams = types.ListValueMust(t, vs)
 }
 
@@ -1695,6 +1702,7 @@ func (m *FederationPolicy_SdkV2) GetOidcPolicy(ctx context.Context) (OidcFederat
 func (m *FederationPolicy_SdkV2) SetOidcPolicy(ctx context.Context, v OidcFederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["oidc_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OidcPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2986,10 +2994,10 @@ func (m ListProviderShareAssetGlobalDistributionStatusesRequest_SdkV2) Type(ctx 
 // One page of asset global distribution statuses for a received share.
 type ListProviderShareAssetGlobalDistributionStatusesResponse_SdkV2 struct {
 	// One status per table or view in the share that has been copied to the
-	// caller's region or has nothing to copy, ordered by shared_as then
-	// data_object_type. Assets not yet copied are omitted, so a page may be
-	// short or empty even with a token. Empty when the share isn't globally
-	// distributed to the region.
+	// caller's region, has nothing to copy, or is a table whose first copy is
+	// pending, ordered by shared_as then data_object_type. Other assets are
+	// omitted, so a page may be short or empty even with a token. Empty when
+	// the share isn't globally distributed to the region.
 	AssetGlobalDistributionStatuses types.List `tfsdk:"asset_global_distribution_statuses"`
 	// Whether the share is globally distributed to the caller's region. True
 	// means every status on this page is conclusive, so assets missing from
@@ -3571,6 +3579,7 @@ func (m *ListProviderShareAssetsResponse_SdkV2) GetShare(ctx context.Context) (S
 func (m *ListProviderShareAssetsResponse_SdkV2) SetShare(ctx context.Context, v Share_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Share = types.ListValueMust(t, vs)
 }
 
@@ -5395,6 +5404,7 @@ func (m *ProviderInfo_SdkV2) GetRecipientProfile(ctx context.Context) (Recipient
 func (m *ProviderInfo_SdkV2) SetRecipientProfile(ctx context.Context, v RecipientProfile_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["recipient_profile"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RecipientProfile = types.ListValueMust(t, vs)
 }
 
@@ -5916,6 +5926,7 @@ func (m *RecipientInfo_SdkV2) GetIpAccessList(ctx context.Context) (IpAccessList
 func (m *RecipientInfo_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -5942,6 +5953,7 @@ func (m *RecipientInfo_SdkV2) GetPropertiesKvpairs(ctx context.Context) (Securab
 func (m *RecipientInfo_SdkV2) SetPropertiesKvpairs(ctx context.Context, v SecurablePropertiesKvPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties_kvpairs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PropertiesKvpairs = types.ListValueMust(t, vs)
 }
 
@@ -7378,6 +7390,7 @@ func (m *SharedDataObjectUpdate_SdkV2) GetDataObject(ctx context.Context) (Share
 func (m *SharedDataObjectUpdate_SdkV2) SetDataObject(ctx context.Context, v SharedDataObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_object"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataObject = types.ListValueMust(t, vs)
 }
 
@@ -7927,6 +7940,7 @@ func (m *UpdateRecipient_SdkV2) GetIpAccessList(ctx context.Context) (IpAccessLi
 func (m *UpdateRecipient_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -7953,6 +7967,7 @@ func (m *UpdateRecipient_SdkV2) GetPropertiesKvpairs(ctx context.Context) (Secur
 func (m *UpdateRecipient_SdkV2) SetPropertiesKvpairs(ctx context.Context, v SecurablePropertiesKvPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["properties_kvpairs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PropertiesKvpairs = types.ListValueMust(t, vs)
 }
 

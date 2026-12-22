@@ -118,16 +118,9 @@ type ContentLibraryRuleData struct {
 	// Parser IDs the rule uses. Flat union of the parser IDs in
 	// `template.table_parameters`.
 	ParserIds types.List `tfsdk:"parser_ids"`
-	// Release notes for `revision`, when the publisher wrote them. Set by
-	// GetContentLibraryRule; List omits it.
-	ReleaseNotes types.String `tfsdk:"release_notes"`
 	// The rule's authored name in the Content Library. A rule created from it
 	// may have a different name.
 	Resource types.String `tfsdk:"resource"`
-	// The rule's own revision in the Content Library. It goes up only when this
-	// rule's published content changes. Set by GetContentLibraryRule; List
-	// omits it.
-	Revision types.Int64 `tfsdk:"revision"`
 	// How the rule runs: on a schedule or on a stream. List includes this field
 	// but omits `template.streaming`.
 	RuleType types.String `tfsdk:"rule_type"`
@@ -174,9 +167,7 @@ func (m ContentLibraryRuleData) ToObjectValue(ctx context.Context) basetypes.Obj
 			"mitre_techniques":    m.MitreTechniques,
 			"name":                m.Name,
 			"parser_ids":          m.ParserIds,
-			"release_notes":       m.ReleaseNotes,
 			"resource":            m.Resource,
-			"revision":            m.Revision,
 			"rule_type":           m.RuleType,
 			"severity":            m.Severity,
 			"template":            m.Template,
@@ -206,12 +197,10 @@ func (m ContentLibraryRuleData) Type(ctx context.Context) attr.Type {
 			"parser_ids": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"release_notes": types.StringType,
-			"resource":      types.StringType,
-			"revision":      types.Int64Type,
-			"rule_type":     types.StringType,
-			"severity":      types.StringType,
-			"template":      lakewatch_tf.ContentLibraryRuleTemplate{}.Type(ctx),
+			"resource":  types.StringType,
+			"rule_type": types.StringType,
+			"severity":  types.StringType,
+			"template":  lakewatch_tf.ContentLibraryRuleTemplate{}.Type(ctx),
 
 			"provider_config": ProviderConfigData{}.Type(ctx),
 		},
@@ -226,9 +215,7 @@ func (m ContentLibraryRuleData) ApplySchemaCustomizations(attrs map[string]tfsch
 	attrs["mitre_techniques"] = attrs["mitre_techniques"].SetComputed()
 	attrs["name"] = attrs["name"].SetRequired()
 	attrs["parser_ids"] = attrs["parser_ids"].SetComputed()
-	attrs["release_notes"] = attrs["release_notes"].SetComputed()
 	attrs["resource"] = attrs["resource"].SetComputed()
-	attrs["revision"] = attrs["revision"].SetComputed()
 	attrs["rule_type"] = attrs["rule_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["template"] = attrs["template"].SetComputed()

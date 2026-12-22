@@ -124,8 +124,8 @@ type CreateZeroOpsAgentRequest_SdkV2 struct {
 	ZeroOpsAgent types.List `tfsdk:"zero_ops_agent"`
 	// Optional client-chosen ID: 1-63 lowercase ASCII letters, digits, or
 	// hyphens; for example, `daily-monitor` produces `agents/daily-monitor`. If
-	// omitted, the server generates an ID. An ID that would produce an existing
-	// resource name returns `ALREADY_EXISTS`.
+	// you omit the ID, the server generates one. If the ID is already in use,
+	// the API returns either `ALREADY_EXISTS` or `RESOURCE_ALREADY_EXISTS`.
 	ZeroOpsAgentId types.String `tfsdk:"-"`
 }
 
@@ -220,11 +220,12 @@ func (m *CreateZeroOpsAgentRequest_SdkV2) GetZeroOpsAgent(ctx context.Context) (
 func (m *CreateZeroOpsAgentRequest_SdkV2) SetZeroOpsAgent(ctx context.Context, v ZeroOpsAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["zero_ops_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ZeroOpsAgent = types.ListValueMust(t, vs)
 }
 
 type DeleteZeroOpsAgentRequest_SdkV2 struct {
-	// The agent to delete, identified by its resource name:
+	// The agent to remove, identified by its resource name:
 	// `agents/{zero_ops_agent_id}`.
 	Name types.String `tfsdk:"-"`
 }
@@ -783,12 +784,16 @@ type IncludeAssetSelector_SdkV2 struct {
 	// Selects assets owned by the specified identity. Supports one owner
 	// selector per scope list.
 	Owner types.List `tfsdk:"owner"`
-	// Selects assets running as this identity. Supports up to 3 run-as
+	// Selects assets running as this identity. Supports up to 10 run-as
 	// selectors per scope list.
 	RunAs types.List `tfsdk:"run_as"`
 	// Fully qualified name of a Unity Catalog schema whose tables the agent
 	// monitors, in the format `catalog.schema`. Supports up to 500 schema
 	// selectors per scope list.
+	//
+	// Newly added schemas must be accessible to the caller and have Data
+	// Quality Monitoring (DQM) enabled. This API does not enable DQM. Without
+	// DQM, ZeroOps cannot detect data quality issues in the schema.
 	Schema types.String `tfsdk:"schema"`
 	// Selects assets carrying this tag. Supports up to 10 tag selectors per
 	// scope list.
@@ -961,6 +966,7 @@ func (m *IncludeAssetSelector_SdkV2) GetAllAccessible(ctx context.Context) (AllA
 func (m *IncludeAssetSelector_SdkV2) SetAllAccessible(ctx context.Context, v AllAccessibleSelector_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["all_accessible"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AllAccessible = types.ListValueMust(t, vs)
 }
 
@@ -987,6 +993,7 @@ func (m *IncludeAssetSelector_SdkV2) GetOwner(ctx context.Context) (OwnerSelecto
 func (m *IncludeAssetSelector_SdkV2) SetOwner(ctx context.Context, v OwnerSelector_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["owner"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Owner = types.ListValueMust(t, vs)
 }
 
@@ -1013,6 +1020,7 @@ func (m *IncludeAssetSelector_SdkV2) GetRunAs(ctx context.Context) (RunAsSelecto
 func (m *IncludeAssetSelector_SdkV2) SetRunAs(ctx context.Context, v RunAsSelector_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -1039,6 +1047,7 @@ func (m *IncludeAssetSelector_SdkV2) GetTag(ctx context.Context) (TagSelector_Sd
 func (m *IncludeAssetSelector_SdkV2) SetTag(ctx context.Context, v TagSelector_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tag = types.ListValueMust(t, vs)
 }
 
@@ -1697,6 +1706,7 @@ func (m *UpdateZeroOpsAgentNotificationSubscriptionRequest_SdkV2) GetZeroOpsAgen
 func (m *UpdateZeroOpsAgentNotificationSubscriptionRequest_SdkV2) SetZeroOpsAgentNotificationSubscription(ctx context.Context, v ZeroOpsAgentNotificationSubscription_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["zero_ops_agent_notification_subscription"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ZeroOpsAgentNotificationSubscription = types.ListValueMust(t, vs)
 }
 
@@ -1819,6 +1829,7 @@ func (m *UpdateZeroOpsAgentRequest_SdkV2) GetZeroOpsAgent(ctx context.Context) (
 func (m *UpdateZeroOpsAgentRequest_SdkV2) SetZeroOpsAgent(ctx context.Context, v ZeroOpsAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["zero_ops_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ZeroOpsAgent = types.ListValueMust(t, vs)
 }
 
@@ -1830,6 +1841,9 @@ func (m *UpdateZeroOpsAgentRequest_SdkV2) SetZeroOpsAgent(ctx context.Context, v
 // investigating issues, and other maintenance settings.
 type ZeroOpsAgent_SdkV2 struct {
 	// Configures automatic maintenance. This field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	AutomaticMaintenance types.List `tfsdk:"automatic_maintenance"`
 	// Time the agent was created, in UTC.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -1942,7 +1956,7 @@ func (m ZeroOpsAgent_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 	attrs["display_name"] = attrs["display_name"].SetRequired()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
-	attrs["run_as"] = attrs["run_as"].SetRequired()
+	attrs["run_as"] = attrs["run_as"].SetOptional()
 	attrs["run_as"] = attrs["run_as"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["scope"] = attrs["scope"].SetOptional()
 	attrs["scope"] = attrs["scope"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
@@ -2033,6 +2047,7 @@ func (m *ZeroOpsAgent_SdkV2) GetAutomaticMaintenance(ctx context.Context) (ZeroO
 func (m *ZeroOpsAgent_SdkV2) SetAutomaticMaintenance(ctx context.Context, v ZeroOpsAgentAutomaticMaintenance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["automatic_maintenance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutomaticMaintenance = types.ListValueMust(t, vs)
 }
 
@@ -2059,6 +2074,7 @@ func (m *ZeroOpsAgent_SdkV2) GetRunAs(ctx context.Context) (ExecutionIdentity_Sd
 func (m *ZeroOpsAgent_SdkV2) SetRunAs(ctx context.Context, v ExecutionIdentity_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -2085,6 +2101,7 @@ func (m *ZeroOpsAgent_SdkV2) GetScope(ctx context.Context) (ZeroOpsAgentScope_Sd
 func (m *ZeroOpsAgent_SdkV2) SetScope(ctx context.Context, v ZeroOpsAgentScope_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["scope"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Scope = types.ListValueMust(t, vs)
 }
 
@@ -2290,6 +2307,9 @@ func (m *ZeroOpsAgentAccessControlResponse_SdkV2) SetAllPermissions(ctx context.
 type ZeroOpsAgentAutomaticMaintenance_SdkV2 struct {
 	// Controls which maintenance actions the agent may take automatically. This
 	// field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	Mode types.String `tfsdk:"mode"`
 }
 

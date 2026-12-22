@@ -10,44 +10,6 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/catalog"
 )
 
-// Where a shared asset stands in Global Distribution for a region.
-type AssetGlobalDistributionState string
-
-const AssetGlobalDistributionStateNothingToReplicate AssetGlobalDistributionState = `NOTHING_TO_REPLICATE`
-
-const AssetGlobalDistributionStateReplicated AssetGlobalDistributionState = `REPLICATED`
-
-// String representation for [fmt.Print]
-func (f *AssetGlobalDistributionState) String() string {
-	return string(*f)
-}
-
-// Set raw string value and validate it against allowed values
-func (f *AssetGlobalDistributionState) Set(v string) error {
-	switch v {
-	case `NOTHING_TO_REPLICATE`, `REPLICATED`:
-		*f = AssetGlobalDistributionState(v)
-		return nil
-	default:
-		return fmt.Errorf(`value "%s" is not one of "NOTHING_TO_REPLICATE", "REPLICATED"`, v)
-	}
-}
-
-// Values returns all possible values for AssetGlobalDistributionState.
-//
-// There is no guarantee on the order of the values in the slice.
-func (f *AssetGlobalDistributionState) Values() []AssetGlobalDistributionState {
-	return []AssetGlobalDistributionState{
-		AssetGlobalDistributionStateNothingToReplicate,
-		AssetGlobalDistributionStateReplicated,
-	}
-}
-
-// Type always returns AssetGlobalDistributionState to satisfy [pflag.Value] interface
-func (f *AssetGlobalDistributionState) Type() string {
-	return "AssetGlobalDistributionState"
-}
-
 // Global distribution freshness of one shared asset in one region.
 type AssetGlobalDistributionStatus struct {
 	// Type of the shared asset, for example "TABLE" or "VIEW".
@@ -67,7 +29,7 @@ type AssetGlobalDistributionStatus struct {
 	// "schema.table".
 	SharedAs string `json:"shared_as,omitempty"`
 	// Where the asset stands in Global Distribution for the region.
-	State AssetGlobalDistributionState `json:"state,omitempty"`
+	State AssetGlobalDistributionStatusState `json:"state,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -78,6 +40,47 @@ func (s *AssetGlobalDistributionStatus) UnmarshalJSON(b []byte) error {
 
 func (s AssetGlobalDistributionStatus) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Where a shared asset stands in Global Distribution for a region.
+type AssetGlobalDistributionStatusState string
+
+const AssetGlobalDistributionStatusStateNothingToReplicate AssetGlobalDistributionStatusState = `NOTHING_TO_REPLICATE`
+
+const AssetGlobalDistributionStatusStatePending AssetGlobalDistributionStatusState = `PENDING`
+
+const AssetGlobalDistributionStatusStateReplicated AssetGlobalDistributionStatusState = `REPLICATED`
+
+// String representation for [fmt.Print]
+func (f *AssetGlobalDistributionStatusState) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *AssetGlobalDistributionStatusState) Set(v string) error {
+	switch v {
+	case `NOTHING_TO_REPLICATE`, `PENDING`, `REPLICATED`:
+		*f = AssetGlobalDistributionStatusState(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "NOTHING_TO_REPLICATE", "PENDING", "REPLICATED"`, v)
+	}
+}
+
+// Values returns all possible values for AssetGlobalDistributionStatusState.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *AssetGlobalDistributionStatusState) Values() []AssetGlobalDistributionStatusState {
+	return []AssetGlobalDistributionStatusState{
+		AssetGlobalDistributionStatusStateNothingToReplicate,
+		AssetGlobalDistributionStatusStatePending,
+		AssetGlobalDistributionStatusStateReplicated,
+	}
+}
+
+// Type always returns AssetGlobalDistributionStatusState to satisfy [pflag.Value] interface
+func (f *AssetGlobalDistributionStatusState) Type() string {
+	return "AssetGlobalDistributionStatusState"
 }
 
 // The delta sharing authentication type.
@@ -896,10 +899,10 @@ func (s ListProviderShareAssetGlobalDistributionStatusesRequest) MarshalJSON() (
 // One page of asset global distribution statuses for a received share.
 type ListProviderShareAssetGlobalDistributionStatusesResponse struct {
 	// One status per table or view in the share that has been copied to the
-	// caller's region or has nothing to copy, ordered by shared_as then
-	// data_object_type. Assets not yet copied are omitted, so a page may be
-	// short or empty even with a token. Empty when the share isn't globally
-	// distributed to the region.
+	// caller's region, has nothing to copy, or is a table whose first copy is
+	// pending, ordered by shared_as then data_object_type. Other assets are
+	// omitted, so a page may be short or empty even with a token. Empty when
+	// the share isn't globally distributed to the region.
 	AssetGlobalDistributionStatuses []ProviderShareAssetGlobalDistributionStatus `json:"asset_global_distribution_statuses,omitempty"`
 	// Whether the share is globally distributed to the caller's region. True
 	// means every status on this page is conclusive, so assets missing from
@@ -1601,7 +1604,7 @@ type ProviderShareAssetGlobalDistributionStatus struct {
 	// "schema.table".
 	SharedAs string `json:"shared_as,omitempty"`
 	// Where the asset stands in Global Distribution for the caller's region.
-	State AssetGlobalDistributionState `json:"state,omitempty"`
+	State AssetGlobalDistributionStatusState `json:"state,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }

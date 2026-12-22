@@ -78,6 +78,39 @@ resource "databricks_job" "this" {
 }
 ```
 
+### Per-trigger job parameters
+
+```hcl
+resource "databricks_job" "this" {
+  name = "Regional ingestion"
+
+  parameter {
+    name    = "region"
+    default = "global"
+  }
+
+  task {
+    task_key            = "ingest"
+    existing_cluster_id = "1234-567890-abcd123"
+    notebook_task {
+      notebook_path = "/Shared/ingest"
+    }
+  }
+
+  triggers {
+    pause_status = "UNPAUSED"
+    periodic {
+      interval = 1
+      unit     = "DAYS"
+    }
+
+    overrides {
+      job_parameters = { region = "eu" }
+    }
+  }
+}
+```
+
 ## Argument Reference
 
 The resource supports the following arguments:
@@ -88,6 +121,7 @@ The resource supports the following arguments:
 * `job_cluster` - (Optional) A list of job [databricks_cluster](cluster.md) specifications that can be shared and reused by tasks of this job. Libraries cannot be declared in a shared job cluster. You must declare dependent libraries in task settings. *Multi-task syntax*
 * `schedule` - (Optional) An optional periodic schedule for this job. The default behavior is that the job runs when triggered by clicking Run Now in the Jobs UI or sending an API request to runNow. See [schedule Configuration Block](#schedule-configuration-block) below.
 * `trigger` - (Optional) The conditions that triggers the job to start. See [trigger Configuration Block](#trigger-configuration-block) below.
+* `triggers` - (Optional) Set [per-trigger job parameter overrides](#per-trigger-job-parameters) on a job that uses `task` blocks.
 * `continuous`- (Optional) Configuration block to configure pause status. See [continuous Configuration Block](#continuous-configuration-block).
 * `queue` - (Optional) The queue status for the job. See [queue Configuration Block](#queue-configuration-block) below.
 * `always_running` - (Optional, Deprecated) (Bool) Whenever the job is always running, like a Spark Streaming application, on every update restart the current active run or start it again, if nothing it is not running. False by default. Any job runs are started with `parameters` specified in `spark_jar_task` or `spark_submit_task` or `spark_python_task` or `notebook_task` blocks.
@@ -498,6 +532,15 @@ resource "databricks_job" "single_node" {
 This block describes the queue settings of the job:
 
 * `enabled` - (Required) If true, enable queueing for the job.
+
+### triggers Configuration Block
+
+To use parameter overrides, define the job tasks and their cluster settings inside `task` blocks.
+
+* `overrides` - (Optional) Settings for runs started by this trigger.
+  * `job_parameters` - (Optional, sensitive) Map of job parameter names to override values. Define every key in a job-level `parameter` block. Omitted keys inherit their job defaults. An empty string overrides the job default with an empty value. Values can use the dynamic value references supported by the trigger. A dynamic value reference is a `{{...}}` placeholder that Jobs resolves at run time. For example, `{{job.run_id}}` resolves to the job run ID.
+
+For a new `continuous` trigger, omit `overrides`. For an existing `continuous` trigger with saved overrides, you can keep the saved values or remove them.
 
 ### trigger Configuration Block
 

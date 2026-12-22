@@ -155,6 +155,13 @@ such as `account_id`. The runner supplies the local host and authentication.
 For a data source reading an existing API object, supply its GET responses in
 fixtures; no server-side setup or initial Terraform state is needed.
 
+When a step's HCL is too long to read comfortably inside the YAML, move it to a
+`.tf` file beside the journey, such as `configs/update_group.tf`, and replace
+the step's `config` with `config_file: configs/update_group.tf`. Keep `calls`,
+`plan` and `state` in the YAML. Give each step its own file when the HCL
+changes between steps. See [HCL in a file](README.md#hcl-in-a-file) for the
+path rules.
+
 ## Decide what to assert
 
 Leave HTTP ordering disabled for ordinary scenarios: Terraform may run

@@ -23,7 +23,6 @@ the mirror.
 ### Development Helpers
 - `make vendor` - Populate vendor directory with dependencies
 - `make schema` - Print provider schema
-- `make diff-schema` - Compare current schema with previous version (useful for migration verification)
 
 ### Single Test Execution
 For unit tests:
@@ -73,7 +72,7 @@ Auto-generated Go structs from Databricks SDK:
 Resources are being migrated from SDKv2 to Plugin Framework. When migrating:
 1. Use `_SdkV2` suffixed structs from `internal/service/` for schema compatibility
 2. Call `cs.ConfigureAsSdkV2Compatible()` in schema definition
-3. Ensure no schema breaking changes with `make diff-schema`
+3. Ensure no schema breaking changes (see Migration Verification below)
 
 ### Resource Development Patterns
 
@@ -161,6 +160,6 @@ Release notes are recorded in the provider's source checkout; follow
 does not accept pull requests.
 
 ### Migration Verification
-When migrating resources to Plugin Framework, always run `make diff-schema` to ensure no breaking changes to the Terraform schema.
+When migrating resources to Plugin Framework, ensure there are no breaking changes to the Terraform schema. The schema breaking-change check that runs on pull requests compares only the default implementation of each resource, so while the Plugin Framework implementation is opt-in, compare its schema with the SDKv2 schema in a unit test. `TestSchema_MatchesSDKv2` in `products/mws_ncc_private_endpoint_rule/resource_test.go` is a starting point: it checks the `Optional`, `Computed` and `Required` flags of the SDKv2 attributes. Also check, at every nesting depth and in both directions, that no attribute exists in only one implementation, and compare each attribute's type and its `Sensitive` and `WriteOnly` flags.
 
 - Always run `make fmt lint ws` before making any commit.

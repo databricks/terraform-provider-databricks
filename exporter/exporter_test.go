@@ -1718,6 +1718,16 @@ func TestImportingWithError(t *testing.T) {
 	assert.EqualError(t, err, "can't create directory /bin/abcd")
 }
 
+func TestImportingWithDirectoryUnderRegularFile(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	file := t.TempDir() + "/file"
+	assert.NoError(t, os.WriteFile(file, nil, 0644))
+	// os.Stat fails with ENOTDIR here, not ENOENT.
+	dir := file + "/out"
+	err := Run("-directory", dir, "-services", "groups,users", "-skip-interactive")
+	assert.ErrorContains(t, err, "can't access directory "+dir)
+}
+
 func TestImportingSecrets(t *testing.T) {
 	qa.HTTPFixturesApply(t,
 		[]qa.HTTPFixture{

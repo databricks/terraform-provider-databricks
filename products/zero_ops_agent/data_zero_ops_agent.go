@@ -100,6 +100,9 @@ func (r ProviderConfigData) Type(ctx context.Context) attr.Type {
 // ZeroOpsAgentData extends the main model with additional fields.
 type ZeroOpsAgentData struct {
 	// Configures automatic maintenance. This field must be explicitly set.
+	//
+	// Automatic maintenance is coming soon. `BASIC_RETRY_ONLY` will not trigger
+	// retries yet.
 	AutomaticMaintenance types.Object `tfsdk:"automatic_maintenance"`
 	// Time the agent was created, in UTC.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`

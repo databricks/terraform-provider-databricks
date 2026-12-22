@@ -29,6 +29,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/iam"
 	"github.com/databricks/databricks-sdk-go/service/iamv2"
 	"github.com/databricks/databricks-sdk-go/service/jobs"
+	"github.com/databricks/databricks-sdk-go/service/knowledge"
 	"github.com/databricks/databricks-sdk-go/service/knowledgeassistants"
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
 	"github.com/databricks/databricks-sdk-go/service/marketplace"
@@ -597,6 +598,11 @@ type WorkspaceClient struct {
 	// [Secrets CLI]: https://docs.databricks.com/dev-tools/cli/secrets-cli.html
 	// [Secrets utility]: https://docs.databricks.com/dev-tools/databricks-utils.html#dbutils-secrets
 	Jobs jobs.JobsInterface
+
+	// Create and manage knowledge pages — business terms and concepts
+	// organized by domain and linked to tables, dashboards, notebooks, and
+	// other assets so users can discover trusted, governed definitions.
+	Knowledge knowledge.KnowledgeInterface
 
 	// Manage legacy Knowledge Assistants and related resources.
 	KnowledgeAssistants knowledgeassistants.KnowledgeAssistantsInterface
@@ -1408,9 +1414,9 @@ type WorkspaceClient struct {
 	// **Endpoint**: Represents the compute resources to host AI Search indexes.
 	VectorSearchEndpoints vectorsearch.VectorSearchEndpointsInterface
 
-	// **Index**: An efficient representation of your embedding vectors that
-	// supports real-time and efficient approximate nearest neighbor (ANN)
-	// search queries.
+	// **Index**: An efficient representation of your data that supports
+	// real-time vector (approximate nearest neighbor, ANN), full-text keyword,
+	// and hybrid search queries.
 	//
 	// There are 2 types of AI Search indexes: - **Delta Sync Index**: An index
 	// that automatically syncs with a source Delta Table, automatically and
@@ -1623,6 +1629,7 @@ func NewWorkspaceClient(c ...*Config) (*WorkspaceClient, error) {
 		InstanceProfiles:                    compute.NewInstanceProfiles(databricksClient),
 		IpAccessLists:                       settings.NewIpAccessLists(databricksClient),
 		Jobs:                                jobs.NewJobs(databricksClient),
+		Knowledge:                           knowledge.NewKnowledge(databricksClient),
 		KnowledgeAssistants:                 knowledgeassistants.NewKnowledgeAssistants(databricksClient),
 		Lakeview:                            dashboards.NewLakeview(databricksClient),
 		LakeviewEmbedded:                    dashboards.NewLakeviewEmbedded(databricksClient),

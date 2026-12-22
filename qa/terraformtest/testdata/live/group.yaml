@@ -1,0 +1,58 @@
+# Live journey: no calls are listed, because the endpoint answers for itself.
+# live_test.go runs it against an in-test server that stores groups in memory.
+version: 1
+steps:
+  - name: create
+    config: |
+      variable "name_prefix" {
+        type = string
+      }
+      variable "tf_test_execution_id" {
+        type = string
+      }
+      resource "databricks_group" "this" {
+        display_name = "${var.name_prefix}-${var.tf_test_execution_id}"
+      }
+    state:
+      resources:
+        databricks_group.this:
+          attributes:
+            - path: [id]
+              equals: group-1
+  - name: rename
+    config: |
+      variable "name_prefix" {
+        type = string
+      }
+      variable "tf_test_execution_id" {
+        type = string
+      }
+      resource "databricks_group" "this" {
+        display_name = "${var.name_prefix}-${var.tf_test_execution_id}-renamed"
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_group.this:
+          actions: [update]
+  - name: unchanged
+    plan_only: true
+    config: |
+      variable "name_prefix" {
+        type = string
+      }
+      variable "tf_test_execution_id" {
+        type = string
+      }
+      resource "databricks_group" "this" {
+        display_name = "${var.name_prefix}-${var.tf_test_execution_id}-renamed"
+      }
+    plan:
+      expect: empty
+      changes: {}
+    state:
+      resources:
+        databricks_group.this:
+          attributes:
+            - path: [id]
+              equals: group-1

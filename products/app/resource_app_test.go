@@ -2,13 +2,19 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 
+	"github.com/databricks/databricks-sdk-go/apierr"
+	mockapps "github.com/databricks/databricks-sdk-go/experimental/mocks/service/apps"
+	"github.com/databricks/databricks-sdk-go/service/apps"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -188,4 +194,67 @@ func TestResourceApp_GitSourceInputOnlySchema(t *testing.T) {
 	branch, ok := gitSource.Attributes["branch"].(schema.StringAttribute)
 	require.True(t, ok, "git_source.branch must be a string attribute")
 	assert.True(t, branch.Optional, "git_source.branch should be settable")
+}
+
+func deletingApp(state apps.ComputeState, message string) *apps.App {
+	return &apps.App{Name: "my-app", Id: "old-id", ComputeStatus: &apps.ComputeStatus{State: state, Message: message}}
+}
+
+func TestWaitForAppDeleted(t *testing.T) {
+	newApp := func(id string, state apps.ComputeState) *apps.App {
+		return &apps.App{Name: "my-app", Id: id, ComputeStatus: &apps.ComputeStatus{State: state}}
+	}
+	for _, tc := range []struct {
+		name    string
+		deleted string      // ID of the deleted app; empty for apps without an ID
+		gets    []*apps.App // nil means the read returns not found
+		getErr  error
+		wantErr string
+	}{
+		{name: "already gone", gets: []*apps.App{nil}},
+		{name: "deleting, then gone", gets: []*apps.App{deletingApp(apps.ComputeStateDeleting, ""), nil}},
+		{name: "new app with the same name in error state", deleted: "old-id",
+			gets: []*apps.App{deletingApp(apps.ComputeStateDeleting, ""), newApp("new-id", apps.ComputeStateError)}},
+		{name: "new app with the same name is active", deleted: "old-id",
+			gets: []*apps.App{deletingApp(apps.ComputeStateDeleting, ""), newApp("new-id", apps.ComputeStateActive)}},
+		{name: "same ID in error state", deleted: "old-id", gets: []*apps.App{deletingApp(apps.ComputeStateError, "cleanup failed")},
+			wantErr: "app my-app is in state ERROR: cleanup failed"},
+		{name: "empty deleted ID follows the old rule", gets: []*apps.App{newApp("new-id", apps.ComputeStateError)},
+			wantErr: "app my-app is in state ERROR: "},
+		{name: "empty ID on the read follows the old rule", deleted: "old-id",
+			gets:    []*apps.App{newApp("", apps.ComputeStateError)},
+			wantErr: "app my-app is in state ERROR: "},
+		{name: "error state", gets: []*apps.App{deletingApp(apps.ComputeStateError, "cleanup failed")},
+			wantErr: "app my-app is in state ERROR: cleanup failed"},
+		{name: "read fails", getErr: fmt.Errorf("boom"), wantErr: "boom"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := mockapps.NewMockAppsInterface(t)
+			if tc.getErr != nil {
+				a.EXPECT().GetByName(mock.Anything, "my-app").Return(nil, tc.getErr).Once()
+			}
+			for _, app := range tc.gets {
+				if app == nil {
+					a.EXPECT().GetByName(mock.Anything, "my-app").Return(nil, apierr.ErrNotFound).Once()
+					continue
+				}
+				a.EXPECT().GetByName(mock.Anything, "my-app").Return(app, nil).Once()
+			}
+			err := waitForAppDeleted(context.Background(), a, "my-app", tc.deleted)
+			if tc.wantErr != "" {
+				assert.EqualError(t, err, tc.wantErr)
+				return
+			}
+			assert.NoError(t, err)
+		})
+	}
+}
+
+func TestWaitForAppDeleted_TimesOut(t *testing.T) {
+	a := mockapps.NewMockAppsInterface(t)
+	a.EXPECT().GetByName(mock.Anything, "my-app").Return(deletingApp(apps.ComputeStateDeleting, ""), nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	err := waitForAppDeleted(ctx, a, "my-app", "old-id")
+	assert.EqualError(t, err, "timed out: app my-app is still being deleted")
 }

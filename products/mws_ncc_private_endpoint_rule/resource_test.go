@@ -834,9 +834,9 @@ func TestServiceAttachmentChanged(t *testing.T) {
 	}
 }
 
-// TestSchema_MatchesSDKv2 is the parity guard that `make diff-schema` cannot
-// provide for an opt-in PF resource (the gate dumps the default SDKv2 provider
-// only). It compares the Optional/Computed/Required flag of every SDKv2
+// TestSchema_MatchesSDKv2 is the parity guard that the schema breaking-change
+// check that runs on pull requests cannot provide for an opt-in PF resource
+// (the gate dumps the default SDKv2 provider only). It compares the Optional/Computed/Required flag of every SDKv2
 // attribute against the PF attribute of the same name, so a future drift
 // (e.g. a Computed flip, or a new field added to one side only) fails here.
 // ForceNew/RequiresReplace, ConflictsWith, and cardinality are covered by the

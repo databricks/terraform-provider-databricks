@@ -119,6 +119,14 @@ The following attributes are exported:
 ### CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination
 * `all_destinations` (boolean) - Must be set to true
 
+### CustomerFacingIngressNetworkPolicyManagedClientApplication
+* `name` (string) - Name of the partner platform. Examples include "databricks-slack-app" and "powerbi"
+* `regions` (list of string) - Partner regions to allow, e.g., ["EastUS", "WestEurope"]. Only supported for partners that
+  connect from published IP ranges; must be empty for partners that connect through a
+  Databricks-hosted integration, such as Slack and Microsoft Teams. Each region must belong
+  to the partner named in `name`. Region casing matches the partner's source, so values are
+  stored verbatim, not lowercased
+
 ### CustomerFacingIngressNetworkPolicyPrivateAccess
 * `allow_rules` (list of CustomerFacingIngressNetworkPolicyPrivateIngressRule) - Allow rules are evaluated after deny rules. A request matching any allow rule is
   allowed; a request matching no rule is denied by default. Only applies when
@@ -164,6 +172,11 @@ The following attributes are exported:
 * `all_ip_ranges` (boolean) - Matches all IPv4 and IPv6 ranges (both public and private)
 * `excluded_ip_ranges` (CustomerFacingIngressNetworkPolicyIpRanges) - Excluded means: all public IP ranges except this one
 * `included_ip_ranges` (CustomerFacingIngressNetworkPolicyIpRanges) - Will not allow IP ranges with private IPs
+* `managed_client_application` (CustomerFacingIngressNetworkPolicyManagedClientApplication) - A Databricks-managed partner platform (e.g., Slack, Power BI), identified by name.
+  OAuth-based partners (e.g., Slack, Microsoft Teams) are matched by their OAuth application
+  and are supported in workspace-attached policies only. IP-based partners are matched by
+  their published ranges and are supported in both workspace-attached policies and the
+  account-policy. Supported in allow rules only
 
 ### CustomerFacingIngressNetworkPolicyRequestDestination
 * `account_api` (CustomerFacingIngressNetworkPolicyAccountApiDestination) - Matches requests to account-level APIs.

@@ -798,6 +798,7 @@ func (m *ResolveSoftwareArtifactVersionResponse_SdkV2) GetSoftwareArtifactVersio
 func (m *ResolveSoftwareArtifactVersionResponse_SdkV2) SetSoftwareArtifactVersion(ctx context.Context, v SoftwareArtifactVersion_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["software_artifact_version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SoftwareArtifactVersion = types.ListValueMust(t, vs)
 }
 
@@ -1036,6 +1037,7 @@ func (m *SoftwareArtifactVersion_SdkV2) GetImageAccelerationDetails(ctx context.
 func (m *SoftwareArtifactVersion_SdkV2) SetImageAccelerationDetails(ctx context.Context, v ImageAccelerationDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["image_acceleration_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ImageAccelerationDetails = types.ListValueMust(t, vs)
 }
 
@@ -1172,5 +1174,6 @@ func (m *UpdateSoftwareArtifactRequest_SdkV2) GetSoftwareArtifact(ctx context.Co
 func (m *UpdateSoftwareArtifactRequest_SdkV2) SetSoftwareArtifact(ctx context.Context, v SoftwareArtifact_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["software_artifact"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SoftwareArtifact = types.ListValueMust(t, vs)
 }

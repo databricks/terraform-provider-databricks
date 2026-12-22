@@ -2,8 +2,9 @@
 # PATCH and DELETE all send Accept: application/json; the SDK adds it to the DELETE too,
 # although that call decodes no response. POST and PATCH send Content-Type:
 # application/json, and GET and DELETE send none. Every call sends
-# X-Databricks-Workspace-Id with the workspace ID from the host metadata. An empty header
-# expectation matches a request without that header, or with an empty value. API
+# X-Databricks-Workspace-Id with the workspace ID from the host metadata. The empty
+# Content-Type expectation on GET and DELETE fails a request that sends the header, even
+# with an empty value. API
 # responses are synthetic, inferred from the MLflow Model Registry API, not recorded.
 version: 1
 enforce_call_order: true

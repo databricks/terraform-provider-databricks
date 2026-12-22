@@ -436,7 +436,8 @@ type ConnectorOptions struct {
 	SharepointOptions *SharepointOptions `json:"sharepoint_options,omitempty"`
 
 	SmartsheetOptions *SmartsheetOptions `json:"smartsheet_options,omitempty"`
-
+	// TikTok Ads options for this object, such as the lookback window, sync
+	// start date and custom report definition.
 	TiktokAdsOptions *TikTokAdsOptions `json:"tiktok_ads_options,omitempty"`
 
 	ZendeskSupportOptions *ZendeskSupportOptions `json:"zendesk_support_options,omitempty"`

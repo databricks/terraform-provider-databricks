@@ -420,6 +420,7 @@ func (m *CreateMigrationRequest_SdkV2) GetMigration(ctx context.Context) (Migrat
 func (m *CreateMigrationRequest_SdkV2) SetMigration(ctx context.Context, v Migration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["migration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Migration = types.ListValueMust(t, vs)
 }
 
@@ -1060,6 +1061,7 @@ func (m *Migration_SdkV2) GetBakingConfig(ctx context.Context) (BakingConfig_Sdk
 func (m *Migration_SdkV2) SetBakingConfig(ctx context.Context, v BakingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["baking_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BakingConfig = types.ListValueMust(t, vs)
 }
 
@@ -1086,6 +1088,7 @@ func (m *Migration_SdkV2) GetBakingReport(ctx context.Context) (BakingReport_Sdk
 func (m *Migration_SdkV2) SetBakingReport(ctx context.Context, v BakingReport_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["baking_report"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BakingReport = types.ListValueMust(t, vs)
 }
 
@@ -1112,6 +1115,7 @@ func (m *Migration_SdkV2) GetInitiator(ctx context.Context) (MigrationInitiator_
 func (m *Migration_SdkV2) SetInitiator(ctx context.Context, v MigrationInitiator_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initiator"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Initiator = types.ListValueMust(t, vs)
 }
 
@@ -1138,6 +1142,7 @@ func (m *Migration_SdkV2) GetMigrationReport(ctx context.Context) (MigrationRepo
 func (m *Migration_SdkV2) SetMigrationReport(ctx context.Context, v MigrationReport_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["migration_report"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MigrationReport = types.ListValueMust(t, vs)
 }
 
@@ -1190,6 +1195,7 @@ func (m *Migration_SdkV2) GetValidationReport(ctx context.Context) (ValidationRe
 func (m *Migration_SdkV2) SetValidationReport(ctx context.Context, v ValidationReport_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["validation_report"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ValidationReport = types.ListValueMust(t, vs)
 }
 
@@ -1451,6 +1457,7 @@ func (m *MigrationReport_SdkV2) GetPrimaryAsset(ctx context.Context) (MigrationA
 func (m *MigrationReport_SdkV2) SetPrimaryAsset(ctx context.Context, v MigrationAsset_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["primary_asset"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PrimaryAsset = types.ListValueMust(t, vs)
 }
 

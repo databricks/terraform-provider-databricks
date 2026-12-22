@@ -334,6 +334,7 @@ func (m *ObjectInfo_SdkV2) GetDirectoryInfo(ctx context.Context) (ObjectInfoDire
 func (m *ObjectInfo_SdkV2) SetDirectoryInfo(ctx context.Context, v ObjectInfoDirectoryInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["directory_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectoryInfo = types.ListValueMust(t, vs)
 }
 

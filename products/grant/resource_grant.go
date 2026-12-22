@@ -37,7 +37,7 @@ func diffPermissionsForPrincipal(principal string, desired []catalog.PrivilegeAs
 		if !ok {
 			remotePrivs = SliceToSet([]catalog.Privilege{})
 		}
-		add := SetToSlice(confPrivs.Difference(remotePrivs))
+		add := privilegesToAdd(confPrivs, remotePrivs)
 		remove := SetToSlice(remotePrivs.Difference(confPrivs))
 		if len(add) == 0 && len(remove) == 0 {
 			continue

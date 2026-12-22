@@ -172,6 +172,7 @@ func (m *CreateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *CreateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -268,6 +269,7 @@ func (m *CreateSupervisorAgentRequest_SdkV2) GetSupervisorAgent(ctx context.Cont
 func (m *CreateSupervisorAgentRequest_SdkV2) SetSupervisorAgent(ctx context.Context, v SupervisorAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["supervisor_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SupervisorAgent = types.ListValueMust(t, vs)
 }
 
@@ -377,6 +379,7 @@ func (m *CreateToolRequest_SdkV2) GetTool(ctx context.Context) (Tool_SdkV2, bool
 func (m *CreateToolRequest_SdkV2) SetTool(ctx context.Context, v Tool_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tool"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tool = types.ListValueMust(t, vs)
 }
 
@@ -2586,6 +2589,7 @@ func (m *Tool_SdkV2) GetApp(ctx context.Context) (App_SdkV2, bool) {
 func (m *Tool_SdkV2) SetApp(ctx context.Context, v App_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.App = types.ListValueMust(t, vs)
 }
 
@@ -2612,6 +2616,7 @@ func (m *Tool_SdkV2) GetGenieSpace(ctx context.Context) (GenieSpace_SdkV2, bool)
 func (m *Tool_SdkV2) SetGenieSpace(ctx context.Context, v GenieSpace_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["genie_space"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenieSpace = types.ListValueMust(t, vs)
 }
 
@@ -2638,6 +2643,7 @@ func (m *Tool_SdkV2) GetKnowledgeAssistant(ctx context.Context) (KnowledgeAssist
 func (m *Tool_SdkV2) SetKnowledgeAssistant(ctx context.Context, v KnowledgeAssistant_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_assistant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeAssistant = types.ListValueMust(t, vs)
 }
 
@@ -2664,6 +2670,7 @@ func (m *Tool_SdkV2) GetUcConnection(ctx context.Context) (UcConnection_SdkV2, b
 func (m *Tool_SdkV2) SetUcConnection(ctx context.Context, v UcConnection_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["uc_connection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UcConnection = types.ListValueMust(t, vs)
 }
 
@@ -2690,6 +2697,7 @@ func (m *Tool_SdkV2) GetUcFunction(ctx context.Context) (UcFunction_SdkV2, bool)
 func (m *Tool_SdkV2) SetUcFunction(ctx context.Context, v UcFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["uc_function"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UcFunction = types.ListValueMust(t, vs)
 }
 
@@ -2716,6 +2724,7 @@ func (m *Tool_SdkV2) GetVolume(ctx context.Context) (Volume_SdkV2, bool) {
 func (m *Tool_SdkV2) SetVolume(ctx context.Context, v Volume_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volume"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Volume = types.ListValueMust(t, vs)
 }
 
@@ -2921,6 +2930,7 @@ func (m *UpdateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *UpdateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -3032,6 +3042,7 @@ func (m *UpdateSupervisorAgentRequest_SdkV2) GetSupervisorAgent(ctx context.Cont
 func (m *UpdateSupervisorAgentRequest_SdkV2) SetSupervisorAgent(ctx context.Context, v SupervisorAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["supervisor_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SupervisorAgent = types.ListValueMust(t, vs)
 }
 
@@ -3142,6 +3153,7 @@ func (m *UpdateToolRequest_SdkV2) GetTool(ctx context.Context) (Tool_SdkV2, bool
 func (m *UpdateToolRequest_SdkV2) SetTool(ctx context.Context, v Tool_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tool"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tool = types.ListValueMust(t, vs)
 }
 

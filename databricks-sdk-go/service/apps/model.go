@@ -40,6 +40,13 @@ type App struct {
 	ComputeSize ComputeSize `json:"compute_size,omitempty"`
 	// Status of the compute that runs the app.
 	ComputeStatus *ComputeStatus `json:"compute_status,omitempty"`
+	// The kind of compute the app asks for. LIQUID requires a space.
+	// PROVISIONED is available outside a space and is the default there.
+	// Omitting this field in a space creates a micro app. The kind of compute
+	// can't change after the app is created. This field returns the last value
+	// the client set and is omitted if the client never set it;
+	// effective_compute_type has the kind of compute the app runs on.
+	ComputeType AppComputeType `json:"compute_type,omitempty"`
 	// The creation time of the app. Formatted timestamp in ISO 8601.
 	CreateTime string `json:"create_time,omitempty"`
 	// The email of the user that created the app.
@@ -58,6 +65,9 @@ type App struct {
 	// ID of the budget policy in effect for the app, after Databricks applies
 	// any defaults.
 	EffectiveBudgetPolicyId string `json:"effective_budget_policy_id,omitempty"`
+	// The kind of compute the app runs on. Omitted for a micro app created
+	// without compute_type.
+	EffectiveComputeType AppComputeType `json:"effective_compute_type,omitempty"`
 	// Resources added to the app, plus the resources it inherits from its
 	// space. Empty for apps that are not in a space.
 	EffectiveResources []AppResource `json:"effective_resources,omitempty"`
@@ -186,6 +196,44 @@ func (s AppAccessControlResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// The kind of compute an app runs on.
+type AppComputeType string
+
+const AppComputeTypeLiquid AppComputeType = `LIQUID`
+
+const AppComputeTypeProvisioned AppComputeType = `PROVISIONED`
+
+// String representation for [fmt.Print]
+func (f *AppComputeType) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *AppComputeType) Set(v string) error {
+	switch v {
+	case `LIQUID`, `PROVISIONED`:
+		*f = AppComputeType(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "LIQUID", "PROVISIONED"`, v)
+	}
+}
+
+// Values returns all possible values for AppComputeType.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *AppComputeType) Values() []AppComputeType {
+	return []AppComputeType{
+		AppComputeTypeLiquid,
+		AppComputeTypeProvisioned,
+	}
+}
+
+// Type always returns AppComputeType to satisfy [pflag.Value] interface
+func (f *AppComputeType) Type() string {
+	return "AppComputeType"
+}
+
 // A deployment of an app's source code, taken from a workspace path or a Git
 // reference. When a deployment succeeds, it becomes the app's active
 // deployment. See
@@ -217,6 +265,10 @@ type AppDeployment struct {
 	// The mode in which the deployment manages the source code. The mode
 	// defaults to `SNAPSHOT`, which is the only supported mode.
 	Mode AppDeploymentMode `json:"mode,omitempty"`
+	// Whether the scan ran where app code could not tamper with its results:
+	// false when the scan ran in the app's own environment (a classic app's
+	// pod), true in the secure sandbox.
+	ScanIntegrityProtected bool `json:"scan_integrity_protected,omitempty"`
 	// Whether `scan_omitted_findings_count` is a lower bound rather than an
 	// exact count, because the scanner itself stopped counting.
 	ScanOmittedCountIsLowerBound bool `json:"scan_omitted_count_is_lower_bound,omitempty"`
@@ -229,6 +281,14 @@ type AppDeployment struct {
 	// recording one, so don't wait indefinitely for it to change. The other
 	// values are terminal.
 	ScanStatus AppDeploymentScanStatus `json:"scan_status,omitempty"`
+	// The total number of findings the scan found suppressed inline in the
+	// app's source code, counted before the per-deployment findings cap. It can
+	// exceed the number of listed findings with `suppressed_in_source` set.
+	// Unset when suppressed findings aren't reported for the workspace.
+	ScanSuppressedFindingsCount int `json:"scan_suppressed_findings_count,omitempty"`
+	// When the vulnerability database the dependency scan used was built. Unset
+	// when the scan did not use one.
+	ScanVulnerabilityDbUpdateTime *time.Time `json:"scan_vulnerability_db_update_time,omitempty"`
 	// The workspace file system path of the source code used to create the app
 	// deployment. This is different from
 	// `deployment_artifacts.source_code_path`, which is the path used by the
@@ -313,6 +373,18 @@ func (f *AppDeploymentMode) Type() string {
 // when a deployment's source code is scanned, and their triage `status` is
 // preserved across re-scans of the same deployment.
 type AppDeploymentScanFinding struct {
+	// Other IDs of the same vulnerability (for example, the GHSA for a CVE).
+	// Set only for dependency findings.
+	Aliases []string `json:"aliases,omitempty"`
+	// The category of the finding. Unset when the category is not recognized.
+	Category ScanFindingCategory `json:"category,omitempty"`
+	// The CVSS base score, from 0 to 10. Set only for dependency findings with
+	// a known score.
+	CvssScore float64 `json:"cvss_score,omitempty"`
+	// The CVSS base vector the score was computed from, for example
+	// `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Set only for dependency
+	// findings.
+	CvssVector string `json:"cvss_vector,omitempty"`
 	// The app-relative path of the file the finding was reported in.
 	FilePath string `json:"file_path,omitempty"`
 	// The stable ID of the finding (the last segment of `name`). Code and
@@ -320,6 +392,12 @@ type AppDeploymentScanFinding struct {
 	// the rule, lockfile and full versioned package URL. A dependency version
 	// change creates a new finding and does not carry over triage.
 	FindingId string `json:"finding_id,omitempty"`
+	// The first version that fixes the vulnerability, when one is known. Set
+	// only for dependency findings.
+	FixedVersion string `json:"fixed_version,omitempty"`
+	// The version of the package the app locks. Set only for dependency
+	// findings.
+	InstalledVersion string `json:"installed_version,omitempty"`
 	// The line number the finding was reported at.
 	Line int `json:"line,omitempty"`
 	// A human-readable description of the finding.
@@ -327,6 +405,9 @@ type AppDeploymentScanFinding struct {
 	// The resource name of the finding, in the form
 	// `apps/{app}/deployments/{deployment}/scanFindings/{finding_id}`.
 	Name string `json:"name"`
+	// The package URL of the vulnerable package. Set only for dependency
+	// findings.
+	Purl string `json:"purl,omitempty"`
 	// The scanner rule that produced the finding.
 	RuleId string `json:"rule_id,omitempty"`
 	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
@@ -338,6 +419,12 @@ type AppDeploymentScanFinding struct {
 	// The triage status of the finding. This is the only client-writable field;
 	// set it to resolve or ignore a finding.
 	Status ScanFindingStatus `json:"status,omitempty"`
+	// Whether the app's source code suppresses this finding inline, for example
+	// with a `# noscan` or `# nosemgrep` comment. When suppressed findings are
+	// reported for the workspace, they're listed with this set so that the
+	// suppression is visible, and their `status` can still be updated like any
+	// other finding. Otherwise they aren't listed.
+	SuppressedInSource bool `json:"suppressed_in_source,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -2750,6 +2837,47 @@ type RollbackAppDeploymentRequest struct {
 
 func (s *RollbackAppDeploymentRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// The category of a scan finding.
+type ScanFindingCategory string
+
+const ScanFindingCategoryScanFindingCategoryCodeAnalysis ScanFindingCategory = `SCAN_FINDING_CATEGORY_CODE_ANALYSIS`
+
+const ScanFindingCategoryScanFindingCategoryDependencies ScanFindingCategory = `SCAN_FINDING_CATEGORY_DEPENDENCIES`
+
+const ScanFindingCategoryScanFindingCategorySecrets ScanFindingCategory = `SCAN_FINDING_CATEGORY_SECRETS`
+
+// String representation for [fmt.Print]
+func (f *ScanFindingCategory) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ScanFindingCategory) Set(v string) error {
+	switch v {
+	case `SCAN_FINDING_CATEGORY_CODE_ANALYSIS`, `SCAN_FINDING_CATEGORY_DEPENDENCIES`, `SCAN_FINDING_CATEGORY_SECRETS`:
+		*f = ScanFindingCategory(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "SCAN_FINDING_CATEGORY_CODE_ANALYSIS", "SCAN_FINDING_CATEGORY_DEPENDENCIES", "SCAN_FINDING_CATEGORY_SECRETS"`, v)
+	}
+}
+
+// Values returns all possible values for ScanFindingCategory.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ScanFindingCategory) Values() []ScanFindingCategory {
+	return []ScanFindingCategory{
+		ScanFindingCategoryScanFindingCategoryCodeAnalysis,
+		ScanFindingCategoryScanFindingCategoryDependencies,
+		ScanFindingCategoryScanFindingCategorySecrets,
+	}
+}
+
+// Type always returns ScanFindingCategory to satisfy [pflag.Value] interface
+func (f *ScanFindingCategory) Type() string {
+	return "ScanFindingCategory"
 }
 
 // The scanner that produced a finding.

@@ -28,9 +28,10 @@ import (
 type AutoTaggingConfig_SdkV2 struct {
 	// Whether auto-tagging is enabled or disabled for this classification tag.
 	AutoTaggingMode types.String `tfsdk:"auto_tagging_mode"`
-	// The Classification Tag. For built-in classes this is a system tag (e.g.,
-	// "class.name", "class.location"); for custom classes it is a user-defined
-	// governance tag key. The built-in tags are listed at
+	// The tag key that auto-tagging applies. A built-in class uses its system
+	// tag (e.g., "class.name", "class.location") unless its classifier sets
+	// another key; a custom class uses a governance tag key. The built-in tags
+	// are listed at
 	// https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification-tags.
 	ClassificationTag types.String `tfsdk:"classification_tag"`
 }
@@ -293,6 +294,7 @@ func (m *CatalogConfig_SdkV2) GetExcludedSchemas(ctx context.Context) (CatalogCo
 func (m *CatalogConfig_SdkV2) SetExcludedSchemas(ctx context.Context, v CatalogConfigSchemaNames_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["excluded_schemas"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExcludedSchemas = types.ListValueMust(t, vs)
 }
 
@@ -319,6 +321,7 @@ func (m *CatalogConfig_SdkV2) GetIncludedSchemas(ctx context.Context) (CatalogCo
 func (m *CatalogConfig_SdkV2) SetIncludedSchemas(ctx context.Context, v CatalogConfigSchemaNames_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["included_schemas"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IncludedSchemas = types.ListValueMust(t, vs)
 }
 
@@ -499,6 +502,7 @@ func (m *CreateCatalogConfigRequest_SdkV2) GetCatalogConfig(ctx context.Context)
 func (m *CreateCatalogConfigRequest_SdkV2) SetCatalogConfig(ctx context.Context, v CatalogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["catalog_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CatalogConfig = types.ListValueMust(t, vs)
 }
 
@@ -797,5 +801,6 @@ func (m *UpdateCatalogConfigRequest_SdkV2) GetCatalogConfig(ctx context.Context)
 func (m *UpdateCatalogConfigRequest_SdkV2) SetCatalogConfig(ctx context.Context, v CatalogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["catalog_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CatalogConfig = types.ListValueMust(t, vs)
 }

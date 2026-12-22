@@ -504,9 +504,7 @@ func (s AiParseDocumentResponseMetadata) MarshalJSON() ([]byte, error) {
 }
 
 // The AI Functions Asynchronous API lets you process large volumes of requests
-// as a batch in a single call. It is in Beta: a workspace admin must turn on
-// the **AI Functions Asynchronous API** preview on the workspace Previews page
-// before you can call it.
+// as a batch in a single call.
 //
 // For examples, see
 // [`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),
@@ -515,11 +513,28 @@ func (s AiParseDocumentResponseMetadata) MarshalJSON() ([]byte, error) {
 type Batch struct {
 	// Output only. The time when the batch was created.
 	CreateTime *time.Time `json:"create_time,omitempty"`
-	// The AI function, for example `ai_parse_document`.
+	// The AI function: `ai_classify`, `ai_decide`, `ai_extract`, or
+	// `ai_parse_document`.
 	Endpoint string `json:"endpoint"`
-	// Unity Catalog volume path of the JSONL input file. Each line is one
-	// request, in the form `{"custom_id": ..., "body": ...}`. The file can hold
-	// up to 50,000 requests and be up to 200 MiB.
+	// Unity Catalog volume path of the JSONL input file (or a volume directory
+	// for `ai_parse_document`). Each line is one request in the form
+	// `{"custom_id": ..., "body": ...}`, up to 50,000 requests and 200 MiB.
+	//
+	// `body` holds per-request arguments under their SQL parameter names (see
+	// `params`). Inline binary and base64 media inputs are not supported; pass
+	// Unity Catalog volume paths for multimodal media (for example, documents
+	// for `ai_parse_document` and image files for `ai_decide`).
+	//
+	// For example, a line for `ai_classify` with per-row `labels`:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"content": "The mug arrived
+	// damaged.", "labels": ["refund", "support"]}} ```
+	//
+	// For example, a line for `ai_decide` with an image in a volume:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"state": [{"type": "text",
+	// "text": "The mug arrived damaged."}, {"type": "image", "file":
+	// "/Volumes/main/default/batch/ticket-1.png"}]}} ```
 	InputRef string `json:"input_ref"`
 	// Output only. Unique identifier of the batch, returned by create. Format:
 	// `batch_<id>`.
@@ -530,10 +545,20 @@ type Batch struct {
 	// ...}`, or `{"custom_id": ..., "error": {"type": ..., "message": ...}}`
 	// for a request that failed or did not finish.
 	OutputRef string `json:"output_ref"`
-	// Parameters of the function other than its input, applied to every request
-	// in the batch, for example `schema` for `ai_extract`. Put function
-	// options, such as `version`, in a nested `options` object. For the
-	// parameters of each function, see [AI
+	// Parameters applied to every request in the batch, using each function's
+	// SQL parameter names. Put function options, such as `version`, in a nested
+	// `options` object.
+	//
+	// Argument placement follows each function's SQL signature:
+	//
+	// - **Constant literal parameters in SQL** (for example, `schema`,
+	// `questions`, or `options`): go in `params` only. - **SQL expression
+	// parameters** (for example, `content`, `state`, or `labels`): go in every
+	// request's `body`. Non-input expression parameters (such as `labels`) can
+	// alternatively go in `params` to share one value across the batch, never
+	// in both.
+	//
+	// For each function's parameters, see the SQL docs at [AI
 	// Functions](/large-language-models/ai-functions).
 	Params map[string]json.RawMessage `json:"params,omitempty"`
 	// Output only. The percentage of requests that are processed, from 0 to
@@ -543,10 +568,10 @@ type Batch struct {
 	// when you get a batch, not when you list batches.
 	RequestCounts *BatchRequestCounts `json:"request_counts,omitempty"`
 	// Output only. The status of the batch. A batch starts as `PENDING`, runs
-	// as `IN_PROGRESS`, is `FINALIZING` while the output file is written, and
-	// ends as `COMPLETED`. A running batch that is cancelled is `CANCELLING`,
-	// then `CANCELLED`. A `COMPLETED` batch can include requests that failed,
-	// and a `FAILED` batch has no `output_ref`.
+	// as `IN_PROGRESS` until the output file is written, and ends as
+	// `COMPLETED`. A running batch that is cancelled is `CANCELLING`, then
+	// `CANCELLED`. A `COMPLETED` batch can include requests that failed, and a
+	// `FAILED` batch has no `output_ref`.
 	Status BatchStatus `json:"status,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -592,8 +617,6 @@ const BatchStatusCompleted BatchStatus = `COMPLETED`
 
 const BatchStatusFailed BatchStatus = `FAILED`
 
-const BatchStatusFinalizing BatchStatus = `FINALIZING`
-
 const BatchStatusInProgress BatchStatus = `IN_PROGRESS`
 
 const BatchStatusPending BatchStatus = `PENDING`
@@ -606,11 +629,11 @@ func (f *BatchStatus) String() string {
 // Set raw string value and validate it against allowed values
 func (f *BatchStatus) Set(v string) error {
 	switch v {
-	case `CANCELLED`, `CANCELLING`, `COMPLETED`, `FAILED`, `FINALIZING`, `IN_PROGRESS`, `PENDING`:
+	case `CANCELLED`, `CANCELLING`, `COMPLETED`, `FAILED`, `IN_PROGRESS`, `PENDING`:
 		*f = BatchStatus(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "CANCELLED", "CANCELLING", "COMPLETED", "FAILED", "FINALIZING", "IN_PROGRESS", "PENDING"`, v)
+		return fmt.Errorf(`value "%s" is not one of "CANCELLED", "CANCELLING", "COMPLETED", "FAILED", "IN_PROGRESS", "PENDING"`, v)
 	}
 }
 
@@ -623,7 +646,6 @@ func (f *BatchStatus) Values() []BatchStatus {
 		BatchStatusCancelling,
 		BatchStatusCompleted,
 		BatchStatusFailed,
-		BatchStatusFinalizing,
 		BatchStatusInProgress,
 		BatchStatusPending,
 	}

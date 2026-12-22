@@ -323,6 +323,7 @@ func (m *CreateDashboardRequest_SdkV2) GetDashboard(ctx context.Context) (Dashbo
 func (m *CreateDashboardRequest_SdkV2) SetDashboard(ctx context.Context, v Dashboard_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dashboard = types.ListValueMust(t, vs)
 }
 
@@ -424,6 +425,7 @@ func (m *CreateScheduleRequest_SdkV2) GetSchedule(ctx context.Context) (Schedule
 func (m *CreateScheduleRequest_SdkV2) SetSchedule(ctx context.Context, v Schedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -530,6 +532,7 @@ func (m *CreateSubscriptionRequest_SdkV2) GetSubscription(ctx context.Context) (
 func (m *CreateSubscriptionRequest_SdkV2) SetSubscription(ctx context.Context, v Subscription_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["subscription"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Subscription = types.ListValueMust(t, vs)
 }
 
@@ -1105,6 +1108,7 @@ func (m *GenieAttachment_SdkV2) GetQuery(ctx context.Context) (GenieQueryAttachm
 func (m *GenieAttachment_SdkV2) SetQuery(ctx context.Context, v GenieQueryAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -1131,6 +1135,7 @@ func (m *GenieAttachment_SdkV2) GetSuggestedQuestions(ctx context.Context) (Geni
 func (m *GenieAttachment_SdkV2) SetSuggestedQuestions(ctx context.Context, v GenieSuggestedQuestionsAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["suggested_questions"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SuggestedQuestions = types.ListValueMust(t, vs)
 }
 
@@ -1157,6 +1162,7 @@ func (m *GenieAttachment_SdkV2) GetText(ctx context.Context) (TextAttachment_Sdk
 func (m *GenieAttachment_SdkV2) SetText(ctx context.Context, v TextAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["text"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Text = types.ListValueMust(t, vs)
 }
 
@@ -1183,6 +1189,7 @@ func (m *GenieAttachment_SdkV2) GetViz(ctx context.Context) (GenieVizAttachment_
 func (m *GenieAttachment_SdkV2) SetViz(ctx context.Context, v GenieVizAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["viz"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Viz = types.ListValueMust(t, vs)
 }
 
@@ -1915,6 +1922,7 @@ func (m *GenieEvalResponse_SdkV2) GetSqlExecutionResult(ctx context.Context) (sq
 func (m *GenieEvalResponse_SdkV2) SetSqlExecutionResult(ctx context.Context, v sql_tf.StatementResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_execution_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlExecutionResult = types.ListValueMust(t, vs)
 }
 
@@ -2957,6 +2965,7 @@ func (m *GenieGetDownloadFullQueryResultResponse_SdkV2) GetStatementResponse(ctx
 func (m *GenieGetDownloadFullQueryResultResponse_SdkV2) SetStatementResponse(ctx context.Context, v sql_tf.StatementResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["statement_response"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StatementResponse = types.ListValueMust(t, vs)
 }
 
@@ -3288,6 +3297,7 @@ func (m *GenieGetMessageQueryResultResponse_SdkV2) GetStatementResponse(ctx cont
 func (m *GenieGetMessageQueryResultResponse_SdkV2) SetStatementResponse(ctx context.Context, v sql_tf.StatementResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["statement_response"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StatementResponse = types.ListValueMust(t, vs)
 }
 
@@ -4948,6 +4958,7 @@ func (m *GenieMessage_SdkV2) GetError(ctx context.Context) (MessageError_SdkV2, 
 func (m *GenieMessage_SdkV2) SetError(ctx context.Context, v MessageError_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -4974,6 +4985,7 @@ func (m *GenieMessage_SdkV2) GetFeedback(ctx context.Context) (GenieFeedback_Sdk
 func (m *GenieMessage_SdkV2) SetFeedback(ctx context.Context, v GenieFeedback_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["feedback"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Feedback = types.ListValueMust(t, vs)
 }
 
@@ -5000,6 +5012,7 @@ func (m *GenieMessage_SdkV2) GetQueryResult(ctx context.Context) (Result_SdkV2, 
 func (m *GenieMessage_SdkV2) SetQueryResult(ctx context.Context, v Result_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryResult = types.ListValueMust(t, vs)
 }
 
@@ -5323,6 +5336,7 @@ func (m *GenieQueryAttachment_SdkV2) GetQueryResultMetadata(ctx context.Context)
 func (m *GenieQueryAttachment_SdkV2) SetQueryResultMetadata(ctx context.Context, v GenieResultMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_result_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryResultMetadata = types.ListValueMust(t, vs)
 }
 
@@ -5761,6 +5775,7 @@ func (m *GenieStartConversationResponse_SdkV2) GetConversation(ctx context.Conte
 func (m *GenieStartConversationResponse_SdkV2) SetConversation(ctx context.Context, v GenieConversation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["conversation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Conversation = types.ListValueMust(t, vs)
 }
 
@@ -5787,6 +5802,7 @@ func (m *GenieStartConversationResponse_SdkV2) GetMessage(ctx context.Context) (
 func (m *GenieStartConversationResponse_SdkV2) SetMessage(ctx context.Context, v GenieMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["message"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Message = types.ListValueMust(t, vs)
 }
 
@@ -6178,18 +6194,48 @@ type GetPublishedDashboardTokenInfoRequest_SdkV2 struct {
 	// dashboard audit logs, so it should be unique per viewer and must not
 	// contain personally identifiable information.
 	ExternalViewerId types.String `tfsdk:"-"`
+	// IDs of the serving endpoints that the dashboard's datasets query, such as
+	// through `ai_query`. For each ID, the response's `authorization_details`
+	// include a grant that lets the minted token query that endpoint. Only
+	// dashboards published with individual data permissions need this field.
+	// Dashboards published with shared data permissions query endpoints with
+	// the publisher's credentials, so omit this field for those dashboards.
+	//
+	// Each ID is the 32-character `id` field returned by `GET
+	// /api/2.0/serving-endpoints/{name}`. Foundation Model API endpoints don't
+	// have an ID and don't need to be listed. Repeat the query parameter once
+	// per ID. Duplicate IDs count once, and at most 10 distinct IDs are
+	// allowed.
+	//
+	// The service principal that mints the token must have `CAN_QUERY` on every
+	// listed endpoint, or the OAuth token request fails. Set this field from
+	// your server's configuration, not from viewer input.
+	ServingEndpointIds types.List `tfsdk:"-"`
 }
 
 func (to *GetPublishedDashboardTokenInfoRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetPublishedDashboardTokenInfoRequest_SdkV2) {
+	if !from.ServingEndpointIds.IsNull() && !from.ServingEndpointIds.IsUnknown() && to.ServingEndpointIds.IsNull() && len(from.ServingEndpointIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServingEndpointIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServingEndpointIds = from.ServingEndpointIds
+	}
 }
 
 func (to *GetPublishedDashboardTokenInfoRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from GetPublishedDashboardTokenInfoRequest_SdkV2) {
+	if !from.ServingEndpointIds.IsNull() && !from.ServingEndpointIds.IsUnknown() && to.ServingEndpointIds.IsNull() && len(from.ServingEndpointIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServingEndpointIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServingEndpointIds = from.ServingEndpointIds
+	}
 }
 
 func (m GetPublishedDashboardTokenInfoRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dashboard_id"] = attrs["dashboard_id"].SetRequired()
 	attrs["external_value"] = attrs["external_value"].SetOptional()
 	attrs["external_viewer_id"] = attrs["external_viewer_id"].SetOptional()
+	attrs["serving_endpoint_ids"] = attrs["serving_endpoint_ids"].SetOptional()
 
 	return attrs
 }
@@ -6202,7 +6248,9 @@ func (m GetPublishedDashboardTokenInfoRequest_SdkV2) ApplySchemaCustomizations(a
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m GetPublishedDashboardTokenInfoRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"serving_endpoint_ids": reflect.TypeFor[types.String](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -6212,9 +6260,10 @@ func (m GetPublishedDashboardTokenInfoRequest_SdkV2) ToObjectValue(ctx context.C
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"dashboard_id":       m.DashboardId,
-			"external_value":     m.ExternalValue,
-			"external_viewer_id": m.ExternalViewerId,
+			"dashboard_id":         m.DashboardId,
+			"external_value":       m.ExternalValue,
+			"external_viewer_id":   m.ExternalViewerId,
+			"serving_endpoint_ids": m.ServingEndpointIds,
 		})
 }
 
@@ -6225,14 +6274,44 @@ func (m GetPublishedDashboardTokenInfoRequest_SdkV2) Type(ctx context.Context) a
 			"dashboard_id":       types.StringType,
 			"external_value":     types.StringType,
 			"external_viewer_id": types.StringType,
+			"serving_endpoint_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 		},
 	}
 }
 
+// GetServingEndpointIds returns the value of the ServingEndpointIds field in GetPublishedDashboardTokenInfoRequest_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *GetPublishedDashboardTokenInfoRequest_SdkV2) GetServingEndpointIds(ctx context.Context) ([]types.String, bool) {
+	if m.ServingEndpointIds.IsNull() || m.ServingEndpointIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.ServingEndpointIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetServingEndpointIds sets the value of the ServingEndpointIds field in GetPublishedDashboardTokenInfoRequest_SdkV2.
+func (m *GetPublishedDashboardTokenInfoRequest_SdkV2) SetServingEndpointIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serving_endpoint_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ServingEndpointIds = types.ListValueMust(t, vs)
+}
+
 type GetPublishedDashboardTokenInfoResponse_SdkV2 struct {
 	// Authorization constraints that restrict the minted token to viewing the
-	// published dashboard. Pass them to the OAuth token endpoint serialized as
-	// a JSON array.
+	// published dashboard and querying the serving endpoints listed in
+	// `serving_endpoint_ids`. Pass them to the OAuth token endpoint serialized
+	// as a JSON array.
 	AuthorizationDetails types.List `tfsdk:"authorization_details"`
 	// Custom claim that carries `external_value` and `external_viewer_id` into
 	// the minted token. It is only present when at least one of those query
@@ -7544,6 +7623,7 @@ func (m *RevertDashboardResponse_SdkV2) GetDashboard(ctx context.Context) (Dashb
 func (m *RevertDashboardResponse_SdkV2) SetDashboard(ctx context.Context, v Dashboard_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dashboard = types.ListValueMust(t, vs)
 }
 
@@ -7775,6 +7855,7 @@ func (m *Schedule_SdkV2) GetAttachment(ctx context.Context) (ScheduleAttachment_
 func (m *Schedule_SdkV2) SetAttachment(ctx context.Context, v ScheduleAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Attachment = types.ListValueMust(t, vs)
 }
 
@@ -7801,6 +7882,7 @@ func (m *Schedule_SdkV2) GetCronSchedule(ctx context.Context) (CronSchedule_SdkV
 func (m *Schedule_SdkV2) SetCronSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cron_schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CronSchedule = types.ListValueMust(t, vs)
 }
 
@@ -7955,6 +8037,7 @@ func (m *ScheduleAttachment_SdkV2) GetDataAttachment(ctx context.Context) (Sched
 func (m *ScheduleAttachment_SdkV2) SetDataAttachment(ctx context.Context, v ScheduleAttachmentDataAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataAttachment = types.ListValueMust(t, vs)
 }
 
@@ -7981,6 +8064,7 @@ func (m *ScheduleAttachment_SdkV2) GetPageAttachment(ctx context.Context) (Sched
 func (m *ScheduleAttachment_SdkV2) SetPageAttachment(ctx context.Context, v ScheduleAttachmentPageAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["page_attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PageAttachment = types.ListValueMust(t, vs)
 }
 
@@ -8298,8 +8382,7 @@ type ScheduleFilter_SdkV2 struct {
 	// `"2000-01-01T00:00:00"`). - For multi-select filters, provide a JSON
 	// array of values (e.g. `"[\"value1\",\"value2\"]"`). - For range and date
 	// range filters, provide a JSON object with `start` and `end` (e.g.
-	// `"{\"start\":\"1\",\"end\":\"10\"}"`). To select the empty string,
-	// include `""` in a JSON array (e.g. `"[\"\"]"`).
+	// `"{\"start\":\"1\",\"end\":\"10\"}"`).
 	Value types.String `tfsdk:"value"`
 	// The URL identifier of the filter widget. This is the value of the `name`
 	// field of the corresponding widget under that page's `layout` in the
@@ -8480,6 +8563,7 @@ func (m *Subscriber_SdkV2) GetDestinationSubscriber(ctx context.Context) (Subscr
 func (m *Subscriber_SdkV2) SetDestinationSubscriber(ctx context.Context, v SubscriptionSubscriberDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_subscriber"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DestinationSubscriber = types.ListValueMust(t, vs)
 }
 
@@ -8506,6 +8590,7 @@ func (m *Subscriber_SdkV2) GetUserSubscriber(ctx context.Context) (SubscriptionS
 func (m *Subscriber_SdkV2) SetUserSubscriber(ctx context.Context, v SubscriptionSubscriberUser_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user_subscriber"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UserSubscriber = types.ListValueMust(t, vs)
 }
 
@@ -8656,6 +8741,7 @@ func (m *Subscription_SdkV2) GetSubscriber(ctx context.Context) (Subscriber_SdkV
 func (m *Subscription_SdkV2) SetSubscriber(ctx context.Context, v Subscriber_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["subscriber"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Subscriber = types.ListValueMust(t, vs)
 }
 
@@ -9178,6 +9264,7 @@ func (m *UpdateDashboardRequest_SdkV2) GetDashboard(ctx context.Context) (Dashbo
 func (m *UpdateDashboardRequest_SdkV2) SetDashboard(ctx context.Context, v Dashboard_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dashboard = types.ListValueMust(t, vs)
 }
 
@@ -9284,5 +9371,6 @@ func (m *UpdateScheduleRequest_SdkV2) GetSchedule(ctx context.Context) (Schedule
 func (m *UpdateScheduleRequest_SdkV2) SetSchedule(ctx context.Context, v Schedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }

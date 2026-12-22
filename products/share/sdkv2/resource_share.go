@@ -37,6 +37,10 @@ func (ShareInfo) CustomizeSchema(s *common.CustomizableSchema) *common.Customiza
 	s.SchemaPath("object", "status").SetComputed()
 	s.SchemaPath("object", "added_at").SetComputed()
 	s.SchemaPath("object", "added_by").SetComputed()
+	// The SDK only has this server-set field once the API promotes it.
+	if sch, err := common.SchemaPath(s.GetSchemaMap(), "object", "global_distribution_status"); err == nil {
+		sch.Computed = true
+	}
 	s.SchemaPath("object", "partition", "value", "op").SetRequired()
 	s.SchemaPath("object", "partition", "value", "name").SetRequired()
 
@@ -110,6 +114,8 @@ func Equal(this sharing.SharedDataObject, other sharing.SharedDataObject) bool {
 	other.AddedAt = this.AddedAt
 	other.AddedBy = this.AddedBy
 	other.Status = this.Status
+	clearField(&this, "GlobalDistributionStatus")
+	clearField(&other, "GlobalDistributionStatus")
 	other.ForceSendFields = this.ForceSendFields // TODO: is this the right thing to do?
 	return reflect.DeepEqual(this, other)
 }
@@ -275,5 +281,14 @@ func ResourceShare() common.Resource {
 			}
 			return w.Shares.DeleteByName(ctx, d.Id())
 		},
+	}
+}
+
+// clearField zeroes the named field of the struct that ptr points to, if the struct has it.
+// It lets Equal ignore a server-set field that the SDK only has once the API promotes it.
+// TODO: remove once the SDK has the field, and reference it directly.
+func clearField(ptr any, name string) {
+	if f := reflect.ValueOf(ptr).Elem().FieldByName(name); f.IsValid() {
+		f.SetZero()
 	}
 }

@@ -94,6 +94,45 @@ func TestRecordingNormalizesKnownIDsAndRedactsPayloads(t *testing.T) {
 	require.ErrorContains(t, err, "different from the recorder profile")
 }
 
+// Recording sends the journey's HCL to the live service, so HCL read from a
+// config_file needs the same replay-to-live ID mapping as inline HCL.
+func TestRecordingMapsConfigFileHCLToLiveIDs(t *testing.T) {
+	const hcl = `provider "databricks" {
+  account_id = "replay-account-id"
+}
+`
+	inlineConfig := "    config: |\n" + `      provider "databricks" {
+        account_id = "replay-account-id"
+      }
+`
+	const liveHCL = `provider "databricks" {
+  account_id = "live-account-id"
+}
+`
+	for _, tc := range []struct{ name, config, wantConfigFile string }{
+		{"inline config", inlineConfig, ""},
+		{"config_file", "    config_file: main.tf\n", "main.tf"},
+		{"config_file named after the replay ID", "    config_file: replay-account-id.tf\n", "replay-account-id.tf"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			directory := t.TempDir()
+			writeDiscoveryFile(t, directory, "main.tf", hcl)
+			writeDiscoveryFile(t, directory, "replay-account-id.tf", hcl)
+			original := withConfig(tc.config)
+			path := filepath.Join(directory, "test.yaml")
+			writeDiscoveryFile(t, directory, "test.yaml", original)
+			d, err := loadDefinition(path)
+			require.NoError(t, err)
+			n, err := newRecordingNormalizer(d, &config.Config{Host: "https://live.databricks.com", AccountID: "live-account-id"})
+			require.NoError(t, err)
+			live, err := recordingDefinition(path, []byte(original), d, n)
+			require.NoError(t, err)
+			require.Equal(t, oneStepDefinition(step{Name: "create", Config: liveHCL, ConfigFile: tc.wantConfigFile,
+				Calls: []httpfixture.Call{}, fileContents: map[string][]byte{}}), live)
+		})
+	}
+}
+
 func TestRecordingRedactsSecretReadResponseValues(t *testing.T) {
 	calls := []httpfixture.Call{{Request: httpfixture.Request{Path: "/api/2.0/secrets/get"},
 		Response: httpfixture.Response{Body: &httpfixture.Body{JSON: map[string]any{"value": "encoded-secret", "key": "test-key"}}}}}
@@ -159,6 +198,43 @@ func TestRecorderRoundTripAndFailurePreservesOriginal(t *testing.T) {
 			run(t, replayed)
 		})
 	}
+}
+
+// A refresh rewrites only calls, so a config_file journey keeps its reference
+// and its .tf file stays as written.
+func TestRecorderKeepsConfigFile(t *testing.T) {
+	original, err := os.ReadFile("testdata/matchers/group_create_body.yml")
+	require.NoError(t, err)
+	const hcl = `resource "databricks_group" "this" {
+  display_name = "Example group"
+}
+`
+	inline := "    config: |\n      resource \"databricks_group\" \"this\" {\n        display_name = \"Example group\"\n      }\n"
+	require.Contains(t, string(original), inline)
+	original = bytes.Replace(original, []byte(inline), []byte("    config_file: configs/main.tf\n"), 1)
+	d, err := decodeDefinition(bytes.NewReader(original))
+	require.NoError(t, err)
+	peer := httpfixture.NewHandler()
+	server := httptest.NewServer(peer)
+	t.Cleanup(server.Close)
+	d.HostMetadata["workspace_id"] = "9876543210123456"
+	d.HostMetadata["oidc_endpoint"] = server.URL + "/oidc"
+	calls := append(d.metadataCalls(), d.Steps[0].Calls...)
+	require.NoError(t, peer.SetReusableFixtures(append(calls, d.Destroy.Calls...)))
+	directory := t.TempDir()
+	writeDiscoveryFile(t, directory, "One.yaml", string(original))
+	writeDiscoveryFile(t, directory, "configs/main.tf", hcl)
+	writeDiscoveryFile(t, directory, "profiles", "[local]\nhost = "+server.URL+"\ntoken = recorder-secret\nworkspace_id = 9876543210123456\n")
+	t.Setenv("DATABRICKS_CONFIG_FILE", filepath.Join(directory, "profiles"))
+	output, err := recorderSubprocess(t, directory, "local")
+	require.NoError(t, err, output)
+	updated, err := os.ReadFile(filepath.Join(directory, "One.yaml"))
+	require.NoError(t, err)
+	require.Contains(t, string(updated), "config_file: configs/main.tf")
+	require.NotContains(t, string(updated), "display_name =")
+	configFile, err := os.ReadFile(filepath.Join(directory, "configs/main.tf"))
+	require.NoError(t, err)
+	require.Equal(t, hcl, string(configFile))
 }
 
 func TestReplaceRecordingIsAtomicAndRefusesConcurrentEdits(t *testing.T) {

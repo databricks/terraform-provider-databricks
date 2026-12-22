@@ -85,7 +85,4 @@ docker-it:
 schema:
 	@/bin/bash scripts/print-schema.sh
 
-diff-schema:
-	@/bin/bash scripts/diff-schema.sh
-
 .PHONY: build fmt python-setup docs vendor build fmt coverage test lint ws

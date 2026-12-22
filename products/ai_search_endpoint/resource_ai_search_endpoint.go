@@ -137,10 +137,11 @@ type Endpoint struct {
 	EndpointStatus types.Object `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
-	// Guidance for this endpoint: the guidance types that can apply to it and
-	// when Target QPS was last changed. Returned by `GetEndpoint` and
-	// `UpdateEndpoint` when endpoint guidance is available in the workspace;
-	// unset otherwise.
+	// Guidance for this endpoint: the guidance types that can apply to it, when
+	// Target QPS was last changed and, when the `GetEndpoint` request sets
+	// `include_target_qps_recommendation`, Target QPS recommendations. Returned
+	// by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
+	// in the workspace; unset otherwise.
 	Guidance types.Object `tfsdk:"guidance"`
 	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
@@ -177,8 +178,8 @@ type Endpoint struct {
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
 	// Advisory warnings about the endpoint's indexes that can limit its query
 	// throughput, covering only the indexes the caller can access. Returned
-	// only by `GetEndpoint`, and only for a Standard endpoint with a Target QPS
-	// set. Can be empty.
+	// only by `GetEndpoint` when the request sets `include_warnings`, and only
+	// for a Standard endpoint with a Target QPS set. Can be empty.
 	Warnings       types.List   `tfsdk:"warnings"`
 	ProviderConfig types.Object `tfsdk:"provider_config"`
 }

@@ -2953,10 +2953,10 @@ func (m ListProviderShareAssetGlobalDistributionStatusesRequest) Type(ctx contex
 // One page of asset global distribution statuses for a received share.
 type ListProviderShareAssetGlobalDistributionStatusesResponse struct {
 	// One status per table or view in the share that has been copied to the
-	// caller's region or has nothing to copy, ordered by shared_as then
-	// data_object_type. Assets not yet copied are omitted, so a page may be
-	// short or empty even with a token. Empty when the share isn't globally
-	// distributed to the region.
+	// caller's region, has nothing to copy, or is a table whose first copy is
+	// pending, ordered by shared_as then data_object_type. Other assets are
+	// omitted, so a page may be short or empty even with a token. Empty when
+	// the share isn't globally distributed to the region.
 	AssetGlobalDistributionStatuses types.List `tfsdk:"asset_global_distribution_statuses"`
 	// Whether the share is globally distributed to the caller's region. True
 	// means every status on this page is conclusive, so assets missing from

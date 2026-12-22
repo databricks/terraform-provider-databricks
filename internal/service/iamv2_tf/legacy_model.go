@@ -126,6 +126,7 @@ func (m *CreateDirectGroupMemberProxyRequest_SdkV2) GetDirectGroupMember(ctx con
 func (m *CreateDirectGroupMemberProxyRequest_SdkV2) SetDirectGroupMember(ctx context.Context, v DirectGroupMember_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_group_member"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectGroupMember = types.ListValueMust(t, vs)
 }
 
@@ -228,6 +229,7 @@ func (m *CreateDirectGroupMemberRequest_SdkV2) GetDirectGroupMember(ctx context.
 func (m *CreateDirectGroupMemberRequest_SdkV2) SetDirectGroupMember(ctx context.Context, v DirectGroupMember_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_group_member"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectGroupMember = types.ListValueMust(t, vs)
 }
 
@@ -331,6 +333,7 @@ func (m *CreateGroupProxyRequest_SdkV2) GetGroup(ctx context.Context) (Group_Sdk
 func (m *CreateGroupProxyRequest_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -433,6 +436,7 @@ func (m *CreateGroupRequest_SdkV2) GetGroup(ctx context.Context) (Group_SdkV2, b
 func (m *CreateGroupRequest_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -543,6 +547,7 @@ func (m *CreateIdentityVisibilityFilterRequest_SdkV2) GetIdentityVisibilityFilte
 func (m *CreateIdentityVisibilityFilterRequest_SdkV2) SetIdentityVisibilityFilter(ctx context.Context, v IdentityVisibilityFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["identity_visibility_filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IdentityVisibilityFilter = types.ListValueMust(t, vs)
 }
 
@@ -646,6 +651,7 @@ func (m *CreateServicePrincipalProxyRequest_SdkV2) GetServicePrincipal(ctx conte
 func (m *CreateServicePrincipalProxyRequest_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -748,6 +754,7 @@ func (m *CreateServicePrincipalRequest_SdkV2) GetServicePrincipal(ctx context.Co
 func (m *CreateServicePrincipalRequest_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -851,6 +858,7 @@ func (m *CreateUserProxyRequest_SdkV2) GetUser(ctx context.Context) (User_SdkV2,
 func (m *CreateUserProxyRequest_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -953,6 +961,7 @@ func (m *CreateUserRequest_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool
 func (m *CreateUserRequest_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -1049,6 +1058,7 @@ func (m *CreateWorkspaceAssignmentDetailProxyRequest_SdkV2) GetWorkspaceAssignme
 func (m *CreateWorkspaceAssignmentDetailProxyRequest_SdkV2) SetWorkspaceAssignmentDetail(ctx context.Context, v WorkspaceAssignmentDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignmentDetail = types.ListValueMust(t, vs)
 }
 
@@ -1152,6 +1162,7 @@ func (m *CreateWorkspaceAssignmentDetailRequest_SdkV2) GetWorkspaceAssignmentDet
 func (m *CreateWorkspaceAssignmentDetailRequest_SdkV2) SetWorkspaceAssignmentDetail(ctx context.Context, v WorkspaceAssignmentDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignmentDetail = types.ListValueMust(t, vs)
 }
 
@@ -1255,6 +1266,7 @@ func (m *CreateWorkspaceAssignmentProxyRequest_SdkV2) GetWorkspaceAssignment(ctx
 func (m *CreateWorkspaceAssignmentProxyRequest_SdkV2) SetWorkspaceAssignment(ctx context.Context, v WorkspaceAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignment = types.ListValueMust(t, vs)
 }
 
@@ -1357,6 +1369,7 @@ func (m *CreateWorkspaceAssignmentRequest_SdkV2) GetWorkspaceAssignment(ctx cont
 func (m *CreateWorkspaceAssignmentRequest_SdkV2) SetWorkspaceAssignment(ctx context.Context, v WorkspaceAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignment = types.ListValueMust(t, vs)
 }
 
@@ -2462,6 +2475,7 @@ func (m *ExternalUser_SdkV2) GetFullName(ctx context.Context) (FullName_SdkV2, b
 func (m *ExternalUser_SdkV2) SetFullName(ctx context.Context, v FullName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FullName = types.ListValueMust(t, vs)
 }
 
@@ -4069,6 +4083,7 @@ func (m *IdentityVisibilityFilter_SdkV2) GetExact(ctx context.Context) (ExactMat
 func (m *IdentityVisibilityFilter_SdkV2) SetExact(ctx context.Context, v ExactMatchRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exact"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Exact = types.ListValueMust(t, vs)
 }
 
@@ -4095,6 +4110,7 @@ func (m *IdentityVisibilityFilter_SdkV2) GetPrefix(ctx context.Context) (PrefixM
 func (m *IdentityVisibilityFilter_SdkV2) SetPrefix(ctx context.Context, v PrefixMatchRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["prefix"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Prefix = types.ListValueMust(t, vs)
 }
 
@@ -4121,6 +4137,7 @@ func (m *IdentityVisibilityFilter_SdkV2) GetRegex(ctx context.Context) (RegexMat
 func (m *IdentityVisibilityFilter_SdkV2) SetRegex(ctx context.Context, v RegexMatchRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["regex"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Regex = types.ListValueMust(t, vs)
 }
 
@@ -6459,6 +6476,7 @@ func (m *Me_SdkV2) GetGroup(ctx context.Context) (Group_SdkV2, bool) {
 func (m *Me_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -6511,6 +6529,7 @@ func (m *Me_SdkV2) GetServicePrincipal(ctx context.Context) (ServicePrincipal_Sd
 func (m *Me_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -6537,6 +6556,7 @@ func (m *Me_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *Me_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -6912,6 +6932,7 @@ func (m *ResolveGroupResponse_SdkV2) GetGroup(ctx context.Context) (Group_SdkV2,
 func (m *ResolveGroupResponse_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -7110,6 +7131,7 @@ func (m *ResolveServicePrincipalResponse_SdkV2) GetServicePrincipal(ctx context.
 func (m *ResolveServicePrincipalResponse_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -7306,6 +7328,7 @@ func (m *ResolveUserResponse_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bo
 func (m *ResolveUserResponse_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -7589,6 +7612,7 @@ func (m *UpdateGroupProxyRequest_SdkV2) GetGroup(ctx context.Context) (Group_Sdk
 func (m *UpdateGroupProxyRequest_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -7698,6 +7722,7 @@ func (m *UpdateGroupRequest_SdkV2) GetGroup(ctx context.Context) (Group_SdkV2, b
 func (m *UpdateGroupRequest_SdkV2) SetGroup(ctx context.Context, v Group_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Group = types.ListValueMust(t, vs)
 }
 
@@ -7809,6 +7834,7 @@ func (m *UpdateServicePrincipalProxyRequest_SdkV2) GetServicePrincipal(ctx conte
 func (m *UpdateServicePrincipalProxyRequest_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -7920,6 +7946,7 @@ func (m *UpdateServicePrincipalRequest_SdkV2) GetServicePrincipal(ctx context.Co
 func (m *UpdateServicePrincipalRequest_SdkV2) SetServicePrincipal(ctx context.Context, v ServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -8030,6 +8057,7 @@ func (m *UpdateUserProxyRequest_SdkV2) GetUser(ctx context.Context) (User_SdkV2,
 func (m *UpdateUserProxyRequest_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -8140,6 +8168,7 @@ func (m *UpdateUserRequest_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool
 func (m *UpdateUserRequest_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -8246,6 +8275,7 @@ func (m *UpdateWorkspaceAssignmentDetailProxyRequest_SdkV2) GetWorkspaceAssignme
 func (m *UpdateWorkspaceAssignmentDetailProxyRequest_SdkV2) SetWorkspaceAssignmentDetail(ctx context.Context, v WorkspaceAssignmentDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignmentDetail = types.ListValueMust(t, vs)
 }
 
@@ -8359,6 +8389,7 @@ func (m *UpdateWorkspaceAssignmentDetailRequest_SdkV2) GetWorkspaceAssignmentDet
 func (m *UpdateWorkspaceAssignmentDetailRequest_SdkV2) SetWorkspaceAssignmentDetail(ctx context.Context, v WorkspaceAssignmentDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignmentDetail = types.ListValueMust(t, vs)
 }
 
@@ -8468,6 +8499,7 @@ func (m *UpdateWorkspaceAssignmentProxyRequest_SdkV2) GetWorkspaceAssignment(ctx
 func (m *UpdateWorkspaceAssignmentProxyRequest_SdkV2) SetWorkspaceAssignment(ctx context.Context, v WorkspaceAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignment = types.ListValueMust(t, vs)
 }
 
@@ -8577,6 +8609,7 @@ func (m *UpdateWorkspaceAssignmentRequest_SdkV2) GetWorkspaceAssignment(ctx cont
 func (m *UpdateWorkspaceAssignmentRequest_SdkV2) SetWorkspaceAssignment(ctx context.Context, v WorkspaceAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignment = types.ListValueMust(t, vs)
 }
 
@@ -8686,6 +8719,7 @@ func (m *UpdateWorkspaceIdentityDetailRequest_SdkV2) GetWorkspaceIdentityDetail(
 func (m *UpdateWorkspaceIdentityDetailRequest_SdkV2) SetWorkspaceIdentityDetail(ctx context.Context, v WorkspaceIdentityDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_identity_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceIdentityDetail = types.ListValueMust(t, vs)
 }
 
@@ -8829,6 +8863,7 @@ func (m *User_SdkV2) GetFullName(ctx context.Context) (UserFullName_SdkV2, bool)
 func (m *User_SdkV2) SetFullName(ctx context.Context, v UserFullName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FullName = types.ListValueMust(t, vs)
 }
 
@@ -8888,6 +8923,7 @@ func (m UserFullName_SdkV2) Type(ctx context.Context) attr.Type {
 
 // The details of a principal's access to a workspace.
 type WorkspaceAccessDetail_SdkV2 struct {
+	// Whether access is direct or inherited through a group.
 	AccessType types.String `tfsdk:"access_type"`
 	// The account ID parent of the workspace where the principal has access.
 	AccountId types.String `tfsdk:"account_id"`
@@ -8900,7 +8936,7 @@ type WorkspaceAccessDetail_SdkV2 struct {
 	Permissions types.List `tfsdk:"permissions"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The activity status of the principal in the workspace. Not applicable for
 	// groups at the moment.
@@ -9252,7 +9288,7 @@ type WorkspaceAssignmentDetail_SdkV2 struct {
 	Entitlements types.Set `tfsdk:"entitlements"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The workspace ID where the principal is assigned.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`

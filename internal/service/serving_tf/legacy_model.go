@@ -318,6 +318,7 @@ func (m *AiGatewayConfig_SdkV2) GetFallbackConfig(ctx context.Context) (Fallback
 func (m *AiGatewayConfig_SdkV2) SetFallbackConfig(ctx context.Context, v FallbackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fallback_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FallbackConfig = types.ListValueMust(t, vs)
 }
 
@@ -344,6 +345,7 @@ func (m *AiGatewayConfig_SdkV2) GetGuardrails(ctx context.Context) (AiGatewayGua
 func (m *AiGatewayConfig_SdkV2) SetGuardrails(ctx context.Context, v AiGatewayGuardrails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["guardrails"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Guardrails = types.ListValueMust(t, vs)
 }
 
@@ -370,6 +372,7 @@ func (m *AiGatewayConfig_SdkV2) GetInferenceTableConfig(ctx context.Context) (Ai
 func (m *AiGatewayConfig_SdkV2) SetInferenceTableConfig(ctx context.Context, v AiGatewayInferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTableConfig = types.ListValueMust(t, vs)
 }
 
@@ -422,6 +425,7 @@ func (m *AiGatewayConfig_SdkV2) GetUsageTrackingConfig(ctx context.Context) (AiG
 func (m *AiGatewayConfig_SdkV2) SetUsageTrackingConfig(ctx context.Context, v AiGatewayUsageTrackingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["usage_tracking_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UsageTrackingConfig = types.ListValueMust(t, vs)
 }
 
@@ -591,6 +595,7 @@ func (m *AiGatewayGuardrailParameters_SdkV2) GetPii(ctx context.Context) (AiGate
 func (m *AiGatewayGuardrailParameters_SdkV2) SetPii(ctx context.Context, v AiGatewayGuardrailPiiBehavior_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pii"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Pii = types.ListValueMust(t, vs)
 }
 
@@ -787,6 +792,7 @@ func (m *AiGatewayGuardrails_SdkV2) GetInput(ctx context.Context) (AiGatewayGuar
 func (m *AiGatewayGuardrails_SdkV2) SetInput(ctx context.Context, v AiGatewayGuardrailParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Input = types.ListValueMust(t, vs)
 }
 
@@ -813,6 +819,7 @@ func (m *AiGatewayGuardrails_SdkV2) GetOutput(ctx context.Context) (AiGatewayGua
 func (m *AiGatewayGuardrails_SdkV2) SetOutput(ctx context.Context, v AiGatewayGuardrailParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Output = types.ListValueMust(t, vs)
 }
 
@@ -1461,6 +1468,7 @@ func (m *AutoCaptureConfigOutput_SdkV2) GetState(ctx context.Context) (AutoCaptu
 func (m *AutoCaptureConfigOutput_SdkV2) SetState(ctx context.Context, v AutoCaptureState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -1557,6 +1565,7 @@ func (m *AutoCaptureState_SdkV2) GetPayloadTable(ctx context.Context) (PayloadTa
 func (m *AutoCaptureState_SdkV2) SetPayloadTable(ctx context.Context, v PayloadTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["payload_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PayloadTable = types.ListValueMust(t, vs)
 }
 
@@ -2059,6 +2068,7 @@ func (m *CreatePtEndpointRequest_SdkV2) GetAiGateway(ctx context.Context) (AiGat
 func (m *CreatePtEndpointRequest_SdkV2) SetAiGateway(ctx context.Context, v AiGatewayConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_gateway"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiGateway = types.ListValueMust(t, vs)
 }
 
@@ -2085,6 +2095,7 @@ func (m *CreatePtEndpointRequest_SdkV2) GetConfig(ctx context.Context) (PtEndpoi
 func (m *CreatePtEndpointRequest_SdkV2) SetConfig(ctx context.Context, v PtEndpointCoreConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -2111,6 +2122,7 @@ func (m *CreatePtEndpointRequest_SdkV2) GetEmailNotifications(ctx context.Contex
 func (m *CreatePtEndpointRequest_SdkV2) SetEmailNotifications(ctx context.Context, v EmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -2428,6 +2440,7 @@ func (m *CreateServingEndpoint_SdkV2) GetAiGateway(ctx context.Context) (AiGatew
 func (m *CreateServingEndpoint_SdkV2) SetAiGateway(ctx context.Context, v AiGatewayConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_gateway"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiGateway = types.ListValueMust(t, vs)
 }
 
@@ -2454,6 +2467,7 @@ func (m *CreateServingEndpoint_SdkV2) GetConfig(ctx context.Context) (EndpointCo
 func (m *CreateServingEndpoint_SdkV2) SetConfig(ctx context.Context, v EndpointCoreConfigInput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -2480,6 +2494,7 @@ func (m *CreateServingEndpoint_SdkV2) GetEmailNotifications(ctx context.Context)
 func (m *CreateServingEndpoint_SdkV2) SetEmailNotifications(ctx context.Context, v EmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -2558,6 +2573,7 @@ func (m *CreateServingEndpoint_SdkV2) GetTelemetryConfig(ctx context.Context) (T
 func (m *CreateServingEndpoint_SdkV2) SetTelemetryConfig(ctx context.Context, v TelemetryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["telemetry_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TelemetryConfig = types.ListValueMust(t, vs)
 }
 
@@ -2688,6 +2704,7 @@ func (m *CustomProviderConfig_SdkV2) GetApiKeyAuth(ctx context.Context) (ApiKeyA
 func (m *CustomProviderConfig_SdkV2) SetApiKeyAuth(ctx context.Context, v ApiKeyAuth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key_auth"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKeyAuth = types.ListValueMust(t, vs)
 }
 
@@ -2714,6 +2731,7 @@ func (m *CustomProviderConfig_SdkV2) GetBearerTokenAuth(ctx context.Context) (Be
 func (m *CustomProviderConfig_SdkV2) SetBearerTokenAuth(ctx context.Context, v BearerTokenAuth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["bearer_token_auth"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BearerTokenAuth = types.ListValueMust(t, vs)
 }
 
@@ -3536,6 +3554,7 @@ func (m *EndpointCoreConfigInput_SdkV2) GetAutoCaptureConfig(ctx context.Context
 func (m *EndpointCoreConfigInput_SdkV2) SetAutoCaptureConfig(ctx context.Context, v AutoCaptureConfigInput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_capture_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoCaptureConfig = types.ListValueMust(t, vs)
 }
 
@@ -3614,6 +3633,7 @@ func (m *EndpointCoreConfigInput_SdkV2) GetTrafficConfig(ctx context.Context) (T
 func (m *EndpointCoreConfigInput_SdkV2) SetTrafficConfig(ctx context.Context, v TrafficConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["traffic_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TrafficConfig = types.ListValueMust(t, vs)
 }
 
@@ -3835,6 +3855,7 @@ func (m *EndpointCoreConfigOutput_SdkV2) GetAutoCaptureConfig(ctx context.Contex
 func (m *EndpointCoreConfigOutput_SdkV2) SetAutoCaptureConfig(ctx context.Context, v AutoCaptureConfigOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_capture_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoCaptureConfig = types.ListValueMust(t, vs)
 }
 
@@ -3913,6 +3934,7 @@ func (m *EndpointCoreConfigOutput_SdkV2) GetTrafficConfig(ctx context.Context) (
 func (m *EndpointCoreConfigOutput_SdkV2) SetTrafficConfig(ctx context.Context, v TrafficConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["traffic_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TrafficConfig = types.ListValueMust(t, vs)
 }
 
@@ -4329,6 +4351,7 @@ func (m *EndpointPendingConfig_SdkV2) GetAutoCaptureConfig(ctx context.Context) 
 func (m *EndpointPendingConfig_SdkV2) SetAutoCaptureConfig(ctx context.Context, v AutoCaptureConfigOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_capture_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoCaptureConfig = types.ListValueMust(t, vs)
 }
 
@@ -4407,6 +4430,7 @@ func (m *EndpointPendingConfig_SdkV2) GetTrafficConfig(ctx context.Context) (Tra
 func (m *EndpointPendingConfig_SdkV2) SetTrafficConfig(ctx context.Context, v TrafficConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["traffic_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TrafficConfig = types.ListValueMust(t, vs)
 }
 
@@ -5140,6 +5164,7 @@ func (m *ExternalModel_SdkV2) GetAi21labsConfig(ctx context.Context) (Ai21LabsCo
 func (m *ExternalModel_SdkV2) SetAi21labsConfig(ctx context.Context, v Ai21LabsConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai21labs_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Ai21labsConfig = types.ListValueMust(t, vs)
 }
 
@@ -5166,6 +5191,7 @@ func (m *ExternalModel_SdkV2) GetAmazonBedrockConfig(ctx context.Context) (Amazo
 func (m *ExternalModel_SdkV2) SetAmazonBedrockConfig(ctx context.Context, v AmazonBedrockConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["amazon_bedrock_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AmazonBedrockConfig = types.ListValueMust(t, vs)
 }
 
@@ -5192,6 +5218,7 @@ func (m *ExternalModel_SdkV2) GetAnthropicConfig(ctx context.Context) (Anthropic
 func (m *ExternalModel_SdkV2) SetAnthropicConfig(ctx context.Context, v AnthropicConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["anthropic_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AnthropicConfig = types.ListValueMust(t, vs)
 }
 
@@ -5218,6 +5245,7 @@ func (m *ExternalModel_SdkV2) GetCohereConfig(ctx context.Context) (CohereConfig
 func (m *ExternalModel_SdkV2) SetCohereConfig(ctx context.Context, v CohereConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cohere_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CohereConfig = types.ListValueMust(t, vs)
 }
 
@@ -5244,6 +5272,7 @@ func (m *ExternalModel_SdkV2) GetCustomProviderConfig(ctx context.Context) (Cust
 func (m *ExternalModel_SdkV2) SetCustomProviderConfig(ctx context.Context, v CustomProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_provider_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomProviderConfig = types.ListValueMust(t, vs)
 }
 
@@ -5270,6 +5299,7 @@ func (m *ExternalModel_SdkV2) GetDatabricksModelServingConfig(ctx context.Contex
 func (m *ExternalModel_SdkV2) SetDatabricksModelServingConfig(ctx context.Context, v DatabricksModelServingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_model_serving_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksModelServingConfig = types.ListValueMust(t, vs)
 }
 
@@ -5296,6 +5326,7 @@ func (m *ExternalModel_SdkV2) GetGoogleCloudVertexAiConfig(ctx context.Context) 
 func (m *ExternalModel_SdkV2) SetGoogleCloudVertexAiConfig(ctx context.Context, v GoogleCloudVertexAiConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["google_cloud_vertex_ai_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GoogleCloudVertexAiConfig = types.ListValueMust(t, vs)
 }
 
@@ -5322,6 +5353,7 @@ func (m *ExternalModel_SdkV2) GetOpenaiConfig(ctx context.Context) (OpenAiConfig
 func (m *ExternalModel_SdkV2) SetOpenaiConfig(ctx context.Context, v OpenAiConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["openai_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OpenaiConfig = types.ListValueMust(t, vs)
 }
 
@@ -5348,6 +5380,7 @@ func (m *ExternalModel_SdkV2) GetPalmConfig(ctx context.Context) (PaLmConfig_Sdk
 func (m *ExternalModel_SdkV2) SetPalmConfig(ctx context.Context, v PaLmConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["palm_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PalmConfig = types.ListValueMust(t, vs)
 }
 
@@ -6330,6 +6363,7 @@ func (m *ModelDataPlaneInfo_SdkV2) GetQueryInfo(ctx context.Context) (DataPlaneI
 func (m *ModelDataPlaneInfo_SdkV2) SetQueryInfo(ctx context.Context, v DataPlaneInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryInfo = types.ListValueMust(t, vs)
 }
 
@@ -6821,6 +6855,7 @@ func (m *PatchTelemetryConfigRequest_SdkV2) GetTelemetryConfig(ctx context.Conte
 func (m *PatchTelemetryConfigRequest_SdkV2) SetTelemetryConfig(ctx context.Context, v TelemetryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["telemetry_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TelemetryConfig = types.ListValueMust(t, vs)
 }
 
@@ -7047,6 +7082,7 @@ func (m *PtEndpointCoreConfig_SdkV2) GetTrafficConfig(ctx context.Context) (Traf
 func (m *PtEndpointCoreConfig_SdkV2) SetTrafficConfig(ctx context.Context, v TrafficConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["traffic_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TrafficConfig = types.ListValueMust(t, vs)
 }
 
@@ -7368,6 +7404,7 @@ func (m *PutAiGatewayRequest_SdkV2) GetFallbackConfig(ctx context.Context) (Fall
 func (m *PutAiGatewayRequest_SdkV2) SetFallbackConfig(ctx context.Context, v FallbackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fallback_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FallbackConfig = types.ListValueMust(t, vs)
 }
 
@@ -7394,6 +7431,7 @@ func (m *PutAiGatewayRequest_SdkV2) GetGuardrails(ctx context.Context) (AiGatewa
 func (m *PutAiGatewayRequest_SdkV2) SetGuardrails(ctx context.Context, v AiGatewayGuardrails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["guardrails"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Guardrails = types.ListValueMust(t, vs)
 }
 
@@ -7420,6 +7458,7 @@ func (m *PutAiGatewayRequest_SdkV2) GetInferenceTableConfig(ctx context.Context)
 func (m *PutAiGatewayRequest_SdkV2) SetInferenceTableConfig(ctx context.Context, v AiGatewayInferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTableConfig = types.ListValueMust(t, vs)
 }
 
@@ -7472,6 +7511,7 @@ func (m *PutAiGatewayRequest_SdkV2) GetUsageTrackingConfig(ctx context.Context) 
 func (m *PutAiGatewayRequest_SdkV2) SetUsageTrackingConfig(ctx context.Context, v AiGatewayUsageTrackingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["usage_tracking_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UsageTrackingConfig = types.ListValueMust(t, vs)
 }
 
@@ -7698,6 +7738,7 @@ func (m *PutAiGatewayResponse_SdkV2) GetFallbackConfig(ctx context.Context) (Fal
 func (m *PutAiGatewayResponse_SdkV2) SetFallbackConfig(ctx context.Context, v FallbackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fallback_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FallbackConfig = types.ListValueMust(t, vs)
 }
 
@@ -7724,6 +7765,7 @@ func (m *PutAiGatewayResponse_SdkV2) GetGuardrails(ctx context.Context) (AiGatew
 func (m *PutAiGatewayResponse_SdkV2) SetGuardrails(ctx context.Context, v AiGatewayGuardrails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["guardrails"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Guardrails = types.ListValueMust(t, vs)
 }
 
@@ -7750,6 +7792,7 @@ func (m *PutAiGatewayResponse_SdkV2) GetInferenceTableConfig(ctx context.Context
 func (m *PutAiGatewayResponse_SdkV2) SetInferenceTableConfig(ctx context.Context, v AiGatewayInferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTableConfig = types.ListValueMust(t, vs)
 }
 
@@ -7802,6 +7845,7 @@ func (m *PutAiGatewayResponse_SdkV2) GetUsageTrackingConfig(ctx context.Context)
 func (m *PutAiGatewayResponse_SdkV2) SetUsageTrackingConfig(ctx context.Context, v AiGatewayUsageTrackingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["usage_tracking_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UsageTrackingConfig = types.ListValueMust(t, vs)
 }
 
@@ -8374,6 +8418,7 @@ func (m *QueryEndpointInput_SdkV2) GetDataframeSplit(ctx context.Context) (Dataf
 func (m *QueryEndpointInput_SdkV2) SetDataframeSplit(ctx context.Context, v DataframeSplitInput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dataframe_split"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataframeSplit = types.ListValueMust(t, vs)
 }
 
@@ -8869,6 +8914,7 @@ func (m *QueryEndpointResponse_SdkV2) GetUsage(ctx context.Context) (ExternalMod
 func (m *QueryEndpointResponse_SdkV2) SetUsage(ctx context.Context, v ExternalModelUsageElement_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["usage"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Usage = types.ListValueMust(t, vs)
 }
 
@@ -9268,6 +9314,7 @@ func (m *ServedEntityInput_SdkV2) GetExternalModel(ctx context.Context) (Externa
 func (m *ServedEntityInput_SdkV2) SetExternalModel(ctx context.Context, v ExternalModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalModel = types.ListValueMust(t, vs)
 }
 
@@ -9610,6 +9657,7 @@ func (m *ServedEntityOutput_SdkV2) GetExternalModel(ctx context.Context) (Extern
 func (m *ServedEntityOutput_SdkV2) SetExternalModel(ctx context.Context, v ExternalModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalModel = types.ListValueMust(t, vs)
 }
 
@@ -9636,6 +9684,7 @@ func (m *ServedEntityOutput_SdkV2) GetFoundationModel(ctx context.Context) (Foun
 func (m *ServedEntityOutput_SdkV2) SetFoundationModel(ctx context.Context, v FoundationModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["foundation_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FoundationModel = types.ListValueMust(t, vs)
 }
 
@@ -9662,6 +9711,7 @@ func (m *ServedEntityOutput_SdkV2) GetState(ctx context.Context) (ServedModelSta
 func (m *ServedEntityOutput_SdkV2) SetState(ctx context.Context, v ServedModelState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -9808,6 +9858,7 @@ func (m *ServedEntitySpec_SdkV2) GetExternalModel(ctx context.Context) (External
 func (m *ServedEntitySpec_SdkV2) SetExternalModel(ctx context.Context, v ExternalModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalModel = types.ListValueMust(t, vs)
 }
 
@@ -9834,6 +9885,7 @@ func (m *ServedEntitySpec_SdkV2) GetFoundationModel(ctx context.Context) (Founda
 func (m *ServedEntitySpec_SdkV2) SetFoundationModel(ctx context.Context, v FoundationModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["foundation_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FoundationModel = types.ListValueMust(t, vs)
 }
 
@@ -10287,6 +10339,7 @@ func (m *ServedModelOutput_SdkV2) GetState(ctx context.Context) (ServedModelStat
 func (m *ServedModelOutput_SdkV2) SetState(ctx context.Context, v ServedModelState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -10731,6 +10784,7 @@ func (m *ServingEndpoint_SdkV2) GetAiGateway(ctx context.Context) (AiGatewayConf
 func (m *ServingEndpoint_SdkV2) SetAiGateway(ctx context.Context, v AiGatewayConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_gateway"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiGateway = types.ListValueMust(t, vs)
 }
 
@@ -10757,6 +10811,7 @@ func (m *ServingEndpoint_SdkV2) GetConfig(ctx context.Context) (EndpointCoreConf
 func (m *ServingEndpoint_SdkV2) SetConfig(ctx context.Context, v EndpointCoreConfigSummary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -10783,6 +10838,7 @@ func (m *ServingEndpoint_SdkV2) GetState(ctx context.Context) (EndpointState_Sdk
 func (m *ServingEndpoint_SdkV2) SetState(ctx context.Context, v EndpointState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -10835,6 +10891,7 @@ func (m *ServingEndpoint_SdkV2) GetTelemetryConfig(ctx context.Context) (Telemet
 func (m *ServingEndpoint_SdkV2) SetTelemetryConfig(ctx context.Context, v TelemetryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["telemetry_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TelemetryConfig = types.ListValueMust(t, vs)
 }
 
@@ -11392,6 +11449,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetAiGateway(ctx context.Context) (AiGat
 func (m *ServingEndpointDetailed_SdkV2) SetAiGateway(ctx context.Context, v AiGatewayConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_gateway"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiGateway = types.ListValueMust(t, vs)
 }
 
@@ -11418,6 +11476,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetConfig(ctx context.Context) (Endpoint
 func (m *ServingEndpointDetailed_SdkV2) SetConfig(ctx context.Context, v EndpointCoreConfigOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -11444,6 +11503,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetDataPlaneInfo(ctx context.Context) (M
 func (m *ServingEndpointDetailed_SdkV2) SetDataPlaneInfo(ctx context.Context, v ModelDataPlaneInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_plane_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataPlaneInfo = types.ListValueMust(t, vs)
 }
 
@@ -11470,6 +11530,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetEmailNotifications(ctx context.Contex
 func (m *ServingEndpointDetailed_SdkV2) SetEmailNotifications(ctx context.Context, v EmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -11496,6 +11557,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetPendingConfig(ctx context.Context) (E
 func (m *ServingEndpointDetailed_SdkV2) SetPendingConfig(ctx context.Context, v EndpointPendingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pending_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PendingConfig = types.ListValueMust(t, vs)
 }
 
@@ -11522,6 +11584,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetState(ctx context.Context) (EndpointS
 func (m *ServingEndpointDetailed_SdkV2) SetState(ctx context.Context, v EndpointState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -11574,6 +11637,7 @@ func (m *ServingEndpointDetailed_SdkV2) GetTelemetryConfig(ctx context.Context) 
 func (m *ServingEndpointDetailed_SdkV2) SetTelemetryConfig(ctx context.Context, v TelemetryConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["telemetry_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TelemetryConfig = types.ListValueMust(t, vs)
 }
 
@@ -12147,6 +12211,7 @@ func (m *TelemetryConfig_SdkV2) GetInferenceTableConfig(ctx context.Context) (Te
 func (m *TelemetryConfig_SdkV2) SetInferenceTableConfig(ctx context.Context, v TelemetryInferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTableConfig = types.ListValueMust(t, vs)
 }
 
@@ -12173,6 +12238,7 @@ func (m *TelemetryConfig_SdkV2) GetTableNames(ctx context.Context) (UnityCatalog
 func (m *TelemetryConfig_SdkV2) SetTableNames(ctx context.Context, v UnityCatalogTableNames_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_names"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableNames = types.ListValueMust(t, vs)
 }
 
@@ -12513,6 +12579,7 @@ func (m *UpdateInferenceEndpointNotifications_SdkV2) GetEmailNotifications(ctx c
 func (m *UpdateInferenceEndpointNotifications_SdkV2) SetEmailNotifications(ctx context.Context, v EmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -12615,6 +12682,7 @@ func (m *UpdateInferenceEndpointNotificationsResponse_SdkV2) GetEmailNotificatio
 func (m *UpdateInferenceEndpointNotificationsResponse_SdkV2) SetEmailNotifications(ctx context.Context, v EmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -12716,6 +12784,7 @@ func (m *UpdateProvisionedThroughputEndpointConfigRequest_SdkV2) GetConfig(ctx c
 func (m *UpdateProvisionedThroughputEndpointConfigRequest_SdkV2) SetConfig(ctx context.Context, v PtEndpointCoreConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -12832,5 +12901,6 @@ func (m *V1ResponseChoiceElement_SdkV2) GetMessage(ctx context.Context) (ChatMes
 func (m *V1ResponseChoiceElement_SdkV2) SetMessage(ctx context.Context, v ChatMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["message"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Message = types.ListValueMust(t, vs)
 }

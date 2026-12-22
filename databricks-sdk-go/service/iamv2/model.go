@@ -2059,6 +2059,7 @@ func (s UserFullName) MarshalJSON() ([]byte, error) {
 
 // The details of a principal's access to a workspace.
 type WorkspaceAccessDetail struct {
+	// Whether access is direct or inherited through a group.
 	AccessType WorkspaceAccessDetailAccessType `json:"access_type,omitempty"`
 	// The account ID parent of the workspace where the principal has access.
 	AccountId string `json:"account_id,omitempty"`
@@ -2071,7 +2072,7 @@ type WorkspaceAccessDetail struct {
 	Permissions []WorkspacePermission `json:"permissions,omitempty"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId int64 `json:"principal_id,omitempty"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType PrincipalType `json:"principal_type,omitempty"`
 	// The activity status of the principal in the workspace. Not applicable for
 	// groups at the moment.
@@ -2262,7 +2263,7 @@ type WorkspaceAssignmentDetail struct {
 	Entitlements []Entitlement `json:"entitlements,omitempty"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId int64 `json:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType PrincipalType `json:"principal_type,omitempty"`
 	// The workspace ID where the principal is assigned.
 	WorkspaceId int64 `json:"workspace_id,omitempty"`

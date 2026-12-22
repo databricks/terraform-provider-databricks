@@ -1367,6 +1367,7 @@ func (m *ResultManifest_SdkV2) GetSchema(ctx context.Context) (Schema_SdkV2, boo
 func (m *ResultManifest_SdkV2) SetSchema(ctx context.Context, v Schema_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schema = types.ListValueMust(t, vs)
 }
 
@@ -1771,6 +1772,7 @@ func (m *StatementResponse_SdkV2) GetManifest(ctx context.Context) (ResultManife
 func (m *StatementResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -1797,6 +1799,7 @@ func (m *StatementResponse_SdkV2) GetResult(ctx context.Context) (ResultData_Sdk
 func (m *StatementResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -1823,6 +1826,7 @@ func (m *StatementResponse_SdkV2) GetStatus(ctx context.Context) (StatementStatu
 func (m *StatementResponse_SdkV2) SetStatus(ctx context.Context, v StatementStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -1938,5 +1942,6 @@ func (m *StatementStatus_SdkV2) GetError(ctx context.Context) (ServiceError_SdkV
 func (m *StatementStatus_SdkV2) SetError(ctx context.Context, v ServiceError_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }

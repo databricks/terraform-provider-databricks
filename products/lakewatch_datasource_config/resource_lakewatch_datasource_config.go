@@ -111,8 +111,7 @@ func (r ProviderConfig) Type(ctx context.Context) attr.Type {
 // DatasourceConfig extends the main model with additional fields.
 type DatasourceConfig struct {
 	// Default compute mode applied to datasource ingestion jobs when the
-	// individual datasource doesn't override it. v1
-	// `datasources.defaultComputeMode`.
+	// individual datasource doesn't override it.
 	DefaultComputeMode types.String `tfsdk:"default_compute_mode"`
 	// Schema name of the registered folder (in this catalog) that a new
 	// datasource is placed in when the request does not specify a schema. Must

@@ -226,6 +226,7 @@ func (m *AccessRequestDestinations_SdkV2) GetDestinationSourceSecurable(ctx cont
 func (m *AccessRequestDestinations_SdkV2) SetDestinationSourceSecurable(ctx context.Context, v Securable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_source_securable"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DestinationSourceSecurable = types.ListValueMust(t, vs)
 }
 
@@ -278,6 +279,7 @@ func (m *AccessRequestDestinations_SdkV2) GetSecurable(ctx context.Context) (Sec
 func (m *AccessRequestDestinations_SdkV2) SetSecurable(ctx context.Context, v Securable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["securable"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Securable = types.ListValueMust(t, vs)
 }
 
@@ -304,6 +306,7 @@ func (m *AccessRequestDestinations_SdkV2) GetUrlConfiguration(ctx context.Contex
 func (m *AccessRequestDestinations_SdkV2) SetUrlConfiguration(ctx context.Context, v UrlConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["url_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UrlConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -401,6 +404,7 @@ func (m *AccountsCreateMetastore_SdkV2) GetMetastoreInfo(ctx context.Context) (C
 func (m *AccountsCreateMetastore_SdkV2) SetMetastoreInfo(ctx context.Context, v CreateAccountsMetastore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreInfo = types.ListValueMust(t, vs)
 }
 
@@ -508,6 +512,7 @@ func (m *AccountsCreateMetastoreAssignment_SdkV2) GetMetastoreAssignment(ctx con
 func (m *AccountsCreateMetastoreAssignment_SdkV2) SetMetastoreAssignment(ctx context.Context, v CreateMetastoreAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreAssignment = types.ListValueMust(t, vs)
 }
 
@@ -645,6 +650,7 @@ func (m *AccountsCreateMetastoreResponse_SdkV2) GetMetastoreInfo(ctx context.Con
 func (m *AccountsCreateMetastoreResponse_SdkV2) SetMetastoreInfo(ctx context.Context, v MetastoreInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreInfo = types.ListValueMust(t, vs)
 }
 
@@ -752,6 +758,7 @@ func (m *AccountsCreateStorageCredential_SdkV2) GetCredentialInfo(ctx context.Co
 func (m *AccountsCreateStorageCredential_SdkV2) SetCredentialInfo(ctx context.Context, v CreateAccountsStorageCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CredentialInfo = types.ListValueMust(t, vs)
 }
 
@@ -847,6 +854,7 @@ func (m *AccountsCreateStorageCredentialInfo_SdkV2) GetCredentialInfo(ctx contex
 func (m *AccountsCreateStorageCredentialInfo_SdkV2) SetCredentialInfo(ctx context.Context, v StorageCredentialInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CredentialInfo = types.ListValueMust(t, vs)
 }
 
@@ -1069,6 +1077,7 @@ func (m *AccountsGetMetastoreResponse_SdkV2) GetMetastoreInfo(ctx context.Contex
 func (m *AccountsGetMetastoreResponse_SdkV2) SetMetastoreInfo(ctx context.Context, v MetastoreInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreInfo = types.ListValueMust(t, vs)
 }
 
@@ -1281,6 +1290,7 @@ func (m *AccountsMetastoreAssignment_SdkV2) GetMetastoreAssignment(ctx context.C
 func (m *AccountsMetastoreAssignment_SdkV2) SetMetastoreAssignment(ctx context.Context, v MetastoreAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreAssignment = types.ListValueMust(t, vs)
 }
 
@@ -1377,6 +1387,7 @@ func (m *AccountsStorageCredentialInfo_SdkV2) GetCredentialInfo(ctx context.Cont
 func (m *AccountsStorageCredentialInfo_SdkV2) SetCredentialInfo(ctx context.Context, v StorageCredentialInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CredentialInfo = types.ListValueMust(t, vs)
 }
 
@@ -1480,6 +1491,7 @@ func (m *AccountsUpdateMetastore_SdkV2) GetMetastoreInfo(ctx context.Context) (U
 func (m *AccountsUpdateMetastore_SdkV2) SetMetastoreInfo(ctx context.Context, v UpdateAccountsMetastore_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreInfo = types.ListValueMust(t, vs)
 }
 
@@ -1587,6 +1599,7 @@ func (m *AccountsUpdateMetastoreAssignment_SdkV2) GetMetastoreAssignment(ctx con
 func (m *AccountsUpdateMetastoreAssignment_SdkV2) SetMetastoreAssignment(ctx context.Context, v UpdateMetastoreAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreAssignment = types.ListValueMust(t, vs)
 }
 
@@ -1725,6 +1738,7 @@ func (m *AccountsUpdateMetastoreResponse_SdkV2) GetMetastoreInfo(ctx context.Con
 func (m *AccountsUpdateMetastoreResponse_SdkV2) SetMetastoreInfo(ctx context.Context, v MetastoreInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metastore_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MetastoreInfo = types.ListValueMust(t, vs)
 }
 
@@ -1838,6 +1852,7 @@ func (m *AccountsUpdateStorageCredential_SdkV2) GetCredentialInfo(ctx context.Co
 func (m *AccountsUpdateStorageCredential_SdkV2) SetCredentialInfo(ctx context.Context, v UpdateAccountsStorageCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CredentialInfo = types.ListValueMust(t, vs)
 }
 
@@ -1934,6 +1949,7 @@ func (m *AccountsUpdateStorageCredentialResponse_SdkV2) GetCredentialInfo(ctx co
 func (m *AccountsUpdateStorageCredentialResponse_SdkV2) SetCredentialInfo(ctx context.Context, v StorageCredentialInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CredentialInfo = types.ListValueMust(t, vs)
 }
 
@@ -3606,6 +3622,7 @@ func (m *CatalogInfo_SdkV2) GetEffectivePredictiveOptimizationFlag(ctx context.C
 func (m *CatalogInfo_SdkV2) SetEffectivePredictiveOptimizationFlag(ctx context.Context, v EffectivePredictiveOptimizationFlag_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_predictive_optimization_flag"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectivePredictiveOptimizationFlag = types.ListValueMust(t, vs)
 }
 
@@ -3632,6 +3649,7 @@ func (m *CatalogInfo_SdkV2) GetManagedEncryptionSettings(ctx context.Context) (E
 func (m *CatalogInfo_SdkV2) SetManagedEncryptionSettings(ctx context.Context, v EncryptionSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_encryption_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedEncryptionSettings = types.ListValueMust(t, vs)
 }
 
@@ -3710,6 +3728,7 @@ func (m *CatalogInfo_SdkV2) GetProvisioningInfo(ctx context.Context) (Provisioni
 func (m *CatalogInfo_SdkV2) SetProvisioningInfo(ctx context.Context, v ProvisioningInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningInfo = types.ListValueMust(t, vs)
 }
 
@@ -3927,6 +3946,7 @@ func (m *ColumnInfo_SdkV2) GetMask(ctx context.Context) (ColumnMask_SdkV2, bool)
 func (m *ColumnInfo_SdkV2) SetMask(ctx context.Context, v ColumnMask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["mask"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Mask = types.ListValueMust(t, vs)
 }
 
@@ -4345,8 +4365,8 @@ func (m ColumnTagValueExtraction_SdkV2) Type(ctx context.Context) attr.Type {
 
 // A connection that is dependent on a SQL object.
 type ConnectionDependency_SdkV2 struct {
-	// Full name of the dependent connection, in the form of
-	// __connection_name__.
+	// Name of the dependent connection: connection_name or
+	// catalog.schema.connection_name.
 	ConnectionName types.String `tfsdk:"connection_name"`
 }
 
@@ -4657,6 +4677,7 @@ func (m *ConnectionInfo_SdkV2) GetEnvironmentSettings(ctx context.Context) (Envi
 func (m *ConnectionInfo_SdkV2) SetEnvironmentSettings(ctx context.Context, v EnvironmentSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnvironmentSettings = types.ListValueMust(t, vs)
 }
 
@@ -4735,6 +4756,7 @@ func (m *ConnectionInfo_SdkV2) GetProvisioningInfo(ctx context.Context) (Provisi
 func (m *ConnectionInfo_SdkV2) SetProvisioningInfo(ctx context.Context, v ProvisioningInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningInfo = types.ListValueMust(t, vs)
 }
 
@@ -4872,6 +4894,7 @@ func (m *ContinuousUpdateStatus_SdkV2) GetInitialPipelineSyncProgress(ctx contex
 func (m *ContinuousUpdateStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v PipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -5027,6 +5050,7 @@ func (m *CreateAccessRequest_SdkV2) GetBehalfOf(ctx context.Context) (Principal_
 func (m *CreateAccessRequest_SdkV2) SetBehalfOf(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["behalf_of"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BehalfOf = types.ListValueMust(t, vs)
 }
 
@@ -5195,6 +5219,7 @@ func (m *CreateAccessRequestResponse_SdkV2) GetBehalfOf(ctx context.Context) (Pr
 func (m *CreateAccessRequestResponse_SdkV2) SetBehalfOf(ctx context.Context, v Principal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["behalf_of"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BehalfOf = types.ListValueMust(t, vs)
 }
 
@@ -5507,6 +5532,7 @@ func (m *CreateAccountsStorageCredential_SdkV2) GetAwsIamRole(ctx context.Contex
 func (m *CreateAccountsStorageCredential_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -5533,6 +5559,7 @@ func (m *CreateAccountsStorageCredential_SdkV2) GetAzureManagedIdentity(ctx cont
 func (m *CreateAccountsStorageCredential_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -5559,6 +5586,7 @@ func (m *CreateAccountsStorageCredential_SdkV2) GetAzureServicePrincipal(ctx con
 func (m *CreateAccountsStorageCredential_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -5585,6 +5613,7 @@ func (m *CreateAccountsStorageCredential_SdkV2) GetCloudflareApiToken(ctx contex
 func (m *CreateAccountsStorageCredential_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -5611,6 +5640,7 @@ func (m *CreateAccountsStorageCredential_SdkV2) GetDatabricksGcpServiceAccount(c
 func (m *CreateAccountsStorageCredential_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -5801,6 +5831,7 @@ func (m *CreateCatalog_SdkV2) GetManagedEncryptionSettings(ctx context.Context) 
 func (m *CreateCatalog_SdkV2) SetManagedEncryptionSettings(ctx context.Context, v EncryptionSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_encryption_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedEncryptionSettings = types.ListValueMust(t, vs)
 }
 
@@ -6030,6 +6061,7 @@ func (m *CreateConnection_SdkV2) GetEnvironmentSettings(ctx context.Context) (En
 func (m *CreateConnection_SdkV2) SetEnvironmentSettings(ctx context.Context, v EnvironmentSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnvironmentSettings = types.ListValueMust(t, vs)
 }
 
@@ -6310,6 +6342,7 @@ func (m *CreateCredentialRequest_SdkV2) GetAwsIamRole(ctx context.Context) (AwsI
 func (m *CreateCredentialRequest_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -6336,6 +6369,7 @@ func (m *CreateCredentialRequest_SdkV2) GetAzureManagedIdentity(ctx context.Cont
 func (m *CreateCredentialRequest_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentity_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -6362,6 +6396,7 @@ func (m *CreateCredentialRequest_SdkV2) GetAzureServicePrincipal(ctx context.Con
 func (m *CreateCredentialRequest_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -6388,6 +6423,7 @@ func (m *CreateCredentialRequest_SdkV2) GetDatabricksGcpServiceAccount(ctx conte
 func (m *CreateCredentialRequest_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -6483,6 +6519,7 @@ func (m *CreateEntityTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Co
 func (m *CreateEntityTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v EntityTagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
@@ -6578,6 +6615,7 @@ func (m *CreateExternalLineageRelationshipRequest_SdkV2) GetExternalLineageRelat
 func (m *CreateExternalLineageRelationshipRequest_SdkV2) SetExternalLineageRelationship(ctx context.Context, v CreateRequestExternalLineage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_lineage_relationship"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalLineageRelationship = types.ListValueMust(t, vs)
 }
 
@@ -6784,6 +6822,7 @@ func (m *CreateExternalLocation_SdkV2) GetEffectiveFileEventQueue(ctx context.Co
 func (m *CreateExternalLocation_SdkV2) SetEffectiveFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveFileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -6810,6 +6849,7 @@ func (m *CreateExternalLocation_SdkV2) GetEncryptionDetails(ctx context.Context)
 func (m *CreateExternalLocation_SdkV2) SetEncryptionDetails(ctx context.Context, v EncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EncryptionDetails = types.ListValueMust(t, vs)
 }
 
@@ -6836,6 +6876,7 @@ func (m *CreateExternalLocation_SdkV2) GetFileEventQueue(ctx context.Context) (F
 func (m *CreateExternalLocation_SdkV2) SetFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -6931,6 +6972,7 @@ func (m *CreateExternalMetadataRequest_SdkV2) GetExternalMetadata(ctx context.Co
 func (m *CreateExternalMetadataRequest_SdkV2) SetExternalMetadata(ctx context.Context, v ExternalMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalMetadata = types.ListValueMust(t, vs)
 }
 
@@ -7197,6 +7239,7 @@ func (m *CreateFunction_SdkV2) GetInputParams(ctx context.Context) (FunctionPara
 func (m *CreateFunction_SdkV2) SetInputParams(ctx context.Context, v FunctionParameterInfos_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InputParams = types.ListValueMust(t, vs)
 }
 
@@ -7223,6 +7266,7 @@ func (m *CreateFunction_SdkV2) GetReturnParams(ctx context.Context) (FunctionPar
 func (m *CreateFunction_SdkV2) SetReturnParams(ctx context.Context, v FunctionParameterInfos_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["return_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ReturnParams = types.ListValueMust(t, vs)
 }
 
@@ -7249,6 +7293,7 @@ func (m *CreateFunction_SdkV2) GetRoutineDependencies(ctx context.Context) (Depe
 func (m *CreateFunction_SdkV2) SetRoutineDependencies(ctx context.Context, v DependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["routine_dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RoutineDependencies = types.ListValueMust(t, vs)
 }
 
@@ -7345,6 +7390,7 @@ func (m *CreateFunctionRequest_SdkV2) GetFunctionInfo(ctx context.Context) (Crea
 func (m *CreateFunctionRequest_SdkV2) SetFunctionInfo(ctx context.Context, v CreateFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["function_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FunctionInfo = types.ListValueMust(t, vs)
 }
 
@@ -7455,6 +7501,7 @@ func (m *CreateMcpServiceRequest_SdkV2) GetMcpService(ctx context.Context) (McpS
 func (m *CreateMcpServiceRequest_SdkV2) SetMcpService(ctx context.Context, v McpService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["mcp_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.McpService = types.ListValueMust(t, vs)
 }
 
@@ -7556,6 +7603,7 @@ func (m *CreateMcpServiceUserMappedCredentialRequest_SdkV2) GetLogin(ctx context
 func (m *CreateMcpServiceUserMappedCredentialRequest_SdkV2) SetLogin(ctx context.Context, v McpServiceUserMappedCredentialLogin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["login"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Login = types.ListValueMust(t, vs)
 }
 
@@ -7791,6 +7839,7 @@ func (m *CreateModelProviderServiceRequest_SdkV2) GetModelProviderService(ctx co
 func (m *CreateModelProviderServiceRequest_SdkV2) SetModelProviderService(ctx context.Context, v ModelProviderService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_provider_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelProviderService = types.ListValueMust(t, vs)
 }
 
@@ -7901,6 +7950,7 @@ func (m *CreateModelServiceRequest_SdkV2) GetModelService(ctx context.Context) (
 func (m *CreateModelServiceRequest_SdkV2) SetModelService(ctx context.Context, v ModelService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelService = types.ListValueMust(t, vs)
 }
 
@@ -8267,6 +8317,7 @@ func (m *CreateMonitor_SdkV2) GetDataClassificationConfig(ctx context.Context) (
 func (m *CreateMonitor_SdkV2) SetDataClassificationConfig(ctx context.Context, v MonitorDataClassificationConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_classification_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataClassificationConfig = types.ListValueMust(t, vs)
 }
 
@@ -8293,6 +8344,7 @@ func (m *CreateMonitor_SdkV2) GetInferenceLog(ctx context.Context) (MonitorInfer
 func (m *CreateMonitor_SdkV2) SetInferenceLog(ctx context.Context, v MonitorInferenceLog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceLog = types.ListValueMust(t, vs)
 }
 
@@ -8319,6 +8371,7 @@ func (m *CreateMonitor_SdkV2) GetNotifications(ctx context.Context) (MonitorNoti
 func (m *CreateMonitor_SdkV2) SetNotifications(ctx context.Context, v MonitorNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notifications = types.ListValueMust(t, vs)
 }
 
@@ -8345,6 +8398,7 @@ func (m *CreateMonitor_SdkV2) GetSchedule(ctx context.Context) (MonitorCronSched
 func (m *CreateMonitor_SdkV2) SetSchedule(ctx context.Context, v MonitorCronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -8397,6 +8451,7 @@ func (m *CreateMonitor_SdkV2) GetSnapshot(ctx context.Context) (MonitorSnapshot_
 func (m *CreateMonitor_SdkV2) SetSnapshot(ctx context.Context, v MonitorSnapshot_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Snapshot = types.ListValueMust(t, vs)
 }
 
@@ -8423,6 +8478,7 @@ func (m *CreateMonitor_SdkV2) GetTimeSeries(ctx context.Context) (MonitorTimeSer
 func (m *CreateMonitor_SdkV2) SetTimeSeries(ctx context.Context, v MonitorTimeSeries_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["time_series"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TimeSeries = types.ListValueMust(t, vs)
 }
 
@@ -8519,6 +8575,7 @@ func (m *CreateOnlineTableRequest_SdkV2) GetTable(ctx context.Context) (OnlineTa
 func (m *CreateOnlineTableRequest_SdkV2) SetTable(ctx context.Context, v OnlineTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -8615,6 +8672,7 @@ func (m *CreatePolicyRequest_SdkV2) GetPolicyInfo(ctx context.Context) (PolicyIn
 func (m *CreatePolicyRequest_SdkV2) SetPolicyInfo(ctx context.Context, v PolicyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PolicyInfo = types.ListValueMust(t, vs)
 }
 
@@ -9053,6 +9111,7 @@ func (m *CreateRequestExternalLineage_SdkV2) GetSource(ctx context.Context) (Ext
 func (m *CreateRequestExternalLineage_SdkV2) SetSource(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -9079,6 +9138,7 @@ func (m *CreateRequestExternalLineage_SdkV2) GetTarget(ctx context.Context) (Ext
 func (m *CreateRequestExternalLineage_SdkV2) SetTarget(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -9270,6 +9330,7 @@ func (m *CreateSchema_SdkV2) GetSecretStorage(ctx context.Context) (SchemaInfoSc
 func (m *CreateSchema_SdkV2) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_storage"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretStorage = types.ListValueMust(t, vs)
 }
 
@@ -9367,6 +9428,7 @@ func (m *CreateSecretRequest_SdkV2) GetSecret(ctx context.Context) (Secret_SdkV2
 func (m *CreateSecretRequest_SdkV2) SetSecret(ctx context.Context, v Secret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Secret = types.ListValueMust(t, vs)
 }
 
@@ -9480,6 +9542,7 @@ func (m *CreateSkillRequest_SdkV2) GetSkill(ctx context.Context) (Skill_SdkV2, b
 func (m *CreateSkillRequest_SdkV2) SetSkill(ctx context.Context, v Skill_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["skill"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Skill = types.ListValueMust(t, vs)
 }
 
@@ -9703,6 +9766,7 @@ func (m *CreateStorageCredential_SdkV2) GetAwsIamRole(ctx context.Context) (AwsI
 func (m *CreateStorageCredential_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -9729,6 +9793,7 @@ func (m *CreateStorageCredential_SdkV2) GetAzureManagedIdentity(ctx context.Cont
 func (m *CreateStorageCredential_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -9755,6 +9820,7 @@ func (m *CreateStorageCredential_SdkV2) GetAzureServicePrincipal(ctx context.Con
 func (m *CreateStorageCredential_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -9781,6 +9847,7 @@ func (m *CreateStorageCredential_SdkV2) GetCloudflareApiToken(ctx context.Contex
 func (m *CreateStorageCredential_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -9807,6 +9874,7 @@ func (m *CreateStorageCredential_SdkV2) GetDatabricksGcpServiceAccount(ctx conte
 func (m *CreateStorageCredential_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -9910,6 +9978,7 @@ func (m *CreateTableConstraint_SdkV2) GetConstraint(ctx context.Context) (TableC
 func (m *CreateTableConstraint_SdkV2) SetConstraint(ctx context.Context, v TableConstraint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["constraint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Constraint = types.ListValueMust(t, vs)
 }
 
@@ -10502,6 +10571,7 @@ func (m *CredentialInfo_SdkV2) GetAwsIamRole(ctx context.Context) (AwsIamRole_Sd
 func (m *CredentialInfo_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -10528,6 +10598,7 @@ func (m *CredentialInfo_SdkV2) GetAzureManagedIdentity(ctx context.Context) (Azu
 func (m *CredentialInfo_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentity_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -10554,6 +10625,7 @@ func (m *CredentialInfo_SdkV2) GetAzureServicePrincipal(ctx context.Context) (Az
 func (m *CredentialInfo_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -10580,6 +10652,7 @@ func (m *CredentialInfo_SdkV2) GetDatabricksGcpServiceAccount(ctx context.Contex
 func (m *CredentialInfo_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -11410,6 +11483,7 @@ func (m *DeleteExternalLineageRelationshipRequest_SdkV2) GetExternalLineageRelat
 func (m *DeleteExternalLineageRelationshipRequest_SdkV2) SetExternalLineageRelationship(ctx context.Context, v DeleteRequestExternalLineage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_lineage_relationship"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalLineageRelationship = types.ListValueMust(t, vs)
 }
 
@@ -12357,6 +12431,7 @@ func (m *DeleteRequestExternalLineage_SdkV2) GetSource(ctx context.Context) (Ext
 func (m *DeleteRequestExternalLineage_SdkV2) SetSource(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -12383,6 +12458,7 @@ func (m *DeleteRequestExternalLineage_SdkV2) GetTarget(ctx context.Context) (Ext
 func (m *DeleteRequestExternalLineage_SdkV2) SetTarget(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -13174,6 +13250,7 @@ func (m *Dependency_SdkV2) GetConnection(ctx context.Context) (ConnectionDepende
 func (m *Dependency_SdkV2) SetConnection(ctx context.Context, v ConnectionDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["connection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Connection = types.ListValueMust(t, vs)
 }
 
@@ -13200,6 +13277,7 @@ func (m *Dependency_SdkV2) GetCredential(ctx context.Context) (CredentialDepende
 func (m *Dependency_SdkV2) SetCredential(ctx context.Context, v CredentialDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["credential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Credential = types.ListValueMust(t, vs)
 }
 
@@ -13226,6 +13304,7 @@ func (m *Dependency_SdkV2) GetFunction(ctx context.Context) (FunctionDependency_
 func (m *Dependency_SdkV2) SetFunction(ctx context.Context, v FunctionDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["function"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Function = types.ListValueMust(t, vs)
 }
 
@@ -13252,6 +13331,7 @@ func (m *Dependency_SdkV2) GetTable(ctx context.Context) (TableDependency_SdkV2,
 func (m *Dependency_SdkV2) SetTable(ctx context.Context, v TableDependency_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -14027,6 +14107,7 @@ func (m *EncryptionDetails_SdkV2) GetSseEncryptionDetails(ctx context.Context) (
 func (m *EncryptionDetails_SdkV2) SetSseEncryptionDetails(ctx context.Context, v SseEncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sse_encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SseEncryptionDetails = types.ListValueMust(t, vs)
 }
 
@@ -14136,6 +14217,7 @@ func (m *EncryptionSettings_SdkV2) GetAzureEncryptionSettings(ctx context.Contex
 func (m *EncryptionSettings_SdkV2) SetAzureEncryptionSettings(ctx context.Context, v AzureEncryptionSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_encryption_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureEncryptionSettings = types.ListValueMust(t, vs)
 }
 
@@ -14746,6 +14828,7 @@ func (m *ExternalLineageInfo_SdkV2) GetExternalLineageInfo(ctx context.Context) 
 func (m *ExternalLineageInfo_SdkV2) SetExternalLineageInfo(ctx context.Context, v ExternalLineageRelationshipInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_lineage_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalLineageInfo = types.ListValueMust(t, vs)
 }
 
@@ -14772,6 +14855,7 @@ func (m *ExternalLineageInfo_SdkV2) GetExternalMetadataInfo(ctx context.Context)
 func (m *ExternalLineageInfo_SdkV2) SetExternalMetadataInfo(ctx context.Context, v ExternalLineageExternalMetadataInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_metadata_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalMetadataInfo = types.ListValueMust(t, vs)
 }
 
@@ -14798,6 +14882,7 @@ func (m *ExternalLineageInfo_SdkV2) GetFileInfo(ctx context.Context) (ExternalLi
 func (m *ExternalLineageInfo_SdkV2) SetFileInfo(ctx context.Context, v ExternalLineageFileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileInfo = types.ListValueMust(t, vs)
 }
 
@@ -14824,6 +14909,7 @@ func (m *ExternalLineageInfo_SdkV2) GetModelInfo(ctx context.Context) (ExternalL
 func (m *ExternalLineageInfo_SdkV2) SetModelInfo(ctx context.Context, v ExternalLineageModelVersionInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelInfo = types.ListValueMust(t, vs)
 }
 
@@ -14850,6 +14936,7 @@ func (m *ExternalLineageInfo_SdkV2) GetTableInfo(ctx context.Context) (ExternalL
 func (m *ExternalLineageInfo_SdkV2) SetTableInfo(ctx context.Context, v ExternalLineageTableInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableInfo = types.ListValueMust(t, vs)
 }
 
@@ -15141,6 +15228,7 @@ func (m *ExternalLineageObject_SdkV2) GetExternalMetadata(ctx context.Context) (
 func (m *ExternalLineageObject_SdkV2) SetExternalMetadata(ctx context.Context, v ExternalLineageExternalMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalMetadata = types.ListValueMust(t, vs)
 }
 
@@ -15167,6 +15255,7 @@ func (m *ExternalLineageObject_SdkV2) GetModelVersion(ctx context.Context) (Exte
 func (m *ExternalLineageObject_SdkV2) SetModelVersion(ctx context.Context, v ExternalLineageModelVersion_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelVersion = types.ListValueMust(t, vs)
 }
 
@@ -15193,6 +15282,7 @@ func (m *ExternalLineageObject_SdkV2) GetPath(ctx context.Context) (ExternalLine
 func (m *ExternalLineageObject_SdkV2) SetPath(ctx context.Context, v ExternalLineagePath_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["path"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Path = types.ListValueMust(t, vs)
 }
 
@@ -15219,6 +15309,7 @@ func (m *ExternalLineageObject_SdkV2) GetTable(ctx context.Context) (ExternalLin
 func (m *ExternalLineageObject_SdkV2) SetTable(ctx context.Context, v ExternalLineageTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -15522,6 +15613,7 @@ func (m *ExternalLineageRelationship_SdkV2) GetSource(ctx context.Context) (Exte
 func (m *ExternalLineageRelationship_SdkV2) SetSource(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -15548,6 +15640,7 @@ func (m *ExternalLineageRelationship_SdkV2) GetTarget(ctx context.Context) (Exte
 func (m *ExternalLineageRelationship_SdkV2) SetTarget(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -15801,6 +15894,7 @@ func (m *ExternalLineageRelationshipInfo_SdkV2) GetSource(ctx context.Context) (
 func (m *ExternalLineageRelationshipInfo_SdkV2) SetSource(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -15827,6 +15921,7 @@ func (m *ExternalLineageRelationshipInfo_SdkV2) GetTarget(ctx context.Context) (
 func (m *ExternalLineageRelationshipInfo_SdkV2) SetTarget(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -16195,6 +16290,7 @@ func (m *ExternalLocationInfo_SdkV2) GetEffectiveFileEventQueue(ctx context.Cont
 func (m *ExternalLocationInfo_SdkV2) SetEffectiveFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveFileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -16221,6 +16317,7 @@ func (m *ExternalLocationInfo_SdkV2) GetEncryptionDetails(ctx context.Context) (
 func (m *ExternalLocationInfo_SdkV2) SetEncryptionDetails(ctx context.Context, v EncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EncryptionDetails = types.ListValueMust(t, vs)
 }
 
@@ -16247,6 +16344,7 @@ func (m *ExternalLocationInfo_SdkV2) GetFileEventQueue(ctx context.Context) (Fil
 func (m *ExternalLocationInfo_SdkV2) SetFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -16751,6 +16849,7 @@ func (m *FileEventQueue_SdkV2) GetManagedAqs(ctx context.Context) (AzureQueueSto
 func (m *FileEventQueue_SdkV2) SetManagedAqs(ctx context.Context, v AzureQueueStorage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_aqs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedAqs = types.ListValueMust(t, vs)
 }
 
@@ -16777,6 +16876,7 @@ func (m *FileEventQueue_SdkV2) GetManagedPubsub(ctx context.Context) (GcpPubsub_
 func (m *FileEventQueue_SdkV2) SetManagedPubsub(ctx context.Context, v GcpPubsub_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_pubsub"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedPubsub = types.ListValueMust(t, vs)
 }
 
@@ -16803,6 +16903,7 @@ func (m *FileEventQueue_SdkV2) GetManagedSqs(ctx context.Context) (AwsSqsQueue_S
 func (m *FileEventQueue_SdkV2) SetManagedSqs(ctx context.Context, v AwsSqsQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_sqs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedSqs = types.ListValueMust(t, vs)
 }
 
@@ -16829,6 +16930,7 @@ func (m *FileEventQueue_SdkV2) GetProvidedAqs(ctx context.Context) (AzureQueueSt
 func (m *FileEventQueue_SdkV2) SetProvidedAqs(ctx context.Context, v AzureQueueStorage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provided_aqs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvidedAqs = types.ListValueMust(t, vs)
 }
 
@@ -16855,6 +16957,7 @@ func (m *FileEventQueue_SdkV2) GetProvidedPubsub(ctx context.Context) (GcpPubsub
 func (m *FileEventQueue_SdkV2) SetProvidedPubsub(ctx context.Context, v GcpPubsub_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provided_pubsub"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvidedPubsub = types.ListValueMust(t, vs)
 }
 
@@ -16881,6 +16984,7 @@ func (m *FileEventQueue_SdkV2) GetProvidedSqs(ctx context.Context) (AwsSqsQueue_
 func (m *FileEventQueue_SdkV2) SetProvidedSqs(ctx context.Context, v AwsSqsQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provided_sqs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvidedSqs = types.ListValueMust(t, vs)
 }
 
@@ -17161,6 +17265,7 @@ func (m *FunctionArgExpression_SdkV2) GetTagIntrospection(ctx context.Context) (
 func (m *FunctionArgExpression_SdkV2) SetTagIntrospection(ctx context.Context, v TagIntrospectionExpression_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_introspection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagIntrospection = types.ListValueMust(t, vs)
 }
 
@@ -17269,6 +17374,7 @@ func (m *FunctionArgument_SdkV2) GetFunctionArgExpression(ctx context.Context) (
 func (m *FunctionArgument_SdkV2) SetFunctionArgExpression(ctx context.Context, v FunctionArgExpression_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["function_arg_expression"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FunctionArgExpression = types.ListValueMust(t, vs)
 }
 
@@ -17633,6 +17739,7 @@ func (m *FunctionInfo_SdkV2) GetInputParams(ctx context.Context) (FunctionParame
 func (m *FunctionInfo_SdkV2) SetInputParams(ctx context.Context, v FunctionParameterInfos_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InputParams = types.ListValueMust(t, vs)
 }
 
@@ -17659,6 +17766,7 @@ func (m *FunctionInfo_SdkV2) GetReturnParams(ctx context.Context) (FunctionParam
 func (m *FunctionInfo_SdkV2) SetReturnParams(ctx context.Context, v FunctionParameterInfos_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["return_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ReturnParams = types.ListValueMust(t, vs)
 }
 
@@ -17685,6 +17793,7 @@ func (m *FunctionInfo_SdkV2) GetRoutineDependencies(ctx context.Context) (Depend
 func (m *FunctionInfo_SdkV2) SetRoutineDependencies(ctx context.Context, v DependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["routine_dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RoutineDependencies = types.ListValueMust(t, vs)
 }
 
@@ -18293,6 +18402,7 @@ func (m *GenerateTemporaryPathCredentialResponse_SdkV2) GetAwsTempCredentials(ct
 func (m *GenerateTemporaryPathCredentialResponse_SdkV2) SetAwsTempCredentials(ctx context.Context, v AwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsTempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -18319,6 +18429,7 @@ func (m *GenerateTemporaryPathCredentialResponse_SdkV2) GetAzureAad(ctx context.
 func (m *GenerateTemporaryPathCredentialResponse_SdkV2) SetAzureAad(ctx context.Context, v AzureActiveDirectoryToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_aad"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAad = types.ListValueMust(t, vs)
 }
 
@@ -18345,6 +18456,7 @@ func (m *GenerateTemporaryPathCredentialResponse_SdkV2) GetAzureUserDelegationSa
 func (m *GenerateTemporaryPathCredentialResponse_SdkV2) SetAzureUserDelegationSas(ctx context.Context, v AzureUserDelegationSas_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_user_delegation_sas"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureUserDelegationSas = types.ListValueMust(t, vs)
 }
 
@@ -18371,6 +18483,7 @@ func (m *GenerateTemporaryPathCredentialResponse_SdkV2) GetGcpOauthToken(ctx con
 func (m *GenerateTemporaryPathCredentialResponse_SdkV2) SetGcpOauthToken(ctx context.Context, v GcpOauthToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_oauth_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpOauthToken = types.ListValueMust(t, vs)
 }
 
@@ -18397,6 +18510,7 @@ func (m *GenerateTemporaryPathCredentialResponse_SdkV2) GetR2TempCredentials(ctx
 func (m *GenerateTemporaryPathCredentialResponse_SdkV2) SetR2TempCredentials(ctx context.Context, v R2Credentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["r2_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.R2TempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -18717,6 +18831,7 @@ func (m *GenerateTemporaryServiceCredentialRequest_SdkV2) GetAzureOptions(ctx co
 func (m *GenerateTemporaryServiceCredentialRequest_SdkV2) SetAzureOptions(ctx context.Context, v GenerateTemporaryServiceCredentialAzureOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureOptions = types.ListValueMust(t, vs)
 }
 
@@ -18743,6 +18858,7 @@ func (m *GenerateTemporaryServiceCredentialRequest_SdkV2) GetGcpOptions(ctx cont
 func (m *GenerateTemporaryServiceCredentialRequest_SdkV2) SetGcpOptions(ctx context.Context, v GenerateTemporaryServiceCredentialGcpOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpOptions = types.ListValueMust(t, vs)
 }
 
@@ -19013,6 +19129,7 @@ func (m *GenerateTemporaryTableCredentialResponse_SdkV2) GetAwsTempCredentials(c
 func (m *GenerateTemporaryTableCredentialResponse_SdkV2) SetAwsTempCredentials(ctx context.Context, v AwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsTempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -19039,6 +19156,7 @@ func (m *GenerateTemporaryTableCredentialResponse_SdkV2) GetAzureAad(ctx context
 func (m *GenerateTemporaryTableCredentialResponse_SdkV2) SetAzureAad(ctx context.Context, v AzureActiveDirectoryToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_aad"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAad = types.ListValueMust(t, vs)
 }
 
@@ -19065,6 +19183,7 @@ func (m *GenerateTemporaryTableCredentialResponse_SdkV2) GetAzureUserDelegationS
 func (m *GenerateTemporaryTableCredentialResponse_SdkV2) SetAzureUserDelegationSas(ctx context.Context, v AzureUserDelegationSas_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_user_delegation_sas"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureUserDelegationSas = types.ListValueMust(t, vs)
 }
 
@@ -19091,6 +19210,7 @@ func (m *GenerateTemporaryTableCredentialResponse_SdkV2) GetGcpOauthToken(ctx co
 func (m *GenerateTemporaryTableCredentialResponse_SdkV2) SetGcpOauthToken(ctx context.Context, v GcpOauthToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_oauth_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpOauthToken = types.ListValueMust(t, vs)
 }
 
@@ -19117,6 +19237,7 @@ func (m *GenerateTemporaryTableCredentialResponse_SdkV2) GetR2TempCredentials(ct
 func (m *GenerateTemporaryTableCredentialResponse_SdkV2) SetR2TempCredentials(ctx context.Context, v R2Credentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["r2_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.R2TempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -19388,6 +19509,7 @@ func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) GetAwsTempCredentials(
 func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) SetAwsTempCredentials(ctx context.Context, v AwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsTempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -19414,6 +19536,7 @@ func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) GetAzureAad(ctx contex
 func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) SetAzureAad(ctx context.Context, v AzureActiveDirectoryToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_aad"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAad = types.ListValueMust(t, vs)
 }
 
@@ -19440,6 +19563,7 @@ func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) GetAzureUserDelegation
 func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) SetAzureUserDelegationSas(ctx context.Context, v AzureUserDelegationSas_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_user_delegation_sas"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureUserDelegationSas = types.ListValueMust(t, vs)
 }
 
@@ -19466,6 +19590,7 @@ func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) GetGcpOauthToken(ctx c
 func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) SetGcpOauthToken(ctx context.Context, v GcpOauthToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_oauth_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpOauthToken = types.ListValueMust(t, vs)
 }
 
@@ -19492,6 +19617,7 @@ func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) GetR2TempCredentials(c
 func (m *GenerateTemporaryVolumeCredentialResponse_SdkV2) SetR2TempCredentials(ctx context.Context, v R2Credentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["r2_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.R2TempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -21404,6 +21530,7 @@ func (m *GetQuotaResponse_SdkV2) GetQuotaInfo(ctx context.Context) (QuotaInfo_Sd
 func (m *GetQuotaResponse_SdkV2) SetQuotaInfo(ctx context.Context, v QuotaInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["quota_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QuotaInfo = types.ListValueMust(t, vs)
 }
 
@@ -23600,6 +23727,7 @@ func (m *ListExternalLineageRelationshipsRequest_SdkV2) GetObjectInfo(ctx contex
 func (m *ListExternalLineageRelationshipsRequest_SdkV2) SetObjectInfo(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["object_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ObjectInfo = types.ListValueMust(t, vs)
 }
 
@@ -27843,6 +27971,7 @@ func (m *McpService_SdkV2) GetConfig(ctx context.Context) (McpServiceConfig_SdkV
 func (m *McpService_SdkV2) SetConfig(ctx context.Context, v McpServiceConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -28065,6 +28194,7 @@ func (m *McpServiceConfig_SdkV2) GetSourceConnection(ctx context.Context) (McpSe
 func (m *McpServiceConfig_SdkV2) SetSourceConnection(ctx context.Context, v McpServiceConfigSourceConnection_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source_connection"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SourceConnection = types.ListValueMust(t, vs)
 }
 
@@ -28335,6 +28465,7 @@ func (m *McpServiceUserMappedCredential_SdkV2) GetProvisioningInfo(ctx context.C
 func (m *McpServiceUserMappedCredential_SdkV2) SetProvisioningInfo(ctx context.Context, v ProvisioningInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningInfo = types.ListValueMust(t, vs)
 }
 
@@ -28814,6 +28945,7 @@ func (m *ModelProviderService_SdkV2) GetConfig(ctx context.Context) (ModelProvid
 func (m *ModelProviderService_SdkV2) SetConfig(ctx context.Context, v ModelProviderServiceConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -29302,6 +29434,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetAmazonBedrock(ctx context.Context)
 func (m *ModelProviderServiceConfig_SdkV2) SetAmazonBedrock(ctx context.Context, v ModelProviderServiceConfigAmazonBedrockProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["amazon_bedrock"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AmazonBedrock = types.ListValueMust(t, vs)
 }
 
@@ -29328,6 +29461,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetAnthropic(ctx context.Context) (Mo
 func (m *ModelProviderServiceConfig_SdkV2) SetAnthropic(ctx context.Context, v ModelProviderServiceConfigAnthropicProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["anthropic"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Anthropic = types.ListValueMust(t, vs)
 }
 
@@ -29354,6 +29488,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetAzureOpenai(ctx context.Context) (
 func (m *ModelProviderServiceConfig_SdkV2) SetAzureOpenai(ctx context.Context, v ModelProviderServiceConfigAzureOpenAiProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_openai"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureOpenai = types.ListValueMust(t, vs)
 }
 
@@ -29380,6 +29515,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetBedrockMantle(ctx context.Context)
 func (m *ModelProviderServiceConfig_SdkV2) SetBedrockMantle(ctx context.Context, v ModelProviderServiceConfigAmazonBedrockProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["bedrock_mantle"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BedrockMantle = types.ListValueMust(t, vs)
 }
 
@@ -29406,6 +29542,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetCustom(ctx context.Context) (Model
 func (m *ModelProviderServiceConfig_SdkV2) SetCustom(ctx context.Context, v ModelProviderServiceConfigCustomProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Custom = types.ListValueMust(t, vs)
 }
 
@@ -29432,6 +29569,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetGeminiEnterprise(ctx context.Conte
 func (m *ModelProviderServiceConfig_SdkV2) SetGeminiEnterprise(ctx context.Context, v ModelProviderServiceConfigGeminiEnterpriseProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gemini_enterprise"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GeminiEnterprise = types.ListValueMust(t, vs)
 }
 
@@ -29458,6 +29596,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetInferenceTable(ctx context.Context
 func (m *ModelProviderServiceConfig_SdkV2) SetInferenceTable(ctx context.Context, v InferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTable = types.ListValueMust(t, vs)
 }
 
@@ -29484,6 +29623,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetMicrosoftFoundry(ctx context.Conte
 func (m *ModelProviderServiceConfig_SdkV2) SetMicrosoftFoundry(ctx context.Context, v ModelProviderServiceConfigMicrosoftFoundryProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["microsoft_foundry"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MicrosoftFoundry = types.ListValueMust(t, vs)
 }
 
@@ -29510,6 +29650,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetOpenai(ctx context.Context) (Model
 func (m *ModelProviderServiceConfig_SdkV2) SetOpenai(ctx context.Context, v ModelProviderServiceConfigOpenAiProviderConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["openai"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Openai = types.ListValueMust(t, vs)
 }
 
@@ -29536,6 +29677,7 @@ func (m *ModelProviderServiceConfig_SdkV2) GetPricing(ctx context.Context) (Mode
 func (m *ModelProviderServiceConfig_SdkV2) SetPricing(ctx context.Context, v ModelProviderServiceConfigProviderPricingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pricing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Pricing = types.ListValueMust(t, vs)
 }
 
@@ -29685,6 +29827,7 @@ func (m *ModelProviderServiceConfigAmazonBedrockProviderConfig_SdkV2) GetDirect(
 func (m *ModelProviderServiceConfigAmazonBedrockProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigAmazonBedrockProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -29829,6 +29972,7 @@ func (m *ModelProviderServiceConfigAmazonBedrockProviderDirectConfig_SdkV2) GetA
 func (m *ModelProviderServiceConfigAmazonBedrockProviderDirectConfig_SdkV2) SetAwsAccessKey(ctx context.Context, v ModelProviderServiceConfigAwsAccessKey_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_access_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsAccessKey = types.ListValueMust(t, vs)
 }
 
@@ -29855,6 +29999,7 @@ func (m *ModelProviderServiceConfigAmazonBedrockProviderDirectConfig_SdkV2) GetS
 func (m *ModelProviderServiceConfigAmazonBedrockProviderDirectConfig_SdkV2) SetServiceCredential(ctx context.Context, v ModelProviderServiceConfigServiceCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_credential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceCredential = types.ListValueMust(t, vs)
 }
 
@@ -29982,6 +30127,7 @@ func (m *ModelProviderServiceConfigAnthropicProviderConfig_SdkV2) GetDirect(ctx 
 func (m *ModelProviderServiceConfigAnthropicProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigAnthropicProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -30008,6 +30154,7 @@ func (m *ModelProviderServiceConfigAnthropicProviderConfig_SdkV2) GetRelayed(ctx
 func (m *ModelProviderServiceConfigAnthropicProviderConfig_SdkV2) SetRelayed(ctx context.Context, v ModelProviderServiceConfigAnthropicProviderRelayedConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["relayed"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Relayed = types.ListValueMust(t, vs)
 }
 
@@ -30106,6 +30253,7 @@ func (m *ModelProviderServiceConfigAnthropicProviderDirectConfig_SdkV2) GetApiKe
 func (m *ModelProviderServiceConfigAnthropicProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -30256,6 +30404,7 @@ func (m *ModelProviderServiceConfigAwsAccessKey_SdkV2) GetSecretAccessKey(ctx co
 func (m *ModelProviderServiceConfigAwsAccessKey_SdkV2) SetSecretAccessKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_access_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretAccessKey = types.ListValueMust(t, vs)
 }
 
@@ -30353,6 +30502,7 @@ func (m *ModelProviderServiceConfigAzureOpenAiProviderConfig_SdkV2) GetDirect(ct
 func (m *ModelProviderServiceConfigAzureOpenAiProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -30525,6 +30675,7 @@ func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) GetApi
 func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -30551,6 +30702,7 @@ func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) GetEnt
 func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) SetEntraServicePrincipal(ctx context.Context, v ModelProviderServiceConfigEntraServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["entra_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EntraServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -30577,6 +30729,7 @@ func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) GetSer
 func (m *ModelProviderServiceConfigAzureOpenAiProviderDirectConfig_SdkV2) SetServiceCredential(ctx context.Context, v ModelProviderServiceConfigServiceCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_credential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceCredential = types.ListValueMust(t, vs)
 }
 
@@ -30684,6 +30837,7 @@ func (m *ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth_SdkV2) GetApiK
 func (m *ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth_SdkV2) SetApiKeyValue(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKeyValue = types.ListValueMust(t, vs)
 }
 
@@ -30781,6 +30935,7 @@ func (m *ModelProviderServiceConfigCustomProviderConfig_SdkV2) GetDirect(ctx con
 func (m *ModelProviderServiceConfigCustomProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigCustomProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -30915,6 +31070,7 @@ func (m *ModelProviderServiceConfigCustomProviderDirectConfig_SdkV2) GetApiKey(c
 func (m *ModelProviderServiceConfigCustomProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -30941,6 +31097,7 @@ func (m *ModelProviderServiceConfigCustomProviderDirectConfig_SdkV2) GetHeaderAu
 func (m *ModelProviderServiceConfigCustomProviderDirectConfig_SdkV2) SetHeaderAuth(ctx context.Context, v ModelProviderServiceConfigCustomProviderApiKeyHeaderAuth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["header_auth"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.HeaderAuth = types.ListValueMust(t, vs)
 }
 
@@ -31051,6 +31208,7 @@ func (m *ModelProviderServiceConfigEntraServicePrincipal_SdkV2) GetClientSecret(
 func (m *ModelProviderServiceConfigEntraServicePrincipal_SdkV2) SetClientSecret(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["client_secret"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClientSecret = types.ListValueMust(t, vs)
 }
 
@@ -31148,6 +31306,7 @@ func (m *ModelProviderServiceConfigGeminiEnterpriseProviderConfig_SdkV2) GetDire
 func (m *ModelProviderServiceConfigGeminiEnterpriseProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -31291,6 +31450,7 @@ func (m *ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig_SdkV2) G
 func (m *ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -31317,6 +31477,7 @@ func (m *ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig_SdkV2) G
 func (m *ModelProviderServiceConfigGeminiEnterpriseProviderDirectConfig_SdkV2) SetServiceCredential(ctx context.Context, v ModelProviderServiceConfigServiceCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_credential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceCredential = types.ListValueMust(t, vs)
 }
 
@@ -31414,6 +31575,7 @@ func (m *ModelProviderServiceConfigMicrosoftFoundryProviderConfig_SdkV2) GetDire
 func (m *ModelProviderServiceConfigMicrosoftFoundryProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -31589,6 +31751,7 @@ func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) G
 func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -31615,6 +31778,7 @@ func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) G
 func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) SetEntraServicePrincipal(ctx context.Context, v ModelProviderServiceConfigEntraServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["entra_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EntraServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -31641,6 +31805,7 @@ func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) G
 func (m *ModelProviderServiceConfigMicrosoftFoundryProviderDirectConfig_SdkV2) SetServiceCredential(ctx context.Context, v ModelProviderServiceConfigServiceCredential_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_credential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceCredential = types.ListValueMust(t, vs)
 }
 
@@ -31852,6 +32017,7 @@ func (m *ModelProviderServiceConfigOpenAiProviderConfig_SdkV2) GetDirect(ctx con
 func (m *ModelProviderServiceConfigOpenAiProviderConfig_SdkV2) SetDirect(ctx context.Context, v ModelProviderServiceConfigOpenAiProviderDirectConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Direct = types.ListValueMust(t, vs)
 }
 
@@ -31962,6 +32128,7 @@ func (m *ModelProviderServiceConfigOpenAiProviderDirectConfig_SdkV2) GetApiKey(c
 func (m *ModelProviderServiceConfigOpenAiProviderDirectConfig_SdkV2) SetApiKey(ctx context.Context, v ModelProviderServiceConfigProviderSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["api_key"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ApiKey = types.ListValueMust(t, vs)
 }
 
@@ -32138,6 +32305,7 @@ func (m *ModelProviderServiceConfigProviderSecret_SdkV2) GetSecretReference(ctx 
 func (m *ModelProviderServiceConfigProviderSecret_SdkV2) SetSecretReference(ctx context.Context, v ModelProviderServiceConfigSecretReference_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_reference"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretReference = types.ListValueMust(t, vs)
 }
 
@@ -32421,6 +32589,7 @@ func (m *ModelService_SdkV2) GetConfig(ctx context.Context) (ModelServiceConfig_
 func (m *ModelService_SdkV2) SetConfig(ctx context.Context, v ModelServiceConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -32617,6 +32786,7 @@ func (m *ModelServiceConfig_SdkV2) GetInferenceTable(ctx context.Context) (Infer
 func (m *ModelServiceConfig_SdkV2) SetInferenceTable(ctx context.Context, v InferenceTableConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceTable = types.ListValueMust(t, vs)
 }
 
@@ -32669,6 +32839,7 @@ func (m *ModelServiceConfig_SdkV2) GetRouting(ctx context.Context) (ModelService
 func (m *ModelServiceConfig_SdkV2) SetRouting(ctx context.Context, v ModelServiceConfigRoutingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["routing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Routing = types.ListValueMust(t, vs)
 }
 
@@ -32851,6 +33022,7 @@ func (m *ModelServiceConfigDestinationConfig_SdkV2) GetExternalModelConfig(ctx c
 func (m *ModelServiceConfigDestinationConfig_SdkV2) SetExternalModelConfig(ctx context.Context, v ModelServiceConfigExternalModelConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_model_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalModelConfig = types.ListValueMust(t, vs)
 }
 
@@ -32877,6 +33049,7 @@ func (m *ModelServiceConfigDestinationConfig_SdkV2) GetPayPerTokenConfig(ctx con
 func (m *ModelServiceConfigDestinationConfig_SdkV2) SetPayPerTokenConfig(ctx context.Context, v ModelServiceConfigPayPerTokenConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pay_per_token_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PayPerTokenConfig = types.ListValueMust(t, vs)
 }
 
@@ -32903,6 +33076,7 @@ func (m *ModelServiceConfigDestinationConfig_SdkV2) GetProvisionedThroughputConf
 func (m *ModelServiceConfigDestinationConfig_SdkV2) SetProvisionedThroughputConfig(ctx context.Context, v ModelServiceConfigProvisionedThroughputConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioned_throughput_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisionedThroughputConfig = types.ListValueMust(t, vs)
 }
 
@@ -33013,6 +33187,7 @@ func (m *ModelServiceConfigExternalModelConfig_SdkV2) GetTarget(ctx context.Cont
 func (m *ModelServiceConfigExternalModelConfig_SdkV2) SetTarget(ctx context.Context, v ModelProviderServiceConfigModelTargetConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -33421,6 +33596,7 @@ func (m *ModelServiceConfigRoutingConfig_SdkV2) GetFallback(ctx context.Context)
 func (m *ModelServiceConfigRoutingConfig_SdkV2) SetFallback(ctx context.Context, v ModelServiceConfigFallbackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fallback"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Fallback = types.ListValueMust(t, vs)
 }
 
@@ -33682,6 +33858,7 @@ func (m *ModelVersionInfo_SdkV2) GetModelVersionDependencies(ctx context.Context
 func (m *ModelVersionInfo_SdkV2) SetModelVersionDependencies(ctx context.Context, v DependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_version_dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelVersionDependencies = types.ListValueMust(t, vs)
 }
 
@@ -34377,6 +34554,7 @@ func (m *MonitorInfo_SdkV2) GetDataClassificationConfig(ctx context.Context) (Mo
 func (m *MonitorInfo_SdkV2) SetDataClassificationConfig(ctx context.Context, v MonitorDataClassificationConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_classification_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataClassificationConfig = types.ListValueMust(t, vs)
 }
 
@@ -34403,6 +34581,7 @@ func (m *MonitorInfo_SdkV2) GetInferenceLog(ctx context.Context) (MonitorInferen
 func (m *MonitorInfo_SdkV2) SetInferenceLog(ctx context.Context, v MonitorInferenceLog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceLog = types.ListValueMust(t, vs)
 }
 
@@ -34429,6 +34608,7 @@ func (m *MonitorInfo_SdkV2) GetNotifications(ctx context.Context) (MonitorNotifi
 func (m *MonitorInfo_SdkV2) SetNotifications(ctx context.Context, v MonitorNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notifications = types.ListValueMust(t, vs)
 }
 
@@ -34455,6 +34635,7 @@ func (m *MonitorInfo_SdkV2) GetSchedule(ctx context.Context) (MonitorCronSchedul
 func (m *MonitorInfo_SdkV2) SetSchedule(ctx context.Context, v MonitorCronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -34507,6 +34688,7 @@ func (m *MonitorInfo_SdkV2) GetSnapshot(ctx context.Context) (MonitorSnapshot_Sd
 func (m *MonitorInfo_SdkV2) SetSnapshot(ctx context.Context, v MonitorSnapshot_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Snapshot = types.ListValueMust(t, vs)
 }
 
@@ -34533,6 +34715,7 @@ func (m *MonitorInfo_SdkV2) GetTimeSeries(ctx context.Context) (MonitorTimeSerie
 func (m *MonitorInfo_SdkV2) SetTimeSeries(ctx context.Context, v MonitorTimeSeries_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["time_series"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TimeSeries = types.ListValueMust(t, vs)
 }
 
@@ -34768,6 +34951,7 @@ func (m *MonitorNotifications_SdkV2) GetOnFailure(ctx context.Context) (MonitorD
 func (m *MonitorNotifications_SdkV2) SetOnFailure(ctx context.Context, v MonitorDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
 }
 
@@ -34794,6 +34978,7 @@ func (m *MonitorNotifications_SdkV2) GetOnNewClassificationTagDetected(ctx conte
 func (m *MonitorNotifications_SdkV2) SetOnNewClassificationTagDetected(ctx context.Context, v MonitorDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_new_classification_tag_detected"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnNewClassificationTagDetected = types.ListValueMust(t, vs)
 }
 
@@ -35369,6 +35554,7 @@ func (m *OnlineTable_SdkV2) GetSpec(ctx context.Context) (OnlineTableSpec_SdkV2,
 func (m *OnlineTable_SdkV2) SetSpec(ctx context.Context, v OnlineTableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -35395,6 +35581,7 @@ func (m *OnlineTable_SdkV2) GetStatus(ctx context.Context) (OnlineTableStatus_Sd
 func (m *OnlineTable_SdkV2) SetStatus(ctx context.Context, v OnlineTableStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -35593,6 +35780,7 @@ func (m *OnlineTableSpec_SdkV2) GetRunContinuously(ctx context.Context) (OnlineT
 func (m *OnlineTableSpec_SdkV2) SetRunContinuously(ctx context.Context, v OnlineTableSpecContinuousSchedulingPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_continuously"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunContinuously = types.ListValueMust(t, vs)
 }
 
@@ -35619,6 +35807,7 @@ func (m *OnlineTableSpec_SdkV2) GetRunTriggered(ctx context.Context) (OnlineTabl
 func (m *OnlineTableSpec_SdkV2) SetRunTriggered(ctx context.Context, v OnlineTableSpecTriggeredSchedulingPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_triggered"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunTriggered = types.ListValueMust(t, vs)
 }
 
@@ -35885,6 +36074,7 @@ func (m *OnlineTableStatus_SdkV2) GetContinuousUpdateStatus(ctx context.Context)
 func (m *OnlineTableStatus_SdkV2) SetContinuousUpdateStatus(ctx context.Context, v ContinuousUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ContinuousUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -35911,6 +36101,7 @@ func (m *OnlineTableStatus_SdkV2) GetFailedStatus(ctx context.Context) (FailedSt
 func (m *OnlineTableStatus_SdkV2) SetFailedStatus(ctx context.Context, v FailedStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failed_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailedStatus = types.ListValueMust(t, vs)
 }
 
@@ -35937,6 +36128,7 @@ func (m *OnlineTableStatus_SdkV2) GetProvisioningStatus(ctx context.Context) (Pr
 func (m *OnlineTableStatus_SdkV2) SetProvisioningStatus(ctx context.Context, v ProvisioningStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningStatus = types.ListValueMust(t, vs)
 }
 
@@ -35963,6 +36155,7 @@ func (m *OnlineTableStatus_SdkV2) GetTriggeredUpdateStatus(ctx context.Context) 
 func (m *OnlineTableStatus_SdkV2) SetTriggeredUpdateStatus(ctx context.Context, v TriggeredUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -36808,6 +37001,7 @@ func (m *PolicyInfo_SdkV2) GetColumnMask(ctx context.Context) (ColumnMaskOptions
 func (m *PolicyInfo_SdkV2) SetColumnMask(ctx context.Context, v ColumnMaskOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column_mask"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ColumnMask = types.ListValueMust(t, vs)
 }
 
@@ -36834,6 +37028,7 @@ func (m *PolicyInfo_SdkV2) GetDeny(ctx context.Context) (DenyOptions_SdkV2, bool
 func (m *PolicyInfo_SdkV2) SetDeny(ctx context.Context, v DenyOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deny"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deny = types.ListValueMust(t, vs)
 }
 
@@ -36912,6 +37107,7 @@ func (m *PolicyInfo_SdkV2) GetGrant(ctx context.Context) (GrantOptions_SdkV2, bo
 func (m *PolicyInfo_SdkV2) SetGrant(ctx context.Context, v GrantOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["grant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Grant = types.ListValueMust(t, vs)
 }
 
@@ -36964,6 +37160,7 @@ func (m *PolicyInfo_SdkV2) GetRowFilter(ctx context.Context) (RowFilterOptions_S
 func (m *PolicyInfo_SdkV2) SetRowFilter(ctx context.Context, v RowFilterOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["row_filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RowFilter = types.ListValueMust(t, vs)
 }
 
@@ -36990,6 +37187,7 @@ func (m *PolicyInfo_SdkV2) GetService(ctx context.Context) (ServiceOptions_SdkV2
 func (m *PolicyInfo_SdkV2) SetService(ctx context.Context, v ServiceOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Service = types.ListValueMust(t, vs)
 }
 
@@ -37453,6 +37651,7 @@ func (m *ProvisioningStatus_SdkV2) GetInitialPipelineSyncProgress(ctx context.Co
 func (m *ProvisioningStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v PipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -38528,6 +38727,7 @@ func (m *SchemaInfo_SdkV2) GetEffectivePredictiveOptimizationFlag(ctx context.Co
 func (m *SchemaInfo_SdkV2) SetEffectivePredictiveOptimizationFlag(ctx context.Context, v EffectivePredictiveOptimizationFlag_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_predictive_optimization_flag"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectivePredictiveOptimizationFlag = types.ListValueMust(t, vs)
 }
 
@@ -38580,6 +38780,7 @@ func (m *SchemaInfo_SdkV2) GetSecretStorage(ctx context.Context) (SchemaInfoSche
 func (m *SchemaInfo_SdkV2) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_storage"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretStorage = types.ListValueMust(t, vs)
 }
 
@@ -39217,6 +39418,7 @@ func (m *SecurablePermissions_SdkV2) GetSecurable(ctx context.Context) (Securabl
 func (m *SecurablePermissions_SdkV2) SetSecurable(ctx context.Context, v Securable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["securable"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Securable = types.ListValueMust(t, vs)
 }
 
@@ -39453,6 +39655,7 @@ func (m *ServiceOptions_SdkV2) GetBuiltin(ctx context.Context) (ServiceOptionsBu
 func (m *ServiceOptions_SdkV2) SetBuiltin(ctx context.Context, v ServiceOptionsBuiltin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["builtin"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Builtin = types.ListValueMust(t, vs)
 }
 
@@ -39479,6 +39682,7 @@ func (m *ServiceOptions_SdkV2) GetConversationWindow(ctx context.Context) (Servi
 func (m *ServiceOptions_SdkV2) SetConversationWindow(ctx context.Context, v ServiceOptionsConversationWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["conversation_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConversationWindow = types.ListValueMust(t, vs)
 }
 
@@ -39505,6 +39709,7 @@ func (m *ServiceOptions_SdkV2) GetCustom(ctx context.Context) (ServiceOptionsCus
 func (m *ServiceOptions_SdkV2) SetCustom(ctx context.Context, v ServiceOptionsCustom_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Custom = types.ListValueMust(t, vs)
 }
 
@@ -39531,6 +39736,7 @@ func (m *ServiceOptions_SdkV2) GetExternal(ctx context.Context) (ServiceOptionsE
 func (m *ServiceOptions_SdkV2) SetExternal(ctx context.Context, v ServiceOptionsExternal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.External = types.ListValueMust(t, vs)
 }
 
@@ -39680,6 +39886,7 @@ func (m *ServiceOptionsBuiltin_SdkV2) GetLlmJudge(ctx context.Context) (ServiceO
 func (m *ServiceOptionsBuiltin_SdkV2) SetLlmJudge(ctx context.Context, v ServiceOptionsBuiltinLlmJudge_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["llm_judge"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LlmJudge = types.ListValueMust(t, vs)
 }
 
@@ -39706,6 +39913,7 @@ func (m *ServiceOptionsBuiltin_SdkV2) GetSensitiveData(ctx context.Context) (Ser
 func (m *ServiceOptionsBuiltin_SdkV2) SetSensitiveData(ctx context.Context, v ServiceOptionsBuiltinSensitiveData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sensitive_data"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SensitiveData = types.ListValueMust(t, vs)
 }
 
@@ -40137,6 +40345,7 @@ func (m *ServiceOptionsCustom_SdkV2) GetLlmJudge(ctx context.Context) (ServiceOp
 func (m *ServiceOptionsCustom_SdkV2) SetLlmJudge(ctx context.Context, v ServiceOptionsCustomLlmJudge_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["llm_judge"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LlmJudge = types.ListValueMust(t, vs)
 }
 
@@ -40163,6 +40372,7 @@ func (m *ServiceOptionsCustom_SdkV2) GetPythonFunction(ctx context.Context) (Ser
 func (m *ServiceOptionsCustom_SdkV2) SetPythonFunction(ctx context.Context, v ServiceOptionsCustomPythonFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_function"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonFunction = types.ListValueMust(t, vs)
 }
 
@@ -40189,6 +40399,7 @@ func (m *ServiceOptionsCustom_SdkV2) GetSqlFunction(ctx context.Context) (Servic
 func (m *ServiceOptionsCustom_SdkV2) SetSqlFunction(ctx context.Context, v ServiceOptionsCustomSqlFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_function"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlFunction = types.ListValueMust(t, vs)
 }
 
@@ -41139,6 +41350,7 @@ func (m *StorageCredentialInfo_SdkV2) GetAwsIamRole(ctx context.Context) (AwsIam
 func (m *StorageCredentialInfo_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -41165,6 +41377,7 @@ func (m *StorageCredentialInfo_SdkV2) GetAzureManagedIdentity(ctx context.Contex
 func (m *StorageCredentialInfo_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -41191,6 +41404,7 @@ func (m *StorageCredentialInfo_SdkV2) GetAzureServicePrincipal(ctx context.Conte
 func (m *StorageCredentialInfo_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -41217,6 +41431,7 @@ func (m *StorageCredentialInfo_SdkV2) GetCloudflareApiToken(ctx context.Context)
 func (m *StorageCredentialInfo_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -41243,6 +41458,7 @@ func (m *StorageCredentialInfo_SdkV2) GetDatabricksGcpServiceAccount(ctx context
 func (m *StorageCredentialInfo_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -41500,6 +41716,7 @@ func (m *TableConstraint_SdkV2) GetForeignKeyConstraint(ctx context.Context) (Fo
 func (m *TableConstraint_SdkV2) SetForeignKeyConstraint(ctx context.Context, v ForeignKeyConstraint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["foreign_key_constraint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForeignKeyConstraint = types.ListValueMust(t, vs)
 }
 
@@ -41526,6 +41743,7 @@ func (m *TableConstraint_SdkV2) GetNamedTableConstraint(ctx context.Context) (Na
 func (m *TableConstraint_SdkV2) SetNamedTableConstraint(ctx context.Context, v NamedTableConstraint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["named_table_constraint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NamedTableConstraint = types.ListValueMust(t, vs)
 }
 
@@ -41552,6 +41770,7 @@ func (m *TableConstraint_SdkV2) GetPrimaryKeyConstraint(ctx context.Context) (Pr
 func (m *TableConstraint_SdkV2) SetPrimaryKeyConstraint(ctx context.Context, v PrimaryKeyConstraint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["primary_key_constraint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PrimaryKeyConstraint = types.ListValueMust(t, vs)
 }
 
@@ -42174,6 +42393,7 @@ func (m *TableInfo_SdkV2) GetDeltaRuntimePropertiesKvpairs(ctx context.Context) 
 func (m *TableInfo_SdkV2) SetDeltaRuntimePropertiesKvpairs(ctx context.Context, v DeltaRuntimePropertiesKvPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_runtime_properties_kvpairs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaRuntimePropertiesKvpairs = types.ListValueMust(t, vs)
 }
 
@@ -42200,6 +42420,7 @@ func (m *TableInfo_SdkV2) GetEffectivePredictiveOptimizationFlag(ctx context.Con
 func (m *TableInfo_SdkV2) SetEffectivePredictiveOptimizationFlag(ctx context.Context, v EffectivePredictiveOptimizationFlag_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_predictive_optimization_flag"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectivePredictiveOptimizationFlag = types.ListValueMust(t, vs)
 }
 
@@ -42226,6 +42447,7 @@ func (m *TableInfo_SdkV2) GetEncryptionDetails(ctx context.Context) (EncryptionD
 func (m *TableInfo_SdkV2) SetEncryptionDetails(ctx context.Context, v EncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EncryptionDetails = types.ListValueMust(t, vs)
 }
 
@@ -42278,6 +42500,7 @@ func (m *TableInfo_SdkV2) GetRowFilter(ctx context.Context) (TableRowFilter_SdkV
 func (m *TableInfo_SdkV2) SetRowFilter(ctx context.Context, v TableRowFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["row_filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RowFilter = types.ListValueMust(t, vs)
 }
 
@@ -42304,6 +42527,7 @@ func (m *TableInfo_SdkV2) GetSecurableKindManifest(ctx context.Context) (Securab
 func (m *TableInfo_SdkV2) SetSecurableKindManifest(ctx context.Context, v SecurableKindManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["securable_kind_manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecurableKindManifest = types.ListValueMust(t, vs)
 }
 
@@ -42356,6 +42580,7 @@ func (m *TableInfo_SdkV2) GetViewDependencies(ctx context.Context) (DependencyLi
 func (m *TableInfo_SdkV2) SetViewDependencies(ctx context.Context, v DependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["view_dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ViewDependencies = types.ListValueMust(t, vs)
 }
 
@@ -42621,6 +42846,7 @@ func (m *TableSummary_SdkV2) GetSecurableKindManifest(ctx context.Context) (Secu
 func (m *TableSummary_SdkV2) SetSecurableKindManifest(ctx context.Context, v SecurableKindManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["securable_kind_manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecurableKindManifest = types.ListValueMust(t, vs)
 }
 
@@ -42744,6 +42970,7 @@ func (m *TagIntrospectionExpression_SdkV2) GetColumnTagValue(ctx context.Context
 func (m *TagIntrospectionExpression_SdkV2) SetColumnTagValue(ctx context.Context, v ColumnTagValueExtraction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column_tag_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ColumnTagValue = types.ListValueMust(t, vs)
 }
 
@@ -42770,6 +42997,7 @@ func (m *TagIntrospectionExpression_SdkV2) GetTagValue(ctx context.Context) (Tag
 func (m *TagIntrospectionExpression_SdkV2) SetTagValue(ctx context.Context, v TagValueExtraction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagValue = types.ListValueMust(t, vs)
 }
 
@@ -43055,6 +43283,7 @@ func (m *TemporaryCredentials_SdkV2) GetAwsTempCredentials(ctx context.Context) 
 func (m *TemporaryCredentials_SdkV2) SetAwsTempCredentials(ctx context.Context, v AwsCredentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsTempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -43081,6 +43310,7 @@ func (m *TemporaryCredentials_SdkV2) GetAzureAad(ctx context.Context) (AzureActi
 func (m *TemporaryCredentials_SdkV2) SetAzureAad(ctx context.Context, v AzureActiveDirectoryToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_aad"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureAad = types.ListValueMust(t, vs)
 }
 
@@ -43107,6 +43337,7 @@ func (m *TemporaryCredentials_SdkV2) GetGcpOauthToken(ctx context.Context) (GcpO
 func (m *TemporaryCredentials_SdkV2) SetGcpOauthToken(ctx context.Context, v GcpOauthToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_oauth_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpOauthToken = types.ListValueMust(t, vs)
 }
 
@@ -43133,6 +43364,7 @@ func (m *TemporaryCredentials_SdkV2) GetR2TempCredentials(ctx context.Context) (
 func (m *TemporaryCredentials_SdkV2) SetR2TempCredentials(ctx context.Context, v R2Credentials_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["r2_temp_credentials"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.R2TempCredentials = types.ListValueMust(t, vs)
 }
 
@@ -43244,6 +43476,7 @@ func (m *TriggeredUpdateStatus_SdkV2) GetTriggeredUpdateProgress(ctx context.Con
 func (m *TriggeredUpdateStatus_SdkV2) SetTriggeredUpdateProgress(ctx context.Context, v PipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateProgress = types.ListValueMust(t, vs)
 }
 
@@ -43491,6 +43724,7 @@ func (m *UpdateAccessRequestDestinationsRequest_SdkV2) GetAccessRequestDestinati
 func (m *UpdateAccessRequestDestinationsRequest_SdkV2) SetAccessRequestDestinations(ctx context.Context, v AccessRequestDestinations_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["access_request_destinations"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AccessRequestDestinations = types.ListValueMust(t, vs)
 }
 
@@ -43821,6 +44055,7 @@ func (m *UpdateAccountsStorageCredential_SdkV2) GetAwsIamRole(ctx context.Contex
 func (m *UpdateAccountsStorageCredential_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -43847,6 +44082,7 @@ func (m *UpdateAccountsStorageCredential_SdkV2) GetAzureManagedIdentity(ctx cont
 func (m *UpdateAccountsStorageCredential_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -43873,6 +44109,7 @@ func (m *UpdateAccountsStorageCredential_SdkV2) GetAzureServicePrincipal(ctx con
 func (m *UpdateAccountsStorageCredential_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -43899,6 +44136,7 @@ func (m *UpdateAccountsStorageCredential_SdkV2) GetCloudflareApiToken(ctx contex
 func (m *UpdateAccountsStorageCredential_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -43925,6 +44163,7 @@ func (m *UpdateAccountsStorageCredential_SdkV2) GetDatabricksGcpServiceAccount(c
 func (m *UpdateAccountsStorageCredential_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -44151,6 +44390,7 @@ func (m *UpdateCatalog_SdkV2) GetManagedEncryptionSettings(ctx context.Context) 
 func (m *UpdateCatalog_SdkV2) SetManagedEncryptionSettings(ctx context.Context, v EncryptionSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_encryption_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ManagedEncryptionSettings = types.ListValueMust(t, vs)
 }
 
@@ -44436,6 +44676,7 @@ func (m *UpdateConnection_SdkV2) GetEnvironmentSettings(ctx context.Context) (En
 func (m *UpdateConnection_SdkV2) SetEnvironmentSettings(ctx context.Context, v EnvironmentSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnvironmentSettings = types.ListValueMust(t, vs)
 }
 
@@ -44707,6 +44948,7 @@ func (m *UpdateCredentialRequest_SdkV2) GetAwsIamRole(ctx context.Context) (AwsI
 func (m *UpdateCredentialRequest_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -44733,6 +44975,7 @@ func (m *UpdateCredentialRequest_SdkV2) GetAzureManagedIdentity(ctx context.Cont
 func (m *UpdateCredentialRequest_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentity_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -44759,6 +45002,7 @@ func (m *UpdateCredentialRequest_SdkV2) GetAzureServicePrincipal(ctx context.Con
 func (m *UpdateCredentialRequest_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -44785,6 +45029,7 @@ func (m *UpdateCredentialRequest_SdkV2) GetDatabricksGcpServiceAccount(ctx conte
 func (m *UpdateCredentialRequest_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -44916,6 +45161,7 @@ func (m *UpdateEntityTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Co
 func (m *UpdateEntityTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v EntityTagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
@@ -45019,6 +45265,7 @@ func (m *UpdateExternalLineageRelationshipRequest_SdkV2) GetExternalLineageRelat
 func (m *UpdateExternalLineageRelationshipRequest_SdkV2) SetExternalLineageRelationship(ctx context.Context, v UpdateRequestExternalLineage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_lineage_relationship"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalLineageRelationship = types.ListValueMust(t, vs)
 }
 
@@ -45248,6 +45495,7 @@ func (m *UpdateExternalLocation_SdkV2) GetEffectiveFileEventQueue(ctx context.Co
 func (m *UpdateExternalLocation_SdkV2) SetEffectiveFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveFileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -45274,6 +45522,7 @@ func (m *UpdateExternalLocation_SdkV2) GetEncryptionDetails(ctx context.Context)
 func (m *UpdateExternalLocation_SdkV2) SetEncryptionDetails(ctx context.Context, v EncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EncryptionDetails = types.ListValueMust(t, vs)
 }
 
@@ -45300,6 +45549,7 @@ func (m *UpdateExternalLocation_SdkV2) GetFileEventQueue(ctx context.Context) (F
 func (m *UpdateExternalLocation_SdkV2) SetFileEventQueue(ctx context.Context, v FileEventQueue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_event_queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileEventQueue = types.ListValueMust(t, vs)
 }
 
@@ -45412,6 +45662,7 @@ func (m *UpdateExternalMetadataRequest_SdkV2) GetExternalMetadata(ctx context.Co
 func (m *UpdateExternalMetadataRequest_SdkV2) SetExternalMetadata(ctx context.Context, v ExternalMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["external_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExternalMetadata = types.ListValueMust(t, vs)
 }
 
@@ -45591,6 +45842,7 @@ func (m *UpdateMcpServiceRequest_SdkV2) GetMcpService(ctx context.Context) (McpS
 func (m *UpdateMcpServiceRequest_SdkV2) SetMcpService(ctx context.Context, v McpService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["mcp_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.McpService = types.ListValueMust(t, vs)
 }
 
@@ -45907,6 +46159,7 @@ func (m *UpdateModelProviderServiceRequest_SdkV2) GetModelProviderService(ctx co
 func (m *UpdateModelProviderServiceRequest_SdkV2) SetModelProviderService(ctx context.Context, v ModelProviderService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_provider_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelProviderService = types.ListValueMust(t, vs)
 }
 
@@ -46034,6 +46287,7 @@ func (m *UpdateModelServiceRequest_SdkV2) GetModelService(ctx context.Context) (
 func (m *UpdateModelServiceRequest_SdkV2) SetModelService(ctx context.Context, v ModelService_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_service"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelService = types.ListValueMust(t, vs)
 }
 
@@ -46296,6 +46550,7 @@ func (m *UpdateModelVersionRequest_SdkV2) GetModelVersionDependencies(ctx contex
 func (m *UpdateModelVersionRequest_SdkV2) SetModelVersionDependencies(ctx context.Context, v DependencyList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model_version_dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ModelVersionDependencies = types.ListValueMust(t, vs)
 }
 
@@ -46649,6 +46904,7 @@ func (m *UpdateMonitor_SdkV2) GetDataClassificationConfig(ctx context.Context) (
 func (m *UpdateMonitor_SdkV2) SetDataClassificationConfig(ctx context.Context, v MonitorDataClassificationConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_classification_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataClassificationConfig = types.ListValueMust(t, vs)
 }
 
@@ -46675,6 +46931,7 @@ func (m *UpdateMonitor_SdkV2) GetInferenceLog(ctx context.Context) (MonitorInfer
 func (m *UpdateMonitor_SdkV2) SetInferenceLog(ctx context.Context, v MonitorInferenceLog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceLog = types.ListValueMust(t, vs)
 }
 
@@ -46701,6 +46958,7 @@ func (m *UpdateMonitor_SdkV2) GetNotifications(ctx context.Context) (MonitorNoti
 func (m *UpdateMonitor_SdkV2) SetNotifications(ctx context.Context, v MonitorNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notifications = types.ListValueMust(t, vs)
 }
 
@@ -46727,6 +46985,7 @@ func (m *UpdateMonitor_SdkV2) GetSchedule(ctx context.Context) (MonitorCronSched
 func (m *UpdateMonitor_SdkV2) SetSchedule(ctx context.Context, v MonitorCronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -46779,6 +47038,7 @@ func (m *UpdateMonitor_SdkV2) GetSnapshot(ctx context.Context) (MonitorSnapshot_
 func (m *UpdateMonitor_SdkV2) SetSnapshot(ctx context.Context, v MonitorSnapshot_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Snapshot = types.ListValueMust(t, vs)
 }
 
@@ -46805,6 +47065,7 @@ func (m *UpdateMonitor_SdkV2) GetTimeSeries(ctx context.Context) (MonitorTimeSer
 func (m *UpdateMonitor_SdkV2) SetTimeSeries(ctx context.Context, v MonitorTimeSeries_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["time_series"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TimeSeries = types.ListValueMust(t, vs)
 }
 
@@ -47067,13 +47328,15 @@ type UpdatePolicyRequest_SdkV2 struct {
 	// Required. The type of the securable to update the policy for.
 	OnSecurableType types.String `tfsdk:"-"`
 	// Optional fields to update. This is the request body for updating a
-	// policy. Use `update_mask` field to specify which fields in the request is
-	// to be updated. - If `update_mask` is empty or "*", all specified fields
-	// will be updated. - If `update_mask` is specified, only the fields
-	// specified in the `update_mask` will be updated. If a field is specified
-	// in `update_mask` and not set in the request, the field will be cleared.
-	// Users can use the update mask to explicitly unset optional fields such as
-	// `exception_principals` and `when_condition`.
+	// policy. Use the `update_mask` field to specify which fields in the
+	// request are updated. - If `update_mask` is unset, only the fields set in
+	// the request are updated. - If `update_mask` is empty, none of the request
+	// is applied. - If `update_mask` is "*", the request must set
+	// `for_securable_type`, `policy_type` and `to_principals`. Fields the
+	// request leaves out keep their stored values. - If `update_mask` lists
+	// fields, only those fields are updated. A listed `comment`,
+	// `except_principals`, `when_condition` or `match_columns` that the request
+	// leaves out is cleared.
 	PolicyInfo types.List `tfsdk:"policy_info"`
 	// Optional. The update mask field for specifying user intentions on which
 	// fields to update in the request.
@@ -47180,6 +47443,7 @@ func (m *UpdatePolicyRequest_SdkV2) GetPolicyInfo(ctx context.Context) (PolicyIn
 func (m *UpdatePolicyRequest_SdkV2) SetPolicyInfo(ctx context.Context, v PolicyInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PolicyInfo = types.ListValueMust(t, vs)
 }
 
@@ -47623,6 +47887,7 @@ func (m *UpdateRequestExternalLineage_SdkV2) GetSource(ctx context.Context) (Ext
 func (m *UpdateRequestExternalLineage_SdkV2) SetSource(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -47649,6 +47914,7 @@ func (m *UpdateRequestExternalLineage_SdkV2) GetTarget(ctx context.Context) (Ext
 func (m *UpdateRequestExternalLineage_SdkV2) SetTarget(ctx context.Context, v ExternalLineageObject_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Target = types.ListValueMust(t, vs)
 }
 
@@ -47885,6 +48151,7 @@ func (m *UpdateSchema_SdkV2) GetSecretStorage(ctx context.Context) (SchemaInfoSc
 func (m *UpdateSchema_SdkV2) SetSecretStorage(ctx context.Context, v SchemaInfoSchemaSecretStorage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_storage"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretStorage = types.ListValueMust(t, vs)
 }
 
@@ -47998,6 +48265,7 @@ func (m *UpdateSecretRequest_SdkV2) GetSecret(ctx context.Context) (Secret_SdkV2
 func (m *UpdateSecretRequest_SdkV2) SetSecret(ctx context.Context, v Secret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Secret = types.ListValueMust(t, vs)
 }
 
@@ -48119,6 +48387,7 @@ func (m *UpdateSkillRequest_SdkV2) GetSkill(ctx context.Context) (Skill_SdkV2, b
 func (m *UpdateSkillRequest_SdkV2) SetSkill(ctx context.Context, v Skill_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["skill"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Skill = types.ListValueMust(t, vs)
 }
 
@@ -48363,6 +48632,7 @@ func (m *UpdateStorageCredential_SdkV2) GetAwsIamRole(ctx context.Context) (AwsI
 func (m *UpdateStorageCredential_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -48389,6 +48659,7 @@ func (m *UpdateStorageCredential_SdkV2) GetAzureManagedIdentity(ctx context.Cont
 func (m *UpdateStorageCredential_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityResponse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -48415,6 +48686,7 @@ func (m *UpdateStorageCredential_SdkV2) GetAzureServicePrincipal(ctx context.Con
 func (m *UpdateStorageCredential_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -48441,6 +48713,7 @@ func (m *UpdateStorageCredential_SdkV2) GetCloudflareApiToken(ctx context.Contex
 func (m *UpdateStorageCredential_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -48467,6 +48740,7 @@ func (m *UpdateStorageCredential_SdkV2) GetDatabricksGcpServiceAccount(ctx conte
 func (m *UpdateStorageCredential_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -49302,6 +49576,7 @@ func (m *ValidateCredentialRequest_SdkV2) GetAwsIamRole(ctx context.Context) (Aw
 func (m *ValidateCredentialRequest_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -49328,6 +49603,7 @@ func (m *ValidateCredentialRequest_SdkV2) GetAzureManagedIdentity(ctx context.Co
 func (m *ValidateCredentialRequest_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentity_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -49354,6 +49630,7 @@ func (m *ValidateCredentialRequest_SdkV2) GetDatabricksGcpServiceAccount(ctx con
 func (m *ValidateCredentialRequest_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -49704,6 +49981,7 @@ func (m *ValidateStorageCredential_SdkV2) GetAwsIamRole(ctx context.Context) (Aw
 func (m *ValidateStorageCredential_SdkV2) SetAwsIamRole(ctx context.Context, v AwsIamRoleRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_iam_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsIamRole = types.ListValueMust(t, vs)
 }
 
@@ -49730,6 +50008,7 @@ func (m *ValidateStorageCredential_SdkV2) GetAzureManagedIdentity(ctx context.Co
 func (m *ValidateStorageCredential_SdkV2) SetAzureManagedIdentity(ctx context.Context, v AzureManagedIdentityRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_managed_identity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureManagedIdentity = types.ListValueMust(t, vs)
 }
 
@@ -49756,6 +50035,7 @@ func (m *ValidateStorageCredential_SdkV2) GetAzureServicePrincipal(ctx context.C
 func (m *ValidateStorageCredential_SdkV2) SetAzureServicePrincipal(ctx context.Context, v AzureServicePrincipal_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServicePrincipal = types.ListValueMust(t, vs)
 }
 
@@ -49782,6 +50062,7 @@ func (m *ValidateStorageCredential_SdkV2) GetCloudflareApiToken(ctx context.Cont
 func (m *ValidateStorageCredential_SdkV2) SetCloudflareApiToken(ctx context.Context, v CloudflareApiToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cloudflare_api_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CloudflareApiToken = types.ListValueMust(t, vs)
 }
 
@@ -49808,6 +50089,7 @@ func (m *ValidateStorageCredential_SdkV2) GetDatabricksGcpServiceAccount(ctx con
 func (m *ValidateStorageCredential_SdkV2) SetDatabricksGcpServiceAccount(ctx context.Context, v DatabricksGcpServiceAccountRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_gcp_service_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksGcpServiceAccount = types.ListValueMust(t, vs)
 }
 
@@ -50177,6 +50459,7 @@ func (m *VolumeInfo_SdkV2) GetEncryptionDetails(ctx context.Context) (Encryption
 func (m *VolumeInfo_SdkV2) SetEncryptionDetails(ctx context.Context, v EncryptionDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["encryption_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EncryptionDetails = types.ListValueMust(t, vs)
 }
 

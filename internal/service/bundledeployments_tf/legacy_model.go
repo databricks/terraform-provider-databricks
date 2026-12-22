@@ -587,6 +587,7 @@ func (m *CreateDeploymentRequest_SdkV2) GetDeployment(ctx context.Context) (Depl
 func (m *CreateDeploymentRequest_SdkV2) SetDeployment(ctx context.Context, v Deployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -700,6 +701,7 @@ func (m *CreateVersionRequest_SdkV2) GetVersion(ctx context.Context) (Version_Sd
 func (m *CreateVersionRequest_SdkV2) SetVersion(ctx context.Context, v Version_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Version = types.ListValueMust(t, vs)
 }
 
@@ -1031,6 +1033,7 @@ func (m *Deployment_SdkV2) GetGitInfo(ctx context.Context) (GitInfo_SdkV2, bool)
 func (m *Deployment_SdkV2) SetGitInfo(ctx context.Context, v GitInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitInfo = types.ListValueMust(t, vs)
 }
 
@@ -1057,6 +1060,7 @@ func (m *Deployment_SdkV2) GetWorkspaceInfo(ctx context.Context) (WorkspaceInfo_
 func (m *Deployment_SdkV2) SetWorkspaceInfo(ctx context.Context, v WorkspaceInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceInfo = types.ListValueMust(t, vs)
 }
 
@@ -2365,6 +2369,7 @@ func (m *Operation_SdkV2) GetDashboardMetadata(ctx context.Context) (DashboardMe
 func (m *Operation_SdkV2) SetDashboardMetadata(ctx context.Context, v DashboardMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardMetadata = types.ListValueMust(t, vs)
 }
 
@@ -2512,6 +2517,7 @@ func (m *Resource_SdkV2) GetDashboardMetadata(ctx context.Context) (DashboardMet
 func (m *Resource_SdkV2) SetDashboardMetadata(ctx context.Context, v DashboardMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardMetadata = types.ListValueMust(t, vs)
 }
 
@@ -2582,8 +2588,9 @@ type UpdateDeploymentRequest_SdkV2 struct {
 	// Resource name of the deployment. Format: deployments/{deployment_id}
 	Name types.String `tfsdk:"-"`
 	// The fields to update; supported paths are `display_name`,
-	// `deployment_mode`, `target_name`, and `workspace_info`. An empty mask or
-	// any other path returns INVALID_PARAMETER_VALUE.
+	// `deployment_mode`, `target_name`, `workspace_info`, and
+	// `sibling_targets`. An empty mask or any other path returns
+	// INVALID_PARAMETER_VALUE.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -2681,6 +2688,7 @@ func (m *UpdateDeploymentRequest_SdkV2) GetDeployment(ctx context.Context) (Depl
 func (m *UpdateDeploymentRequest_SdkV2) SetDeployment(ctx context.Context, v Deployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -2807,6 +2815,7 @@ func (m *UpdateOperationRequest_SdkV2) GetOperation(ctx context.Context) (Operat
 func (m *UpdateOperationRequest_SdkV2) SetOperation(ctx context.Context, v Operation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Operation = types.ListValueMust(t, vs)
 }
 
@@ -2856,6 +2865,10 @@ type Version_SdkV2 struct {
 	// mismatch, so a deploy racing against a concurrent deploy is rejected
 	// rather than silently overwriting it.
 	PreviousVersionId types.String `tfsdk:"previous_version_id"`
+	// What created this version, as the client reports it. Set by the client on
+	// creation and immutable thereafter. Unset when the client does not report
+	// it.
+	Source types.List `tfsdk:"source"`
 	// Status of the version: IN_PROGRESS or COMPLETED.
 	Status types.String `tfsdk:"status"`
 	// Target name of the deployment, captured at the time of this version.
@@ -2906,6 +2919,15 @@ func (to *Version_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				// Recursively sync the fields of Source
+				toSource.SyncFieldsDuringCreateOrUpdate(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2948,6 +2970,14 @@ func (to *Version_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Version_
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				toSource.SyncFieldsDuringRead(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2979,6 +3009,8 @@ func (m Version_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["operations"] = attrs["operations"].(tfschema.ListNestedAttributeBuilder).AddPlanModifier(listplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["previous_version_id"] = attrs["previous_version_id"].SetOptional()
 	attrs["previous_version_id"] = attrs["previous_version_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["source"] = attrs["source"].SetOptional()
+	attrs["source"] = attrs["source"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["target_name"] = attrs["target_name"].SetOptional()
 	attrs["target_name"] = attrs["target_name"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
@@ -3003,6 +3035,7 @@ func (m Version_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]refl
 	return map[string]reflect.Type{
 		"git_info":       reflect.TypeFor[GitInfo_SdkV2](),
 		"operations":     reflect.TypeFor[StagedOperation_SdkV2](),
+		"source":         reflect.TypeFor[VersionSource_SdkV2](),
 		"workspace_info": reflect.TypeFor[WorkspaceInfo_SdkV2](),
 	}
 }
@@ -3026,6 +3059,7 @@ func (m Version_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 			"name":                m.Name,
 			"operations":          m.Operations,
 			"previous_version_id": m.PreviousVersionId,
+			"source":              m.Source,
 			"status":              m.Status,
 			"target_name":         m.TargetName,
 			"version_id":          m.VersionId,
@@ -3054,10 +3088,13 @@ func (m Version_SdkV2) Type(ctx context.Context) attr.Type {
 				ElemType: StagedOperation_SdkV2{}.Type(ctx),
 			},
 			"previous_version_id": types.StringType,
-			"status":              types.StringType,
-			"target_name":         types.StringType,
-			"version_id":          types.StringType,
-			"version_type":        types.StringType,
+			"source": basetypes.ListType{
+				ElemType: VersionSource_SdkV2{}.Type(ctx),
+			},
+			"status":       types.StringType,
+			"target_name":  types.StringType,
+			"version_id":   types.StringType,
+			"version_type": types.StringType,
 			"workspace_info": basetypes.ListType{
 				ElemType: WorkspaceInfo_SdkV2{}.Type(ctx),
 			},
@@ -3088,6 +3125,7 @@ func (m *Version_SdkV2) GetGitInfo(ctx context.Context) (GitInfo_SdkV2, bool) {
 func (m *Version_SdkV2) SetGitInfo(ctx context.Context, v GitInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitInfo = types.ListValueMust(t, vs)
 }
 
@@ -3117,6 +3155,33 @@ func (m *Version_SdkV2) SetOperations(ctx context.Context, v []StagedOperation_S
 	m.Operations = types.ListValueMust(t, vs)
 }
 
+// GetSource returns the value of the Source field in Version_SdkV2 as
+// a VersionSource_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Version_SdkV2) GetSource(ctx context.Context) (VersionSource_SdkV2, bool) {
+	var e VersionSource_SdkV2
+	if m.Source.IsNull() || m.Source.IsUnknown() {
+		return e, false
+	}
+	var v []VersionSource_SdkV2
+	d := m.Source.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSource sets the value of the Source field in Version_SdkV2.
+func (m *Version_SdkV2) SetSource(ctx context.Context, v VersionSource_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Source = types.ListValueMust(t, vs)
+}
+
 // GetWorkspaceInfo returns the value of the WorkspaceInfo field in Version_SdkV2 as
 // a WorkspaceInfo_SdkV2 value.
 // If the field is unknown or null, the boolean return value is false.
@@ -3140,7 +3205,64 @@ func (m *Version_SdkV2) GetWorkspaceInfo(ctx context.Context) (WorkspaceInfo_Sdk
 func (m *Version_SdkV2) SetWorkspaceInfo(ctx context.Context, v WorkspaceInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceInfo = types.ListValueMust(t, vs)
+}
+
+// What created a version, as the client reports it.
+type VersionSource_SdkV2 struct {
+	// The auto-deploy attempt that created the version, in the format
+	// `webhook-triggers/{trigger_id}/attempts/{attempt_id}`, where both IDs are
+	// lowercase UUIDs. Requires `kind` to be `VERSION_SOURCE_KIND_AUTO_DEPLOY`.
+	AutoDeployAttempt types.String `tfsdk:"auto_deploy_attempt"`
+	// The kind of client that created the version.
+	Kind types.String `tfsdk:"kind"`
+}
+
+func (to *VersionSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from VersionSource_SdkV2) {
+}
+
+func (to *VersionSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from VersionSource_SdkV2) {
+}
+
+func (m VersionSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["auto_deploy_attempt"] = attrs["auto_deploy_attempt"].SetOptional()
+	attrs["kind"] = attrs["kind"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in VersionSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m VersionSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, VersionSource_SdkV2
+// only implements ToObjectValue() and Type().
+func (m VersionSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"auto_deploy_attempt": m.AutoDeployAttempt,
+			"kind":                m.Kind,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m VersionSource_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"auto_deploy_attempt": types.StringType,
+			"kind":                types.StringType,
+		},
+	}
 }
 
 // Workspace location of a bundle deployment, captured at deploy time.

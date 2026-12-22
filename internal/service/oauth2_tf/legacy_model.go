@@ -126,6 +126,7 @@ func (m *CreateAccountFederationPolicyRequest_SdkV2) GetPolicy(ctx context.Conte
 func (m *CreateAccountFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -355,6 +356,7 @@ func (m *CreateCustomAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.Cont
 func (m *CreateCustomAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -558,6 +560,7 @@ func (m *CreatePublishedAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *CreatePublishedAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -714,6 +717,7 @@ func (m *CreateServicePrincipalFederationPolicyRequest_SdkV2) GetPolicy(ctx cont
 func (m *CreateServicePrincipalFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -1426,6 +1430,7 @@ func (m *FederationPolicy_SdkV2) GetOidcPolicy(ctx context.Context) (OidcFederat
 func (m *FederationPolicy_SdkV2) SetOidcPolicy(ctx context.Context, v OidcFederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["oidc_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OidcPolicy = types.ListValueMust(t, vs)
 }
 
@@ -1728,6 +1733,7 @@ func (m *GetCustomAppIntegrationOutput_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *GetCustomAppIntegrationOutput_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2052,6 +2058,7 @@ func (m *GetPublishedAppIntegrationOutput_SdkV2) GetTokenAccessPolicy(ctx contex
 func (m *GetPublishedAppIntegrationOutput_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -3612,6 +3619,7 @@ func (m *UpdateAccountFederationPolicyRequest_SdkV2) GetPolicy(ctx context.Conte
 func (m *UpdateAccountFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -3833,6 +3841,7 @@ func (m *UpdateCustomAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.Cont
 func (m *UpdateCustomAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -4005,6 +4014,7 @@ func (m *UpdatePublishedAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *UpdatePublishedAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -4162,5 +4172,6 @@ func (m *UpdateServicePrincipalFederationPolicyRequest_SdkV2) GetPolicy(ctx cont
 func (m *UpdateServicePrincipalFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }

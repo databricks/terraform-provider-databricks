@@ -158,6 +158,7 @@ func (c *Config) loadAzureTenantId(ctx context.Context) error {
 	if err != nil && !errors.Is(err, http.ErrUseLastResponse) {
 		return err
 	}
+	defer res.Body.Close()
 	location := res.Header.Get("Location")
 	parsedUrl, err := url.ParseRequestURI(location)
 	if err != nil {

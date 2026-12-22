@@ -45,9 +45,10 @@ The following attributes are exported:
 * `effective_budget_policy_id` (string) - ID of the budget policy that is currently applied to the endpoint
 * `endpoint_status` (EndpointStatus) - Current lifecycle state of the endpoint, with an optional message that explains it
 * `endpoint_type` (string) - Type of endpoint. Required on create and immutable thereafter. Possible values are: `STANDARD`, `STORAGE_OPTIMIZED`
-* `guidance` (EndpointGuidance) - Guidance for this endpoint: the guidance types that can apply to it and when Target QPS was
-  last changed. Returned by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
-  in the workspace; unset otherwise
+* `guidance` (EndpointGuidance) - Guidance for this endpoint: the guidance types that can apply to it, when Target QPS was last
+  changed and, when the `GetEndpoint` request sets `include_target_qps_recommendation`, Target
+  QPS recommendations. Returned by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is
+  available in the workspace; unset otherwise
 * `id` (string) - System-generated UUID that uniquely identifies the endpoint
 * `index_count` (integer) - Number of indexes on the endpoint
 * `last_updated_user` (string) - User name of the principal that last updated the endpoint, in the same format as `creator`
@@ -66,8 +67,8 @@ The following attributes are exported:
 * `usage_policy_id` (string) - ID of the usage policy to apply to the endpoint. The server treats it as the same setting
   as `budget_policy_id`, so set only one of the two
 * `warnings` (list of EndpointWarning) - Advisory warnings about the endpoint's indexes that can limit its query throughput, covering
-  only the indexes the caller can access. Returned only by `GetEndpoint`, and only for a Standard
-  endpoint with a Target QPS set. Can be empty
+  only the indexes the caller can access. Returned only by `GetEndpoint` when the request sets
+  `include_warnings`, and only for a Standard endpoint with a Target QPS set. Can be empty
 
 ### CustomTag
 * `key` (string) - Key field for an AI Search endpoint tag
@@ -77,6 +78,11 @@ The following attributes are exported:
 * `applicable_types` (list of string) - Guidance types that can apply to this endpoint's type. Empty for Storage Optimized endpoints.
   When the endpoint's Target QPS can't be read, the Target QPS types (`TARGET_QPS_NOT_SET`,
   `RAISE_TARGET_QPS`, `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out
+* `target_qps_increase` (TargetQpsIncreaseRecommendation) - A higher or starting Target QPS for the endpoint's recent query traffic. Set only when the
+  request sets `include_target_qps_recommendation`; best effort, so it can be unset even then
+* `target_qps_recommendation` (TargetQpsRecommendation) - A lower Target QPS that would still serve the endpoint's recent peak query traffic. Set only
+  when the request sets `include_target_qps_recommendation`; best effort, so it can be unset
+  even then
 * `target_qps_update_time` (string) - When Target QPS was last changed. Unset when it has never been changed or the time is not
   available
 
@@ -116,3 +122,18 @@ The following attributes are exported:
 * `index_names` (list of string) - Full names of the indexes the warning applies to, limited to indexes the caller can access
 * `message` (string) - Human-readable detail about the warning, when available
 * `status_code` (string) - Status code categorizing the warning. Possible values are: `ENDPOINT_HAS_INDEX_WITHOUT_OPTIMIZED_ROUTE`, `ENDPOINT_HAS_MANAGED_INDEX`
+
+### TargetQpsIncreaseRecommendation
+* `guidance_type` (string) - Guidance type this recommendation backs. Possible values are: `EDUCATION`, `EMBEDDING_BOTTLENECK`, `EXPENSIVE_QUERY_SHAPE`, `NEAR_TARGET_QPS`, `PAT_AUTH`, `RAISE_TARGET_QPS`, `REDUCE_TARGET_QPS`, `TARGET_QPS_NOT_SET`, `WORKSPACE_ROUTE_LIMIT`
+* `limit` (string) - Why the suggestion is limited. Possible values are: `AT_MAX_TARGET_QPS`, `CAPACITY_LIMIT`, `MAX_TARGET_QPS`, `STEP_LIMIT`
+* `peak_demand_qps` (number) - Highest hourly served plus capacity-rejected query rate in the evaluation window, in queries
+  per second. For `NEAR_TARGET_QPS`, the served query rate only
+* `peak_utilization_percent` (number) - Highest hourly endpoint utilization percentage in the evaluation window
+* `rejected_query_count` (integer) - Capacity-rejected queries in the evaluation window
+* `suggested_target_qps` (integer) - Suggested Target QPS; unset for `AT_MAX_TARGET_QPS` and `CAPACITY_LIMIT`
+
+### TargetQpsRecommendation
+* `level` (string) - Severity of this recommendation. Possible values are: `INFO`, `WARNING`
+* `peak_qps` (number) - Highest hourly query rate over the last 7 days, in queries per second
+* `peak_utilization_percent` (number) - Highest hourly endpoint utilization percentage over the last 7 days
+* `suggested_target_qps` (integer) - Suggested Target QPS

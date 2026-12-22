@@ -216,6 +216,7 @@ func (m *CleanRoom_SdkV2) GetOutputCatalog(ctx context.Context) (CleanRoomOutput
 func (m *CleanRoom_SdkV2) SetOutputCatalog(ctx context.Context, v CleanRoomOutputCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputCatalog = types.ListValueMust(t, vs)
 }
 
@@ -242,6 +243,7 @@ func (m *CleanRoom_SdkV2) GetRemoteDetailedInfo(ctx context.Context) (CleanRoomR
 func (m *CleanRoom_SdkV2) SetRemoteDetailedInfo(ctx context.Context, v CleanRoomRemoteDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["remote_detailed_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RemoteDetailedInfo = types.ListValueMust(t, vs)
 }
 
@@ -597,6 +599,7 @@ func (m *CleanRoomAsset_SdkV2) GetForeignTable(ctx context.Context) (CleanRoomAs
 func (m *CleanRoomAsset_SdkV2) SetForeignTable(ctx context.Context, v CleanRoomAssetForeignTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["foreign_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForeignTable = types.ListValueMust(t, vs)
 }
 
@@ -623,6 +626,7 @@ func (m *CleanRoomAsset_SdkV2) GetForeignTableLocalDetails(ctx context.Context) 
 func (m *CleanRoomAsset_SdkV2) SetForeignTableLocalDetails(ctx context.Context, v CleanRoomAssetForeignTableLocalDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["foreign_table_local_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForeignTableLocalDetails = types.ListValueMust(t, vs)
 }
 
@@ -649,6 +653,7 @@ func (m *CleanRoomAsset_SdkV2) GetJarAnalysis(ctx context.Context) (CleanRoomAss
 func (m *CleanRoomAsset_SdkV2) SetJarAnalysis(ctx context.Context, v CleanRoomAssetJarAnalysis_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["jar_analysis"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JarAnalysis = types.ListValueMust(t, vs)
 }
 
@@ -675,6 +680,7 @@ func (m *CleanRoomAsset_SdkV2) GetNotebook(ctx context.Context) (CleanRoomAssetN
 func (m *CleanRoomAsset_SdkV2) SetNotebook(ctx context.Context, v CleanRoomAssetNotebook_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notebook = types.ListValueMust(t, vs)
 }
 
@@ -701,6 +707,7 @@ func (m *CleanRoomAsset_SdkV2) GetTable(ctx context.Context) (CleanRoomAssetTabl
 func (m *CleanRoomAsset_SdkV2) SetTable(ctx context.Context, v CleanRoomAssetTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -727,6 +734,7 @@ func (m *CleanRoomAsset_SdkV2) GetTableLocalDetails(ctx context.Context) (CleanR
 func (m *CleanRoomAsset_SdkV2) SetTableLocalDetails(ctx context.Context, v CleanRoomAssetTableLocalDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_local_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableLocalDetails = types.ListValueMust(t, vs)
 }
 
@@ -753,6 +761,7 @@ func (m *CleanRoomAsset_SdkV2) GetView(ctx context.Context) (CleanRoomAssetView_
 func (m *CleanRoomAsset_SdkV2) SetView(ctx context.Context, v CleanRoomAssetView_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["view"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.View = types.ListValueMust(t, vs)
 }
 
@@ -779,6 +788,7 @@ func (m *CleanRoomAsset_SdkV2) GetViewLocalDetails(ctx context.Context) (CleanRo
 func (m *CleanRoomAsset_SdkV2) SetViewLocalDetails(ctx context.Context, v CleanRoomAssetViewLocalDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["view_local_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ViewLocalDetails = types.ListValueMust(t, vs)
 }
 
@@ -805,6 +815,7 @@ func (m *CleanRoomAsset_SdkV2) GetVolumeLocalDetails(ctx context.Context) (Clean
 func (m *CleanRoomAsset_SdkV2) SetVolumeLocalDetails(ctx context.Context, v CleanRoomAssetVolumeLocalDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volume_local_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.VolumeLocalDetails = types.ListValueMust(t, vs)
 }
 
@@ -2352,6 +2363,7 @@ func (m *CleanRoomNotebookTaskRun_SdkV2) GetCollaboratorJobRunInfo(ctx context.C
 func (m *CleanRoomNotebookTaskRun_SdkV2) SetCollaboratorJobRunInfo(ctx context.Context, v CollaboratorJobRunInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["collaborator_job_run_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CollaboratorJobRunInfo = types.ListValueMust(t, vs)
 }
 
@@ -2378,6 +2390,7 @@ func (m *CleanRoomNotebookTaskRun_SdkV2) GetNotebookJobRunState(ctx context.Cont
 func (m *CleanRoomNotebookTaskRun_SdkV2) SetNotebookJobRunState(ctx context.Context, v jobs_tf.CleanRoomTaskRunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_job_run_state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookJobRunState = types.ListValueMust(t, vs)
 }
 
@@ -2702,6 +2715,7 @@ func (m *CleanRoomRemoteDetail_SdkV2) GetComplianceSecurityProfile(ctx context.C
 func (m *CleanRoomRemoteDetail_SdkV2) SetComplianceSecurityProfile(ctx context.Context, v ComplianceSecurityProfile_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compliance_security_profile"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ComplianceSecurityProfile = types.ListValueMust(t, vs)
 }
 
@@ -2728,6 +2742,7 @@ func (m *CleanRoomRemoteDetail_SdkV2) GetCreator(ctx context.Context) (CleanRoom
 func (m *CleanRoomRemoteDetail_SdkV2) SetCreator(ctx context.Context, v CleanRoomCollaborator_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["creator"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Creator = types.ListValueMust(t, vs)
 }
 
@@ -2754,6 +2769,7 @@ func (m *CleanRoomRemoteDetail_SdkV2) GetEgressNetworkPolicy(ctx context.Context
 func (m *CleanRoomRemoteDetail_SdkV2) SetEgressNetworkPolicy(ctx context.Context, v settings_tf.EgressNetworkPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["egress_network_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EgressNetworkPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2979,6 +2995,7 @@ func (m *CleanRoomTaskRun_SdkV2) GetAnalysisDetails(ctx context.Context) (CleanR
 func (m *CleanRoomTaskRun_SdkV2) SetAnalysisDetails(ctx context.Context, v CleanRoomTaskRunCleanRoomTaskAnalysisDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["analysis_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AnalysisDetails = types.ListValueMust(t, vs)
 }
 
@@ -3005,6 +3022,7 @@ func (m *CleanRoomTaskRun_SdkV2) GetCollaboratorJobRunInfo(ctx context.Context) 
 func (m *CleanRoomTaskRun_SdkV2) SetCollaboratorJobRunInfo(ctx context.Context, v CollaboratorJobRunInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["collaborator_job_run_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CollaboratorJobRunInfo = types.ListValueMust(t, vs)
 }
 
@@ -3031,6 +3049,7 @@ func (m *CleanRoomTaskRun_SdkV2) GetOutputInfo(ctx context.Context) (CleanRoomTa
 func (m *CleanRoomTaskRun_SdkV2) SetOutputInfo(ctx context.Context, v CleanRoomTaskRunOutputInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputInfo = types.ListValueMust(t, vs)
 }
 
@@ -3057,6 +3076,7 @@ func (m *CleanRoomTaskRun_SdkV2) GetSharedOutputInfo(ctx context.Context) (Clean
 func (m *CleanRoomTaskRun_SdkV2) SetSharedOutputInfo(ctx context.Context, v CleanRoomTaskRunOutputInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["shared_output_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SharedOutputInfo = types.ListValueMust(t, vs)
 }
 
@@ -3083,6 +3103,7 @@ func (m *CleanRoomTaskRun_SdkV2) GetTaskRunState(ctx context.Context) (jobs_tf.C
 func (m *CleanRoomTaskRun_SdkV2) SetTaskRunState(ctx context.Context, v jobs_tf.CleanRoomTaskRunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_run_state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TaskRunState = types.ListValueMust(t, vs)
 }
 
@@ -3458,6 +3479,7 @@ func (m *CreateCleanRoomAssetRequest_SdkV2) GetAsset(ctx context.Context) (Clean
 func (m *CreateCleanRoomAssetRequest_SdkV2) SetAsset(ctx context.Context, v CleanRoomAsset_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asset"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Asset = types.ListValueMust(t, vs)
 }
 
@@ -3597,6 +3619,7 @@ func (m *CreateCleanRoomAssetReviewRequest_SdkV2) GetJarAnalysisReview(ctx conte
 func (m *CreateCleanRoomAssetReviewRequest_SdkV2) SetJarAnalysisReview(ctx context.Context, v JarAnalysisVersionReview_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["jar_analysis_review"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JarAnalysisReview = types.ListValueMust(t, vs)
 }
 
@@ -3623,6 +3646,7 @@ func (m *CreateCleanRoomAssetReviewRequest_SdkV2) GetNotebookReview(ctx context.
 func (m *CreateCleanRoomAssetReviewRequest_SdkV2) SetNotebookReview(ctx context.Context, v NotebookVersionReview_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_review"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookReview = types.ListValueMust(t, vs)
 }
 
@@ -3927,6 +3951,7 @@ func (m *CreateCleanRoomAutoApprovalRuleRequest_SdkV2) GetAutoApprovalRule(ctx c
 func (m *CreateCleanRoomAutoApprovalRuleRequest_SdkV2) SetAutoApprovalRule(ctx context.Context, v CleanRoomAutoApprovalRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_approval_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoApprovalRule = types.ListValueMust(t, vs)
 }
 
@@ -4028,6 +4053,7 @@ func (m *CreateCleanRoomOutputCatalogRequest_SdkV2) GetOutputCatalog(ctx context
 func (m *CreateCleanRoomOutputCatalogRequest_SdkV2) SetOutputCatalog(ctx context.Context, v CleanRoomOutputCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputCatalog = types.ListValueMust(t, vs)
 }
 
@@ -4124,6 +4150,7 @@ func (m *CreateCleanRoomOutputCatalogResponse_SdkV2) GetOutputCatalog(ctx contex
 func (m *CreateCleanRoomOutputCatalogResponse_SdkV2) SetOutputCatalog(ctx context.Context, v CleanRoomOutputCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputCatalog = types.ListValueMust(t, vs)
 }
 
@@ -4219,6 +4246,7 @@ func (m *CreateCleanRoomRequest_SdkV2) GetCleanRoom(ctx context.Context) (CleanR
 func (m *CreateCleanRoomRequest_SdkV2) SetCleanRoom(ctx context.Context, v CleanRoom_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_room"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoom = types.ListValueMust(t, vs)
 }
 
@@ -5987,6 +6015,7 @@ func (m *UpdateCleanRoomAssetRequest_SdkV2) GetAsset(ctx context.Context) (Clean
 func (m *UpdateCleanRoomAssetRequest_SdkV2) SetAsset(ctx context.Context, v CleanRoomAsset_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asset"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Asset = types.ListValueMust(t, vs)
 }
 
@@ -6094,6 +6123,7 @@ func (m *UpdateCleanRoomAutoApprovalRuleRequest_SdkV2) GetAutoApprovalRule(ctx c
 func (m *UpdateCleanRoomAutoApprovalRuleRequest_SdkV2) SetAutoApprovalRule(ctx context.Context, v CleanRoomAutoApprovalRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["auto_approval_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutoApprovalRule = types.ListValueMust(t, vs)
 }
 
@@ -6197,5 +6227,6 @@ func (m *UpdateCleanRoomRequest_SdkV2) GetCleanRoom(ctx context.Context) (CleanR
 func (m *UpdateCleanRoomRequest_SdkV2) SetCleanRoom(ctx context.Context, v CleanRoom_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_room"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoom = types.ListValueMust(t, vs)
 }

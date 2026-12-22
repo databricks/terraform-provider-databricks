@@ -545,6 +545,7 @@ func (m *Dataset_SdkV2) GetTable(ctx context.Context) (Table_SdkV2, bool) {
 func (m *Dataset_SdkV2) SetTable(ctx context.Context, v Table_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -866,5 +867,6 @@ func (m *UpdateCustomLlmRequest_SdkV2) GetCustomLlm(ctx context.Context) (Custom
 func (m *UpdateCustomLlmRequest_SdkV2) SetCustomLlm(ctx context.Context, v CustomLlm_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_llm"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomLlm = types.ListValueMust(t, vs)
 }

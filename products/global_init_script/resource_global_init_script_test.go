@@ -109,6 +109,86 @@ func TestResourceGlobalInitScriptCreate(t *testing.T) {
 	})
 }
 
+func TestResourceGlobalInitScriptCreateSendsConfiguredZeroPosition(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		config  map[string]any
+		request compute.GlobalInitScriptCreateRequest
+		// remotePosition is where the API puts the script: it appends one whose position is omitted.
+		remotePosition int
+	}{
+		{
+			name: "position = 0 is force-sent",
+			config: map[string]any{
+				"name":           "test",
+				"content_base64": "ZWNobyBoZWxsbw==",
+				"position":       0,
+			},
+			request: compute.GlobalInitScriptCreateRequest{
+				Name:            "test",
+				Script:          "ZWNobyBoZWxsbw==",
+				Position:        0,
+				ForceSendFields: []string{"Position"},
+			},
+			remotePosition: 0,
+		},
+		{
+			name: "unconfigured position is not force-sent",
+			config: map[string]any{
+				"name":           "test",
+				"content_base64": "ZWNobyBoZWxsbw==",
+			},
+			request: compute.GlobalInitScriptCreateRequest{
+				Name:   "test",
+				Script: "ZWNobyBoZWxsbw==",
+			},
+			remotePosition: 3,
+		},
+		{
+			// The API creates a script disabled when `enabled` is omitted, so false needs no force-send.
+			name: "enabled = false is not force-sent",
+			config: map[string]any{
+				"name":           "test",
+				"content_base64": "ZWNobyBoZWxsbw==",
+				"enabled":        false,
+				"position":       2,
+			},
+			request: compute.GlobalInitScriptCreateRequest{
+				Name:     "test",
+				Script:   "ZWNobyBoZWxsbw==",
+				Position: 2,
+			},
+			remotePosition: 2,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			qa.ResourceFixture{
+				MockWorkspaceClientFunc: func(w *mocks.MockWorkspaceClient) {
+					scriptsAPI := w.GetMockGlobalInitScriptsAPI().EXPECT()
+					scriptsAPI.Create(mock.Anything, tc.request).Return(&compute.CreateResponse{
+						ScriptId: "1234",
+					}, nil)
+					scriptsAPI.GetByScriptId(mock.Anything, "1234").
+						Return(&compute.GlobalInitScriptDetailsWithContent{
+							ScriptId: "1234",
+							Name:     tc.request.Name,
+							Script:   tc.request.Script,
+							Position: tc.remotePosition,
+						}, nil)
+				},
+				Create:   true,
+				Resource: ResourceGlobalInitScript(),
+				State:    tc.config,
+			}.ApplyAndExpectData(t, map[string]any{
+				"id":       "1234",
+				"name":     tc.request.Name,
+				"enabled":  false,
+				"position": tc.remotePosition,
+			})
+		})
+	}
+}
+
 func TestResourceGlobalInitScriptCreateBigPayload(t *testing.T) {
 	_, err := qa.ResourceFixture{
 		Resource: ResourceGlobalInitScript(),

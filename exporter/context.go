@@ -402,6 +402,25 @@ func getLastRunString(fileName string) string {
 	return updatedSinceStr
 }
 
+// ensureDirectory creates the output directory if it doesn't exist yet.
+func (ic *importContext) ensureDirectory() error {
+	info, err := os.Stat(ic.Directory)
+	if os.IsNotExist(err) {
+		err = os.MkdirAll(ic.Directory, 0755)
+		if err != nil {
+			return fmt.Errorf("can't create directory %s", ic.Directory)
+		}
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("can't access directory %s: %w", ic.Directory, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("the path %s is not a directory", ic.Directory)
+	}
+	return nil
+}
+
 func (ic *importContext) Run() error {
 	startTime := time.Now()
 	statsFileName := ic.Directory + "/exporter-run-stats.json"
@@ -463,14 +482,9 @@ func (ic *importContext) Run() error {
 		return fmt.Errorf("unsupported notebook format: '%s'", ic.notebooksFormat)
 	}
 
-	info, err := os.Stat(ic.Directory)
-	if os.IsNotExist(err) {
-		err = os.MkdirAll(ic.Directory, 0755)
-		if err != nil {
-			return fmt.Errorf("can't create directory %s", ic.Directory)
-		}
-	} else if !info.IsDir() {
-		return fmt.Errorf("the path %s is not a directory", ic.Directory)
+	err := ic.ensureDirectory()
+	if err != nil {
+		return err
 	}
 
 	ic.accountLevel = ic.Client.HostTypeForTerraform() == config.AccountHost

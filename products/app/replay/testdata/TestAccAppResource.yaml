@@ -575,6 +575,30 @@ destroy:
         path: /api/2.0/apps/tf-replay
         body: null
       response: *updated_app
+    # The delete call returns while the app is still being deleted, so the provider polls until
+    # the app is gone. Written by hand to match the 404 recorded in TestAccAppResource_DestroyWithSpace.
+    - request:
+        method: GET
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 200
+        body:
+          json:
+            name: tf-replay
+            compute_status:
+              state: DELETING
+              message: Deleting resources associated with app.
+    - request:
+        method: GET
+        path: /api/2.0/apps/tf-replay
+        body: null
+      response:
+        status: 404
+        body:
+          json:
+            error_code: NOT_FOUND
+            message: App with name tf-replay does not exist or is deleted.
     - request:
         method: DELETE
         path: /api/2.0/serving-endpoints/tf-replay

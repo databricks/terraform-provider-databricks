@@ -60,6 +60,12 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `effective_datasource_name` (string) - Current UC leaf name of the datasource (server-owned). Tracks UC renames so
   callers can observe the live name without having to update the client-owned
   `datasource_name`; unset until resolved
+* `effective_event_recovery_queue` (EffectiveEventRecoveryQueue) - Whether event recovery is in effect, and the table that retains the records the datasource
+  cannot parse or match
+* `effective_health_checks` (DatasourceEffectiveHealthChecks) - The health check settings in effect for the datasource: the settings in `health_checks`,
+  with the default filled in for each value left unset. Returned only while the no-data check is
+  available in the workspace, and omitted otherwise. A check that is off is still returned, with
+  `enabled` false
 * `effective_run_as_principal` (string) - The identity the datasource runs as: the resolved `run_as_principal`, or the requester's
   identity if `run_as_principal` was omitted on create or cleared on update. Given as a user
   email or service principal application ID, or as the numeric principal ID if the identity
@@ -72,7 +78,15 @@ This data source exports a single attribute, `datasources`. It is a list of reso
   responses and by list responses in the `DATASOURCE_VIEW_FULL` view. To make an update
   conditional on the datasource not having changed since it was read, pass this value as the
   update request's `etag`. Changes to `status` do not change the etag
+* `event_recovery_queue` (EventRecoveryQueue) - Event recovery settings, returned exactly as supplied, including an omitted or empty stanza.
+  The settings in effect are reported in `effective_event_recovery_queue`
 * `existing_table` (ExistingTable)
+* `health_checks` (DatasourceHealth) - Health check settings for the datasource, returned exactly as supplied. Only `no_data_check`
+  is available. A value left unset keeps its default, and `effective_health_checks` reports the
+  settings in effect. A request that changes `no_data_check` while the no-data check is not
+  available in the workspace is rejected. When the datasource is managed by Terraform, an apply
+  whose configuration has no `health_checks` block resets the no-data check to its defaults,
+  replacing settings made in the UI
 * `name` (string) - Resource name of the datasource, in the format `datasources/{datasource_id}`. Unlike the
   datasource's Unity Catalog location (`catalog_name`, `schema_name`, and `datasource_name`),
   the name does not change when the datasource or its catalog or schema is renamed in Unity
@@ -137,15 +151,14 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `queue_url` (string) - URL of a customer-managed Amazon SQS queue that receives file-arrival notifications. Set it
   to discover new files through the queue. If unset, new files are discovered through the
   file events of the source's Unity Catalog external location when it has them configured,
-  and by directory listing otherwise. A datasource that sets `update_mode` can't set this
-  field; one that reads content appended to files it has already ingested uses directory
-  listing, since appends raise no file events.
-  Cannot be changed after creation
-* `raw_table` (TableName) - Table that stores the raw data before parsers schematize it. Every Auto Loader datasource
-  writes its raw rows to this table before any parser reads them. The table must be in the
-  datasource's catalog and schema; an omitted `catalog_name` or `schema_name` defaults to
-  them. Cannot be changed after creation. Reads return the value as supplied; the table the
-  data is written to is reported in `effective_raw_table`
+  and by directory listing otherwise. Cannot be changed after creation
+* `raw_table` (TableName) - Table that stores the raw data before parsers schematize it. Lakewatch manages this table. Do
+  not write to it or alter it. When `status.ingestion_pipeline` is set, this is the pipeline's
+  streaming table. Every Auto Loader datasource writes its raw rows to this table before any
+  parser reads them. The table must be in the datasource's catalog and schema; an omitted
+  `catalog_name` or `schema_name` defaults to them. Cannot be changed after creation. Reads
+  return the value as supplied; the table the data is written to is reported in
+  `effective_raw_table`
 * `service_credentials` (string) - Name of the Unity Catalog service credential to use
 
 ### CloudWatchLogsEnvelope
@@ -176,15 +189,67 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 ### CriblEnvelopeInputFormatXml
 * `options` (object) - Auto Loader XML parsing options
 
+### DatasourceEffectiveHealthChecks
+* `no_data_check` (DatasourceEffectiveNoDataCheck) - The no-data check settings in effect, with defaults filled in for any value
+  `health_checks.no_data_check` leaves unset
+
+### DatasourceEffectiveNoDataCheck
+* `enabled` (boolean) - Whether the check is on for the datasource. False when the check was turned off, is off by
+  default for the datasource, or is not supported by it. It reports the settings in effect, not
+  whether a check is running right now
+* `threshold` (string) - How long the datasource can go without new data before the check reports it: the requested
+  `health_checks.no_data_check.threshold`, or 24 hours if none was requested. Always a whole
+  number of hours
+
+### DatasourceHealth
+* `no_data_check` (DatasourceHealthNoDataCheck) - The requested no-data check settings, returned exactly as supplied. A value left unset uses
+  the default that `effective_health_checks.no_data_check` reports
+
+### DatasourceHealthNoDataCheck
+* `enabled` (boolean) - Whether the check runs. If unset, the datasource keeps its default: on for a supported
+  datasource created after the check became available in its workspace, and off otherwise.
+  Setting it to `true` on a datasource the check does not support is rejected
+* `threshold` (string) - How long the datasource can go without new data before the check reports it, measured from
+  the later of the last data received and the datasource's creation. Must be a whole number of
+  hours from 1 to 720 (30 days), inclusive; any other value, including one with minutes or
+  seconds, is rejected. If unset, the threshold is 24 hours. The check reports at its first
+  hourly run after the threshold passes
+
 ### DatasourceStatus
-* `ingestion_job` (ResourceStatus) - Status of the datasource's ingestion job
-* `ingestion_pipeline` (ResourceStatus) - Status of the managed ingestion pipeline. Populated only when `unity_catalog_connection`
-  is set, with `pipeline_id` identifying the pipeline
+* `ingestion_job` (ResourceStatus) - Status of the datasource's ingestion job. It can be a `SYSTEM_MANAGED` Job. In that case, the
+  datasource's creator and the identity it runs as (`effective_run_as_principal`) have
+  view-only access, and the default Jobs list doesn't show it. Lakewatch can replace this Job,
+  so its `job_id` can change
+* `ingestion_pipeline` (ResourceStatus) - Recorded status of the pipeline that runs the datasource, set once that pipeline exists.
+  `pipeline_id` identifies it, and `lifecycle_state` and `run_state` report its state.
+  `run_state` can be the state of the Job run that starts the pipeline, so it can be `FAILED`
+  for a run that failed before any pipeline update started
+
+### EffectiveEventRecoveryQueue
+* `enabled` (boolean) - Whether event recovery is in effect for the datasource. False when event recovery is turned
+  off or off by default for the datasource, or when the datasource does not support it. True
+  for a datasource with no parsers even when it retains nothing, as described for
+  `EventRecoveryQueue.enabled`
+* `table` (TableName) - Recovery table, assigned when event recovery is first enabled. The table and its records
+  are retained when event recovery is disabled or the datasource is deleted. Turning event
+  recovery on again writes to this table while the datasource stays in the same schema.
+  Renaming the datasource does not change this table's name. Get, create and update report its
+  catalog and schema under their current names, so they follow renames of the datasource's
+  catalog and schema; list reports the names stored when the table was assigned
 
 ### Envelope
 * `cloud_watch_logs` (CloudWatchLogsEnvelope)
 * `cribl` (CriblEnvelope)
 * `json_array` (JsonArrayEnvelope)
+
+### EventRecoveryQueue
+* `enabled` (boolean) - Whether event recovery retains the records the datasource cannot parse or match. On create,
+  an omitted value defaults to enabled for a datasource that supports event recovery, and to
+  disabled otherwise. On update, clearing this value leaves the saved setting unchanged. A
+  change takes effect on the next ingestion run. Turning event recovery on for a datasource
+  that does not support it is rejected. With no parsers, only an Auto Loader datasource in the
+  JSON, JSONL, CSV or XML format retains records: its malformed records and the records that
+  could not be unwrapped. Any other datasource with no parsers retains nothing
 
 ### ExistingTable
 * `catalog` (string) - Name of the catalog the existing table lives in. Optional on create and
@@ -241,7 +306,8 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 
 ### ResourceStatus
 * `create_time` (string)
-* `job_id` (string) - Databricks Jobs API job ID. Unset for a pure ingestion pipeline
+* `job_id` (string) - ID of the Databricks Job behind this status. When `pipeline_id` is also set, this is the Job
+  that starts the pipeline
 * `last_complete_time` (string) - When the most recent run completed. Pairs with `run_state = SUCCEEDED`
 * `last_error_message` (string) - Most recent error message or inactive event recovery capture diagnostic, if any.
   A capture diagnostic does not change the job or pipeline's `run_state`
@@ -250,8 +316,7 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `lifecycle_state` (string) - Scheduling lifecycle of the resource's underlying job/pipeline: whether it
   is unscheduled, scheduled, stopped, or deleted. Distinct from `run_state`,
   which reports the outcome of the most recent run. Possible values are: `DELETED`, `SCHEDULED`, `STOPPED`, `UNSCHEDULED`
-* `pipeline_id` (string) - DLT ingestion-pipeline ID. Set only when this status represents the
-  datasource's ingestion pipeline (unset for job statuses)
+* `pipeline_id` (string) - ID of the pipeline behind this status. Unset when only a Job backs it
 * `run_state` (string) - Possible values are: `CANCELED`, `FAILED`, `RUNNING`, `SUCCEEDED`
 
 ### Schedule
@@ -263,8 +328,16 @@ This data source exports a single attribute, `datasources`. It is a list of reso
 * `continuous` (boolean) - Run continuously (sentinel — must be `true` when set in this branch)
 * `cron_expression` (string) - Quartz cron expression
 * `enabled` (boolean) - Whether the job is scheduled to run. Defaults to true
-* `file_arrival` (FileArrivalSchedule) - Run when new files arrive at the datasource's location. Only datasource schedules accept
-  this timing
+* `file_arrival` (FileArrivalSchedule) - Run when new files arrive at the datasource's location. Only Auto Loader datasource
+  schedules accept this timing. The source must be a Unity Catalog volume or external location.
+  The request is rejected when Lakewatch finds file events unavailable on that external
+  location. A successful request doesn't prove that file events are delivered. It cannot be
+  combined with `autoloader.queue_url` or `autoloader.aws_secret_scope`. If file events stop
+  working later, the Jobs file arrival trigger lists the folder to decide when to start a run,
+  and Lakewatch raises an alert on the datasource. Exceeding the folder's listing limit fails
+  the check, so no run starts until a check succeeds. Auto Loader keeps discovering files as it
+  did when the datasource was saved, so a run that reads file events can fail until they work
+  again
 
 ### TableName
 * `catalog_name` (string) - Name of the parent Unity Catalog catalog

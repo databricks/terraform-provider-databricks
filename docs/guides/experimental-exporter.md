@@ -75,7 +75,7 @@ All arguments are optional, and they tune what code is being generated.
 * `-excludeRegex` - Exclude resource names matching a given regex. Applied during the listing operation and has higher priority than `-match` and `-matchRegex`.  Applicable to  to many (*but not all!*) resources selected for listing.  Could be used to exclude things like `databricks_automl` notebooks, etc.
 * `-filterDirectoriesDuringWorkspaceWalking` - if we should apply match logic to directory names when we're performing workspace tree walking.  *Note: be careful with it as it will be applied to all entries, so if you want to filter only specific users, then you will need to specify a condition for `/Users` as well, so the regex will be `^(/Users|/Users/[a-c].*)$`*.
 * `-mounts` - List DBFS mount points, an extremely slow operation that would not trigger unless explicitly specified.
-* `-generateProviderDeclaration` - the flag that toggles the generation of `databricks.tf` file with the declaration of the Databricks Terraform provider that is necessary for Terraform versions since Terraform 0.13 (disabled by default).
+* `-generateProviderDeclaration` - the flag that toggles the generation of `databricks.tf` file with the declaration of the Databricks Terraform provider that is necessary for Terraform versions since Terraform 0.13 (enabled by default).
 * `-prefix` - optional prefix that will be added to the name of all exported resources - that's useful for exporting resources from multiple workspaces for merging into a single one.
 * `-targetCloud` - Target cloud for generated code (`aws`, `azure`, `gcp`). If different from the source cloud, the exporter will convert cloud-specific attributes (`aws_attributes`, `azure_attributes`, `gcp_attributes`) to the target cloud format. Only compatible attributes are converted:
   * `availability` - Converted between cloud-specific formats (e.g., `SPOT` → `SPOT_AZURE` → `PREEMPTIBLE_GCP`)
@@ -87,6 +87,7 @@ All arguments are optional, and they tune what code is being generated.
     * When converting to GCP, `disk_type` is removed entirely (GCP only supports `disk_count`)
     * When converting from GCP, `disk_count` is preserved but `disk_type` cannot be added
   * Other attributes (e.g., `instance_profile_arn`) are not compatible and will be omitted
+  * Cluster policy definitions and policy family overrides follow the same portability rules. Portable policy keys are rewritten for the target cloud, while source-cloud keys that cannot be represented safely are omitted. A list policy is retained only when all its values are portable, and regular-expression policies on cloud-specific attributes are omitted because their patterns cannot be translated reliably.
 * `-nodeTypeMappingFile` - Path to JSON file containing node type mappings between clouds. Can only be used with `-targetCloud` flag. When specified, the exporter will convert `node_type_id` and `driver_node_type_id` fields to the target cloud's node types. The JSON file should have the following format:
 
   ```json
@@ -255,6 +256,7 @@ Services could be specified in combination with predefined aliases (`all` - for 
 * `idfed` - **listing** [databricks_mws_permission_assignment](../resources/mws_permission_assignment.md) (account-level) and [databricks_permission_assignment](../resources/permission_assignment.md) (workspace-level).  When listing is done on account level, you can filter assignment only to specific workspace IDs as specified by `-match`, `-matchRegex`, and `-excludeRegex` options.  I.e., to export assignments only for two workspaces, use `-matchRegex '^1688808130562317|5493220389262917$'`.
 * `jobs` - **listing** [databricks_job](../resources/job.md). Usually, there are more automated workflows than interactive clusters, so they get their own file in this tool's output.  *Please note that workflows deployed and maintained via [Databricks Asset Bundles](https://docs.databricks.com/en/dev-tools/bundles/index.html) aren't exported!*
 * `lakebase` - **listing** [databricks_database_instance](../resources/database_instance.md), [databricks_postgres_project](../resources/postgres_project.md), and [databricks_postgres_catalog](../resources/postgres_catalog.md). [databricks_postgres_branch](../resources/postgres_branch.md), [databricks_postgres_endpoint](../resources/postgres_endpoint.md), [databricks_postgres_database](../resources/postgres_database.md), [databricks_postgres_role](../resources/postgres_role.md), [databricks_postgres_cdf_config](../resources/postgres_cdf_config.md), and [databricks_postgres_data_api](../resources/postgres_data_api.md) are emitted from project, branch, and database Import. [databricks_postgres_synced_table](../resources/postgres_synced_table.md) is supported for import but is not directly listed by the Postgres API.
+* `lakewatch` - [databricks_lakewatch_rule](../resources/lakewatch_rule.md), [databricks_lakewatch_datasource](../resources/lakewatch_datasource.md), [databricks_lakewatch_parser](../resources/lakewatch_parser.md), [databricks_lakewatch_parser_version](../resources/lakewatch_parser_version.md), [databricks_lakewatch_alert_config](../resources/lakewatch_alert_config.md), [databricks_lakewatch_common_config](../resources/lakewatch_common_config.md), [databricks_lakewatch_datasource_config](../resources/lakewatch_datasource_config.md), and [databricks_lakewatch_rule_config](../resources/lakewatch_rule_config.md) (*emitted as dependencies from [databricks_catalog](../resources/catalog.md), so require listing of `uc-catalogs`; configurations are exported only if they were changed. Three-part names (`catalog.schema.table`, with or without backticks) in `FROM` and `JOIN` clauses of SQL queries of rules are replaced with references to schemas, and schemas from the rule's catalog are exported. Custom parsers of the catalog are exported together with their latest version and the versions used by datasources (YAML specs of parsers are saved into the `lakewatch_parsers` directory and loaded with the `file` function), and built-in parsers used by datasources are referenced via [databricks_lakewatch_builtin_parser](../data-sources/lakewatch_builtin_parser.md) and [databricks_lakewatch_builtin_parser_version](../data-sources/lakewatch_builtin_parser_version.md) data sources. Because Lakewatch is in Beta, errors from Lakewatch APIs, for example, when it isn't enabled in the workspace, are logged and don't stop the export*).
 * `mlflow-webhooks` - **listing** [databricks_mlflow_webhook](../resources/mlflow_webhook.md).
 * `model-serving` - **listing** [databricks_model_serving](../resources/model_serving.md).
 * `mounts` - **listing** works only in combination with `-mounts` command-line option.
@@ -270,7 +272,7 @@ Services could be specified in combination with predefined aliases (`all` - for 
 * `seg` - **listing** [databricks_account_network_policy](../resources/account_network_policy.md).
 * `settings` - **listing** [databricks_notification_destination](../resources/notification_destination.md), [databricks_workspace_setting_v2](../resources/workspace_setting_v2.md), and [databricks_account_setting_v2](../resources/account_setting_v2.md) (account-level).
 * `sql-dashboards` - **listing** Legacy [databricks_sql_dashboard](../resources/sql_dashboard.md) along with associated [databricks_sql_widget](../resources/sql_widget.md) and [databricks_sql_visualization](../resources/sql_visualization.md).
-* `sql-endpoints` - **listing** [databricks_sql_endpoint](../resources/sql_endpoint.md) and [databricks_warehouses_default_warehouse_override](../resources/warehouses_default_warehouse_override.md).
+* `sql-endpoints` - **listing** [databricks_sql_endpoint](../resources/sql_endpoint.md) and [databricks_warehouses_default_warehouse_override](../resources/warehouses_default_warehouse_override.md). Preserves `auto_stop_mins` and `statement_timeout`, including `0`; for REALTIME warehouses, also preserves positive `max_dbu` values.
 * `storage` - only [databricks_dbfs_file](../resources/dbfs_file.md) and [databricks_file](../resources/file.md) referenced in other resources (libraries, init scripts, ...) will be downloaded locally and properly arranged into the Terraform state.
 * `uc-artifact-allowlist` - **listing** exports [databricks_artifact_allowlist](../resources/artifact_allowlist.md) resources for Unity Catalog Allow Lists attached to the current metastore.
 * `uc-catalogs` - **listing** [databricks_catalog](../resources/catalog.md) and [databricks_workspace_binding](../resources/workspace_binding.md)
@@ -284,7 +286,7 @@ Services could be specified in combination with predefined aliases (`all` - for 
 * `uc-online-tables` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_online_table](../resources/online_table.md)
 * `uc-rfa` - [databricks_rfa_access_request_destinations](../resources/rfa_access_request_destinations.md) (*emitted as dependencies from Unity Catalog resources when access request destinations are configured*)
 * `uc-schemas` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_schema](../resources/schema.md)
-* `uc-secrets` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_secret_uc](../resources/secret_uc.md), emitted as dependencies from [databricks_schema](../resources/schema.md).
+* `uc-secrets` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_secret_uc](../resources/secret_uc.md), emitted as dependencies from [databricks_schema](../resources/schema.md), and from [databricks_connection](../resources/connection.md), [databricks_sql_global_config](../resources/sql_global_config.md) and [databricks_lakewatch_alert_config](../resources/lakewatch_alert_config.md) that refer to them.
 * `uc-shares` - **listing** [databricks_share](../resources/share.md), [databricks_recipient](../resources/recipient.md) and [databricks_provider](../resources/provider.md)
 * `uc-storage-credentials` - **listing** exports [databricks_storage_credential](../resources/storage_credential.md) resources on workspace or account level.
 * `uc-system-schemas` - **listing** exports [databricks_system_schema](../resources/system_schema.md) resources for the UC metastore of the current workspace.
@@ -304,11 +306,11 @@ For security reasons, [databricks_secret](../resources/secret.md) and [databrick
 
 To speed up export, Terraform Exporter performs many operations, such as listing & actual data exporting, in parallel using Goroutines.  Built-in defaults control the parallelism, but it's also possible to tune some parameters using environment variables specific to the exporter:
 
-* `EXPORTER_WS_LIST_PARALLELISM` (default: `5`) controls how many Goroutines are used to perform parallel listing of Databricks Workspace objects (notebooks, directories, workspace files, ...).
+* `EXPORTER_WS_LIST_PARALLELISM` (default: `10`) controls how many Goroutines are used to perform parallel listing of Databricks Workspace objects (notebooks, directories, workspace files, ...).
 * `EXPORTER_DIRECTORIES_CHANNEL_SIZE` (default: `300000`) controls the channel's capacity when listing workspace objects. Please ensure that this value is big enough (greater than the number of directories in the workspace; the default value should be ok for most cases); otherwise, there is a chance of deadlock.
 * `EXPORTER_DEDICATED_RESOURCES_CHANNELS` - by default, only specific resources (`databricks_user`, `databricks_service_principal`, `databricks_group`) have dedicated channels - the rest are handled by the shared channel.  This is done to prevent throttling by specific APIs.  You can override this by providing a comma-separated list of resources in this environment variable.
 * `EXPORTER_PARALLELISM_NNN` - number of Goroutines used to process resources of a specific type (replace `NNN` with the exact resource name, for example, `EXPORTER_PARALLELISM_databricks_notebook=10` sets the number of Goroutines for `databricks_notebook` resource to `10`).  There is a shared channel (with name `default`) for handling resources for which there are no dedicated channels - use `EXPORTER_PARALLELISM_default` to increase its size (default size is `15`).   Defaults for some resources are defined by the `goroutinesNumber` map in `exporter/context.go` or equal to `2` if there is no value.  *Don't increase default values too much to avoid REST API throttling!*
-* `EXPORTER_DEFAULT_HANDLER_CHANNEL_SIZE` is the size of the shared channel (default: `200000`). You may need to increase it if you have a huge workspace.
+* `EXPORTER_DEFAULT_HANDLER_CHANNEL_SIZE` is the size of the shared channel (default: `300000`). You may need to increase it if you have a huge workspace.
 
 ## Support Matrix
 
@@ -364,6 +366,14 @@ Exporter aims to generate HCL code for most of the resources within the Databric
 | [databricks_job](../resources/job.md) | Yes | No | Yes | No |
 | [databricks_knowledge_assistant](../resources/knowledge_assistant.md) | Yes | Yes | Yes | No |
 | [databricks_knowledge_assistant_knowledge_source](../resources/knowledge_assistant_knowledge_source.md) | Yes | No | Yes | No |
+| [databricks_lakewatch_alert_config](../resources/lakewatch_alert_config.md) | Yes | No | Yes | No |
+| [databricks_lakewatch_common_config](../resources/lakewatch_common_config.md) | Yes | No | Yes | No |
+| [databricks_lakewatch_datasource](../resources/lakewatch_datasource.md) | Yes | Yes | Yes | No |
+| [databricks_lakewatch_datasource_config](../resources/lakewatch_datasource_config.md) | Yes | No | Yes | No |
+| [databricks_lakewatch_parser](../resources/lakewatch_parser.md) | Yes | Yes | Yes | No |
+| [databricks_lakewatch_parser_version](../resources/lakewatch_parser_version.md) | Yes | No | Yes | No |
+| [databricks_lakewatch_rule](../resources/lakewatch_rule.md) | Yes | Yes | Yes | No |
+| [databricks_lakewatch_rule_config](../resources/lakewatch_rule_config.md) | Yes | No | Yes | No |
 | [databricks_library](../resources/library.md) | Yes\* | No | Yes | No |
 | [databricks_metastore](../resources/metastore.md) | Yes | Yes | No | Yes |
 | [databricks_metastore_assignment](../resources/metastore_assignment.md) | Yes | No | No | Yes |

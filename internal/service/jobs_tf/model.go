@@ -18,12 +18,947 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
 	"github.com/databricks/terraform-provider-databricks/internal/service/compute_tf" // .tmpl
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
+
+// Configuration for a task that runs the `ai_classify` function.
+//
+// The label set comes from exactly one of two places: `inline_labels`, which
+// holds up to 10 labels, or a Unity Catalog table named by `label_table`. Use
+// `label_table` for a larger label set.
+type AiClassifyFunction struct {
+	// When true, includes a per-label confidence score in the response.
+	EnableConfidenceScores types.Bool `tfsdk:"enable_confidence_scores"`
+	// When true, includes a rationale explaining each classification in the
+	// response.
+	EnableRationales types.Bool `tfsdk:"enable_rationales"`
+	// Labels listed inline, for a small label set.
+	InlineLabels types.Object `tfsdk:"inline_labels"`
+	// Global description of the task and domain, passed to the model to improve
+	// classification quality.
+	Instructions types.String `tfsdk:"instructions"`
+	// When true, more than one label can be returned for each input.
+	Multilabel types.Bool `tfsdk:"multilabel"`
+	// The ai_classify function version to invoke (for example, `2.1`).
+	Version types.String `tfsdk:"version"`
+}
+
+func (to *AiClassifyFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiClassifyFunction) {
+	if !from.InlineLabels.IsNull() && !from.InlineLabels.IsUnknown() {
+		if toInlineLabels, ok := to.GetInlineLabels(ctx); ok {
+			if fromInlineLabels, ok := from.GetInlineLabels(ctx); ok {
+				// Recursively sync the fields of InlineLabels
+				toInlineLabels.SyncFieldsDuringCreateOrUpdate(ctx, fromInlineLabels)
+				to.SetInlineLabels(ctx, toInlineLabels)
+			}
+		}
+	}
+}
+
+func (to *AiClassifyFunction) SyncFieldsDuringRead(ctx context.Context, from AiClassifyFunction) {
+	if !from.InlineLabels.IsNull() && !from.InlineLabels.IsUnknown() {
+		if toInlineLabels, ok := to.GetInlineLabels(ctx); ok {
+			if fromInlineLabels, ok := from.GetInlineLabels(ctx); ok {
+				toInlineLabels.SyncFieldsDuringRead(ctx, fromInlineLabels)
+				to.SetInlineLabels(ctx, toInlineLabels)
+			}
+		}
+	}
+}
+
+func (m AiClassifyFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enable_confidence_scores"] = attrs["enable_confidence_scores"].SetOptional()
+	attrs["enable_rationales"] = attrs["enable_rationales"].SetOptional()
+	attrs["inline_labels"] = attrs["inline_labels"].SetOptional()
+	attrs["instructions"] = attrs["instructions"].SetOptional()
+	attrs["multilabel"] = attrs["multilabel"].SetOptional()
+	attrs["version"] = attrs["version"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiClassifyFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiClassifyFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"inline_labels": reflect.TypeFor[AiClassifyFunctionInlineLabels](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiClassifyFunction
+// only implements ToObjectValue() and Type().
+func (m AiClassifyFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enable_confidence_scores": m.EnableConfidenceScores,
+			"enable_rationales":        m.EnableRationales,
+			"inline_labels":            m.InlineLabels,
+			"instructions":             m.Instructions,
+			"multilabel":               m.Multilabel,
+			"version":                  m.Version,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiClassifyFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enable_confidence_scores": types.BoolType,
+			"enable_rationales":        types.BoolType,
+			"inline_labels":            AiClassifyFunctionInlineLabels{}.Type(ctx),
+			"instructions":             types.StringType,
+			"multilabel":               types.BoolType,
+			"version":                  types.StringType,
+		},
+	}
+}
+
+// GetInlineLabels returns the value of the InlineLabels field in AiClassifyFunction as
+// a AiClassifyFunctionInlineLabels value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiClassifyFunction) GetInlineLabels(ctx context.Context) (AiClassifyFunctionInlineLabels, bool) {
+	var e AiClassifyFunctionInlineLabels
+	if m.InlineLabels.IsNull() || m.InlineLabels.IsUnknown() {
+		return e, false
+	}
+	var v AiClassifyFunctionInlineLabels
+	d := m.InlineLabels.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetInlineLabels sets the value of the InlineLabels field in AiClassifyFunction.
+func (m *AiClassifyFunction) SetInlineLabels(ctx context.Context, v AiClassifyFunctionInlineLabels) {
+	vs := v.ToObjectValue(ctx)
+	m.InlineLabels = vs
+}
+
+// A label set listed inline.
+type AiClassifyFunctionInlineLabels struct {
+	// The labels an input can be classified as. At least two labels are
+	// required unless `multilabel` is true, which also accepts a single label.
+	Labels types.List `tfsdk:"labels"`
+}
+
+func (to *AiClassifyFunctionInlineLabels) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiClassifyFunctionInlineLabels) {
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() {
+		if toLabels, ok := to.GetLabels(ctx); ok {
+			if fromLabels, ok := from.GetLabels(ctx); ok {
+				// Recursively sync the fields of each Labels element by position.
+				for i := range toLabels {
+					if i < len(fromLabels) {
+						toLabels[i].SyncFieldsDuringCreateOrUpdate(ctx, fromLabels[i])
+					}
+				}
+				to.SetLabels(ctx, toLabels)
+			}
+		}
+	}
+}
+
+func (to *AiClassifyFunctionInlineLabels) SyncFieldsDuringRead(ctx context.Context, from AiClassifyFunctionInlineLabels) {
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() {
+		if toLabels, ok := to.GetLabels(ctx); ok {
+			if fromLabels, ok := from.GetLabels(ctx); ok {
+				for i := range toLabels {
+					if i < len(fromLabels) {
+						toLabels[i].SyncFieldsDuringRead(ctx, fromLabels[i])
+					}
+				}
+				to.SetLabels(ctx, toLabels)
+			}
+		}
+	}
+}
+
+func (m AiClassifyFunctionInlineLabels) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["labels"] = attrs["labels"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiClassifyFunctionInlineLabels.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiClassifyFunctionInlineLabels) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"labels": reflect.TypeFor[AiClassifyFunctionLabel](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiClassifyFunctionInlineLabels
+// only implements ToObjectValue() and Type().
+func (m AiClassifyFunctionInlineLabels) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"labels": m.Labels,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiClassifyFunctionInlineLabels) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"labels": basetypes.ListType{
+				ElemType: AiClassifyFunctionLabel{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetLabels returns the value of the Labels field in AiClassifyFunctionInlineLabels as
+// a slice of AiClassifyFunctionLabel values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiClassifyFunctionInlineLabels) GetLabels(ctx context.Context) ([]AiClassifyFunctionLabel, bool) {
+	if m.Labels.IsNull() || m.Labels.IsUnknown() {
+		return nil, false
+	}
+	var v []AiClassifyFunctionLabel
+	d := m.Labels.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLabels sets the value of the Labels field in AiClassifyFunctionInlineLabels.
+func (m *AiClassifyFunctionInlineLabels) SetLabels(ctx context.Context, v []AiClassifyFunctionLabel) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["labels"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Labels = types.ListValueMust(t, vs)
+}
+
+// One label the input can be classified as.
+type AiClassifyFunctionLabel struct {
+	// Guidance describing what belongs under this label.
+	Description types.String `tfsdk:"description"`
+	// The name returned when an input is classified as this label.
+	Name types.String `tfsdk:"name"`
+}
+
+func (to *AiClassifyFunctionLabel) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiClassifyFunctionLabel) {
+}
+
+func (to *AiClassifyFunctionLabel) SyncFieldsDuringRead(ctx context.Context, from AiClassifyFunctionLabel) {
+}
+
+func (m AiClassifyFunctionLabel) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["description"] = attrs["description"].SetOptional()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiClassifyFunctionLabel.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiClassifyFunctionLabel) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiClassifyFunctionLabel
+// only implements ToObjectValue() and Type().
+func (m AiClassifyFunctionLabel) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"description": m.Description,
+			"name":        m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiClassifyFunctionLabel) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"description": types.StringType,
+			"name":        types.StringType,
+		},
+	}
+}
+
+// Configuration for a task that runs the `ai_extract` function.
+//
+// The fields to extract come from exactly one of two places: an existing AI
+// Extract agent, named by `agent_id`, or the inline `schema` and
+// `instructions`. Set `agent_id` or the inline fields, not both.
+type AiExtractFunction struct {
+	// When true, includes citation metadata locating each extracted value in
+	// the source.
+	EnableCitations types.Bool `tfsdk:"enable_citations"`
+	// When true, includes a per-field confidence score in the response.
+	EnableConfidenceScores types.Bool `tfsdk:"enable_confidence_scores"`
+	// Global description of the task and domain, passed to the model to improve
+	// extraction quality.
+	Instructions types.String `tfsdk:"instructions"`
+	// The extraction mode. Defaults to standard extraction when unspecified.
+	Mode types.String `tfsdk:"mode"`
+	// The extraction schema defining the fields to extract, as a JSON string.
+	// Either an array of field names (e.g. ["company", "valuation"]) or an
+	// object mapping each field name to a type and an optional description.
+	// Supported types are string, integer, number, boolean, enum, object, and
+	// array; all fields are optional.
+	Schema types.String `tfsdk:"schema"`
+	// The ai_extract function version to invoke (for example, `2.1`).
+	Version types.String `tfsdk:"version"`
+}
+
+func (to *AiExtractFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiExtractFunction) {
+}
+
+func (to *AiExtractFunction) SyncFieldsDuringRead(ctx context.Context, from AiExtractFunction) {
+}
+
+func (m AiExtractFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enable_citations"] = attrs["enable_citations"].SetOptional()
+	attrs["enable_confidence_scores"] = attrs["enable_confidence_scores"].SetOptional()
+	attrs["instructions"] = attrs["instructions"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["schema"] = attrs["schema"].SetOptional()
+	attrs["version"] = attrs["version"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiExtractFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiExtractFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiExtractFunction
+// only implements ToObjectValue() and Type().
+func (m AiExtractFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enable_citations":         m.EnableCitations,
+			"enable_confidence_scores": m.EnableConfidenceScores,
+			"instructions":             m.Instructions,
+			"mode":                     m.Mode,
+			"schema":                   m.Schema,
+			"version":                  m.Version,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiExtractFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enable_citations":         types.BoolType,
+			"enable_confidence_scores": types.BoolType,
+			"instructions":             types.StringType,
+			"mode":                     types.StringType,
+			"schema":                   types.StringType,
+			"version":                  types.StringType,
+		},
+	}
+}
+
+// A task that applies an AI function to a set of input documents or rows.
+type AiFunctionTask struct {
+	// Classifies each input document or row into one or more labels.
+	AiClassify types.Object `tfsdk:"ai_classify"`
+	// Extracts structured fields from the input documents or rows.
+	AiExtract types.Object `tfsdk:"ai_extract"`
+	// Parses the input documents into structured text.
+	AiParseDocument types.Object `tfsdk:"ai_parse_document"`
+	// A Unity Catalog Delta table. The function is applied to each row.
+	DeltaTable types.Object `tfsdk:"delta_table"`
+	// Output destination table. When `table` is unset the task generates a
+	// stable name from the function and task identity so a downstream task can
+	// reference it.
+	Output types.Object `tfsdk:"output"`
+	// A Unity Catalog volume. The function is applied to each file.
+	Volume types.Object `tfsdk:"volume"`
+}
+
+func (to *AiFunctionTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiFunctionTask) {
+	if !from.AiClassify.IsNull() && !from.AiClassify.IsUnknown() {
+		if toAiClassify, ok := to.GetAiClassify(ctx); ok {
+			if fromAiClassify, ok := from.GetAiClassify(ctx); ok {
+				// Recursively sync the fields of AiClassify
+				toAiClassify.SyncFieldsDuringCreateOrUpdate(ctx, fromAiClassify)
+				to.SetAiClassify(ctx, toAiClassify)
+			}
+		}
+	}
+	if !from.AiExtract.IsNull() && !from.AiExtract.IsUnknown() {
+		if toAiExtract, ok := to.GetAiExtract(ctx); ok {
+			if fromAiExtract, ok := from.GetAiExtract(ctx); ok {
+				// Recursively sync the fields of AiExtract
+				toAiExtract.SyncFieldsDuringCreateOrUpdate(ctx, fromAiExtract)
+				to.SetAiExtract(ctx, toAiExtract)
+			}
+		}
+	}
+	if !from.AiParseDocument.IsNull() && !from.AiParseDocument.IsUnknown() {
+		if toAiParseDocument, ok := to.GetAiParseDocument(ctx); ok {
+			if fromAiParseDocument, ok := from.GetAiParseDocument(ctx); ok {
+				// Recursively sync the fields of AiParseDocument
+				toAiParseDocument.SyncFieldsDuringCreateOrUpdate(ctx, fromAiParseDocument)
+				to.SetAiParseDocument(ctx, toAiParseDocument)
+			}
+		}
+	}
+	if !from.DeltaTable.IsNull() && !from.DeltaTable.IsUnknown() {
+		if toDeltaTable, ok := to.GetDeltaTable(ctx); ok {
+			if fromDeltaTable, ok := from.GetDeltaTable(ctx); ok {
+				// Recursively sync the fields of DeltaTable
+				toDeltaTable.SyncFieldsDuringCreateOrUpdate(ctx, fromDeltaTable)
+				to.SetDeltaTable(ctx, toDeltaTable)
+			}
+		}
+	}
+	if !from.Output.IsNull() && !from.Output.IsUnknown() {
+		if toOutput, ok := to.GetOutput(ctx); ok {
+			if fromOutput, ok := from.GetOutput(ctx); ok {
+				// Recursively sync the fields of Output
+				toOutput.SyncFieldsDuringCreateOrUpdate(ctx, fromOutput)
+				to.SetOutput(ctx, toOutput)
+			}
+		}
+	}
+	if !from.Volume.IsNull() && !from.Volume.IsUnknown() {
+		if toVolume, ok := to.GetVolume(ctx); ok {
+			if fromVolume, ok := from.GetVolume(ctx); ok {
+				// Recursively sync the fields of Volume
+				toVolume.SyncFieldsDuringCreateOrUpdate(ctx, fromVolume)
+				to.SetVolume(ctx, toVolume)
+			}
+		}
+	}
+}
+
+func (to *AiFunctionTask) SyncFieldsDuringRead(ctx context.Context, from AiFunctionTask) {
+	if !from.AiClassify.IsNull() && !from.AiClassify.IsUnknown() {
+		if toAiClassify, ok := to.GetAiClassify(ctx); ok {
+			if fromAiClassify, ok := from.GetAiClassify(ctx); ok {
+				toAiClassify.SyncFieldsDuringRead(ctx, fromAiClassify)
+				to.SetAiClassify(ctx, toAiClassify)
+			}
+		}
+	}
+	if !from.AiExtract.IsNull() && !from.AiExtract.IsUnknown() {
+		if toAiExtract, ok := to.GetAiExtract(ctx); ok {
+			if fromAiExtract, ok := from.GetAiExtract(ctx); ok {
+				toAiExtract.SyncFieldsDuringRead(ctx, fromAiExtract)
+				to.SetAiExtract(ctx, toAiExtract)
+			}
+		}
+	}
+	if !from.AiParseDocument.IsNull() && !from.AiParseDocument.IsUnknown() {
+		if toAiParseDocument, ok := to.GetAiParseDocument(ctx); ok {
+			if fromAiParseDocument, ok := from.GetAiParseDocument(ctx); ok {
+				toAiParseDocument.SyncFieldsDuringRead(ctx, fromAiParseDocument)
+				to.SetAiParseDocument(ctx, toAiParseDocument)
+			}
+		}
+	}
+	if !from.DeltaTable.IsNull() && !from.DeltaTable.IsUnknown() {
+		if toDeltaTable, ok := to.GetDeltaTable(ctx); ok {
+			if fromDeltaTable, ok := from.GetDeltaTable(ctx); ok {
+				toDeltaTable.SyncFieldsDuringRead(ctx, fromDeltaTable)
+				to.SetDeltaTable(ctx, toDeltaTable)
+			}
+		}
+	}
+	if !from.Output.IsNull() && !from.Output.IsUnknown() {
+		if toOutput, ok := to.GetOutput(ctx); ok {
+			if fromOutput, ok := from.GetOutput(ctx); ok {
+				toOutput.SyncFieldsDuringRead(ctx, fromOutput)
+				to.SetOutput(ctx, toOutput)
+			}
+		}
+	}
+	if !from.Volume.IsNull() && !from.Volume.IsUnknown() {
+		if toVolume, ok := to.GetVolume(ctx); ok {
+			if fromVolume, ok := from.GetVolume(ctx); ok {
+				toVolume.SyncFieldsDuringRead(ctx, fromVolume)
+				to.SetVolume(ctx, toVolume)
+			}
+		}
+	}
+}
+
+func (m AiFunctionTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_classify"] = attrs["ai_classify"].SetOptional()
+	attrs["ai_extract"] = attrs["ai_extract"].SetOptional()
+	attrs["ai_parse_document"] = attrs["ai_parse_document"].SetOptional()
+	attrs["delta_table"] = attrs["delta_table"].SetOptional()
+	attrs["output"] = attrs["output"].SetRequired()
+	attrs["volume"] = attrs["volume"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiFunctionTask.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiFunctionTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"ai_classify":       reflect.TypeFor[AiClassifyFunction](),
+		"ai_extract":        reflect.TypeFor[AiExtractFunction](),
+		"ai_parse_document": reflect.TypeFor[AiParseDocumentFunction](),
+		"delta_table":       reflect.TypeFor[DeltaTableSource](),
+		"output":            reflect.TypeFor[QualifiedName](),
+		"volume":            reflect.TypeFor[VolumeSource](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiFunctionTask
+// only implements ToObjectValue() and Type().
+func (m AiFunctionTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"ai_classify":       m.AiClassify,
+			"ai_extract":        m.AiExtract,
+			"ai_parse_document": m.AiParseDocument,
+			"delta_table":       m.DeltaTable,
+			"output":            m.Output,
+			"volume":            m.Volume,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiFunctionTask) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"ai_classify":       AiClassifyFunction{}.Type(ctx),
+			"ai_extract":        AiExtractFunction{}.Type(ctx),
+			"ai_parse_document": AiParseDocumentFunction{}.Type(ctx),
+			"delta_table":       DeltaTableSource{}.Type(ctx),
+			"output":            QualifiedName{}.Type(ctx),
+			"volume":            VolumeSource{}.Type(ctx),
+		},
+	}
+}
+
+// GetAiClassify returns the value of the AiClassify field in AiFunctionTask as
+// a AiClassifyFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetAiClassify(ctx context.Context) (AiClassifyFunction, bool) {
+	var e AiClassifyFunction
+	if m.AiClassify.IsNull() || m.AiClassify.IsUnknown() {
+		return e, false
+	}
+	var v AiClassifyFunction
+	d := m.AiClassify.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiClassify sets the value of the AiClassify field in AiFunctionTask.
+func (m *AiFunctionTask) SetAiClassify(ctx context.Context, v AiClassifyFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.AiClassify = vs
+}
+
+// GetAiExtract returns the value of the AiExtract field in AiFunctionTask as
+// a AiExtractFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetAiExtract(ctx context.Context) (AiExtractFunction, bool) {
+	var e AiExtractFunction
+	if m.AiExtract.IsNull() || m.AiExtract.IsUnknown() {
+		return e, false
+	}
+	var v AiExtractFunction
+	d := m.AiExtract.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiExtract sets the value of the AiExtract field in AiFunctionTask.
+func (m *AiFunctionTask) SetAiExtract(ctx context.Context, v AiExtractFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.AiExtract = vs
+}
+
+// GetAiParseDocument returns the value of the AiParseDocument field in AiFunctionTask as
+// a AiParseDocumentFunction value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetAiParseDocument(ctx context.Context) (AiParseDocumentFunction, bool) {
+	var e AiParseDocumentFunction
+	if m.AiParseDocument.IsNull() || m.AiParseDocument.IsUnknown() {
+		return e, false
+	}
+	var v AiParseDocumentFunction
+	d := m.AiParseDocument.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiParseDocument sets the value of the AiParseDocument field in AiFunctionTask.
+func (m *AiFunctionTask) SetAiParseDocument(ctx context.Context, v AiParseDocumentFunction) {
+	vs := v.ToObjectValue(ctx)
+	m.AiParseDocument = vs
+}
+
+// GetDeltaTable returns the value of the DeltaTable field in AiFunctionTask as
+// a DeltaTableSource value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetDeltaTable(ctx context.Context) (DeltaTableSource, bool) {
+	var e DeltaTableSource
+	if m.DeltaTable.IsNull() || m.DeltaTable.IsUnknown() {
+		return e, false
+	}
+	var v DeltaTableSource
+	d := m.DeltaTable.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDeltaTable sets the value of the DeltaTable field in AiFunctionTask.
+func (m *AiFunctionTask) SetDeltaTable(ctx context.Context, v DeltaTableSource) {
+	vs := v.ToObjectValue(ctx)
+	m.DeltaTable = vs
+}
+
+// GetOutput returns the value of the Output field in AiFunctionTask as
+// a QualifiedName value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetOutput(ctx context.Context) (QualifiedName, bool) {
+	var e QualifiedName
+	if m.Output.IsNull() || m.Output.IsUnknown() {
+		return e, false
+	}
+	var v QualifiedName
+	d := m.Output.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOutput sets the value of the Output field in AiFunctionTask.
+func (m *AiFunctionTask) SetOutput(ctx context.Context, v QualifiedName) {
+	vs := v.ToObjectValue(ctx)
+	m.Output = vs
+}
+
+// GetVolume returns the value of the Volume field in AiFunctionTask as
+// a VolumeSource value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTask) GetVolume(ctx context.Context) (VolumeSource, bool) {
+	var e VolumeSource
+	if m.Volume.IsNull() || m.Volume.IsUnknown() {
+		return e, false
+	}
+	var v VolumeSource
+	d := m.Volume.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetVolume sets the value of the Volume field in AiFunctionTask.
+func (m *AiFunctionTask) SetVolume(ctx context.Context, v VolumeSource) {
+	vs := v.ToObjectValue(ctx)
+	m.Volume = vs
+}
+
+// The result of an AI function task run. Also reported mid-run, so the counts
+// can be partial.
+type AiFunctionTaskOutput struct {
+	// Coarse estimate of the time left to run the function over the inputs,
+	// from the throughput so far. Covers that work only, not the merge into the
+	// output table that follows it.
+	EstimatedTimeRemaining timetypes.GoDuration `tfsdk:"estimated_time_remaining"`
+	// Inputs permanently failed so far. Each lands in the output table as an
+	// error row, and does not on its own fail the run.
+	FailedRowCount types.Int64 `tfsdk:"failed_row_count"`
+	// The table the run writes its results to. Reported even when
+	// `output.table` is unset and the name is generated, so a client can read
+	// the table.
+	OutputTable types.Object `tfsdk:"output_table"`
+	// Inputs with a result so far. Reported per batch, so it can lag mid-run.
+	SucceededRowCount types.Int64 `tfsdk:"succeeded_row_count"`
+	// Inputs to process: rows for a Delta table source, files for a volume
+	// source. Stays well inside 2^53, so a JavaScript client can hold it
+	// exactly.
+	TotalRowCount types.Int64 `tfsdk:"total_row_count"`
+}
+
+func (to *AiFunctionTaskOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiFunctionTaskOutput) {
+	if !from.OutputTable.IsNull() && !from.OutputTable.IsUnknown() {
+		if toOutputTable, ok := to.GetOutputTable(ctx); ok {
+			if fromOutputTable, ok := from.GetOutputTable(ctx); ok {
+				// Recursively sync the fields of OutputTable
+				toOutputTable.SyncFieldsDuringCreateOrUpdate(ctx, fromOutputTable)
+				to.SetOutputTable(ctx, toOutputTable)
+			}
+		}
+	}
+}
+
+func (to *AiFunctionTaskOutput) SyncFieldsDuringRead(ctx context.Context, from AiFunctionTaskOutput) {
+	if !from.OutputTable.IsNull() && !from.OutputTable.IsUnknown() {
+		if toOutputTable, ok := to.GetOutputTable(ctx); ok {
+			if fromOutputTable, ok := from.GetOutputTable(ctx); ok {
+				toOutputTable.SyncFieldsDuringRead(ctx, fromOutputTable)
+				to.SetOutputTable(ctx, toOutputTable)
+			}
+		}
+	}
+}
+
+func (m AiFunctionTaskOutput) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["estimated_time_remaining"] = attrs["estimated_time_remaining"].SetOptional()
+	attrs["failed_row_count"] = attrs["failed_row_count"].SetOptional()
+	attrs["output_table"] = attrs["output_table"].SetOptional()
+	attrs["succeeded_row_count"] = attrs["succeeded_row_count"].SetOptional()
+	attrs["total_row_count"] = attrs["total_row_count"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiFunctionTaskOutput.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiFunctionTaskOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"output_table": reflect.TypeFor[QualifiedName](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiFunctionTaskOutput
+// only implements ToObjectValue() and Type().
+func (m AiFunctionTaskOutput) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"estimated_time_remaining": m.EstimatedTimeRemaining,
+			"failed_row_count":         m.FailedRowCount,
+			"output_table":             m.OutputTable,
+			"succeeded_row_count":      m.SucceededRowCount,
+			"total_row_count":          m.TotalRowCount,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiFunctionTaskOutput) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"estimated_time_remaining": timetypes.GoDuration{}.Type(ctx),
+			"failed_row_count":         types.Int64Type,
+			"output_table":             QualifiedName{}.Type(ctx),
+			"succeeded_row_count":      types.Int64Type,
+			"total_row_count":          types.Int64Type,
+		},
+	}
+}
+
+// GetOutputTable returns the value of the OutputTable field in AiFunctionTaskOutput as
+// a QualifiedName value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiFunctionTaskOutput) GetOutputTable(ctx context.Context) (QualifiedName, bool) {
+	var e QualifiedName
+	if m.OutputTable.IsNull() || m.OutputTable.IsUnknown() {
+		return e, false
+	}
+	var v QualifiedName
+	d := m.OutputTable.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOutputTable sets the value of the OutputTable field in AiFunctionTaskOutput.
+func (m *AiFunctionTaskOutput) SetOutputTable(ctx context.Context, v QualifiedName) {
+	vs := v.ToObjectValue(ctx)
+	m.OutputTable = vs
+}
+
+// Configuration for a task that runs the `ai_parse_document` function.
+type AiParseDocumentFunction struct {
+	// Element types to generate AI descriptions for. Leave empty to generate no
+	// descriptions; use ALL for every supported type, or list specific types to
+	// restrict generation to only those.
+	DescriptionElementTypes types.List `tfsdk:"description_element_types"`
+	// Unity Catalog volume path where rendered page and element images are
+	// written.
+	ImageOutputPath types.String `tfsdk:"image_output_path"`
+	// Pages to parse (1-indexed), as a comma-separated list of page numbers or
+	// ranges (e.g. "1,3,5-10").
+	PageRange types.String `tfsdk:"page_range"`
+	// The ai_parse_document output schema version to invoke (for example,
+	// `2.0`).
+	Version types.String `tfsdk:"version"`
+}
+
+func (to *AiParseDocumentFunction) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiParseDocumentFunction) {
+	if !from.DescriptionElementTypes.IsNull() && !from.DescriptionElementTypes.IsUnknown() && to.DescriptionElementTypes.IsNull() && len(from.DescriptionElementTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DescriptionElementTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DescriptionElementTypes = from.DescriptionElementTypes
+	}
+}
+
+func (to *AiParseDocumentFunction) SyncFieldsDuringRead(ctx context.Context, from AiParseDocumentFunction) {
+	if !from.DescriptionElementTypes.IsNull() && !from.DescriptionElementTypes.IsUnknown() && to.DescriptionElementTypes.IsNull() && len(from.DescriptionElementTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DescriptionElementTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DescriptionElementTypes = from.DescriptionElementTypes
+	}
+}
+
+func (m AiParseDocumentFunction) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["description_element_types"] = attrs["description_element_types"].SetOptional()
+	attrs["image_output_path"] = attrs["image_output_path"].SetOptional()
+	attrs["page_range"] = attrs["page_range"].SetOptional()
+	attrs["version"] = attrs["version"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiParseDocumentFunction.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiParseDocumentFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"description_element_types": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiParseDocumentFunction
+// only implements ToObjectValue() and Type().
+func (m AiParseDocumentFunction) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"description_element_types": m.DescriptionElementTypes,
+			"image_output_path":         m.ImageOutputPath,
+			"page_range":                m.PageRange,
+			"version":                   m.Version,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiParseDocumentFunction) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"description_element_types": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"image_output_path": types.StringType,
+			"page_range":        types.StringType,
+			"version":           types.StringType,
+		},
+	}
+}
+
+// GetDescriptionElementTypes returns the value of the DescriptionElementTypes field in AiParseDocumentFunction as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiParseDocumentFunction) GetDescriptionElementTypes(ctx context.Context) ([]types.String, bool) {
+	if m.DescriptionElementTypes.IsNull() || m.DescriptionElementTypes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.DescriptionElementTypes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDescriptionElementTypes sets the value of the DescriptionElementTypes field in AiParseDocumentFunction.
+func (m *AiParseDocumentFunction) SetDescriptionElementTypes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["description_element_types"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DescriptionElementTypes = types.ListValueMust(t, vs)
+}
 
 // AiRuntimeTask: multi-node GPU compute task definition for Databricks AI
 // Runtime workloads.
@@ -69,7 +1004,7 @@ type AiRuntimeTask struct {
 	// omitted, MLflow generates a default name.
 	MlflowRun types.String `tfsdk:"mlflow_run"`
 	// Scheduling priority class for the workload. May only be set together with
-	// a pre-provisioned capacity reservation (a deployment's
+	// a GPU Pool (a deployment's `compute.accelerator_pool_id` or legacy
 	// `compute.provisioned_capacity_id`); it is rejected on a workload that
 	// runs on on-demand capacity.
 	PriorityClass types.String `tfsdk:"priority_class"`
@@ -133,7 +1068,7 @@ func (m AiRuntimeTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AiRuntimeTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deployments": reflect.TypeOf(DeploymentSpec{}),
+		"deployments": reflect.TypeFor[DeploymentSpec](),
 	}
 }
 
@@ -294,6 +1229,12 @@ type AlertTask struct {
 }
 
 func (to *AlertTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AlertTask) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.Subscribers.IsNull() && !from.Subscribers.IsUnknown() && to.Subscribers.IsNull() && len(from.Subscribers.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Subscribers, and the deserialized field value is Null,
@@ -316,6 +1257,12 @@ func (to *AlertTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Al
 }
 
 func (to *AlertTask) SyncFieldsDuringRead(ctx context.Context, from AlertTask) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.Subscribers.IsNull() && !from.Subscribers.IsUnknown() && to.Subscribers.IsNull() && len(from.Subscribers.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Subscribers, and the deserialized field value is Null,
@@ -355,8 +1302,8 @@ func (m AlertTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m AlertTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":  reflect.TypeOf(types.String{}),
-		"subscribers": reflect.TypeOf(AlertTaskSubscriber{}),
+		"parameters":  reflect.TypeFor[types.String](),
+		"subscribers": reflect.TypeFor[AlertTaskSubscriber](),
 	}
 }
 
@@ -683,9 +1630,9 @@ func (m BaseJob) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m BaseJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings":        reflect.TypeOf(JobSettings{}),
-		"trigger_details": reflect.TypeOf(TriggerDetails{}),
-		"trigger_state":   reflect.TypeOf(TriggerStateProto{}),
+		"settings":        reflect.TypeFor[JobSettings](),
+		"trigger_details": reflect.TypeFor[TriggerDetails](),
+		"trigger_state":   reflect.TypeFor[TriggerStateProto](),
 	}
 }
 
@@ -820,7 +1767,8 @@ type BaseRun struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.Object `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -834,16 +1782,21 @@ type BaseRun struct {
 	DeploymentId types.String `tfsdk:"deployment_id"`
 	// Description of the run
 	Description types.String `tfsdk:"description"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// The actual performance target used by the serverless run during
 	// execution. This can differ from the client-set performance target on the
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -851,6 +1804,11 @@ type BaseRun struct {
 	// The time at which this run ended in epoch milliseconds (milliseconds
 	// since 1/1/1970 UTC). This field is set to 0 if the job is still running.
 	EndTime types.Int64 `tfsdk:"end_time"`
+	// Snapshot of `JobSettings.environment_variables` as it was at run launch
+	// — the full list of named environment-variable entries the job defined.
+	// To find which entry a given task ran with, look at
+	// `RunTaskSettings.environment_variables_key`.
+	EnvironmentVariables types.List `tfsdk:"environment_variables"`
 	// The time in milliseconds it took to execute the commands in the JAR or
 	// notebook until they completed, failed, timed out, were cancelled, or
 	// encountered an unexpected error. The duration of a task run is the sum of
@@ -883,7 +1841,8 @@ type BaseRun struct {
 	JobClusters types.List `tfsdk:"job_clusters"`
 	// The canonical identifier of the job that contains this run.
 	JobId types.Int64 `tfsdk:"job_id"`
-	// Job-level parameters used in the run
+	// Job-level parameters used in the run. Each entry carries the parameter's
+	// name, its default, and the value used in this run.
 	JobParameters types.List `tfsdk:"job_parameters"`
 	// ID of the job run that this run belongs to. For legacy and single-task
 	// job runs the field is populated with the job run ID. For task runs, the
@@ -933,7 +1892,8 @@ type BaseRun struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.Object `tfsdk:"state"`
-
+	// The current status of the run. Use this field instead of the deprecated
+	// `state` field.
 	Status types.Object `tfsdk:"status"`
 	// The list of tasks performed by the run. Each task has its own `run_id`
 	// which you can use to call `JobsGetOutput` to retrieve the run results. If
@@ -943,7 +1903,8 @@ type BaseRun struct {
 	Tasks types.List `tfsdk:"tasks"`
 
 	Trigger types.String `tfsdk:"trigger"`
-
+	// Additional details about the trigger that fired the run. The fields that
+	// are populated depend on the value of `trigger`.
 	TriggerInfo types.Object `tfsdk:"trigger_info"`
 	// ID of the deployment version that produced the job when this run was
 	// created. Identifies a specific snapshot of the deployment in the
@@ -968,6 +1929,25 @@ func (to *BaseRun) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Base
 				// Recursively sync the fields of ClusterSpec
 				toClusterSpec.SyncFieldsDuringCreateOrUpdate(ctx, fromClusterSpec)
 				to.SetClusterSpec(ctx, toClusterSpec)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				// Recursively sync the fields of each EnvironmentVariables element by position.
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -1120,6 +2100,24 @@ func (to *BaseRun) SyncFieldsDuringRead(ctx context.Context, from BaseRun) {
 			}
 		}
 	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringRead(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
+			}
+		}
+	}
 	if !from.GitSource.IsNull() && !from.GitSource.IsUnknown() {
 		if toGitSource, ok := to.GetGitSource(ctx); ok {
 			if fromGitSource, ok := from.GetGitSource(ctx); ok {
@@ -1250,9 +2248,11 @@ func (m BaseRun) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["creator_user_name"] = attrs["creator_user_name"].SetOptional()
 	attrs["deployment_id"] = attrs["deployment_id"].SetOptional()
 	attrs["description"] = attrs["description"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["effective_performance_target"] = attrs["effective_performance_target"].SetOptional()
 	attrs["effective_usage_policy_id"] = attrs["effective_usage_policy_id"].SetComputed()
 	attrs["end_time"] = attrs["end_time"].SetOptional()
+	attrs["environment_variables"] = attrs["environment_variables"].SetComputed()
 	attrs["execution_duration"] = attrs["execution_duration"].SetOptional()
 	attrs["git_source"] = attrs["git_source"].SetOptional()
 	attrs["has_more"] = attrs["has_more"].SetOptional()
@@ -1292,18 +2292,19 @@ func (m BaseRun) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m BaseRun) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_instance":      reflect.TypeOf(ClusterInstance{}),
-		"cluster_spec":          reflect.TypeOf(ClusterSpec{}),
-		"git_source":            reflect.TypeOf(GitSource{}),
-		"job_clusters":          reflect.TypeOf(JobCluster{}),
-		"job_parameters":        reflect.TypeOf(JobParameter{}),
-		"overriding_parameters": reflect.TypeOf(RunParameters{}),
-		"repair_history":        reflect.TypeOf(RepairHistoryItem{}),
-		"schedule":              reflect.TypeOf(CronSchedule{}),
-		"state":                 reflect.TypeOf(RunState{}),
-		"status":                reflect.TypeOf(RunStatus{}),
-		"tasks":                 reflect.TypeOf(RunTask{}),
-		"trigger_info":          reflect.TypeOf(TriggerInfo{}),
+		"cluster_instance":      reflect.TypeFor[ClusterInstance](),
+		"cluster_spec":          reflect.TypeFor[ClusterSpec](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables](),
+		"git_source":            reflect.TypeFor[GitSource](),
+		"job_clusters":          reflect.TypeFor[JobCluster](),
+		"job_parameters":        reflect.TypeFor[JobParameter](),
+		"overriding_parameters": reflect.TypeFor[RunParameters](),
+		"repair_history":        reflect.TypeFor[RepairHistoryItem](),
+		"schedule":              reflect.TypeFor[CronSchedule](),
+		"state":                 reflect.TypeFor[RunState](),
+		"status":                reflect.TypeFor[RunStatus](),
+		"tasks":                 reflect.TypeFor[RunTask](),
+		"trigger_info":          reflect.TypeFor[TriggerInfo](),
 	}
 }
 
@@ -1321,9 +2322,11 @@ func (m BaseRun) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"creator_user_name":            m.CreatorUserName,
 			"deployment_id":                m.DeploymentId,
 			"description":                  m.Description,
+			"duration_target":              m.DurationTarget,
 			"effective_performance_target": m.EffectivePerformanceTarget,
 			"effective_usage_policy_id":    m.EffectiveUsagePolicyId,
 			"end_time":                     m.EndTime,
+			"environment_variables":        m.EnvironmentVariables,
 			"execution_duration":           m.ExecutionDuration,
 			"git_source":                   m.GitSource,
 			"has_more":                     m.HasMore,
@@ -1364,12 +2367,16 @@ func (m BaseRun) Type(ctx context.Context) attr.Type {
 			"creator_user_name":            types.StringType,
 			"deployment_id":                types.StringType,
 			"description":                  types.StringType,
+			"duration_target":              types.StringType,
 			"effective_performance_target": types.StringType,
 			"effective_usage_policy_id":    types.StringType,
 			"end_time":                     types.Int64Type,
-			"execution_duration":           types.Int64Type,
-			"git_source":                   GitSource{}.Type(ctx),
-			"has_more":                     types.BoolType,
+			"environment_variables": basetypes.ListType{
+				ElemType: JobEnvironmentVariables{}.Type(ctx),
+			},
+			"execution_duration": types.Int64Type,
+			"git_source":         GitSource{}.Type(ctx),
+			"has_more":           types.BoolType,
 			"job_clusters": basetypes.ListType{
 				ElemType: JobCluster{}.Type(ctx),
 			},
@@ -1453,6 +2460,32 @@ func (m *BaseRun) GetClusterSpec(ctx context.Context) (ClusterSpec, bool) {
 func (m *BaseRun) SetClusterSpec(ctx context.Context, v ClusterSpec) {
 	vs := v.ToObjectValue(ctx)
 	m.ClusterSpec = vs
+}
+
+// GetEnvironmentVariables returns the value of the EnvironmentVariables field in BaseRun as
+// a slice of JobEnvironmentVariables values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *BaseRun) GetEnvironmentVariables(ctx context.Context) ([]JobEnvironmentVariables, bool) {
+	if m.EnvironmentVariables.IsNull() || m.EnvironmentVariables.IsUnknown() {
+		return nil, false
+	}
+	var v []JobEnvironmentVariables
+	d := m.EnvironmentVariables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironmentVariables sets the value of the EnvironmentVariables field in BaseRun.
+func (m *BaseRun) SetEnvironmentVariables(ctx context.Context, v []JobEnvironmentVariables) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EnvironmentVariables = types.ListValueMust(t, vs)
 }
 
 // GetGitSource returns the value of the GitSource field in BaseRun as
@@ -1764,7 +2797,7 @@ func (m CancelAllRuns) Type(ctx context.Context) attr.Type {
 }
 
 type CancelRun struct {
-	// This field is required.
+	// The canonical identifier of the run to cancel.
 	RunId types.Int64 `tfsdk:"run_id"`
 }
 
@@ -1885,9 +2918,21 @@ type CleanRoomsNotebookTask struct {
 }
 
 func (to *CleanRoomsNotebookTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CleanRoomsNotebookTask) {
+	if !from.NotebookBaseParameters.IsNull() && !from.NotebookBaseParameters.IsUnknown() && to.NotebookBaseParameters.IsNull() && len(from.NotebookBaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookBaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookBaseParameters = from.NotebookBaseParameters
+	}
 }
 
 func (to *CleanRoomsNotebookTask) SyncFieldsDuringRead(ctx context.Context, from CleanRoomsNotebookTask) {
+	if !from.NotebookBaseParameters.IsNull() && !from.NotebookBaseParameters.IsUnknown() && to.NotebookBaseParameters.IsNull() && len(from.NotebookBaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookBaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookBaseParameters = from.NotebookBaseParameters
+	}
 }
 
 func (m CleanRoomsNotebookTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -1908,7 +2953,7 @@ func (m CleanRoomsNotebookTask) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CleanRoomsNotebookTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"notebook_base_parameters": reflect.TypeOf(types.String{}),
+		"notebook_base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2049,9 +3094,9 @@ func (m CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput) ApplySchemaCustomiza
 // SDK values.
 func (m CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clean_room_job_run_state": reflect.TypeOf(CleanRoomTaskRunState{}),
-		"notebook_output":          reflect.TypeOf(NotebookOutput{}),
-		"output_schema_info":       reflect.TypeOf(OutputSchemaInfo{}),
+		"clean_room_job_run_state": reflect.TypeFor[CleanRoomTaskRunState](),
+		"notebook_output":          reflect.TypeFor[NotebookOutput](),
+		"output_schema_info":       reflect.TypeFor[OutputSchemaInfo](),
 	}
 }
 
@@ -2162,7 +3207,8 @@ type ClusterInstance struct {
 	// The logs continue to be available after the run completes.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the cluster identifier is not
+	// returned.
 	ClusterId types.String `tfsdk:"cluster_id"`
 	// The canonical identifier for the Spark context used by a run. This field
 	// is filled in once the run begins execution. This value can be used to
@@ -2171,7 +3217,8 @@ type ClusterInstance struct {
 	// to be available after the run has completed.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the Spark context identifier is not
+	// returned.
 	SparkContextId types.String `tfsdk:"spark_context_id"`
 }
 
@@ -2316,8 +3363,8 @@ func (m ClusterSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ClusterSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library":     reflect.TypeOf(compute_tf.Library{}),
-		"new_cluster": reflect.TypeOf(compute_tf.ClusterSpec{}),
+		"library":     reflect.TypeFor[compute_tf.Library](),
+		"new_cluster": reflect.TypeFor[compute_tf.ClusterSpec](),
 	}
 }
 
@@ -2398,6 +3445,76 @@ func (m *ClusterSpec) GetNewCluster(ctx context.Context) (compute_tf.ClusterSpec
 func (m *ClusterSpec) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec) {
 	vs := v.ToObjectValue(ctx)
 	m.NewCluster = vs
+}
+
+// A single upstream completion that contributed to triggering the run, captured
+// at trigger time
+type CompletedJob struct {
+	// The completion time of the upstream run
+	CompletionTime timetypes.RFC3339 `tfsdk:"completion_time"`
+	// The ID of the upstream job
+	JobId types.String `tfsdk:"job_id"`
+	// The ID of the upstream run whose completion contributed to the trigger
+	RunId types.String `tfsdk:"run_id"`
+	// The termination code of the upstream run
+	TerminationCode types.String `tfsdk:"termination_code"`
+	// The ID of the workspace containing the upstream job
+	WorkspaceId types.String `tfsdk:"workspace_id"`
+}
+
+func (to *CompletedJob) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CompletedJob) {
+}
+
+func (to *CompletedJob) SyncFieldsDuringRead(ctx context.Context, from CompletedJob) {
+}
+
+func (m CompletedJob) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["completion_time"] = attrs["completion_time"].SetOptional()
+	attrs["job_id"] = attrs["job_id"].SetOptional()
+	attrs["run_id"] = attrs["run_id"].SetOptional()
+	attrs["termination_code"] = attrs["termination_code"].SetOptional()
+	attrs["workspace_id"] = attrs["workspace_id"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CompletedJob.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CompletedJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CompletedJob
+// only implements ToObjectValue() and Type().
+func (m CompletedJob) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"completion_time":  m.CompletionTime,
+			"job_id":           m.JobId,
+			"run_id":           m.RunId,
+			"termination_code": m.TerminationCode,
+			"workspace_id":     m.WorkspaceId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CompletedJob) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"completion_time":  timetypes.RFC3339{}.Type(ctx),
+			"job_id":           types.StringType,
+			"run_id":           types.StringType,
+			"termination_code": types.StringType,
+			"workspace_id":     types.StringType,
+		},
+	}
 }
 
 type Compute struct {
@@ -2514,14 +3631,18 @@ type ComputeSpec struct {
 	// For example, `GPU_8xH100` with `accelerator_count: 16` allocates 2 nodes
 	// (8 GPUs per node).
 	AcceleratorCount types.Int64 `tfsdk:"accelerator_count"`
+	// ID of the GPU Pool to use for this deployment. The pool must be
+	// accessible in the workspace and support the requested accelerator type.
+	// An invalid or inaccessible pool is rejected and the workload will not
+	// fall back to on-demand capacity. When omitted, the workspace's default
+	// capacity selection applies.
+	AcceleratorPoolId types.String `tfsdk:"accelerator_pool_id"`
 	// Hardware accelerator type (for example, `GPU_1xA10` or `GPU_8xH100`). The
 	// number of accelerators per node is encoded in the enum value —
 	// `GPU_8xH100` means 8 H100 GPUs per node.
 	AcceleratorType types.String `tfsdk:"accelerator_type"`
-	// Optional ID of a pre-provisioned accelerator capacity reservation to run
-	// this AI Runtime workload on. When set, the workload is scheduled onto the
-	// referenced reserved capacity instead of the on-demand capacity shared
-	// among all Databricks customers.
+	// Legacy alias for `accelerator_pool_id`. Use `accelerator_pool_id` for new
+	// configurations. If both fields are set, they must contain the same ID.
 	ProvisionedCapacityId types.String `tfsdk:"provisioned_capacity_id"`
 }
 
@@ -2533,6 +3654,7 @@ func (to *ComputeSpec) SyncFieldsDuringRead(ctx context.Context, from ComputeSpe
 
 func (m ComputeSpec) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["accelerator_count"] = attrs["accelerator_count"].SetRequired()
+	attrs["accelerator_pool_id"] = attrs["accelerator_pool_id"].SetOptional()
 	attrs["accelerator_type"] = attrs["accelerator_type"].SetRequired()
 	attrs["provisioned_capacity_id"] = attrs["provisioned_capacity_id"].SetOptional()
 
@@ -2558,6 +3680,7 @@ func (m ComputeSpec) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"accelerator_count":       m.AcceleratorCount,
+			"accelerator_pool_id":     m.AcceleratorPoolId,
 			"accelerator_type":        m.AcceleratorType,
 			"provisioned_capacity_id": m.ProvisionedCapacityId,
 		})
@@ -2568,6 +3691,7 @@ func (m ComputeSpec) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"accelerator_count":       types.Int64Type,
+			"accelerator_pool_id":     types.StringType,
 			"accelerator_type":        types.StringType,
 			"provisioned_capacity_id": types.StringType,
 		},
@@ -2695,7 +3819,7 @@ func (m Continuous) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Continuous) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"maintenance_window": reflect.TypeOf(MaintenanceWindow{}),
+		"maintenance_window": reflect.TypeFor[MaintenanceWindow](),
 	}
 }
 
@@ -2798,7 +3922,7 @@ func (m ContinuousTriggerConfiguration) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ContinuousTriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"maintenance_window": reflect.TypeOf(MaintenanceWindow{}),
+		"maintenance_window": reflect.TypeFor[MaintenanceWindow](),
 	}
 }
 
@@ -2850,10 +3974,14 @@ func (m *ContinuousTriggerConfiguration) SetMaintenanceWindow(ctx context.Contex
 }
 
 type ContinuousTriggerState struct {
+	// The number of consecutive unsuccessful runs. Resets to `0` after a
+	// healthy run and determines the exponential backoff before the next run.
 	ConsecutiveFailures types.Int64 `tfsdk:"consecutive_failures"`
-
+	// Whether the trigger is delaying the next run with exponential backoff
+	// after repeated failures.
 	IsBackingOff types.Bool `tfsdk:"is_backing_off"`
-
+	// The time at which the trigger next attempts to start a run, in epoch
+	// milliseconds.
 	NextAttemptMs types.Int64 `tfsdk:"next_attempt_ms"`
 }
 
@@ -2926,6 +4054,12 @@ type CreateJob struct {
 	// An optional description for the job. The maximum length is 27700
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// Edit mode of the job.
 	//
 	// * `UI_LOCKED`: The job is in a locked UI state and cannot be modified. *
@@ -2934,17 +4068,23 @@ type CreateJob struct {
 	// An optional set of email addresses that is notified when runs of this job
 	// begin or complete as well as when this job is deleted.
 	EmailNotifications types.Object `tfsdk:"email_notifications"`
+	// Named environment-variable entries that tasks can reference by key from
+	// `TaskSettings.environment_variables_key`. Each entry's `spec` holds
+	// inline `variables` and optional `.env` `files`. Maximum 10 entries per
+	// job. A task can reference at most one entry from this list.
+	EnvironmentVariables types.List `tfsdk:"environment_variables"`
 	// A list of task execution environment specifications that can be
 	// referenced by tasks that use serverless compute or a compute resource
 	// that uses Environments mode.
 	//
 	// For notebook tasks that use serverless compute or a compute resource that
-	// uses Environments mode, if the environment_key is not specified, the
+	// uses Environments mode, if the `environment_key` is not specified, the
 	// notebook environment will be used if present. If a jobs environment is
-	// specified, it will override the notebook environment. For other tasks
-	// that use serverless compute or a compute resource that uses Environments
-	// mode, the task environment is required to be specified using
-	// environment_key in the task settings.
+	// specified, it will override the notebook environment.
+	//
+	// For other tasks that use serverless compute or a compute resource that
+	// uses Environments mode, the task environment is required to be specified
+	// using `environment_key` in the task settings.
 	Environments types.List `tfsdk:"environment"`
 	// Used to tell what is the format of the job. This field is ignored in
 	// Create/Update/Reset calls. When using the Jobs API 2.1 this value is
@@ -2961,7 +4101,7 @@ type CreateJob struct {
 	// Note: dbt and SQL File tasks support only version-controlled sources. If
 	// dbt or SQL File tasks are used, `git_source` must be defined on the job.
 	GitSource types.Object `tfsdk:"git_source"`
-
+	// An optional set of health rules that can be defined for this job.
 	Health types.Object `tfsdk:"health"`
 	// A list of job cluster specifications that can be shared and reused by
 	// tasks of this job. Libraries cannot be declared in a shared job cluster.
@@ -2989,17 +4129,18 @@ type CreateJob struct {
 	// Job-level parameter definitions
 	Parameters types.List `tfsdk:"parameter"`
 	// Path of the job parent folder in workspace file tree. If absent, the job
-	// doesn't have a workspace object.
+	// doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
 	ParentPath types.String `tfsdk:"parent_path"`
 	// The performance mode on a serverless job. This field determines the level
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.Object `tfsdk:"queue"`
@@ -3034,8 +4175,7 @@ type CreateJob struct {
 	Trigger types.Object `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -3091,6 +4231,25 @@ func (to *CreateJob) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Cr
 				// Recursively sync the fields of EmailNotifications
 				toEmailNotifications.SyncFieldsDuringCreateOrUpdate(ctx, fromEmailNotifications)
 				to.SetEmailNotifications(ctx, toEmailNotifications)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				// Recursively sync the fields of each EnvironmentVariables element by position.
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -3205,6 +4364,12 @@ func (to *CreateJob) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Cr
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
 	if !from.Tasks.IsNull() && !from.Tasks.IsUnknown() && to.Tasks.IsNull() && len(from.Tasks.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Tasks, and the deserialized field value is Null,
@@ -3303,6 +4468,24 @@ func (to *CreateJob) SyncFieldsDuringRead(ctx context.Context, from CreateJob) {
 			if fromEmailNotifications, ok := from.GetEmailNotifications(ctx); ok {
 				toEmailNotifications.SyncFieldsDuringRead(ctx, fromEmailNotifications)
 				to.SetEmailNotifications(ctx, toEmailNotifications)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringRead(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -3408,6 +4591,12 @@ func (to *CreateJob) SyncFieldsDuringRead(ctx context.Context, from CreateJob) {
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
 	if !from.Tasks.IsNull() && !from.Tasks.IsUnknown() && to.Tasks.IsNull() && len(from.Tasks.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Tasks, and the deserialized field value is Null,
@@ -3468,8 +4657,10 @@ func (m CreateJob) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["continuous"] = attrs["continuous"].SetOptional()
 	attrs["deployment"] = attrs["deployment"].SetOptional()
 	attrs["description"] = attrs["description"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["edit_mode"] = attrs["edit_mode"].SetOptional()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
+	attrs["environment_variables"] = attrs["environment_variables"].SetOptional()
 	attrs["environment"] = attrs["environment"].SetOptional()
 	attrs["format"] = attrs["format"].SetOptional()
 	attrs["git_source"] = attrs["git_source"].SetOptional()
@@ -3504,24 +4695,25 @@ func (m CreateJob) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m CreateJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list":   reflect.TypeOf(JobAccessControlRequest{}),
-		"continuous":            reflect.TypeOf(Continuous{}),
-		"deployment":            reflect.TypeOf(JobDeployment{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications{}),
-		"environment":           reflect.TypeOf(JobEnvironment{}),
-		"git_source":            reflect.TypeOf(GitSource{}),
-		"health":                reflect.TypeOf(JobsHealthRules{}),
-		"job_cluster":           reflect.TypeOf(JobCluster{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings{}),
-		"parameter":             reflect.TypeOf(JobParameterDefinition{}),
-		"queue":                 reflect.TypeOf(QueueSettings{}),
-		"run_as":                reflect.TypeOf(JobRunAs{}),
-		"schedule":              reflect.TypeOf(CronSchedule{}),
-		"tags":                  reflect.TypeOf(types.String{}),
-		"task":                  reflect.TypeOf(Task{}),
-		"trigger":               reflect.TypeOf(TriggerSettings{}),
-		"triggers":              reflect.TypeOf(TriggerConfiguration{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications{}),
+		"access_control_list":   reflect.TypeFor[JobAccessControlRequest](),
+		"continuous":            reflect.TypeFor[Continuous](),
+		"deployment":            reflect.TypeFor[JobDeployment](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables](),
+		"environment":           reflect.TypeFor[JobEnvironment](),
+		"git_source":            reflect.TypeFor[GitSource](),
+		"health":                reflect.TypeFor[JobsHealthRules](),
+		"job_cluster":           reflect.TypeFor[JobCluster](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings](),
+		"parameter":             reflect.TypeFor[JobParameterDefinition](),
+		"queue":                 reflect.TypeFor[QueueSettings](),
+		"run_as":                reflect.TypeFor[JobRunAs](),
+		"schedule":              reflect.TypeFor[CronSchedule](),
+		"tags":                  reflect.TypeFor[types.String](),
+		"task":                  reflect.TypeFor[Task](),
+		"trigger":               reflect.TypeFor[TriggerSettings](),
+		"triggers":              reflect.TypeFor[TriggerConfiguration](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -3537,8 +4729,10 @@ func (m CreateJob) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"continuous":            m.Continuous,
 			"deployment":            m.Deployment,
 			"description":           m.Description,
+			"duration_target":       m.DurationTarget,
 			"edit_mode":             m.EditMode,
 			"email_notifications":   m.EmailNotifications,
+			"environment_variables": m.EnvironmentVariables,
 			"environment":           m.Environments,
 			"format":                m.Format,
 			"git_source":            m.GitSource,
@@ -3574,8 +4768,12 @@ func (m CreateJob) Type(ctx context.Context) attr.Type {
 			"continuous":          Continuous{}.Type(ctx),
 			"deployment":          JobDeployment{}.Type(ctx),
 			"description":         types.StringType,
+			"duration_target":     types.StringType,
 			"edit_mode":           types.StringType,
 			"email_notifications": JobEmailNotifications{}.Type(ctx),
+			"environment_variables": basetypes.ListType{
+				ElemType: JobEnvironmentVariables{}.Type(ctx),
+			},
 			"environment": basetypes.ListType{
 				ElemType: JobEnvironment{}.Type(ctx),
 			},
@@ -3712,6 +4910,32 @@ func (m *CreateJob) GetEmailNotifications(ctx context.Context) (JobEmailNotifica
 func (m *CreateJob) SetEmailNotifications(ctx context.Context, v JobEmailNotifications) {
 	vs := v.ToObjectValue(ctx)
 	m.EmailNotifications = vs
+}
+
+// GetEnvironmentVariables returns the value of the EnvironmentVariables field in CreateJob as
+// a slice of JobEnvironmentVariables values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateJob) GetEnvironmentVariables(ctx context.Context) ([]JobEnvironmentVariables, bool) {
+	if m.EnvironmentVariables.IsNull() || m.EnvironmentVariables.IsUnknown() {
+		return nil, false
+	}
+	var v []JobEnvironmentVariables
+	d := m.EnvironmentVariables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironmentVariables sets the value of the EnvironmentVariables field in CreateJob.
+func (m *CreateJob) SetEnvironmentVariables(ctx context.Context, v []JobEnvironmentVariables) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EnvironmentVariables = types.ListValueMust(t, vs)
 }
 
 // GetEnvironments returns the value of the Environments field in CreateJob as
@@ -4179,7 +5403,7 @@ func (m CronSchedule) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CronSchedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_condition": reflect.TypeOf(SqlConditionConfiguration{}),
+		"sql_condition": reflect.TypeFor[SqlConditionConfiguration](),
 	}
 }
 
@@ -4361,7 +5585,7 @@ func (m DashboardPageSnapshot) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m DashboardPageSnapshot) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"widget_error_details": reflect.TypeOf(WidgetErrorDetail{}),
+		"widget_error_details": reflect.TypeFor[WidgetErrorDetail](),
 	}
 }
 
@@ -4439,6 +5663,12 @@ type DashboardTask struct {
 }
 
 func (to *DashboardTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DashboardTask) {
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() && to.Filters.IsNull() && len(from.Filters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Filters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Filters = from.Filters
+	}
 	if !from.Subscription.IsNull() && !from.Subscription.IsUnknown() {
 		if toSubscription, ok := to.GetSubscription(ctx); ok {
 			if fromSubscription, ok := from.GetSubscription(ctx); ok {
@@ -4451,6 +5681,12 @@ func (to *DashboardTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 }
 
 func (to *DashboardTask) SyncFieldsDuringRead(ctx context.Context, from DashboardTask) {
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() && to.Filters.IsNull() && len(from.Filters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Filters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Filters = from.Filters
+	}
 	if !from.Subscription.IsNull() && !from.Subscription.IsUnknown() {
 		if toSubscription, ok := to.GetSubscription(ctx); ok {
 			if fromSubscription, ok := from.GetSubscription(ctx); ok {
@@ -4479,8 +5715,8 @@ func (m DashboardTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m DashboardTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters":      reflect.TypeOf(types.String{}),
-		"subscription": reflect.TypeOf(Subscription{}),
+		"filters":      reflect.TypeFor[types.String](),
+		"subscription": reflect.TypeFor[Subscription](),
 	}
 }
 
@@ -4626,7 +5862,7 @@ func (m DashboardTaskOutput) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m DashboardTaskOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"page_snapshots": reflect.TypeOf(DashboardPageSnapshot{}),
+		"page_snapshots": reflect.TypeFor[DashboardPageSnapshot](),
 	}
 }
 
@@ -4868,7 +6104,7 @@ func (m DbtCloudTaskOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m DbtCloudTaskOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_cloud_job_run_output": reflect.TypeOf(DbtCloudJobRunStep{}),
+		"dbt_cloud_job_run_output": reflect.TypeFor[DbtCloudJobRunStep](),
 	}
 }
 
@@ -4935,9 +6171,21 @@ type DbtOutput struct {
 }
 
 func (to *DbtOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DbtOutput) {
+	if !from.ArtifactsHeaders.IsNull() && !from.ArtifactsHeaders.IsUnknown() && to.ArtifactsHeaders.IsNull() && len(from.ArtifactsHeaders.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for ArtifactsHeaders, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.ArtifactsHeaders = from.ArtifactsHeaders
+	}
 }
 
 func (to *DbtOutput) SyncFieldsDuringRead(ctx context.Context, from DbtOutput) {
+	if !from.ArtifactsHeaders.IsNull() && !from.ArtifactsHeaders.IsUnknown() && to.ArtifactsHeaders.IsNull() && len(from.ArtifactsHeaders.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for ArtifactsHeaders, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.ArtifactsHeaders = from.ArtifactsHeaders
+	}
 }
 
 func (m DbtOutput) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -4956,7 +6204,7 @@ func (m DbtOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m DbtOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"artifacts_headers": reflect.TypeOf(types.String{}),
+		"artifacts_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5215,7 +6463,7 @@ func (m DbtPlatformTaskOutput) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m DbtPlatformTaskOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_platform_job_run_output": reflect.TypeOf(DbtPlatformJobRunStep{}),
+		"dbt_platform_job_run_output": reflect.TypeFor[DbtPlatformJobRunStep](),
 	}
 }
 
@@ -5337,7 +6585,7 @@ func (m DbtTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m DbtTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(types.String{}),
+		"commands": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5497,6 +6745,114 @@ func (m DeleteRun) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A Unity Catalog Delta table input source. The function is applied to each
+// row.
+type DeltaTableSource struct {
+	// Name of the column holding the content the function is applied to.
+	InputColumn types.String `tfsdk:"input_column"`
+	// Columns that together identify a row across incremental runs, so results
+	// can be matched back to their source rows. When unset, the task derives an
+	// implicit key from Delta row tracking. If row tracking is also disabled
+	// there is no stable key, so each run reprocesses the entire source (a full
+	// refresh) rather than only the changed rows; set a key column or enable
+	// row tracking to keep runs incremental.
+	MergeKeyColumns types.List `tfsdk:"merge_key_columns"`
+	// Fully qualified three-part name of the source table
+	// (catalog.schema.table).
+	TableName types.String `tfsdk:"table_name"`
+}
+
+func (to *DeltaTableSource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DeltaTableSource) {
+	if !from.MergeKeyColumns.IsNull() && !from.MergeKeyColumns.IsUnknown() && to.MergeKeyColumns.IsNull() && len(from.MergeKeyColumns.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MergeKeyColumns, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MergeKeyColumns = from.MergeKeyColumns
+	}
+}
+
+func (to *DeltaTableSource) SyncFieldsDuringRead(ctx context.Context, from DeltaTableSource) {
+	if !from.MergeKeyColumns.IsNull() && !from.MergeKeyColumns.IsUnknown() && to.MergeKeyColumns.IsNull() && len(from.MergeKeyColumns.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MergeKeyColumns, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MergeKeyColumns = from.MergeKeyColumns
+	}
+}
+
+func (m DeltaTableSource) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["input_column"] = attrs["input_column"].SetRequired()
+	attrs["merge_key_columns"] = attrs["merge_key_columns"].SetOptional()
+	attrs["table_name"] = attrs["table_name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DeltaTableSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DeltaTableSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"merge_key_columns": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DeltaTableSource
+// only implements ToObjectValue() and Type().
+func (m DeltaTableSource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"input_column":      m.InputColumn,
+			"merge_key_columns": m.MergeKeyColumns,
+			"table_name":        m.TableName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DeltaTableSource) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"input_column": types.StringType,
+			"merge_key_columns": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"table_name": types.StringType,
+		},
+	}
+}
+
+// GetMergeKeyColumns returns the value of the MergeKeyColumns field in DeltaTableSource as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *DeltaTableSource) GetMergeKeyColumns(ctx context.Context) ([]types.String, bool) {
+	if m.MergeKeyColumns.IsNull() || m.MergeKeyColumns.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.MergeKeyColumns.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMergeKeyColumns sets the value of the MergeKeyColumns field in DeltaTableSource.
+func (m *DeltaTableSource) SetMergeKeyColumns(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["merge_key_columns"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.MergeKeyColumns = types.ListValueMust(t, vs)
+}
+
 // DeploymentSpec: configuration for one deployment within an AiRuntimeTask.
 // Each entry in `AiRuntimeTask.deployments` describes a group of nodes that
 // share the same command and compute. Many single-program training algorithms
@@ -5511,12 +6867,12 @@ type DeploymentSpec struct {
 	//
 	// Example script contents:
 	//
-	// # Plain Python: python train.py --epochs 10
+	// ```bash # Plain Python: python train.py --epochs 10
 	//
 	// # Multi-GPU via accelerate: accelerate launch train.py --config
 	// config.yaml
 	//
-	// # Distributed via torchrun: torchrun --nproc_per_node=8 train.py
+	// # Distributed via torchrun: torchrun --nproc_per_node=8 train.py ```
 	CommandPath types.String `tfsdk:"command_path"`
 	// Compute resources allocated to each node in this deployment.
 	Compute types.Object `tfsdk:"compute"`
@@ -5551,7 +6907,7 @@ func (to *DeploymentSpec) SyncFieldsDuringRead(ctx context.Context, from Deploym
 }
 
 func (m DeploymentSpec) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
-	attrs["command_path"] = attrs["command_path"].SetRequired()
+	attrs["command_path"] = attrs["command_path"].SetOptional()
 	attrs["compute"] = attrs["compute"].SetRequired()
 	attrs["name"] = attrs["name"].SetOptional()
 
@@ -5567,7 +6923,7 @@ func (m DeploymentSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m DeploymentSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute": reflect.TypeOf(ComputeSpec{}),
+		"compute": reflect.TypeFor[ComputeSpec](),
 	}
 }
 
@@ -5835,8 +7191,8 @@ func (m EnforcePolicyComplianceResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m EnforcePolicyComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_cluster_changes": reflect.TypeOf(EnforcePolicyComplianceForJobResponseJobClusterSettingsChange{}),
-		"settings":            reflect.TypeOf(JobSettings{}),
+		"job_cluster_changes": reflect.TypeFor[EnforcePolicyComplianceForJobResponseJobClusterSettingsChange](),
+		"settings":            reflect.TypeFor[JobSettings](),
 	}
 }
 
@@ -5983,7 +7339,7 @@ func (m ExportRunOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m ExportRunOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"views": reflect.TypeOf(ViewItem{}),
+		"views": reflect.TypeFor[ViewItem](),
 	}
 }
 
@@ -6284,8 +7640,8 @@ func (m ForEachStats) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ForEachStats) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_message_stats": reflect.TypeOf(ForEachTaskErrorMessageStats{}),
-		"task_run_stats":      reflect.TypeOf(ForEachTaskTaskRunStats{}),
+		"error_message_stats": reflect.TypeFor[ForEachTaskErrorMessageStats](),
+		"task_run_stats":      reflect.TypeFor[ForEachTaskTaskRunStats](),
 	}
 }
 
@@ -6416,7 +7772,7 @@ func (m ForEachTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ForEachTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"task": reflect.TypeOf(Task{}),
+		"task": reflect.TypeFor[Task](),
 	}
 }
 
@@ -6686,7 +8042,7 @@ func (m GenAiComputeTask) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GenAiComputeTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"compute": reflect.TypeOf(ComputeConfig{}),
+		"compute": reflect.TypeFor[ComputeConfig](),
 	}
 }
 
@@ -6860,7 +8216,7 @@ func (m GetJobPermissionLevelsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GetJobPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(JobPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[JobPermissionsDescription](),
 	}
 }
 
@@ -7084,9 +8440,21 @@ type GetPolicyComplianceResponse struct {
 }
 
 func (to *GetPolicyComplianceResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetPolicyComplianceResponse) {
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (to *GetPolicyComplianceResponse) SyncFieldsDuringRead(ctx context.Context, from GetPolicyComplianceResponse) {
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (m GetPolicyComplianceResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -7105,7 +8473,7 @@ func (m GetPolicyComplianceResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GetPolicyComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"violations": reflect.TypeOf(types.String{}),
+		"violations": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7344,7 +8712,8 @@ type GitSource struct {
 	// Unique identifier of the service used to host the Git repository. The
 	// value is case insensitive.
 	GitProvider types.String `tfsdk:"provider"`
-
+	// Read-only state of the remote repository at the time the job was run.
+	// This field is only included on job runs.
 	GitSnapshot types.Object `tfsdk:"git_snapshot"`
 	// Name of the tag to be checked out and used by this job. This field cannot
 	// be specified in conjunction with git_branch or git_commit.
@@ -7354,7 +8723,8 @@ type GitSource struct {
 	// The source of the job specification in the remote repository when the job
 	// is source controlled.
 	JobSource types.Object `tfsdk:"job_source"`
-
+	// Sparse checkout settings for the repository. When set, only the
+	// directories listed in `patterns` are checked out.
 	SparseCheckout types.Object `tfsdk:"sparse_checkout"`
 }
 
@@ -7437,9 +8807,9 @@ func (m GitSource) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m GitSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_snapshot":    reflect.TypeOf(GitSnapshot{}),
-		"job_source":      reflect.TypeOf(JobSource{}),
-		"sparse_checkout": reflect.TypeOf(SparseCheckout{}),
+		"git_snapshot":    reflect.TypeFor[GitSnapshot](),
+		"job_source":      reflect.TypeFor[JobSource](),
+		"sparse_checkout": reflect.TypeFor[SparseCheckout](),
 	}
 }
 
@@ -7550,6 +8920,96 @@ func (m *GitSource) GetSparseCheckout(ctx context.Context) (SparseCheckout, bool
 func (m *GitSource) SetSparseCheckout(ctx context.Context, v SparseCheckout) {
 	vs := v.ToObjectValue(ctx)
 	m.SparseCheckout = vs
+}
+
+// Configuration for Power BI incremental refresh applied to all IMPORT mode
+// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
+// use date-based partitioning for incremental imports instead of full
+// refreshes. The refresh windows and mode are shared across all tables; the
+// partition column is specified per-table on PowerBiTable.
+type IncrementalRefreshConfig struct {
+	// Granularity for the archive window. Default: MONTH
+	ArchiveWindowGranularity types.String `tfsdk:"archive_window_granularity"`
+	// Number of periods in the archive window (total data retained). Must be
+	// greater than the refresh window when using the same granularity. Default:
+	// 3 (with YEAR granularity = 3 years)
+	ArchiveWindowPeriods types.Int64 `tfsdk:"archive_window_periods"`
+	// If true, Power BI will check whether data has changed in each partition
+	// before reimporting. Partitions with unchanged data are skipped, reducing
+	// refresh cost further. Uses MAX(datetime_column) as the change detector.
+	DetectDataChanges types.Bool `tfsdk:"detect_data_changes"`
+	// The refresh policy mode. Hybrid adds a real-time DirectQuery partition
+	// for the most recent data; Import uses only batch-imported partitions.
+	// Default: HYBRID
+	Mode types.String `tfsdk:"mode"`
+	// If true, only refresh complete periods (e.g., skip today's partial data).
+	OnlyRefreshCompletePeriods types.Bool `tfsdk:"only_refresh_complete_periods"`
+	// Granularity for the refresh window. Default: DAY
+	RefreshWindowGranularity types.String `tfsdk:"refresh_window_granularity"`
+	// Number of periods in the rolling refresh window. Partitions within this
+	// window are re-imported on each refresh. Default: 1
+	RefreshWindowPeriods types.Int64 `tfsdk:"refresh_window_periods"`
+}
+
+func (to *IncrementalRefreshConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IncrementalRefreshConfig) {
+}
+
+func (to *IncrementalRefreshConfig) SyncFieldsDuringRead(ctx context.Context, from IncrementalRefreshConfig) {
+}
+
+func (m IncrementalRefreshConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["archive_window_granularity"] = attrs["archive_window_granularity"].SetOptional()
+	attrs["archive_window_periods"] = attrs["archive_window_periods"].SetOptional()
+	attrs["detect_data_changes"] = attrs["detect_data_changes"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["only_refresh_complete_periods"] = attrs["only_refresh_complete_periods"].SetOptional()
+	attrs["refresh_window_granularity"] = attrs["refresh_window_granularity"].SetOptional()
+	attrs["refresh_window_periods"] = attrs["refresh_window_periods"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in IncrementalRefreshConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m IncrementalRefreshConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, IncrementalRefreshConfig
+// only implements ToObjectValue() and Type().
+func (m IncrementalRefreshConfig) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"archive_window_granularity":    m.ArchiveWindowGranularity,
+			"archive_window_periods":        m.ArchiveWindowPeriods,
+			"detect_data_changes":           m.DetectDataChanges,
+			"mode":                          m.Mode,
+			"only_refresh_complete_periods": m.OnlyRefreshCompletePeriods,
+			"refresh_window_granularity":    m.RefreshWindowGranularity,
+			"refresh_window_periods":        m.RefreshWindowPeriods,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m IncrementalRefreshConfig) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"archive_window_granularity":    types.StringType,
+			"archive_window_periods":        types.Int64Type,
+			"detect_data_changes":           types.BoolType,
+			"mode":                          types.StringType,
+			"only_refresh_complete_periods": types.BoolType,
+			"refresh_window_granularity":    types.StringType,
+			"refresh_window_periods":        types.Int64Type,
+		},
+	}
 }
 
 // Job was retrieved successfully.
@@ -7702,9 +9162,9 @@ func (m Job) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 // SDK values.
 func (m Job) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"settings":        reflect.TypeOf(JobSettings{}),
-		"trigger_details": reflect.TypeOf(TriggerDetails{}),
-		"trigger_state":   reflect.TypeOf(TriggerStateProto{}),
+		"settings":        reflect.TypeFor[JobSettings](),
+		"trigger_details": reflect.TypeFor[TriggerDetails](),
+		"trigger_state":   reflect.TypeFor[TriggerStateProto](),
 	}
 }
 
@@ -7964,7 +9424,7 @@ func (m JobAccessControlResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m JobAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(JobPermission{}),
+		"all_permissions": reflect.TypeFor[JobPermission](),
 	}
 }
 
@@ -8031,6 +9491,10 @@ type JobCluster struct {
 	JobClusterKey types.String `tfsdk:"job_cluster_key"`
 	// If new_cluster, a description of a cluster that is created for each task.
 	NewCluster types.Object `tfsdk:"new_cluster"`
+	// Serverless compute settings for this cluster. At most one job cluster per
+	// job may set this field; the rate limit defined on the referenced policy
+	// applies across all tasks bound to this cluster.
+	ServerlessCompute types.Object `tfsdk:"serverless_compute"`
 	// The ID of the serverless compute object to bind this cluster to. At most
 	// one JobCluster per job may set this field; the rate limit defined on the
 	// referenced serverless compute applies across all tasks bound to this
@@ -8048,6 +9512,15 @@ func (to *JobCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from J
 			}
 		}
 	}
+	if !from.ServerlessCompute.IsNull() && !from.ServerlessCompute.IsUnknown() {
+		if toServerlessCompute, ok := to.GetServerlessCompute(ctx); ok {
+			if fromServerlessCompute, ok := from.GetServerlessCompute(ctx); ok {
+				// Recursively sync the fields of ServerlessCompute
+				toServerlessCompute.SyncFieldsDuringCreateOrUpdate(ctx, fromServerlessCompute)
+				to.SetServerlessCompute(ctx, toServerlessCompute)
+			}
+		}
+	}
 }
 
 func (to *JobCluster) SyncFieldsDuringRead(ctx context.Context, from JobCluster) {
@@ -8059,11 +9532,20 @@ func (to *JobCluster) SyncFieldsDuringRead(ctx context.Context, from JobCluster)
 			}
 		}
 	}
+	if !from.ServerlessCompute.IsNull() && !from.ServerlessCompute.IsUnknown() {
+		if toServerlessCompute, ok := to.GetServerlessCompute(ctx); ok {
+			if fromServerlessCompute, ok := from.GetServerlessCompute(ctx); ok {
+				toServerlessCompute.SyncFieldsDuringRead(ctx, fromServerlessCompute)
+				to.SetServerlessCompute(ctx, toServerlessCompute)
+			}
+		}
+	}
 }
 
 func (m JobCluster) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["job_cluster_key"] = attrs["job_cluster_key"].SetRequired()
 	attrs["new_cluster"] = attrs["new_cluster"].SetOptional()
+	attrs["serverless_compute"] = attrs["serverless_compute"].SetOptional()
 	attrs["serverless_compute_id"] = attrs["serverless_compute_id"].SetOptional()
 
 	return attrs
@@ -8078,7 +9560,8 @@ func (m JobCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m JobCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_cluster": reflect.TypeOf(compute_tf.ClusterSpec{}),
+		"new_cluster":        reflect.TypeFor[compute_tf.ClusterSpec](),
+		"serverless_compute": reflect.TypeFor[JobClusterServerlessCompute](),
 	}
 }
 
@@ -8091,6 +9574,7 @@ func (m JobCluster) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		map[string]attr.Value{
 			"job_cluster_key":       m.JobClusterKey,
 			"new_cluster":           m.NewCluster,
+			"serverless_compute":    m.ServerlessCompute,
 			"serverless_compute_id": m.ServerlessComputeId,
 		})
 }
@@ -8101,6 +9585,7 @@ func (m JobCluster) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"job_cluster_key":       types.StringType,
 			"new_cluster":           compute_tf.ClusterSpec{}.Type(ctx),
+			"serverless_compute":    JobClusterServerlessCompute{}.Type(ctx),
 			"serverless_compute_id": types.StringType,
 		},
 	}
@@ -8131,6 +9616,576 @@ func (m *JobCluster) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec
 	m.NewCluster = vs
 }
 
+// GetServerlessCompute returns the value of the ServerlessCompute field in JobCluster as
+// a JobClusterServerlessCompute value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobCluster) GetServerlessCompute(ctx context.Context) (JobClusterServerlessCompute, bool) {
+	var e JobClusterServerlessCompute
+	if m.ServerlessCompute.IsNull() || m.ServerlessCompute.IsUnknown() {
+		return e, false
+	}
+	var v JobClusterServerlessCompute
+	d := m.ServerlessCompute.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetServerlessCompute sets the value of the ServerlessCompute field in JobCluster.
+func (m *JobCluster) SetServerlessCompute(ctx context.Context, v JobClusterServerlessCompute) {
+	vs := v.ToObjectValue(ctx)
+	m.ServerlessCompute = vs
+}
+
+// Serverless compute settings for a job cluster.
+type JobClusterServerlessCompute struct {
+	// The ID of the serverless compute policy to apply to this cluster.
+	PolicyId types.String `tfsdk:"policy_id"`
+}
+
+func (to *JobClusterServerlessCompute) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobClusterServerlessCompute) {
+}
+
+func (to *JobClusterServerlessCompute) SyncFieldsDuringRead(ctx context.Context, from JobClusterServerlessCompute) {
+}
+
+func (m JobClusterServerlessCompute) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["policy_id"] = attrs["policy_id"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobClusterServerlessCompute.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobClusterServerlessCompute) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobClusterServerlessCompute
+// only implements ToObjectValue() and Type().
+func (m JobClusterServerlessCompute) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"policy_id": m.PolicyId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobClusterServerlessCompute) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"policy_id": types.StringType,
+		},
+	}
+}
+
+// A trigger that starts a run after every upstream job completes with a
+// configured status.
+type JobCompletionTriggerConfiguration struct {
+	// The status that all upstream jobs must have before this trigger fires.
+	// Defaults to SUCCESS.
+	IfStatus types.String `tfsdk:"if_status"`
+	// The upstream jobs to monitor. Each job must be in a workspace attached to
+	// the same Unity Catalog metastore as the downstream job. A maximum of 10
+	// jobs can be monitored.
+	Jobs types.List `tfsdk:"jobs"`
+}
+
+func (to *JobCompletionTriggerConfiguration) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompletionTriggerConfiguration) {
+	if !from.Jobs.IsNull() && !from.Jobs.IsUnknown() {
+		if toJobs, ok := to.GetJobs(ctx); ok {
+			if fromJobs, ok := from.GetJobs(ctx); ok {
+				// Recursively sync the fields of each Jobs element by position.
+				for i := range toJobs {
+					if i < len(fromJobs) {
+						toJobs[i].SyncFieldsDuringCreateOrUpdate(ctx, fromJobs[i])
+					}
+				}
+				to.SetJobs(ctx, toJobs)
+			}
+		}
+	}
+}
+
+func (to *JobCompletionTriggerConfiguration) SyncFieldsDuringRead(ctx context.Context, from JobCompletionTriggerConfiguration) {
+	if !from.Jobs.IsNull() && !from.Jobs.IsUnknown() {
+		if toJobs, ok := to.GetJobs(ctx); ok {
+			if fromJobs, ok := from.GetJobs(ctx); ok {
+				for i := range toJobs {
+					if i < len(fromJobs) {
+						toJobs[i].SyncFieldsDuringRead(ctx, fromJobs[i])
+					}
+				}
+				to.SetJobs(ctx, toJobs)
+			}
+		}
+	}
+}
+
+func (m JobCompletionTriggerConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["if_status"] = attrs["if_status"].SetOptional()
+	attrs["jobs"] = attrs["jobs"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobCompletionTriggerConfiguration.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobCompletionTriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"jobs": reflect.TypeFor[JobCompletionTriggerConfigurationMonitoredJob](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobCompletionTriggerConfiguration
+// only implements ToObjectValue() and Type().
+func (m JobCompletionTriggerConfiguration) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"if_status": m.IfStatus,
+			"jobs":      m.Jobs,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobCompletionTriggerConfiguration) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"if_status": types.StringType,
+			"jobs": basetypes.ListType{
+				ElemType: JobCompletionTriggerConfigurationMonitoredJob{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetJobs returns the value of the Jobs field in JobCompletionTriggerConfiguration as
+// a slice of JobCompletionTriggerConfigurationMonitoredJob values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobCompletionTriggerConfiguration) GetJobs(ctx context.Context) ([]JobCompletionTriggerConfigurationMonitoredJob, bool) {
+	if m.Jobs.IsNull() || m.Jobs.IsUnknown() {
+		return nil, false
+	}
+	var v []JobCompletionTriggerConfigurationMonitoredJob
+	d := m.Jobs.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobs sets the value of the Jobs field in JobCompletionTriggerConfiguration.
+func (m *JobCompletionTriggerConfiguration) SetJobs(ctx context.Context, v []JobCompletionTriggerConfigurationMonitoredJob) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["jobs"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Jobs = types.ListValueMust(t, vs)
+}
+
+// An upstream job to monitor by ID.
+type JobCompletionTriggerConfigurationMonitoredJob struct {
+	// The ID of the upstream job.
+	JobId types.String `tfsdk:"job_id"`
+	// The ID of the workspace containing the upstream job. This can differ from
+	// the caller's workspace and downstream services enforce correct
+	// entitlements and CAN_VIEW permissions for the user + job combination.
+	WorkspaceId types.String `tfsdk:"workspace_id"`
+}
+
+func (to *JobCompletionTriggerConfigurationMonitoredJob) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompletionTriggerConfigurationMonitoredJob) {
+}
+
+func (to *JobCompletionTriggerConfigurationMonitoredJob) SyncFieldsDuringRead(ctx context.Context, from JobCompletionTriggerConfigurationMonitoredJob) {
+}
+
+func (m JobCompletionTriggerConfigurationMonitoredJob) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["job_id"] = attrs["job_id"].SetOptional()
+	attrs["workspace_id"] = attrs["workspace_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobCompletionTriggerConfigurationMonitoredJob.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobCompletionTriggerConfigurationMonitoredJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobCompletionTriggerConfigurationMonitoredJob
+// only implements ToObjectValue() and Type().
+func (m JobCompletionTriggerConfigurationMonitoredJob) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"job_id":       m.JobId,
+			"workspace_id": m.WorkspaceId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobCompletionTriggerConfigurationMonitoredJob) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"job_id":       types.StringType,
+			"workspace_id": types.StringType,
+		},
+	}
+}
+
+// Contains the immutable set of upstream completions that triggered the run, in
+// configured jobs order
+type JobCompletionTriggerRunInfoDetails struct {
+	// The upstream job completions that fired the trigger, in the order in
+	// which the jobs are configured on the trigger.
+	CompletedJobs types.List `tfsdk:"completed_jobs"`
+}
+
+func (to *JobCompletionTriggerRunInfoDetails) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompletionTriggerRunInfoDetails) {
+	if !from.CompletedJobs.IsNull() && !from.CompletedJobs.IsUnknown() && to.CompletedJobs.IsNull() && len(from.CompletedJobs.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for CompletedJobs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.CompletedJobs = from.CompletedJobs
+	}
+	if !from.CompletedJobs.IsNull() && !from.CompletedJobs.IsUnknown() {
+		if toCompletedJobs, ok := to.GetCompletedJobs(ctx); ok {
+			if fromCompletedJobs, ok := from.GetCompletedJobs(ctx); ok {
+				// Recursively sync the fields of each CompletedJobs element by position.
+				for i := range toCompletedJobs {
+					if i < len(fromCompletedJobs) {
+						toCompletedJobs[i].SyncFieldsDuringCreateOrUpdate(ctx, fromCompletedJobs[i])
+					}
+				}
+				to.SetCompletedJobs(ctx, toCompletedJobs)
+			}
+		}
+	}
+}
+
+func (to *JobCompletionTriggerRunInfoDetails) SyncFieldsDuringRead(ctx context.Context, from JobCompletionTriggerRunInfoDetails) {
+	if !from.CompletedJobs.IsNull() && !from.CompletedJobs.IsUnknown() && to.CompletedJobs.IsNull() && len(from.CompletedJobs.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for CompletedJobs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.CompletedJobs = from.CompletedJobs
+	}
+	if !from.CompletedJobs.IsNull() && !from.CompletedJobs.IsUnknown() {
+		if toCompletedJobs, ok := to.GetCompletedJobs(ctx); ok {
+			if fromCompletedJobs, ok := from.GetCompletedJobs(ctx); ok {
+				for i := range toCompletedJobs {
+					if i < len(fromCompletedJobs) {
+						toCompletedJobs[i].SyncFieldsDuringRead(ctx, fromCompletedJobs[i])
+					}
+				}
+				to.SetCompletedJobs(ctx, toCompletedJobs)
+			}
+		}
+	}
+}
+
+func (m JobCompletionTriggerRunInfoDetails) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["completed_jobs"] = attrs["completed_jobs"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobCompletionTriggerRunInfoDetails.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobCompletionTriggerRunInfoDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"completed_jobs": reflect.TypeFor[CompletedJob](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobCompletionTriggerRunInfoDetails
+// only implements ToObjectValue() and Type().
+func (m JobCompletionTriggerRunInfoDetails) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"completed_jobs": m.CompletedJobs,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobCompletionTriggerRunInfoDetails) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"completed_jobs": basetypes.ListType{
+				ElemType: CompletedJob{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetCompletedJobs returns the value of the CompletedJobs field in JobCompletionTriggerRunInfoDetails as
+// a slice of CompletedJob values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobCompletionTriggerRunInfoDetails) GetCompletedJobs(ctx context.Context) ([]CompletedJob, bool) {
+	if m.CompletedJobs.IsNull() || m.CompletedJobs.IsUnknown() {
+		return nil, false
+	}
+	var v []CompletedJob
+	d := m.CompletedJobs.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCompletedJobs sets the value of the CompletedJobs field in JobCompletionTriggerRunInfoDetails.
+func (m *JobCompletionTriggerRunInfoDetails) SetCompletedJobs(ctx context.Context, v []CompletedJob) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["completed_jobs"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.CompletedJobs = types.ListValueMust(t, vs)
+}
+
+// Runtime state for a job completion trigger.
+type JobCompletionTriggerState struct {
+	// State for each configured upstream job, in the same order as `jobs`.
+	MonitoredJobStates types.List `tfsdk:"monitored_job_states"`
+}
+
+func (to *JobCompletionTriggerState) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompletionTriggerState) {
+	if !from.MonitoredJobStates.IsNull() && !from.MonitoredJobStates.IsUnknown() && to.MonitoredJobStates.IsNull() && len(from.MonitoredJobStates.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MonitoredJobStates, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MonitoredJobStates = from.MonitoredJobStates
+	}
+	if !from.MonitoredJobStates.IsNull() && !from.MonitoredJobStates.IsUnknown() {
+		if toMonitoredJobStates, ok := to.GetMonitoredJobStates(ctx); ok {
+			if fromMonitoredJobStates, ok := from.GetMonitoredJobStates(ctx); ok {
+				// Recursively sync the fields of each MonitoredJobStates element by position.
+				for i := range toMonitoredJobStates {
+					if i < len(fromMonitoredJobStates) {
+						toMonitoredJobStates[i].SyncFieldsDuringCreateOrUpdate(ctx, fromMonitoredJobStates[i])
+					}
+				}
+				to.SetMonitoredJobStates(ctx, toMonitoredJobStates)
+			}
+		}
+	}
+}
+
+func (to *JobCompletionTriggerState) SyncFieldsDuringRead(ctx context.Context, from JobCompletionTriggerState) {
+	if !from.MonitoredJobStates.IsNull() && !from.MonitoredJobStates.IsUnknown() && to.MonitoredJobStates.IsNull() && len(from.MonitoredJobStates.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MonitoredJobStates, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MonitoredJobStates = from.MonitoredJobStates
+	}
+	if !from.MonitoredJobStates.IsNull() && !from.MonitoredJobStates.IsUnknown() {
+		if toMonitoredJobStates, ok := to.GetMonitoredJobStates(ctx); ok {
+			if fromMonitoredJobStates, ok := from.GetMonitoredJobStates(ctx); ok {
+				for i := range toMonitoredJobStates {
+					if i < len(fromMonitoredJobStates) {
+						toMonitoredJobStates[i].SyncFieldsDuringRead(ctx, fromMonitoredJobStates[i])
+					}
+				}
+				to.SetMonitoredJobStates(ctx, toMonitoredJobStates)
+			}
+		}
+	}
+}
+
+func (m JobCompletionTriggerState) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["monitored_job_states"] = attrs["monitored_job_states"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobCompletionTriggerState.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobCompletionTriggerState) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"monitored_job_states": reflect.TypeFor[JobCompletionTriggerStateMonitoredJobState](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobCompletionTriggerState
+// only implements ToObjectValue() and Type().
+func (m JobCompletionTriggerState) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"monitored_job_states": m.MonitoredJobStates,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobCompletionTriggerState) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"monitored_job_states": basetypes.ListType{
+				ElemType: JobCompletionTriggerStateMonitoredJobState{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetMonitoredJobStates returns the value of the MonitoredJobStates field in JobCompletionTriggerState as
+// a slice of JobCompletionTriggerStateMonitoredJobState values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobCompletionTriggerState) GetMonitoredJobStates(ctx context.Context) ([]JobCompletionTriggerStateMonitoredJobState, bool) {
+	if m.MonitoredJobStates.IsNull() || m.MonitoredJobStates.IsUnknown() {
+		return nil, false
+	}
+	var v []JobCompletionTriggerStateMonitoredJobState
+	d := m.MonitoredJobStates.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMonitoredJobStates sets the value of the MonitoredJobStates field in JobCompletionTriggerState.
+func (m *JobCompletionTriggerState) SetMonitoredJobStates(ctx context.Context, v []JobCompletionTriggerStateMonitoredJobState) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["monitored_job_states"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.MonitoredJobStates = types.ListValueMust(t, vs)
+}
+
+type JobCompletionTriggerStateMonitoredJobState struct {
+	// Whether this job has contributed a matching completion toward the next
+	// trigger fire.
+	HasSeenCompletion types.Bool `tfsdk:"has_seen_completion"`
+	// Whether the upstream job was missing or deleted when last observed by
+	// this trigger. Omitted when deletion status is unknown. This observation
+	// may become stale while the trigger is paused or evaluation cannot access
+	// the upstream job.
+	IsDeleted types.Bool `tfsdk:"is_deleted"`
+	// The ID of the upstream job. For a job monitored by name, the ID of the
+	// job that the name last resolved to. Omitted until the name resolves to a
+	// job.
+	JobId types.String `tfsdk:"job_id"`
+	// The completion time of the latest matching upstream run observed by the
+	// trigger.
+	LastSeenCompletionTime timetypes.RFC3339 `tfsdk:"last_seen_completion_time"`
+	// The termination code of the latest matching upstream run observed by the
+	// trigger.
+	LastSeenResult types.String `tfsdk:"last_seen_result"`
+	// The ID of the latest matching upstream run observed by the trigger.
+	LastSeenRunId types.String `tfsdk:"last_seen_run_id"`
+	// The termination code of the latest upstream run if it does not satisfy
+	// `if_status`. Unset when the latest run matches or no run has been
+	// observed.
+	LatestNonMatchingResult types.String `tfsdk:"latest_non_matching_result"`
+	// The ID of the workspace containing the upstream job.
+	WorkspaceId types.String `tfsdk:"workspace_id"`
+}
+
+func (to *JobCompletionTriggerStateMonitoredJobState) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompletionTriggerStateMonitoredJobState) {
+}
+
+func (to *JobCompletionTriggerStateMonitoredJobState) SyncFieldsDuringRead(ctx context.Context, from JobCompletionTriggerStateMonitoredJobState) {
+}
+
+func (m JobCompletionTriggerStateMonitoredJobState) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["has_seen_completion"] = attrs["has_seen_completion"].SetComputed()
+	attrs["is_deleted"] = attrs["is_deleted"].SetComputed()
+	attrs["job_id"] = attrs["job_id"].SetComputed()
+	attrs["last_seen_completion_time"] = attrs["last_seen_completion_time"].SetComputed()
+	attrs["last_seen_result"] = attrs["last_seen_result"].SetComputed()
+	attrs["last_seen_run_id"] = attrs["last_seen_run_id"].SetComputed()
+	attrs["latest_non_matching_result"] = attrs["latest_non_matching_result"].SetComputed()
+	attrs["workspace_id"] = attrs["workspace_id"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobCompletionTriggerStateMonitoredJobState.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobCompletionTriggerStateMonitoredJobState) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobCompletionTriggerStateMonitoredJobState
+// only implements ToObjectValue() and Type().
+func (m JobCompletionTriggerStateMonitoredJobState) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"has_seen_completion":        m.HasSeenCompletion,
+			"is_deleted":                 m.IsDeleted,
+			"job_id":                     m.JobId,
+			"last_seen_completion_time":  m.LastSeenCompletionTime,
+			"last_seen_result":           m.LastSeenResult,
+			"last_seen_run_id":           m.LastSeenRunId,
+			"latest_non_matching_result": m.LatestNonMatchingResult,
+			"workspace_id":               m.WorkspaceId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobCompletionTriggerStateMonitoredJobState) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"has_seen_completion":        types.BoolType,
+			"is_deleted":                 types.BoolType,
+			"job_id":                     types.StringType,
+			"last_seen_completion_time":  timetypes.RFC3339{}.Type(ctx),
+			"last_seen_result":           types.StringType,
+			"last_seen_run_id":           types.StringType,
+			"latest_non_matching_result": types.StringType,
+			"workspace_id":               types.StringType,
+		},
+	}
+}
+
 type JobCompliance struct {
 	// Whether this job is in compliance with the latest version of its policy.
 	IsCompliant types.Bool `tfsdk:"is_compliant"`
@@ -8145,9 +10200,21 @@ type JobCompliance struct {
 }
 
 func (to *JobCompliance) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobCompliance) {
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (to *JobCompliance) SyncFieldsDuringRead(ctx context.Context, from JobCompliance) {
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (m JobCompliance) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -8167,7 +10234,7 @@ func (m JobCompliance) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m JobCompliance) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"violations": reflect.TypeOf(types.String{}),
+		"violations": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8309,6 +10376,12 @@ type JobEmailNotifications struct {
 	// `TIMED_OUT` result_state. If this is not specified on job creation,
 	// reset, or update the list is empty, and notifications are not sent.
 	OnFailure types.List `tfsdk:"on_failure"`
+	// A list of email addresses to notify when platform-initiated maintenance
+	// completes for a continuous job.
+	OnMaintenanceComplete types.List `tfsdk:"on_maintenance_complete"`
+	// A list of email addresses to notify when platform-initiated maintenance
+	// starts for a continuous job.
+	OnMaintenanceStart types.List `tfsdk:"on_maintenance_start"`
 	// A list of email addresses to be notified when a run begins. If not
 	// specified on job creation, reset, or update, the list is empty, and
 	// notifications are not sent.
@@ -8341,6 +10414,18 @@ func (to *JobEmailNotifications) SyncFieldsDuringCreateOrUpdate(ctx context.Cont
 		// If a user specified a non-Null, empty list for OnFailure, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.OnFailure = from.OnFailure
+	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
 	}
 	if !from.OnStart.IsNull() && !from.OnStart.IsUnknown() && to.OnStart.IsNull() && len(from.OnStart.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -8375,6 +10460,18 @@ func (to *JobEmailNotifications) SyncFieldsDuringRead(ctx context.Context, from 
 		// set the resulting resource state to the empty list to match the planned value.
 		to.OnFailure = from.OnFailure
 	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
+	}
 	if !from.OnStart.IsNull() && !from.OnStart.IsUnknown() && to.OnStart.IsNull() && len(from.OnStart.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for OnStart, and the deserialized field value is Null,
@@ -8399,6 +10496,8 @@ func (m JobEmailNotifications) ApplySchemaCustomizations(attrs map[string]tfsche
 	attrs["no_alert_for_skipped_runs"] = attrs["no_alert_for_skipped_runs"].SetOptional()
 	attrs["on_duration_warning_threshold_exceeded"] = attrs["on_duration_warning_threshold_exceeded"].SetOptional()
 	attrs["on_failure"] = attrs["on_failure"].SetOptional()
+	attrs["on_maintenance_complete"] = attrs["on_maintenance_complete"].SetOptional()
+	attrs["on_maintenance_start"] = attrs["on_maintenance_start"].SetOptional()
 	attrs["on_start"] = attrs["on_start"].SetOptional()
 	attrs["on_streaming_backlog_exceeded"] = attrs["on_streaming_backlog_exceeded"].SetOptional()
 	attrs["on_success"] = attrs["on_success"].SetOptional()
@@ -8415,11 +10514,13 @@ func (m JobEmailNotifications) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m JobEmailNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(types.String{}),
-		"on_failure":                             reflect.TypeOf(types.String{}),
-		"on_start":                               reflect.TypeOf(types.String{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(types.String{}),
-		"on_success":                             reflect.TypeOf(types.String{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[types.String](),
+		"on_failure":                             reflect.TypeFor[types.String](),
+		"on_maintenance_complete":                reflect.TypeFor[types.String](),
+		"on_maintenance_start":                   reflect.TypeFor[types.String](),
+		"on_start":                               reflect.TypeFor[types.String](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[types.String](),
+		"on_success":                             reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8433,6 +10534,8 @@ func (m JobEmailNotifications) ToObjectValue(ctx context.Context) basetypes.Obje
 			"no_alert_for_skipped_runs":              m.NoAlertForSkippedRuns,
 			"on_duration_warning_threshold_exceeded": m.OnDurationWarningThresholdExceeded,
 			"on_failure":                             m.OnFailure,
+			"on_maintenance_complete":                m.OnMaintenanceComplete,
+			"on_maintenance_start":                   m.OnMaintenanceStart,
 			"on_start":                               m.OnStart,
 			"on_streaming_backlog_exceeded":          m.OnStreamingBacklogExceeded,
 			"on_success":                             m.OnSuccess,
@@ -8448,6 +10551,12 @@ func (m JobEmailNotifications) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"on_failure": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"on_maintenance_complete": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"on_maintenance_start": basetypes.ListType{
 				ElemType: types.StringType,
 			},
 			"on_start": basetypes.ListType{
@@ -8513,6 +10622,58 @@ func (m *JobEmailNotifications) SetOnFailure(ctx context.Context, v []types.Stri
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceComplete returns the value of the OnMaintenanceComplete field in JobEmailNotifications as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobEmailNotifications) GetOnMaintenanceComplete(ctx context.Context) ([]types.String, bool) {
+	if m.OnMaintenanceComplete.IsNull() || m.OnMaintenanceComplete.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.OnMaintenanceComplete.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceComplete sets the value of the OnMaintenanceComplete field in JobEmailNotifications.
+func (m *JobEmailNotifications) SetOnMaintenanceComplete(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_complete"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceComplete = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceStart returns the value of the OnMaintenanceStart field in JobEmailNotifications as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobEmailNotifications) GetOnMaintenanceStart(ctx context.Context) ([]types.String, bool) {
+	if m.OnMaintenanceStart.IsNull() || m.OnMaintenanceStart.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.OnMaintenanceStart.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceStart sets the value of the OnMaintenanceStart field in JobEmailNotifications.
+func (m *JobEmailNotifications) SetOnMaintenanceStart(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_start"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceStart = types.ListValueMust(t, vs)
 }
 
 // GetOnStart returns the value of the OnStart field in JobEmailNotifications as
@@ -8596,7 +10757,8 @@ func (m *JobEmailNotifications) SetOnSuccess(ctx context.Context, v []types.Stri
 type JobEnvironment struct {
 	// The key of an environment. It has to be unique within a job.
 	EnvironmentKey types.String `tfsdk:"environment_key"`
-
+	// The environment specification, including the environment version and the
+	// dependencies to install before a task runs.
 	Spec types.Object `tfsdk:"spec"`
 }
 
@@ -8639,7 +10801,7 @@ func (m JobEnvironment) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m JobEnvironment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec": reflect.TypeOf(compute_tf.Environment{}),
+		"spec": reflect.TypeFor[compute_tf.Environment](),
 	}
 }
 
@@ -8688,6 +10850,272 @@ func (m *JobEnvironment) GetSpec(ctx context.Context) (compute_tf.Environment, b
 func (m *JobEnvironment) SetSpec(ctx context.Context, v compute_tf.Environment) {
 	vs := v.ToObjectValue(ctx)
 	m.Spec = vs
+}
+
+// A named environment-variable entry, defined once at the job level and
+// referenced by key from one or more tasks. Entries live on
+// `JobSettings.environment_variables`, and tasks select one via
+// `TaskSettings.environment_variables_key`.
+type JobEnvironmentVariables struct {
+	// Identifier for this entry. Must be unique within
+	// `JobSettings.environment_variables`. Tasks reference it from
+	// `TaskSettings.environment_variables_key`.
+	EnvironmentVariablesKey types.String `tfsdk:"environment_variables_key"`
+	// The environment variable specification.
+	Spec types.Object `tfsdk:"spec"`
+}
+
+func (to *JobEnvironmentVariables) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobEnvironmentVariables) {
+	if !from.Spec.IsNull() && !from.Spec.IsUnknown() {
+		if toSpec, ok := to.GetSpec(ctx); ok {
+			if fromSpec, ok := from.GetSpec(ctx); ok {
+				// Recursively sync the fields of Spec
+				toSpec.SyncFieldsDuringCreateOrUpdate(ctx, fromSpec)
+				to.SetSpec(ctx, toSpec)
+			}
+		}
+	}
+}
+
+func (to *JobEnvironmentVariables) SyncFieldsDuringRead(ctx context.Context, from JobEnvironmentVariables) {
+	if !from.Spec.IsNull() && !from.Spec.IsUnknown() {
+		if toSpec, ok := to.GetSpec(ctx); ok {
+			if fromSpec, ok := from.GetSpec(ctx); ok {
+				toSpec.SyncFieldsDuringRead(ctx, fromSpec)
+				to.SetSpec(ctx, toSpec)
+			}
+		}
+	}
+}
+
+func (m JobEnvironmentVariables) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["environment_variables_key"] = attrs["environment_variables_key"].SetRequired()
+	attrs["spec"] = attrs["spec"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobEnvironmentVariables.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobEnvironmentVariables) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"spec": reflect.TypeFor[JobEnvironmentVariablesSpec](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobEnvironmentVariables
+// only implements ToObjectValue() and Type().
+func (m JobEnvironmentVariables) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"environment_variables_key": m.EnvironmentVariablesKey,
+			"spec":                      m.Spec,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobEnvironmentVariables) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"environment_variables_key": types.StringType,
+			"spec":                      JobEnvironmentVariablesSpec{}.Type(ctx),
+		},
+	}
+}
+
+// GetSpec returns the value of the Spec field in JobEnvironmentVariables as
+// a JobEnvironmentVariablesSpec value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobEnvironmentVariables) GetSpec(ctx context.Context) (JobEnvironmentVariablesSpec, bool) {
+	var e JobEnvironmentVariablesSpec
+	if m.Spec.IsNull() || m.Spec.IsUnknown() {
+		return e, false
+	}
+	var v JobEnvironmentVariablesSpec
+	d := m.Spec.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSpec sets the value of the Spec field in JobEnvironmentVariables.
+func (m *JobEnvironmentVariables) SetSpec(ctx context.Context, v JobEnvironmentVariablesSpec) {
+	vs := v.ToObjectValue(ctx)
+	m.Spec = vs
+}
+
+// The environment variables and files associated with a job environment
+// variable entry. Runtime environment variables override inline `variables`,
+// which override values from `files`, on duplicate keys.
+type JobEnvironmentVariablesSpec struct {
+	// Workspace (`/Workspace/...`) or UC Volumes (`/Volumes/...`) paths to
+	// `.env` files. Maximum 5 files. Files are read, parsed, and merged at task
+	// execution time, not at job creation or update API call time.
+	//
+	// File format: each line containing a variable must be exactly `KEY=VALUE`.
+	// Empty and whitespace-only lines, and lines beginning with `#`, are
+	// ignored. Keys must match the same regex as inlined variable names
+	// (`^[A-Za-z_][A-Za-z0-9_]*$`); the value continues to the end of the line.
+	// No other syntax is supported — no inline comments, no quoted values, no
+	// escape sequences, no variable interpolation. Any other line that does not
+	// match the `KEY=VALUE` shape fails the run.
+	//
+	// Size limits: maximum 32,768 bytes (32 KiB) per file on disk; maximum
+	// 1,024 bytes (1 KiB) per `KEY=VALUE` line combined. Files or lines
+	// exceeding these limits fail the run.
+	//
+	// On a duplicate key, the later file wins; `variables` override values from
+	// any file.
+	Files types.List `tfsdk:"files"`
+	// Environment variables specified directly as key/value pairs. Maximum 20
+	// entries.
+	//
+	// Each key must be 1 to 256 characters and match
+	// `^[A-Za-z_][A-Za-z0-9_]*$`: it must start with an ASCII letter or
+	// underscore and contain only ASCII letters, digits, and underscores. Each
+	// value can be any Unicode string of up to 512 characters, including an
+	// empty string.
+	Variables types.Map `tfsdk:"variables"`
+}
+
+func (to *JobEnvironmentVariablesSpec) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from JobEnvironmentVariablesSpec) {
+	if !from.Files.IsNull() && !from.Files.IsUnknown() && to.Files.IsNull() && len(from.Files.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Files, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Files = from.Files
+	}
+	if !from.Variables.IsNull() && !from.Variables.IsUnknown() && to.Variables.IsNull() && len(from.Variables.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Variables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Variables = from.Variables
+	}
+}
+
+func (to *JobEnvironmentVariablesSpec) SyncFieldsDuringRead(ctx context.Context, from JobEnvironmentVariablesSpec) {
+	if !from.Files.IsNull() && !from.Files.IsUnknown() && to.Files.IsNull() && len(from.Files.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Files, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Files = from.Files
+	}
+	if !from.Variables.IsNull() && !from.Variables.IsUnknown() && to.Variables.IsNull() && len(from.Variables.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Variables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Variables = from.Variables
+	}
+}
+
+func (m JobEnvironmentVariablesSpec) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["files"] = attrs["files"].SetOptional()
+	attrs["variables"] = attrs["variables"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in JobEnvironmentVariablesSpec.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m JobEnvironmentVariablesSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"files":     reflect.TypeFor[types.String](),
+		"variables": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, JobEnvironmentVariablesSpec
+// only implements ToObjectValue() and Type().
+func (m JobEnvironmentVariablesSpec) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"files":     m.Files,
+			"variables": m.Variables,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m JobEnvironmentVariablesSpec) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"files": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"variables": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetFiles returns the value of the Files field in JobEnvironmentVariablesSpec as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobEnvironmentVariablesSpec) GetFiles(ctx context.Context) ([]types.String, bool) {
+	if m.Files.IsNull() || m.Files.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Files.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFiles sets the value of the Files field in JobEnvironmentVariablesSpec.
+func (m *JobEnvironmentVariablesSpec) SetFiles(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["files"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Files = types.ListValueMust(t, vs)
+}
+
+// GetVariables returns the value of the Variables field in JobEnvironmentVariablesSpec as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobEnvironmentVariablesSpec) GetVariables(ctx context.Context) (map[string]types.String, bool) {
+	if m.Variables.IsNull() || m.Variables.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.Variables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetVariables sets the value of the Variables field in JobEnvironmentVariablesSpec.
+func (m *JobEnvironmentVariablesSpec) SetVariables(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Variables = types.MapValueMust(t, vs)
 }
 
 type JobNotificationSettings struct {
@@ -8900,7 +11328,7 @@ func (m JobPermission) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m JobPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9024,7 +11452,7 @@ func (m JobPermissions) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m JobPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(JobAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[JobAccessControlResponse](),
 	}
 }
 
@@ -9197,7 +11625,7 @@ func (m JobPermissionsRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m JobPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(JobAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[JobAccessControlRequest](),
 	}
 }
 
@@ -9337,6 +11765,12 @@ type JobSettings struct {
 	// An optional description for the job. The maximum length is 27700
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// Edit mode of the job.
 	//
 	// * `UI_LOCKED`: The job is in a locked UI state and cannot be modified. *
@@ -9345,17 +11779,23 @@ type JobSettings struct {
 	// An optional set of email addresses that is notified when runs of this job
 	// begin or complete as well as when this job is deleted.
 	EmailNotifications types.Object `tfsdk:"email_notifications"`
+	// Named environment-variable entries that tasks can reference by key from
+	// `TaskSettings.environment_variables_key`. Each entry's `spec` holds
+	// inline `variables` and optional `.env` `files`. Maximum 10 entries per
+	// job. A task can reference at most one entry from this list.
+	EnvironmentVariables types.List `tfsdk:"environment_variables"`
 	// A list of task execution environment specifications that can be
 	// referenced by tasks that use serverless compute or a compute resource
 	// that uses Environments mode.
 	//
 	// For notebook tasks that use serverless compute or a compute resource that
-	// uses Environments mode, if the environment_key is not specified, the
+	// uses Environments mode, if the `environment_key` is not specified, the
 	// notebook environment will be used if present. If a jobs environment is
-	// specified, it will override the notebook environment. For other tasks
-	// that use serverless compute or a compute resource that uses Environments
-	// mode, the task environment is required to be specified using
-	// environment_key in the task settings.
+	// specified, it will override the notebook environment.
+	//
+	// For other tasks that use serverless compute or a compute resource that
+	// uses Environments mode, the task environment is required to be specified
+	// using `environment_key` in the task settings.
 	Environments types.List `tfsdk:"environment"`
 	// Used to tell what is the format of the job. This field is ignored in
 	// Create/Update/Reset calls. When using the Jobs API 2.1 this value is
@@ -9372,7 +11812,7 @@ type JobSettings struct {
 	// Note: dbt and SQL File tasks support only version-controlled sources. If
 	// dbt or SQL File tasks are used, `git_source` must be defined on the job.
 	GitSource types.Object `tfsdk:"git_source"`
-
+	// An optional set of health rules that can be defined for this job.
 	Health types.Object `tfsdk:"health"`
 	// A list of job cluster specifications that can be shared and reused by
 	// tasks of this job. Libraries cannot be declared in a shared job cluster.
@@ -9400,17 +11840,18 @@ type JobSettings struct {
 	// Job-level parameter definitions
 	Parameters types.List `tfsdk:"parameter"`
 	// Path of the job parent folder in workspace file tree. If absent, the job
-	// doesn't have a workspace object.
+	// doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
 	ParentPath types.String `tfsdk:"parent_path"`
 	// The performance mode on a serverless job. This field determines the level
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.Object `tfsdk:"queue"`
@@ -9445,8 +11886,7 @@ type JobSettings struct {
 	Trigger types.Object `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -9483,6 +11923,25 @@ func (to *JobSettings) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 				// Recursively sync the fields of EmailNotifications
 				toEmailNotifications.SyncFieldsDuringCreateOrUpdate(ctx, fromEmailNotifications)
 				to.SetEmailNotifications(ctx, toEmailNotifications)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				// Recursively sync the fields of each EnvironmentVariables element by position.
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -9597,6 +12056,12 @@ func (to *JobSettings) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
 	if !from.Tasks.IsNull() && !from.Tasks.IsUnknown() && to.Tasks.IsNull() && len(from.Tasks.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Tasks, and the deserialized field value is Null,
@@ -9677,6 +12142,24 @@ func (to *JobSettings) SyncFieldsDuringRead(ctx context.Context, from JobSetting
 			if fromEmailNotifications, ok := from.GetEmailNotifications(ctx); ok {
 				toEmailNotifications.SyncFieldsDuringRead(ctx, fromEmailNotifications)
 				to.SetEmailNotifications(ctx, toEmailNotifications)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringRead(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -9782,6 +12265,12 @@ func (to *JobSettings) SyncFieldsDuringRead(ctx context.Context, from JobSetting
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
 	if !from.Tasks.IsNull() && !from.Tasks.IsUnknown() && to.Tasks.IsNull() && len(from.Tasks.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Tasks, and the deserialized field value is Null,
@@ -9841,8 +12330,10 @@ func (m JobSettings) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 	attrs["continuous"] = attrs["continuous"].SetOptional()
 	attrs["deployment"] = attrs["deployment"].SetOptional()
 	attrs["description"] = attrs["description"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["edit_mode"] = attrs["edit_mode"].SetOptional()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
+	attrs["environment_variables"] = attrs["environment_variables"].SetOptional()
 	attrs["environment"] = attrs["environment"].SetOptional()
 	attrs["format"] = attrs["format"].SetOptional()
 	attrs["git_source"] = attrs["git_source"].SetOptional()
@@ -9877,23 +12368,24 @@ func (m JobSettings) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m JobSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":            reflect.TypeOf(Continuous{}),
-		"deployment":            reflect.TypeOf(JobDeployment{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications{}),
-		"environment":           reflect.TypeOf(JobEnvironment{}),
-		"git_source":            reflect.TypeOf(GitSource{}),
-		"health":                reflect.TypeOf(JobsHealthRules{}),
-		"job_cluster":           reflect.TypeOf(JobCluster{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings{}),
-		"parameter":             reflect.TypeOf(JobParameterDefinition{}),
-		"queue":                 reflect.TypeOf(QueueSettings{}),
-		"run_as":                reflect.TypeOf(JobRunAs{}),
-		"schedule":              reflect.TypeOf(CronSchedule{}),
-		"tags":                  reflect.TypeOf(types.String{}),
-		"task":                  reflect.TypeOf(Task{}),
-		"trigger":               reflect.TypeOf(TriggerSettings{}),
-		"triggers":              reflect.TypeOf(TriggerConfiguration{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications{}),
+		"continuous":            reflect.TypeFor[Continuous](),
+		"deployment":            reflect.TypeFor[JobDeployment](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables](),
+		"environment":           reflect.TypeFor[JobEnvironment](),
+		"git_source":            reflect.TypeFor[GitSource](),
+		"health":                reflect.TypeFor[JobsHealthRules](),
+		"job_cluster":           reflect.TypeFor[JobCluster](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings](),
+		"parameter":             reflect.TypeFor[JobParameterDefinition](),
+		"queue":                 reflect.TypeFor[QueueSettings](),
+		"run_as":                reflect.TypeFor[JobRunAs](),
+		"schedule":              reflect.TypeFor[CronSchedule](),
+		"tags":                  reflect.TypeFor[types.String](),
+		"task":                  reflect.TypeFor[Task](),
+		"trigger":               reflect.TypeFor[TriggerSettings](),
+		"triggers":              reflect.TypeFor[TriggerConfiguration](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -9908,8 +12400,10 @@ func (m JobSettings) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"continuous":            m.Continuous,
 			"deployment":            m.Deployment,
 			"description":           m.Description,
+			"duration_target":       m.DurationTarget,
 			"edit_mode":             m.EditMode,
 			"email_notifications":   m.EmailNotifications,
+			"environment_variables": m.EnvironmentVariables,
 			"environment":           m.Environments,
 			"format":                m.Format,
 			"git_source":            m.GitSource,
@@ -9942,8 +12436,12 @@ func (m JobSettings) Type(ctx context.Context) attr.Type {
 			"continuous":          Continuous{}.Type(ctx),
 			"deployment":          JobDeployment{}.Type(ctx),
 			"description":         types.StringType,
+			"duration_target":     types.StringType,
 			"edit_mode":           types.StringType,
 			"email_notifications": JobEmailNotifications{}.Type(ctx),
+			"environment_variables": basetypes.ListType{
+				ElemType: JobEnvironmentVariables{}.Type(ctx),
+			},
 			"environment": basetypes.ListType{
 				ElemType: JobEnvironment{}.Type(ctx),
 			},
@@ -10054,6 +12552,32 @@ func (m *JobSettings) GetEmailNotifications(ctx context.Context) (JobEmailNotifi
 func (m *JobSettings) SetEmailNotifications(ctx context.Context, v JobEmailNotifications) {
 	vs := v.ToObjectValue(ctx)
 	m.EmailNotifications = vs
+}
+
+// GetEnvironmentVariables returns the value of the EnvironmentVariables field in JobSettings as
+// a slice of JobEnvironmentVariables values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *JobSettings) GetEnvironmentVariables(ctx context.Context) ([]JobEnvironmentVariables, bool) {
+	if m.EnvironmentVariables.IsNull() || m.EnvironmentVariables.IsUnknown() {
+		return nil, false
+	}
+	var v []JobEnvironmentVariables
+	d := m.EnvironmentVariables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironmentVariables sets the value of the EnvironmentVariables field in JobSettings.
+func (m *JobSettings) SetEnvironmentVariables(ctx context.Context, v []JobEnvironmentVariables) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EnvironmentVariables = types.ListValueMust(t, vs)
 }
 
 // GetEnvironments returns the value of the Environments field in JobSettings as
@@ -10481,8 +13005,21 @@ func (m JobSource) Type(ctx context.Context) attr.Type {
 }
 
 type JobsHealthRule struct {
+	// Specifies the health metric that is being evaluated for a particular
+	// health rule.
+	//
+	// * `RUN_DURATION_SECONDS`: Expected total time for a run in seconds. *
+	// `STREAMING_BACKLOG_BYTES`: An estimate of the maximum bytes of data
+	// waiting to be consumed across all streams. This metric is in Public
+	// Preview. * `STREAMING_BACKLOG_RECORDS`: An estimate of the maximum offset
+	// lag across all streams. This metric is in Public Preview. *
+	// `STREAMING_BACKLOG_SECONDS`: An estimate of the maximum consumer delay
+	// across all streams. This metric is in Public Preview. *
+	// `STREAMING_BACKLOG_FILES`: An estimate of the maximum number of
+	// outstanding files across all streams. This metric is in Public Preview.
 	Metric types.String `tfsdk:"metric"`
-
+	// Specifies the operator used to compare the health metric value with the
+	// specified threshold.
 	Op types.String `tfsdk:"op"`
 	// Specifies the threshold value that the health metric should obey to
 	// satisfy the health rule.
@@ -10540,6 +13077,7 @@ func (m JobsHealthRule) Type(ctx context.Context) attr.Type {
 
 // An optional set of health rules that can be defined for this job.
 type JobsHealthRules struct {
+	// The health rules to evaluate for each run.
 	Rules types.List `tfsdk:"rules"`
 }
 
@@ -10601,7 +13139,7 @@ func (m JobsHealthRules) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m JobsHealthRules) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"rules": reflect.TypeOf(JobsHealthRule{}),
+		"rules": reflect.TypeFor[JobsHealthRule](),
 	}
 }
 
@@ -10726,7 +13264,7 @@ func (m ListJobComplianceForPolicyResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListJobComplianceForPolicyResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jobs": reflect.TypeOf(JobCompliance{}),
+		"jobs": reflect.TypeFor[JobCompliance](),
 	}
 }
 
@@ -10993,7 +13531,7 @@ func (m ListJobsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ListJobsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"jobs": reflect.TypeOf(BaseJob{}),
+		"jobs": reflect.TypeFor[BaseJob](),
 	}
 }
 
@@ -11068,8 +13606,8 @@ type ListRunsRequest struct {
 	// The job for which to list runs. If omitted, the Jobs service lists runs
 	// from all jobs.
 	JobId types.Int64 `tfsdk:"-"`
-	// The number of runs to return. This value must be greater than 0 and less
-	// than 25. The default value is 20. If a request specifies a limit of 0,
+	// The number of runs to return. This value must be greater than 0 and at
+	// most 25. The default value is 20. If a request specifies a limit of 0,
 	// the service instead uses the maximum limit.
 	Limit types.Int64 `tfsdk:"-"`
 	// The offset of the first run to return, relative to the most recent run.
@@ -11238,7 +13776,7 @@ func (m ListRunsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ListRunsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"runs": reflect.TypeOf(BaseRun{}),
+		"runs": reflect.TypeFor[BaseRun](),
 	}
 }
 
@@ -11421,7 +13959,7 @@ func (m ModelTriggerConfiguration) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ModelTriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases": reflect.TypeOf(types.String{}),
+		"aliases": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11624,9 +14162,21 @@ type NotebookTask struct {
 }
 
 func (to *NotebookTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from NotebookTask) {
+	if !from.BaseParameters.IsNull() && !from.BaseParameters.IsUnknown() && to.BaseParameters.IsNull() && len(from.BaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for BaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.BaseParameters = from.BaseParameters
+	}
 }
 
 func (to *NotebookTask) SyncFieldsDuringRead(ctx context.Context, from NotebookTask) {
+	if !from.BaseParameters.IsNull() && !from.BaseParameters.IsUnknown() && to.BaseParameters.IsNull() && len(from.BaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for BaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.BaseParameters = from.BaseParameters
+	}
 }
 
 func (m NotebookTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -11647,7 +14197,7 @@ func (m NotebookTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m NotebookTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base_parameters": reflect.TypeOf(types.String{}),
+		"base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11770,22 +14320,25 @@ func (m OutputSchemaInfo) Type(ctx context.Context) attr.Type {
 // one variant matching the corresponding trigger's type. Variants with no
 // runtime state today (`schedule`, `model`) are emitted as empty messages.
 type PerTriggerState struct {
+	// State of the continuous trigger.
 	Continuous types.Object `tfsdk:"continuous"`
-
+	// State of the file arrival trigger.
 	FileArrival types.Object `tfsdk:"file_arrival"`
-
+	// State of the job completion trigger.
+	JobCompletion types.Object `tfsdk:"job_completion"`
+	// State of the model trigger.
 	Model types.Object `tfsdk:"model"`
 	// Whether this trigger is paused or not. Mirrors the configured
 	// pause_status.
 	PauseStatus types.String `tfsdk:"pause_status"`
-
+	// State of the periodic trigger.
 	Periodic types.Object `tfsdk:"periodic"`
-
+	// State of the cron schedule trigger.
 	Schedule types.Object `tfsdk:"schedule"`
 	// State for SQL condition evaluation, can coexist with other trigger
 	// states.
 	SqlCondition types.Object `tfsdk:"sql_condition"`
-
+	// State of the table update trigger.
 	TableUpdate types.Object `tfsdk:"table_update"`
 }
 
@@ -11805,6 +14358,15 @@ func (to *PerTriggerState) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 				// Recursively sync the fields of FileArrival
 				toFileArrival.SyncFieldsDuringCreateOrUpdate(ctx, fromFileArrival)
 				to.SetFileArrival(ctx, toFileArrival)
+			}
+		}
+	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				// Recursively sync the fields of JobCompletion
+				toJobCompletion.SyncFieldsDuringCreateOrUpdate(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
 			}
 		}
 	}
@@ -11872,6 +14434,14 @@ func (to *PerTriggerState) SyncFieldsDuringRead(ctx context.Context, from PerTri
 			}
 		}
 	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				toJobCompletion.SyncFieldsDuringRead(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.Model.IsNull() && !from.Model.IsUnknown() {
 		if toModel, ok := to.GetModel(ctx); ok {
 			if fromModel, ok := from.GetModel(ctx); ok {
@@ -11917,6 +14487,7 @@ func (to *PerTriggerState) SyncFieldsDuringRead(ctx context.Context, from PerTri
 func (m PerTriggerState) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["continuous"] = attrs["continuous"].SetOptional()
 	attrs["file_arrival"] = attrs["file_arrival"].SetOptional()
+	attrs["job_completion"] = attrs["job_completion"].SetComputed()
 	attrs["model"] = attrs["model"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].SetOptional()
@@ -11936,13 +14507,14 @@ func (m PerTriggerState) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PerTriggerState) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":    reflect.TypeOf(ContinuousTriggerState{}),
-		"file_arrival":  reflect.TypeOf(FileArrivalTriggerState{}),
-		"model":         reflect.TypeOf(ModelTriggerState{}),
-		"periodic":      reflect.TypeOf(PeriodicTriggerState{}),
-		"schedule":      reflect.TypeOf(ScheduleTriggerState{}),
-		"sql_condition": reflect.TypeOf(SqlConditionState{}),
-		"table_update":  reflect.TypeOf(TableTriggerState{}),
+		"continuous":     reflect.TypeFor[ContinuousTriggerState](),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerState](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerState](),
+		"model":          reflect.TypeFor[ModelTriggerState](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerState](),
+		"schedule":       reflect.TypeFor[ScheduleTriggerState](),
+		"sql_condition":  reflect.TypeFor[SqlConditionState](),
+		"table_update":   reflect.TypeFor[TableTriggerState](),
 	}
 }
 
@@ -11953,14 +14525,15 @@ func (m PerTriggerState) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"continuous":    m.Continuous,
-			"file_arrival":  m.FileArrival,
-			"model":         m.Model,
-			"pause_status":  m.PauseStatus,
-			"periodic":      m.Periodic,
-			"schedule":      m.Schedule,
-			"sql_condition": m.SqlCondition,
-			"table_update":  m.TableUpdate,
+			"continuous":     m.Continuous,
+			"file_arrival":   m.FileArrival,
+			"job_completion": m.JobCompletion,
+			"model":          m.Model,
+			"pause_status":   m.PauseStatus,
+			"periodic":       m.Periodic,
+			"schedule":       m.Schedule,
+			"sql_condition":  m.SqlCondition,
+			"table_update":   m.TableUpdate,
 		})
 }
 
@@ -11968,14 +14541,15 @@ func (m PerTriggerState) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 func (m PerTriggerState) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"continuous":    ContinuousTriggerState{}.Type(ctx),
-			"file_arrival":  FileArrivalTriggerState{}.Type(ctx),
-			"model":         ModelTriggerState{}.Type(ctx),
-			"pause_status":  types.StringType,
-			"periodic":      PeriodicTriggerState{}.Type(ctx),
-			"schedule":      ScheduleTriggerState{}.Type(ctx),
-			"sql_condition": SqlConditionState{}.Type(ctx),
-			"table_update":  TableTriggerState{}.Type(ctx),
+			"continuous":     ContinuousTriggerState{}.Type(ctx),
+			"file_arrival":   FileArrivalTriggerState{}.Type(ctx),
+			"job_completion": JobCompletionTriggerState{}.Type(ctx),
+			"model":          ModelTriggerState{}.Type(ctx),
+			"pause_status":   types.StringType,
+			"periodic":       PeriodicTriggerState{}.Type(ctx),
+			"schedule":       ScheduleTriggerState{}.Type(ctx),
+			"sql_condition":  SqlConditionState{}.Type(ctx),
+			"table_update":   TableTriggerState{}.Type(ctx),
 		},
 	}
 }
@@ -12028,6 +14602,31 @@ func (m *PerTriggerState) GetFileArrival(ctx context.Context) (FileArrivalTrigge
 func (m *PerTriggerState) SetFileArrival(ctx context.Context, v FileArrivalTriggerState) {
 	vs := v.ToObjectValue(ctx)
 	m.FileArrival = vs
+}
+
+// GetJobCompletion returns the value of the JobCompletion field in PerTriggerState as
+// a JobCompletionTriggerState value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PerTriggerState) GetJobCompletion(ctx context.Context) (JobCompletionTriggerState, bool) {
+	var e JobCompletionTriggerState
+	if m.JobCompletion.IsNull() || m.JobCompletion.IsUnknown() {
+		return e, false
+	}
+	var v JobCompletionTriggerState
+	d := m.JobCompletion.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobCompletion sets the value of the JobCompletion field in PerTriggerState.
+func (m *PerTriggerState) SetJobCompletion(ctx context.Context, v JobCompletionTriggerState) {
+	vs := v.ToObjectValue(ctx)
+	m.JobCompletion = vs
 }
 
 // GetModel returns the value of the Model field in PerTriggerState as
@@ -12209,6 +14808,8 @@ func (m PeriodicTriggerConfiguration) Type(ctx context.Context) attr.Type {
 }
 
 type PeriodicTriggerState struct {
+	// The time of the next scheduled run, in epoch milliseconds. Only set while
+	// the trigger is not paused.
 	NextRunTime types.Int64 `tfsdk:"next_run_time"`
 }
 
@@ -12343,10 +14944,10 @@ func (m PipelineParams) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m PipelineParams) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":     reflect.TypeOf(types.String{}),
-		"refresh_flow_selection":     reflect.TypeOf(types.String{}),
-		"refresh_selection":          reflect.TypeOf(types.String{}),
-		"reset_checkpoint_selection": reflect.TypeOf(types.String{}),
+		"full_refresh_selection":     reflect.TypeFor[types.String](),
+		"refresh_flow_selection":     reflect.TypeFor[types.String](),
+		"refresh_selection":          reflect.TypeFor[types.String](),
+		"reset_checkpoint_selection": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12517,6 +15118,12 @@ func (to *PipelineTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RefreshFlowSelection.IsNull() && !from.RefreshFlowSelection.IsUnknown() && to.RefreshFlowSelection.IsNull() && len(from.RefreshFlowSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for RefreshFlowSelection, and the deserialized field value is Null,
@@ -12543,6 +15150,12 @@ func (to *PipelineTask) SyncFieldsDuringRead(ctx context.Context, from PipelineT
 		// If a user specified a non-Null, empty list for FullRefreshSelection, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
 	}
 	if !from.RefreshFlowSelection.IsNull() && !from.RefreshFlowSelection.IsUnknown() && to.RefreshFlowSelection.IsNull() && len(from.RefreshFlowSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -12585,11 +15198,11 @@ func (m PipelineTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m PipelineTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":     reflect.TypeOf(types.String{}),
-		"parameters":                 reflect.TypeOf(types.String{}),
-		"refresh_flow_selection":     reflect.TypeOf(types.String{}),
-		"refresh_selection":          reflect.TypeOf(types.String{}),
-		"reset_checkpoint_selection": reflect.TypeOf(types.String{}),
+		"full_refresh_selection":     reflect.TypeFor[types.String](),
+		"parameters":                 reflect.TypeFor[types.String](),
+		"refresh_flow_selection":     reflect.TypeFor[types.String](),
+		"refresh_selection":          reflect.TypeFor[types.String](),
+		"reset_checkpoint_selection": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12836,6 +15449,21 @@ func (m PowerBiModel) Type(ctx context.Context) attr.Type {
 type PowerBiTable struct {
 	// The catalog name in Databricks
 	Catalog types.String `tfsdk:"catalog"`
+	// The column used for Power BI's "detect data changes" polling expression
+	// on this table. When the task's
+	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
+	// MAX(this_column) per partition and skips partitions whose value hasn't
+	// changed since the previous refresh. Falls back to
+	// incremental_refresh_datetime_column when unset, which is fine for the
+	// common case where the partition column is also a good change-detection
+	// signal. Set this explicitly when you want to partition on one column
+	// (e.g., event_date) but detect changes on another (e.g.,
+	// last_modified_at).
+	DetectDataChangesColumn types.String `tfsdk:"detect_data_changes_column"`
+	// The datetime column used for incremental refresh partitioning on this
+	// table. e.g., "order_date", "updated_at" Only applicable when the task has
+	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	IncrementalRefreshDatetimeColumn types.String `tfsdk:"incremental_refresh_datetime_column"`
 	// The table name in Databricks
 	Name types.String `tfsdk:"name"`
 	// The schema name in Databricks
@@ -12852,6 +15480,8 @@ func (to *PowerBiTable) SyncFieldsDuringRead(ctx context.Context, from PowerBiTa
 
 func (m PowerBiTable) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["catalog"] = attrs["catalog"].SetOptional()
+	attrs["detect_data_changes_column"] = attrs["detect_data_changes_column"].SetOptional()
+	attrs["incremental_refresh_datetime_column"] = attrs["incremental_refresh_datetime_column"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["schema"] = attrs["schema"].SetOptional()
 	attrs["storage_mode"] = attrs["storage_mode"].SetOptional()
@@ -12877,10 +15507,12 @@ func (m PowerBiTable) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"catalog":      m.Catalog,
-			"name":         m.Name,
-			"schema":       m.Schema,
-			"storage_mode": m.StorageMode,
+			"catalog":                             m.Catalog,
+			"detect_data_changes_column":          m.DetectDataChangesColumn,
+			"incremental_refresh_datetime_column": m.IncrementalRefreshDatetimeColumn,
+			"name":                                m.Name,
+			"schema":                              m.Schema,
+			"storage_mode":                        m.StorageMode,
 		})
 }
 
@@ -12888,10 +15520,12 @@ func (m PowerBiTable) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m PowerBiTable) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"catalog":      types.StringType,
-			"name":         types.StringType,
-			"schema":       types.StringType,
-			"storage_mode": types.StringType,
+			"catalog":                             types.StringType,
+			"detect_data_changes_column":          types.StringType,
+			"incremental_refresh_datetime_column": types.StringType,
+			"name":                                types.StringType,
+			"schema":                              types.StringType,
+			"storage_mode":                        types.StringType,
 		},
 	}
 }
@@ -12900,17 +15534,31 @@ type PowerBiTask struct {
 	// The resource name of the UC connection to authenticate from Databricks to
 	// Power BI
 	ConnectionResourceName types.String `tfsdk:"connection_resource_name"`
+	// Incremental refresh policy applied to all IMPORT mode tables in the
+	// model. Windows and mode are shared; partition columns are set per-table
+	// on PowerBiTable.
+	IncrementalRefreshConfig types.Object `tfsdk:"incremental_refresh_config"`
 	// The semantic model to update
 	PowerBiModel types.Object `tfsdk:"power_bi_model"`
 	// Whether the model should be refreshed after the update
 	RefreshAfterUpdate types.Bool `tfsdk:"refresh_after_update"`
-	// The tables to be exported to Power BI
+	// The tables to publish to the semantic model, or, for a data refresh, the
+	// tables to refresh.
 	Tables types.List `tfsdk:"tables"`
 	// The SQL warehouse ID to use as the Power BI data source
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
 func (to *PowerBiTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PowerBiTask) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				// Recursively sync the fields of IncrementalRefreshConfig
+				toIncrementalRefreshConfig.SyncFieldsDuringCreateOrUpdate(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -12942,6 +15590,14 @@ func (to *PowerBiTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 }
 
 func (to *PowerBiTask) SyncFieldsDuringRead(ctx context.Context, from PowerBiTask) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				toIncrementalRefreshConfig.SyncFieldsDuringRead(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -12972,6 +15628,7 @@ func (to *PowerBiTask) SyncFieldsDuringRead(ctx context.Context, from PowerBiTas
 
 func (m PowerBiTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["connection_resource_name"] = attrs["connection_resource_name"].SetOptional()
+	attrs["incremental_refresh_config"] = attrs["incremental_refresh_config"].SetOptional()
 	attrs["power_bi_model"] = attrs["power_bi_model"].SetOptional()
 	attrs["refresh_after_update"] = attrs["refresh_after_update"].SetOptional()
 	attrs["tables"] = attrs["tables"].SetOptional()
@@ -12989,8 +15646,9 @@ func (m PowerBiTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m PowerBiTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"power_bi_model": reflect.TypeOf(PowerBiModel{}),
-		"tables":         reflect.TypeOf(PowerBiTable{}),
+		"incremental_refresh_config": reflect.TypeFor[IncrementalRefreshConfig](),
+		"power_bi_model":             reflect.TypeFor[PowerBiModel](),
+		"tables":                     reflect.TypeFor[PowerBiTable](),
 	}
 }
 
@@ -13001,11 +15659,12 @@ func (m PowerBiTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"connection_resource_name": m.ConnectionResourceName,
-			"power_bi_model":           m.PowerBiModel,
-			"refresh_after_update":     m.RefreshAfterUpdate,
-			"tables":                   m.Tables,
-			"warehouse_id":             m.WarehouseId,
+			"connection_resource_name":   m.ConnectionResourceName,
+			"incremental_refresh_config": m.IncrementalRefreshConfig,
+			"power_bi_model":             m.PowerBiModel,
+			"refresh_after_update":       m.RefreshAfterUpdate,
+			"tables":                     m.Tables,
+			"warehouse_id":               m.WarehouseId,
 		})
 }
 
@@ -13013,15 +15672,41 @@ func (m PowerBiTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m PowerBiTask) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"connection_resource_name": types.StringType,
-			"power_bi_model":           PowerBiModel{}.Type(ctx),
-			"refresh_after_update":     types.BoolType,
+			"connection_resource_name":   types.StringType,
+			"incremental_refresh_config": IncrementalRefreshConfig{}.Type(ctx),
+			"power_bi_model":             PowerBiModel{}.Type(ctx),
+			"refresh_after_update":       types.BoolType,
 			"tables": basetypes.ListType{
 				ElemType: PowerBiTable{}.Type(ctx),
 			},
 			"warehouse_id": types.StringType,
 		},
 	}
+}
+
+// GetIncrementalRefreshConfig returns the value of the IncrementalRefreshConfig field in PowerBiTask as
+// a IncrementalRefreshConfig value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PowerBiTask) GetIncrementalRefreshConfig(ctx context.Context) (IncrementalRefreshConfig, bool) {
+	var e IncrementalRefreshConfig
+	if m.IncrementalRefreshConfig.IsNull() || m.IncrementalRefreshConfig.IsUnknown() {
+		return e, false
+	}
+	var v IncrementalRefreshConfig
+	d := m.IncrementalRefreshConfig.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetIncrementalRefreshConfig sets the value of the IncrementalRefreshConfig field in PowerBiTask.
+func (m *PowerBiTask) SetIncrementalRefreshConfig(ctx context.Context, v IncrementalRefreshConfig) {
+	vs := v.ToObjectValue(ctx)
+	m.IncrementalRefreshConfig = vs
 }
 
 // GetPowerBiModel returns the value of the PowerBiModel field in PowerBiTask as
@@ -13079,8 +15764,7 @@ type PythonOperatorTask struct {
 	// Fully qualified name of the main class or function. For example,
 	// `my_project.my_function` or `my_project.MyOperator`.
 	Main types.String `tfsdk:"main"`
-	// An ordered list of task parameters. TODO(JOBS-30885): Add limits for
-	// parameters.
+	// An ordered list of task parameters.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
@@ -13143,7 +15827,7 @@ func (m PythonOperatorTask) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PythonOperatorTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(PythonOperatorTaskParameter{}),
+		"parameters": reflect.TypeFor[PythonOperatorTaskParameter](),
 	}
 }
 
@@ -13266,6 +15950,12 @@ type PythonWheelTask struct {
 }
 
 func (to *PythonWheelTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PythonWheelTask) {
+	if !from.NamedParameters.IsNull() && !from.NamedParameters.IsUnknown() && to.NamedParameters.IsNull() && len(from.NamedParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NamedParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NamedParameters = from.NamedParameters
+	}
 	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Parameters, and the deserialized field value is Null,
@@ -13275,6 +15965,12 @@ func (to *PythonWheelTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 }
 
 func (to *PythonWheelTask) SyncFieldsDuringRead(ctx context.Context, from PythonWheelTask) {
+	if !from.NamedParameters.IsNull() && !from.NamedParameters.IsUnknown() && to.NamedParameters.IsNull() && len(from.NamedParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NamedParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NamedParameters = from.NamedParameters
+	}
 	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Parameters, and the deserialized field value is Null,
@@ -13301,8 +15997,8 @@ func (m PythonWheelTask) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PythonWheelTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"named_parameters": reflect.TypeOf(types.String{}),
-		"parameters":       reflect.TypeOf(types.String{}),
+		"named_parameters": reflect.TypeFor[types.String](),
+		"parameters":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13386,6 +16082,66 @@ func (m *PythonWheelTask) SetParameters(ctx context.Context, v []types.String) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parameters"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Parameters = types.ListValueMust(t, vs)
+}
+
+// A three-level Unity Catalog name (catalog.schema.table); any level may be
+// unset.
+type QualifiedName struct {
+	// Unity Catalog catalog.
+	Catalog types.String `tfsdk:"catalog"`
+	// Unity Catalog schema, within the catalog.
+	Schema types.String `tfsdk:"schema"`
+	// Table, within the catalog and schema.
+	Table types.String `tfsdk:"table"`
+}
+
+func (to *QualifiedName) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from QualifiedName) {
+}
+
+func (to *QualifiedName) SyncFieldsDuringRead(ctx context.Context, from QualifiedName) {
+}
+
+func (m QualifiedName) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["catalog"] = attrs["catalog"].SetOptional()
+	attrs["schema"] = attrs["schema"].SetOptional()
+	attrs["table"] = attrs["table"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in QualifiedName.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m QualifiedName) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, QualifiedName
+// only implements ToObjectValue() and Type().
+func (m QualifiedName) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"catalog": m.Catalog,
+			"schema":  m.Schema,
+			"table":   m.Table,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m QualifiedName) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"catalog": types.StringType,
+			"schema":  types.StringType,
+			"table":   types.StringType,
+		},
+	}
 }
 
 type QueueDetails struct {
@@ -13495,22 +16251,25 @@ type RepairHistoryItem struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
-	// The end time of the (repaired) run.
+	// The end time of this repair history item in epoch milliseconds
+	// (milliseconds since 1/1/1970 UTC).
 	EndTime types.Int64 `tfsdk:"end_time"`
 	// The ID of the repair. Only returned for the items that represent a repair
 	// in `repair_history`.
 	Id types.Int64 `tfsdk:"id"`
-	// The start time of the (repaired) run.
+	// The start time of this repair history item in epoch milliseconds
+	// (milliseconds since 1/1/1970 UTC).
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.Object `tfsdk:"state"`
-
+	// The status of the run at the end of this repair history item, or its
+	// current status for the latest item. Use this field instead of the
+	// deprecated `state` field.
 	Status types.Object `tfsdk:"status"`
 	// The run IDs of the task runs that ran as part of this repair history
 	// item.
@@ -13594,9 +16353,9 @@ func (m RepairHistoryItem) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m RepairHistoryItem) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"state":        reflect.TypeOf(RunState{}),
-		"status":       reflect.TypeOf(RunStatus{}),
-		"task_run_ids": reflect.TypeOf(types.Int64{}),
+		"state":        reflect.TypeFor[RunState](),
+		"status":       reflect.TypeFor[RunStatus](),
+		"task_run_ids": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -13722,6 +16481,12 @@ type RepairRun struct {
 	//
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// A list of parameters for jobs with Spark JAR tasks, for example
 	// `"jar_params": ["john doe", "35"]`. The parameters are used to invoke the
 	// main function of the main class specified in the Spark JAR task. If not
@@ -13735,8 +16500,8 @@ type RepairRun struct {
 	//
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	JarParams types.List `tfsdk:"jar_params"`
-	// Job-level parameters used in the run. for example `"param":
-	// "overriding_val"`
+	// Job-level parameters used in the run, for example `"param":
+	// "overriding_val"`.
 	JobParameters types.Map `tfsdk:"job_parameters"`
 	// The ID of the latest repair. This parameter is not required when
 	// repairing a run for the first time, but must be provided on subsequent
@@ -13767,11 +16532,10 @@ type RepairRun struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.Object `tfsdk:"pipeline_params"`
@@ -13804,7 +16568,8 @@ type RepairRun struct {
 	RerunDependentTasks types.Bool `tfsdk:"rerun_dependent_tasks"`
 	// The task keys of the task runs to repair.
 	RerunTasks types.List `tfsdk:"rerun_tasks"`
-	// The job run ID of the run to repair. The run must not be in progress.
+	// The job run ID of the run to repair. The run must be running or
+	// terminated; on a running run, only finished tasks can be repaired.
 	RunId types.Int64 `tfsdk:"run_id"`
 	// A list of parameters for jobs with spark submit task, for example
 	// `"spark_submit_params": ["--class",
@@ -13849,6 +16614,18 @@ func (to *RepairRun) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Re
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -13857,6 +16634,12 @@ func (to *RepairRun) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Re
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -13875,6 +16658,12 @@ func (to *RepairRun) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Re
 		// If a user specified a non-Null, empty list for SparkSubmitParams, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
+	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
 	}
 }
 
@@ -13891,6 +16680,18 @@ func (to *RepairRun) SyncFieldsDuringRead(ctx context.Context, from RepairRun) {
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -13898,6 +16699,12 @@ func (to *RepairRun) SyncFieldsDuringRead(ctx context.Context, from RepairRun) {
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -13917,10 +16724,17 @@ func (to *RepairRun) SyncFieldsDuringRead(ctx context.Context, from RepairRun) {
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
 	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
+	}
 }
 
 func (m RepairRun) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dbt_commands"] = attrs["dbt_commands"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["jar_params"] = attrs["jar_params"].SetOptional()
 	attrs["job_parameters"] = attrs["job_parameters"].SetOptional()
 	attrs["latest_repair_id"] = attrs["latest_repair_id"].SetOptional()
@@ -13948,16 +16762,16 @@ func (m RepairRun) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m RepairRun) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"rerun_tasks":         reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"rerun_tasks":         reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13969,6 +16783,7 @@ func (m RepairRun) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dbt_commands":           m.DbtCommands,
+			"duration_target":        m.DurationTarget,
 			"jar_params":             m.JarParams,
 			"job_parameters":         m.JobParameters,
 			"latest_repair_id":       m.LatestRepairId,
@@ -13993,6 +16808,7 @@ func (m RepairRun) Type(ctx context.Context) attr.Type {
 			"dbt_commands": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"duration_target": types.StringType,
 			"jar_params": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -14386,7 +17202,7 @@ func (m ResetJob) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m ResetJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_settings": reflect.TypeOf(JobSettings{}),
+		"new_settings": reflect.TypeFor[JobSettings](),
 	}
 }
 
@@ -14438,8 +17254,11 @@ func (m *ResetJob) SetNewSettings(ctx context.Context, v JobSettings) {
 }
 
 type ResolvedConditionTaskValues struct {
+	// The left operand of the condition with dynamic value references replaced
+	// by their concrete values.
 	Left types.String `tfsdk:"left"`
-
+	// The right operand of the condition with dynamic value references replaced
+	// by their concrete values.
 	Right types.String `tfsdk:"right"`
 }
 
@@ -14490,6 +17309,8 @@ func (m ResolvedConditionTaskValues) Type(ctx context.Context) attr.Type {
 }
 
 type ResolvedDbtTaskValues struct {
+	// The dbt commands with dynamic value references replaced by their concrete
+	// values.
 	Commands types.List `tfsdk:"commands"`
 }
 
@@ -14526,7 +17347,7 @@ func (m ResolvedDbtTaskValues) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ResolvedDbtTaskValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"commands": reflect.TypeOf(types.String{}),
+		"commands": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14579,13 +17400,27 @@ func (m *ResolvedDbtTaskValues) SetCommands(ctx context.Context, v []types.Strin
 }
 
 type ResolvedNotebookTaskValues struct {
+	// The notebook parameters with dynamic value references replaced by their
+	// concrete values.
 	BaseParameters types.Map `tfsdk:"base_parameters"`
 }
 
 func (to *ResolvedNotebookTaskValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedNotebookTaskValues) {
+	if !from.BaseParameters.IsNull() && !from.BaseParameters.IsUnknown() && to.BaseParameters.IsNull() && len(from.BaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for BaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.BaseParameters = from.BaseParameters
+	}
 }
 
 func (to *ResolvedNotebookTaskValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedNotebookTaskValues) {
+	if !from.BaseParameters.IsNull() && !from.BaseParameters.IsUnknown() && to.BaseParameters.IsNull() && len(from.BaseParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for BaseParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.BaseParameters = from.BaseParameters
+	}
 }
 
 func (m ResolvedNotebookTaskValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -14603,7 +17438,7 @@ func (m ResolvedNotebookTaskValues) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ResolvedNotebookTaskValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"base_parameters": reflect.TypeOf(types.String{}),
+		"base_parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14656,13 +17491,27 @@ func (m *ResolvedNotebookTaskValues) SetBaseParameters(ctx context.Context, v ma
 }
 
 type ResolvedParamPairValues struct {
+	// The query parameters with dynamic value references replaced by their
+	// concrete values.
 	Parameters types.Map `tfsdk:"parameters"`
 }
 
 func (to *ResolvedParamPairValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedParamPairValues) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (to *ResolvedParamPairValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedParamPairValues) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (m ResolvedParamPairValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -14680,7 +17529,7 @@ func (m ResolvedParamPairValues) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ResolvedParamPairValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14739,9 +17588,21 @@ type ResolvedPipelineTaskValues struct {
 }
 
 func (to *ResolvedPipelineTaskValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedPipelineTaskValues) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (to *ResolvedPipelineTaskValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedPipelineTaskValues) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (m ResolvedPipelineTaskValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -14759,7 +17620,7 @@ func (m ResolvedPipelineTaskValues) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ResolvedPipelineTaskValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14812,12 +17673,21 @@ func (m *ResolvedPipelineTaskValues) SetParameters(ctx context.Context, v map[st
 }
 
 type ResolvedPythonWheelTaskValues struct {
+	// The named parameters with dynamic value references replaced by their
+	// concrete values.
 	NamedParameters types.Map `tfsdk:"named_parameters"`
-
+	// The positional parameters with dynamic value references replaced by their
+	// concrete values.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
 func (to *ResolvedPythonWheelTaskValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedPythonWheelTaskValues) {
+	if !from.NamedParameters.IsNull() && !from.NamedParameters.IsUnknown() && to.NamedParameters.IsNull() && len(from.NamedParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NamedParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NamedParameters = from.NamedParameters
+	}
 	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Parameters, and the deserialized field value is Null,
@@ -14827,6 +17697,12 @@ func (to *ResolvedPythonWheelTaskValues) SyncFieldsDuringCreateOrUpdate(ctx cont
 }
 
 func (to *ResolvedPythonWheelTaskValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedPythonWheelTaskValues) {
+	if !from.NamedParameters.IsNull() && !from.NamedParameters.IsUnknown() && to.NamedParameters.IsNull() && len(from.NamedParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NamedParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NamedParameters = from.NamedParameters
+	}
 	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Parameters, and the deserialized field value is Null,
@@ -14851,8 +17727,8 @@ func (m ResolvedPythonWheelTaskValues) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ResolvedPythonWheelTaskValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"named_parameters": reflect.TypeOf(types.String{}),
-		"parameters":       reflect.TypeOf(types.String{}),
+		"named_parameters": reflect.TypeFor[types.String](),
+		"parameters":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14935,15 +17811,41 @@ func (m *ResolvedPythonWheelTaskValues) SetParameters(ctx context.Context, v []t
 }
 
 type ResolvedRunJobTaskValues struct {
+	// The job-level parameters passed to the triggered job with dynamic value
+	// references replaced by their concrete values.
 	JobParameters types.Map `tfsdk:"job_parameters"`
 
 	Parameters types.Map `tfsdk:"parameters"`
 }
 
 func (to *ResolvedRunJobTaskValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedRunJobTaskValues) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (to *ResolvedRunJobTaskValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedRunJobTaskValues) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (m ResolvedRunJobTaskValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -14962,8 +17864,8 @@ func (m ResolvedRunJobTaskValues) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ResolvedRunJobTaskValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_parameters": reflect.TypeOf(types.String{}),
-		"parameters":     reflect.TypeOf(types.String{}),
+		"job_parameters": reflect.TypeFor[types.String](),
+		"parameters":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15046,6 +17948,8 @@ func (m *ResolvedRunJobTaskValues) SetParameters(ctx context.Context, v map[stri
 }
 
 type ResolvedStringParamsValues struct {
+	// The parameters passed to the main class with dynamic value references
+	// replaced by their concrete values.
 	Parameters types.List `tfsdk:"parameters"`
 }
 
@@ -15082,7 +17986,7 @@ func (m ResolvedStringParamsValues) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ResolvedStringParamsValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -15135,35 +18039,47 @@ func (m *ResolvedStringParamsValues) SetParameters(ctx context.Context, v []type
 }
 
 type ResolvedValues struct {
+	// Resolved values for an AI Function task: the Delta table input with
+	// upstream-task references replaced by concrete values before the run.
+	AiFunctionTask types.Object `tfsdk:"ai_function_task"`
 	// Resolved values for an AI Runtime task — env_vars with
 	// `{{tasks.<key>.values.<name>}}` references substituted to concrete values
 	// before submission to the training service.
 	AiRuntimeTask types.Object `tfsdk:"ai_runtime_task"`
-
+	// Resolved operands of a condition task.
 	ConditionTask types.Object `tfsdk:"condition_task"`
-
+	// Resolved commands of a dbt task.
 	DbtTask types.Object `tfsdk:"dbt_task"`
-
+	// Resolved parameters of a notebook task.
 	NotebookTask types.Object `tfsdk:"notebook_task"`
-
+	// Resolved parameters of a pipeline task.
 	PipelineTask types.Object `tfsdk:"pipeline_task"`
-
+	// Resolved parameters of a Python wheel task.
 	PythonWheelTask types.Object `tfsdk:"python_wheel_task"`
-
+	// Resolved parameters of a Run Job task.
 	RunJobTask types.Object `tfsdk:"run_job_task"`
 
 	SimulationTask types.Object `tfsdk:"simulation_task"`
-
+	// Resolved parameters of a JAR task.
 	SparkJarTask types.Object `tfsdk:"spark_jar_task"`
-
+	// Resolved parameters of a Python script task.
 	SparkPythonTask types.Object `tfsdk:"spark_python_task"`
-
+	// Resolved parameters of a spark-submit task.
 	SparkSubmitTask types.Object `tfsdk:"spark_submit_task"`
-
+	// Resolved parameters of a SQL task.
 	SqlTask types.Object `tfsdk:"sql_task"`
 }
 
 func (to *ResolvedValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedValues) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				// Recursively sync the fields of AiFunctionTask
+				toAiFunctionTask.SyncFieldsDuringCreateOrUpdate(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -15275,6 +18191,14 @@ func (to *ResolvedValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 }
 
 func (to *ResolvedValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedValues) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				toAiFunctionTask.SyncFieldsDuringRead(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -15374,6 +18298,7 @@ func (to *ResolvedValues) SyncFieldsDuringRead(ctx context.Context, from Resolve
 }
 
 func (m ResolvedValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_function_task"] = attrs["ai_function_task"].SetOptional()
 	attrs["ai_runtime_task"] = attrs["ai_runtime_task"].SetOptional()
 	attrs["condition_task"] = attrs["condition_task"].SetOptional()
 	attrs["dbt_task"] = attrs["dbt_task"].SetOptional()
@@ -15399,18 +18324,19 @@ func (m ResolvedValues) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ResolvedValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_runtime_task":   reflect.TypeOf(ResolvedValuesAiRuntimeTaskResolvedValues{}),
-		"condition_task":    reflect.TypeOf(ResolvedConditionTaskValues{}),
-		"dbt_task":          reflect.TypeOf(ResolvedDbtTaskValues{}),
-		"notebook_task":     reflect.TypeOf(ResolvedNotebookTaskValues{}),
-		"pipeline_task":     reflect.TypeOf(ResolvedPipelineTaskValues{}),
-		"python_wheel_task": reflect.TypeOf(ResolvedPythonWheelTaskValues{}),
-		"run_job_task":      reflect.TypeOf(ResolvedRunJobTaskValues{}),
-		"simulation_task":   reflect.TypeOf(ResolvedParamPairValues{}),
-		"spark_jar_task":    reflect.TypeOf(ResolvedStringParamsValues{}),
-		"spark_python_task": reflect.TypeOf(ResolvedStringParamsValues{}),
-		"spark_submit_task": reflect.TypeOf(ResolvedStringParamsValues{}),
-		"sql_task":          reflect.TypeOf(ResolvedParamPairValues{}),
+		"ai_function_task":  reflect.TypeFor[ResolvedValuesAiFunctionTaskResolvedValues](),
+		"ai_runtime_task":   reflect.TypeFor[ResolvedValuesAiRuntimeTaskResolvedValues](),
+		"condition_task":    reflect.TypeFor[ResolvedConditionTaskValues](),
+		"dbt_task":          reflect.TypeFor[ResolvedDbtTaskValues](),
+		"notebook_task":     reflect.TypeFor[ResolvedNotebookTaskValues](),
+		"pipeline_task":     reflect.TypeFor[ResolvedPipelineTaskValues](),
+		"python_wheel_task": reflect.TypeFor[ResolvedPythonWheelTaskValues](),
+		"run_job_task":      reflect.TypeFor[ResolvedRunJobTaskValues](),
+		"simulation_task":   reflect.TypeFor[ResolvedParamPairValues](),
+		"spark_jar_task":    reflect.TypeFor[ResolvedStringParamsValues](),
+		"spark_python_task": reflect.TypeFor[ResolvedStringParamsValues](),
+		"spark_submit_task": reflect.TypeFor[ResolvedStringParamsValues](),
+		"sql_task":          reflect.TypeFor[ResolvedParamPairValues](),
 	}
 }
 
@@ -15421,6 +18347,7 @@ func (m ResolvedValues) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"ai_function_task":  m.AiFunctionTask,
 			"ai_runtime_task":   m.AiRuntimeTask,
 			"condition_task":    m.ConditionTask,
 			"dbt_task":          m.DbtTask,
@@ -15440,6 +18367,7 @@ func (m ResolvedValues) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 func (m ResolvedValues) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"ai_function_task":  ResolvedValuesAiFunctionTaskResolvedValues{}.Type(ctx),
 			"ai_runtime_task":   ResolvedValuesAiRuntimeTaskResolvedValues{}.Type(ctx),
 			"condition_task":    ResolvedConditionTaskValues{}.Type(ctx),
 			"dbt_task":          ResolvedDbtTaskValues{}.Type(ctx),
@@ -15454,6 +18382,31 @@ func (m ResolvedValues) Type(ctx context.Context) attr.Type {
 			"sql_task":          ResolvedParamPairValues{}.Type(ctx),
 		},
 	}
+}
+
+// GetAiFunctionTask returns the value of the AiFunctionTask field in ResolvedValues as
+// a ResolvedValuesAiFunctionTaskResolvedValues value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ResolvedValues) GetAiFunctionTask(ctx context.Context) (ResolvedValuesAiFunctionTaskResolvedValues, bool) {
+	var e ResolvedValuesAiFunctionTaskResolvedValues
+	if m.AiFunctionTask.IsNull() || m.AiFunctionTask.IsUnknown() {
+		return e, false
+	}
+	var v ResolvedValuesAiFunctionTaskResolvedValues
+	d := m.AiFunctionTask.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiFunctionTask sets the value of the AiFunctionTask field in ResolvedValues.
+func (m *ResolvedValues) SetAiFunctionTask(ctx context.Context, v ResolvedValuesAiFunctionTaskResolvedValues) {
+	vs := v.ToObjectValue(ctx)
+	m.AiFunctionTask = vs
 }
 
 // GetAiRuntimeTask returns the value of the AiRuntimeTask field in ResolvedValues as
@@ -15756,6 +18709,101 @@ func (m *ResolvedValues) SetSqlTask(ctx context.Context, v ResolvedParamPairValu
 	m.SqlTask = vs
 }
 
+// Resolved values for an AI Function task's Delta table input.
+type ResolvedValuesAiFunctionTaskResolvedValues struct {
+	// The Delta table source with any upstream-task references (such as
+	// `{{tasks.<task_key>.values.output_table_name}}`) in the table name
+	// replaced by concrete values before the run.
+	DeltaTable types.Object `tfsdk:"delta_table"`
+}
+
+func (to *ResolvedValuesAiFunctionTaskResolvedValues) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ResolvedValuesAiFunctionTaskResolvedValues) {
+	if !from.DeltaTable.IsNull() && !from.DeltaTable.IsUnknown() {
+		if toDeltaTable, ok := to.GetDeltaTable(ctx); ok {
+			if fromDeltaTable, ok := from.GetDeltaTable(ctx); ok {
+				// Recursively sync the fields of DeltaTable
+				toDeltaTable.SyncFieldsDuringCreateOrUpdate(ctx, fromDeltaTable)
+				to.SetDeltaTable(ctx, toDeltaTable)
+			}
+		}
+	}
+}
+
+func (to *ResolvedValuesAiFunctionTaskResolvedValues) SyncFieldsDuringRead(ctx context.Context, from ResolvedValuesAiFunctionTaskResolvedValues) {
+	if !from.DeltaTable.IsNull() && !from.DeltaTable.IsUnknown() {
+		if toDeltaTable, ok := to.GetDeltaTable(ctx); ok {
+			if fromDeltaTable, ok := from.GetDeltaTable(ctx); ok {
+				toDeltaTable.SyncFieldsDuringRead(ctx, fromDeltaTable)
+				to.SetDeltaTable(ctx, toDeltaTable)
+			}
+		}
+	}
+}
+
+func (m ResolvedValuesAiFunctionTaskResolvedValues) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["delta_table"] = attrs["delta_table"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ResolvedValuesAiFunctionTaskResolvedValues.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ResolvedValuesAiFunctionTaskResolvedValues) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"delta_table": reflect.TypeFor[DeltaTableSource](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ResolvedValuesAiFunctionTaskResolvedValues
+// only implements ToObjectValue() and Type().
+func (m ResolvedValuesAiFunctionTaskResolvedValues) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"delta_table": m.DeltaTable,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ResolvedValuesAiFunctionTaskResolvedValues) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"delta_table": DeltaTableSource{}.Type(ctx),
+		},
+	}
+}
+
+// GetDeltaTable returns the value of the DeltaTable field in ResolvedValuesAiFunctionTaskResolvedValues as
+// a DeltaTableSource value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ResolvedValuesAiFunctionTaskResolvedValues) GetDeltaTable(ctx context.Context) (DeltaTableSource, bool) {
+	var e DeltaTableSource
+	if m.DeltaTable.IsNull() || m.DeltaTable.IsUnknown() {
+		return e, false
+	}
+	var v DeltaTableSource
+	d := m.DeltaTable.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDeltaTable sets the value of the DeltaTable field in ResolvedValuesAiFunctionTaskResolvedValues.
+func (m *ResolvedValuesAiFunctionTaskResolvedValues) SetDeltaTable(ctx context.Context, v DeltaTableSource) {
+	vs := v.ToObjectValue(ctx)
+	m.DeltaTable = vs
+}
+
 // Resolved values for an AiRuntimeTask after dynamic-value substitution, so
 // Jobs can expand `{{tasks.<key>.values.<name>}}` references before submission.
 type ResolvedValuesAiRuntimeTaskResolvedValues struct {
@@ -15817,7 +18865,8 @@ type Run struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.Object `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -15831,16 +18880,21 @@ type Run struct {
 	DeploymentId types.String `tfsdk:"deployment_id"`
 	// Description of the run
 	Description types.String `tfsdk:"description"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// The actual performance target used by the serverless run during
 	// execution. This can differ from the client-set performance target on the
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -15848,6 +18902,11 @@ type Run struct {
 	// The time at which this run ended in epoch milliseconds (milliseconds
 	// since 1/1/1970 UTC). This field is set to 0 if the job is still running.
 	EndTime types.Int64 `tfsdk:"end_time"`
+	// Snapshot of `JobSettings.environment_variables` as it was at run launch
+	// — the full list of named environment-variable entries the job defined.
+	// To find which entry a given task ran with, look at
+	// `RunTaskSettings.environment_variables_key`.
+	EnvironmentVariables types.List `tfsdk:"environment_variables"`
 	// The time in milliseconds it took to execute the commands in the JAR or
 	// notebook until they completed, failed, timed out, were cancelled, or
 	// encountered an unexpected error. The duration of a task run is the sum of
@@ -15883,7 +18942,8 @@ type Run struct {
 	JobClusters types.List `tfsdk:"job_clusters"`
 	// The canonical identifier of the job that contains this run.
 	JobId types.Int64 `tfsdk:"job_id"`
-	// Job-level parameters used in the run
+	// Job-level parameters used in the run. Each entry carries the parameter's
+	// name, its default, and the value used in this run.
 	JobParameters types.List `tfsdk:"job_parameters"`
 	// ID of the job run that this run belongs to. For legacy and single-task
 	// job runs the field is populated with the job run ID. For task runs, the
@@ -15935,7 +18995,8 @@ type Run struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.Object `tfsdk:"state"`
-
+	// The current status of the run. Use this field instead of the deprecated
+	// `state` field.
 	Status types.Object `tfsdk:"status"`
 	// The list of tasks performed by the run. Each task has its own `run_id`
 	// which you can use to call `JobsGetOutput` to retrieve the run results. If
@@ -15945,7 +19006,8 @@ type Run struct {
 	Tasks types.List `tfsdk:"tasks"`
 
 	Trigger types.String `tfsdk:"trigger"`
-
+	// Additional details about the trigger that fired the run. The fields that
+	// are populated depend on the value of `trigger`.
 	TriggerInfo types.Object `tfsdk:"trigger_info"`
 	// ID of the deployment version that produced the job when this run was
 	// created. Identifies a specific snapshot of the deployment in the
@@ -15970,6 +19032,25 @@ func (to *Run) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Run) {
 				// Recursively sync the fields of ClusterSpec
 				toClusterSpec.SyncFieldsDuringCreateOrUpdate(ctx, fromClusterSpec)
 				to.SetClusterSpec(ctx, toClusterSpec)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				// Recursively sync the fields of each EnvironmentVariables element by position.
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -16141,6 +19222,24 @@ func (to *Run) SyncFieldsDuringRead(ctx context.Context, from Run) {
 			}
 		}
 	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringRead(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
+			}
+		}
+	}
 	if !from.GitSource.IsNull() && !from.GitSource.IsUnknown() {
 		if toGitSource, ok := to.GetGitSource(ctx); ok {
 			if fromGitSource, ok := from.GetGitSource(ctx); ok {
@@ -16289,9 +19388,11 @@ func (m Run) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 	attrs["creator_user_name"] = attrs["creator_user_name"].SetOptional()
 	attrs["deployment_id"] = attrs["deployment_id"].SetOptional()
 	attrs["description"] = attrs["description"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["effective_performance_target"] = attrs["effective_performance_target"].SetOptional()
 	attrs["effective_usage_policy_id"] = attrs["effective_usage_policy_id"].SetComputed()
 	attrs["end_time"] = attrs["end_time"].SetOptional()
+	attrs["environment_variables"] = attrs["environment_variables"].SetComputed()
 	attrs["execution_duration"] = attrs["execution_duration"].SetOptional()
 	attrs["git_source"] = attrs["git_source"].SetOptional()
 	attrs["has_more"] = attrs["has_more"].SetOptional()
@@ -16333,19 +19434,20 @@ func (m Run) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilde
 // SDK values.
 func (m Run) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_instance":      reflect.TypeOf(ClusterInstance{}),
-		"cluster_spec":          reflect.TypeOf(ClusterSpec{}),
-		"git_source":            reflect.TypeOf(GitSource{}),
-		"iterations":            reflect.TypeOf(RunTask{}),
-		"job_clusters":          reflect.TypeOf(JobCluster{}),
-		"job_parameters":        reflect.TypeOf(JobParameter{}),
-		"overriding_parameters": reflect.TypeOf(RunParameters{}),
-		"repair_history":        reflect.TypeOf(RepairHistoryItem{}),
-		"schedule":              reflect.TypeOf(CronSchedule{}),
-		"state":                 reflect.TypeOf(RunState{}),
-		"status":                reflect.TypeOf(RunStatus{}),
-		"tasks":                 reflect.TypeOf(RunTask{}),
-		"trigger_info":          reflect.TypeOf(TriggerInfo{}),
+		"cluster_instance":      reflect.TypeFor[ClusterInstance](),
+		"cluster_spec":          reflect.TypeFor[ClusterSpec](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables](),
+		"git_source":            reflect.TypeFor[GitSource](),
+		"iterations":            reflect.TypeFor[RunTask](),
+		"job_clusters":          reflect.TypeFor[JobCluster](),
+		"job_parameters":        reflect.TypeFor[JobParameter](),
+		"overriding_parameters": reflect.TypeFor[RunParameters](),
+		"repair_history":        reflect.TypeFor[RepairHistoryItem](),
+		"schedule":              reflect.TypeFor[CronSchedule](),
+		"state":                 reflect.TypeFor[RunState](),
+		"status":                reflect.TypeFor[RunStatus](),
+		"tasks":                 reflect.TypeFor[RunTask](),
+		"trigger_info":          reflect.TypeFor[TriggerInfo](),
 	}
 }
 
@@ -16363,9 +19465,11 @@ func (m Run) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"creator_user_name":            m.CreatorUserName,
 			"deployment_id":                m.DeploymentId,
 			"description":                  m.Description,
+			"duration_target":              m.DurationTarget,
 			"effective_performance_target": m.EffectivePerformanceTarget,
 			"effective_usage_policy_id":    m.EffectiveUsagePolicyId,
 			"end_time":                     m.EndTime,
+			"environment_variables":        m.EnvironmentVariables,
 			"execution_duration":           m.ExecutionDuration,
 			"git_source":                   m.GitSource,
 			"has_more":                     m.HasMore,
@@ -16408,12 +19512,16 @@ func (m Run) Type(ctx context.Context) attr.Type {
 			"creator_user_name":            types.StringType,
 			"deployment_id":                types.StringType,
 			"description":                  types.StringType,
+			"duration_target":              types.StringType,
 			"effective_performance_target": types.StringType,
 			"effective_usage_policy_id":    types.StringType,
 			"end_time":                     types.Int64Type,
-			"execution_duration":           types.Int64Type,
-			"git_source":                   GitSource{}.Type(ctx),
-			"has_more":                     types.BoolType,
+			"environment_variables": basetypes.ListType{
+				ElemType: JobEnvironmentVariables{}.Type(ctx),
+			},
+			"execution_duration": types.Int64Type,
+			"git_source":         GitSource{}.Type(ctx),
+			"has_more":           types.BoolType,
 			"iterations": basetypes.ListType{
 				ElemType: RunTask{}.Type(ctx),
 			},
@@ -16501,6 +19609,32 @@ func (m *Run) GetClusterSpec(ctx context.Context) (ClusterSpec, bool) {
 func (m *Run) SetClusterSpec(ctx context.Context, v ClusterSpec) {
 	vs := v.ToObjectValue(ctx)
 	m.ClusterSpec = vs
+}
+
+// GetEnvironmentVariables returns the value of the EnvironmentVariables field in Run as
+// a slice of JobEnvironmentVariables values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Run) GetEnvironmentVariables(ctx context.Context) ([]JobEnvironmentVariables, bool) {
+	if m.EnvironmentVariables.IsNull() || m.EnvironmentVariables.IsUnknown() {
+		return nil, false
+	}
+	var v []JobEnvironmentVariables
+	d := m.EnvironmentVariables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironmentVariables sets the value of the EnvironmentVariables field in Run.
+func (m *Run) SetEnvironmentVariables(ctx context.Context, v []JobEnvironmentVariables) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EnvironmentVariables = types.ListValueMust(t, vs)
 }
 
 // GetGitSource returns the value of the GitSource field in Run as
@@ -16931,8 +20065,8 @@ func (m RunForEachTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m RunForEachTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stats": reflect.TypeOf(ForEachStats{}),
-		"task":  reflect.TypeOf(Task{}),
+		"stats": reflect.TypeFor[ForEachStats](),
+		"task":  reflect.TypeFor[Task](),
 	}
 }
 
@@ -17172,6 +20306,18 @@ func (to *RunJobTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from R
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -17180,6 +20326,12 @@ func (to *RunJobTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from R
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -17192,6 +20344,12 @@ func (to *RunJobTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from R
 		// If a user specified a non-Null, empty list for SparkSubmitParams, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
+	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
 	}
 }
 
@@ -17208,6 +20366,18 @@ func (to *RunJobTask) SyncFieldsDuringRead(ctx context.Context, from RunJobTask)
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -17215,6 +20385,12 @@ func (to *RunJobTask) SyncFieldsDuringRead(ctx context.Context, from RunJobTask)
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -17227,6 +20403,12 @@ func (to *RunJobTask) SyncFieldsDuringRead(ctx context.Context, from RunJobTask)
 		// If a user specified a non-Null, empty list for SparkSubmitParams, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
+	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
 	}
 }
 
@@ -17254,15 +20436,15 @@ func (m RunJobTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m RunJobTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17563,6 +20745,12 @@ type RunNow struct {
 	//
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// An optional token to guarantee the idempotency of job run requests. If a
 	// run with the provided token already exists, the request does not create a
 	// new run but returns the ID of the existing run instead. If a run with the
@@ -17589,8 +20777,8 @@ type RunNow struct {
 	JarParams types.List `tfsdk:"jar_params"`
 	// The ID of the job to be executed
 	JobId types.Int64 `tfsdk:"job_id"`
-	// Job-level parameters used in the run. for example `"param":
-	// "overriding_val"`
+	// Job-level parameters used in the run, for example `"param":
+	// "overriding_val"`.
 	JobParameters types.Map `tfsdk:"job_parameters"`
 	// A map from keys to values for jobs with notebook task, for example
 	// `"notebook_params": {"name": "john doe", "age": "35"}`. The map is passed
@@ -17626,11 +20814,10 @@ type RunNow struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.Object `tfsdk:"pipeline_params"`
@@ -17699,6 +20886,18 @@ func (to *RunNow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunNo
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.Only.IsNull() && !from.Only.IsUnknown() && to.Only.IsNull() && len(from.Only.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Only, and the deserialized field value is Null,
@@ -17713,6 +20912,12 @@ func (to *RunNow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunNo
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -17735,6 +20940,12 @@ func (to *RunNow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunNo
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
 	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
+	}
 }
 
 func (to *RunNow) SyncFieldsDuringRead(ctx context.Context, from RunNow) {
@@ -17750,6 +20961,18 @@ func (to *RunNow) SyncFieldsDuringRead(ctx context.Context, from RunNow) {
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.Only.IsNull() && !from.Only.IsUnknown() && to.Only.IsNull() && len(from.Only.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Only, and the deserialized field value is Null,
@@ -17763,6 +20986,12 @@ func (to *RunNow) SyncFieldsDuringRead(ctx context.Context, from RunNow) {
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -17784,10 +21013,17 @@ func (to *RunNow) SyncFieldsDuringRead(ctx context.Context, from RunNow) {
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
 	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
+	}
 }
 
 func (m RunNow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dbt_commands"] = attrs["dbt_commands"].SetOptional()
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["idempotency_token"] = attrs["idempotency_token"].SetOptional()
 	attrs["jar_params"] = attrs["jar_params"].SetOptional()
 	attrs["job_id"] = attrs["job_id"].SetRequired()
@@ -17814,17 +21050,17 @@ func (m RunNow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m RunNow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"job_parameters":      reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"only":                reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"queue":               reflect.TypeOf(QueueSettings{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"job_parameters":      reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"only":                reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"queue":               reflect.TypeFor[QueueSettings](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17836,6 +21072,7 @@ func (m RunNow) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"dbt_commands":        m.DbtCommands,
+			"duration_target":     m.DurationTarget,
 			"idempotency_token":   m.IdempotencyToken,
 			"jar_params":          m.JarParams,
 			"job_id":              m.JobId,
@@ -17859,6 +21096,7 @@ func (m RunNow) Type(ctx context.Context) attr.Type {
 			"dbt_commands": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"duration_target":   types.StringType,
 			"idempotency_token": types.StringType,
 			"jar_params": basetypes.ListType{
 				ElemType: types.StringType,
@@ -18233,6 +21471,8 @@ func (m RunNowResponse) Type(ctx context.Context) attr.Type {
 
 // Run output was retrieved successfully.
 type RunOutput struct {
+	// The output of an AI function task, if available
+	AiFunctionTaskOutput types.Object `tfsdk:"ai_function_task_output"`
 	// The output of an AiRuntimeTask, if available — MLflow identifiers,
 	// artifact paths, and per-replica allocated compute. Run lifecycle /
 	// termination status lives on the surrounding framework `RunTask.status`
@@ -18288,6 +21528,15 @@ type RunOutput struct {
 }
 
 func (to *RunOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunOutput) {
+	if !from.AiFunctionTaskOutput.IsNull() && !from.AiFunctionTaskOutput.IsUnknown() {
+		if toAiFunctionTaskOutput, ok := to.GetAiFunctionTaskOutput(ctx); ok {
+			if fromAiFunctionTaskOutput, ok := from.GetAiFunctionTaskOutput(ctx); ok {
+				// Recursively sync the fields of AiFunctionTaskOutput
+				toAiFunctionTaskOutput.SyncFieldsDuringCreateOrUpdate(ctx, fromAiFunctionTaskOutput)
+				to.SetAiFunctionTaskOutput(ctx, toAiFunctionTaskOutput)
+			}
+		}
+	}
 	if !from.AiRuntimeTaskOutput.IsNull() && !from.AiRuntimeTaskOutput.IsUnknown() {
 		if toAiRuntimeTaskOutput, ok := to.GetAiRuntimeTaskOutput(ctx); ok {
 			if fromAiRuntimeTaskOutput, ok := from.GetAiRuntimeTaskOutput(ctx); ok {
@@ -18390,6 +21639,14 @@ func (to *RunOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Ru
 }
 
 func (to *RunOutput) SyncFieldsDuringRead(ctx context.Context, from RunOutput) {
+	if !from.AiFunctionTaskOutput.IsNull() && !from.AiFunctionTaskOutput.IsUnknown() {
+		if toAiFunctionTaskOutput, ok := to.GetAiFunctionTaskOutput(ctx); ok {
+			if fromAiFunctionTaskOutput, ok := from.GetAiFunctionTaskOutput(ctx); ok {
+				toAiFunctionTaskOutput.SyncFieldsDuringRead(ctx, fromAiFunctionTaskOutput)
+				to.SetAiFunctionTaskOutput(ctx, toAiFunctionTaskOutput)
+			}
+		}
+	}
 	if !from.AiRuntimeTaskOutput.IsNull() && !from.AiRuntimeTaskOutput.IsUnknown() {
 		if toAiRuntimeTaskOutput, ok := to.GetAiRuntimeTaskOutput(ctx); ok {
 			if fromAiRuntimeTaskOutput, ok := from.GetAiRuntimeTaskOutput(ctx); ok {
@@ -18481,6 +21738,7 @@ func (to *RunOutput) SyncFieldsDuringRead(ctx context.Context, from RunOutput) {
 }
 
 func (m RunOutput) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_function_task_output"] = attrs["ai_function_task_output"].SetOptional()
 	attrs["ai_runtime_task_output"] = attrs["ai_runtime_task_output"].SetOptional()
 	attrs["alert_output"] = attrs["alert_output"].SetOptional()
 	attrs["clean_rooms_notebook_output"] = attrs["clean_rooms_notebook_output"].SetOptional()
@@ -18510,17 +21768,18 @@ func (m RunOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m RunOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_runtime_task_output":      reflect.TypeOf(AiRuntimeTaskOutput{}),
-		"alert_output":                reflect.TypeOf(AlertTaskOutput{}),
-		"clean_rooms_notebook_output": reflect.TypeOf(CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput{}),
-		"dashboard_output":            reflect.TypeOf(DashboardTaskOutput{}),
-		"dbt_cloud_output":            reflect.TypeOf(DbtCloudTaskOutput{}),
-		"dbt_output":                  reflect.TypeOf(DbtOutput{}),
-		"dbt_platform_output":         reflect.TypeOf(DbtPlatformTaskOutput{}),
-		"metadata":                    reflect.TypeOf(Run{}),
-		"notebook_output":             reflect.TypeOf(NotebookOutput{}),
-		"run_job_output":              reflect.TypeOf(RunJobOutput{}),
-		"sql_output":                  reflect.TypeOf(SqlOutput{}),
+		"ai_function_task_output":     reflect.TypeFor[AiFunctionTaskOutput](),
+		"ai_runtime_task_output":      reflect.TypeFor[AiRuntimeTaskOutput](),
+		"alert_output":                reflect.TypeFor[AlertTaskOutput](),
+		"clean_rooms_notebook_output": reflect.TypeFor[CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput](),
+		"dashboard_output":            reflect.TypeFor[DashboardTaskOutput](),
+		"dbt_cloud_output":            reflect.TypeFor[DbtCloudTaskOutput](),
+		"dbt_output":                  reflect.TypeFor[DbtOutput](),
+		"dbt_platform_output":         reflect.TypeFor[DbtPlatformTaskOutput](),
+		"metadata":                    reflect.TypeFor[Run](),
+		"notebook_output":             reflect.TypeFor[NotebookOutput](),
+		"run_job_output":              reflect.TypeFor[RunJobOutput](),
+		"sql_output":                  reflect.TypeFor[SqlOutput](),
 	}
 }
 
@@ -18531,6 +21790,7 @@ func (m RunOutput) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"ai_function_task_output":     m.AiFunctionTaskOutput,
 			"ai_runtime_task_output":      m.AiRuntimeTaskOutput,
 			"alert_output":                m.AlertOutput,
 			"clean_rooms_notebook_output": m.CleanRoomsNotebookOutput,
@@ -18554,6 +21814,7 @@ func (m RunOutput) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m RunOutput) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"ai_function_task_output":     AiFunctionTaskOutput{}.Type(ctx),
 			"ai_runtime_task_output":      AiRuntimeTaskOutput{}.Type(ctx),
 			"alert_output":                AlertTaskOutput{}.Type(ctx),
 			"clean_rooms_notebook_output": CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput{}.Type(ctx),
@@ -18572,6 +21833,31 @@ func (m RunOutput) Type(ctx context.Context) attr.Type {
 			"sql_output":                  SqlOutput{}.Type(ctx),
 		},
 	}
+}
+
+// GetAiFunctionTaskOutput returns the value of the AiFunctionTaskOutput field in RunOutput as
+// a AiFunctionTaskOutput value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RunOutput) GetAiFunctionTaskOutput(ctx context.Context) (AiFunctionTaskOutput, bool) {
+	var e AiFunctionTaskOutput
+	if m.AiFunctionTaskOutput.IsNull() || m.AiFunctionTaskOutput.IsUnknown() {
+		return e, false
+	}
+	var v AiFunctionTaskOutput
+	d := m.AiFunctionTaskOutput.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiFunctionTaskOutput sets the value of the AiFunctionTaskOutput field in RunOutput.
+func (m *RunOutput) SetAiFunctionTaskOutput(ctx context.Context, v AiFunctionTaskOutput) {
+	vs := v.ToObjectValue(ctx)
+	m.AiFunctionTaskOutput = vs
 }
 
 // GetAiRuntimeTaskOutput returns the value of the AiRuntimeTaskOutput field in RunOutput as
@@ -18957,6 +22243,12 @@ func (to *RunParameters) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -18965,6 +22257,12 @@ func (to *RunParameters) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -18977,6 +22275,12 @@ func (to *RunParameters) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 		// If a user specified a non-Null, empty list for SparkSubmitParams, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
+	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
 	}
 }
 
@@ -18993,6 +22297,12 @@ func (to *RunParameters) SyncFieldsDuringRead(ctx context.Context, from RunParam
 		// set the resulting resource state to the empty list to match the planned value.
 		to.JarParams = from.JarParams
 	}
+	if !from.NotebookParams.IsNull() && !from.NotebookParams.IsUnknown() && to.NotebookParams.IsNull() && len(from.NotebookParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for NotebookParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.NotebookParams = from.NotebookParams
+	}
 	if !from.PipelineParams.IsNull() && !from.PipelineParams.IsUnknown() {
 		if toPipelineParams, ok := to.GetPipelineParams(ctx); ok {
 			if fromPipelineParams, ok := from.GetPipelineParams(ctx); ok {
@@ -19000,6 +22310,12 @@ func (to *RunParameters) SyncFieldsDuringRead(ctx context.Context, from RunParam
 				to.SetPipelineParams(ctx, toPipelineParams)
 			}
 		}
+	}
+	if !from.PythonNamedParams.IsNull() && !from.PythonNamedParams.IsUnknown() && to.PythonNamedParams.IsNull() && len(from.PythonNamedParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for PythonNamedParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.PythonNamedParams = from.PythonNamedParams
 	}
 	if !from.PythonParams.IsNull() && !from.PythonParams.IsUnknown() && to.PythonParams.IsNull() && len(from.PythonParams.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -19012,6 +22328,12 @@ func (to *RunParameters) SyncFieldsDuringRead(ctx context.Context, from RunParam
 		// If a user specified a non-Null, empty list for SparkSubmitParams, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SparkSubmitParams = from.SparkSubmitParams
+	}
+	if !from.SqlParams.IsNull() && !from.SqlParams.IsUnknown() && to.SqlParams.IsNull() && len(from.SqlParams.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SqlParams, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SqlParams = from.SqlParams
 	}
 }
 
@@ -19037,14 +22359,14 @@ func (m RunParameters) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RunParameters) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbt_commands":        reflect.TypeOf(types.String{}),
-		"jar_params":          reflect.TypeOf(types.String{}),
-		"notebook_params":     reflect.TypeOf(types.String{}),
-		"pipeline_params":     reflect.TypeOf(PipelineParams{}),
-		"python_named_params": reflect.TypeOf(types.String{}),
-		"python_params":       reflect.TypeOf(types.String{}),
-		"spark_submit_params": reflect.TypeOf(types.String{}),
-		"sql_params":          reflect.TypeOf(types.String{}),
+		"dbt_commands":        reflect.TypeFor[types.String](),
+		"jar_params":          reflect.TypeFor[types.String](),
+		"notebook_params":     reflect.TypeFor[types.String](),
+		"pipeline_params":     reflect.TypeFor[PipelineParams](),
+		"python_named_params": reflect.TypeFor[types.String](),
+		"python_params":       reflect.TypeFor[types.String](),
+		"spark_submit_params": reflect.TypeFor[types.String](),
+		"sql_params":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19446,8 +22768,8 @@ func (m RunStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m RunStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"queue_details":       reflect.TypeOf(QueueDetails{}),
-		"termination_details": reflect.TypeOf(TerminationDetails{}),
+		"queue_details":       reflect.TypeFor[QueueDetails](),
+		"termination_details": reflect.TypeFor[TerminationDetails](),
 	}
 }
 
@@ -19527,6 +22849,8 @@ func (m *RunStatus) SetTerminationDetails(ctx context.Context, v TerminationDeta
 
 // Used when outputting a child run, in GetRun or ListRuns.
 type RunTask struct {
+	// Applies an AI function to a set of input documents or rows.
+	AiFunctionTask types.Object `tfsdk:"ai_function_task"`
 	// The task runs a multi-gpu compute workload on Databricks AI Runtime.
 	// Specify the accelerator type and count, the command to run, and where the
 	// workload's code and MLflow output are stored.
@@ -19555,7 +22879,8 @@ type RunTask struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.Object `tfsdk:"cluster_instance"`
 	// Task level compute configuration.
 	Compute types.Object `tfsdk:"compute"`
@@ -19569,7 +22894,8 @@ type RunTask struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.Object `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.Object `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -19592,16 +22918,11 @@ type RunTask struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
-	// The id of the serverless compute this task ran on, either explicitly
-	// configured on the task or the workspace default. Only set once the
-	// compute has been resolved at run trigger.
-	EffectiveServerlessComputeId types.String `tfsdk:"effective_serverless_compute_id"`
 	// An optional set of email addresses notified when the task run begins or
 	// completes. The default behavior is to not send any emails.
 	EmailNotifications types.Object `tfsdk:"email_notifications"`
@@ -19612,6 +22933,12 @@ type RunTask struct {
 	// required for Python script, Python wheel and dbt tasks when using
 	// serverless compute or a compute resource that uses Environments mode.
 	EnvironmentKey types.String `tfsdk:"environment_key"`
+	// Reference to a `JobEnvironmentVariables` entry defined in
+	// `RunSettings.environment_variables` for one-time runs or preserved in
+	// `Run.environment_variables` for run snapshots. The selected entry's
+	// variables are applied to this task at execution time. This field supports
+	// serverless tasks using environment version 5 or later.
+	EnvironmentVariablesKey types.String `tfsdk:"environment_variables_key"`
 	// The time in milliseconds it took to execute the commands in the JAR or
 	// notebook until they completed, failed, timed out, were cancelled, or
 	// encountered an unexpected error. The duration of a task run is the sum of
@@ -19693,7 +23020,7 @@ type RunTask struct {
 	RunIf types.String `tfsdk:"run_if"`
 	// The task triggers another job when the `run_job_task` field is present.
 	RunJobTask types.Object `tfsdk:"run_job_task"`
-
+	// The URL to the detail page of the task run.
 	RunPageUrl types.String `tfsdk:"run_page_url"`
 	// The time in milliseconds it took to set up the cluster. For runs that run
 	// on new clusters this is the cluster creation time, for runs that run on
@@ -19722,7 +23049,8 @@ type RunTask struct {
 	StartTime types.Int64 `tfsdk:"start_time"`
 	// Deprecated. Please use the `status` field instead.
 	State types.Object `tfsdk:"state"`
-
+	// The current status of the task run. Use this field instead of the
+	// deprecated `state` field.
 	Status types.Object `tfsdk:"status"`
 	// A unique name for the task. This field is used to refer to this task from
 	// other tasks. This field is required and must be unique within its parent
@@ -19739,6 +23067,15 @@ type RunTask struct {
 }
 
 func (to *RunTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunTask) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				// Recursively sync the fields of AiFunctionTask
+				toAiFunctionTask.SyncFieldsDuringCreateOrUpdate(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -20054,6 +23391,14 @@ func (to *RunTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RunT
 }
 
 func (to *RunTask) SyncFieldsDuringRead(ctx context.Context, from RunTask) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				toAiFunctionTask.SyncFieldsDuringRead(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -20337,6 +23682,7 @@ func (to *RunTask) SyncFieldsDuringRead(ctx context.Context, from RunTask) {
 }
 
 func (m RunTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_function_task"] = attrs["ai_function_task"].SetOptional()
 	attrs["ai_runtime_task"] = attrs["ai_runtime_task"].SetOptional()
 	attrs["alert_task"] = attrs["alert_task"].SetOptional()
 	attrs["attempt_number"] = attrs["attempt_number"].SetOptional()
@@ -20356,10 +23702,10 @@ func (m RunTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 	attrs["disable_auto_optimization"] = attrs["disable_auto_optimization"].SetOptional()
 	attrs["disabled"] = attrs["disabled"].SetOptional()
 	attrs["effective_performance_target"] = attrs["effective_performance_target"].SetComputed()
-	attrs["effective_serverless_compute_id"] = attrs["effective_serverless_compute_id"].SetComputed()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
 	attrs["end_time"] = attrs["end_time"].SetOptional()
 	attrs["environment_key"] = attrs["environment_key"].SetOptional()
+	attrs["environment_variables_key"] = attrs["environment_variables_key"].SetOptional()
 	attrs["execution_duration"] = attrs["execution_duration"].SetOptional()
 	attrs["existing_cluster_id"] = attrs["existing_cluster_id"].SetOptional()
 	attrs["for_each_task"] = attrs["for_each_task"].SetOptional()
@@ -20408,38 +23754,39 @@ func (m RunTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m RunTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask{}),
-		"alert_task":                reflect.TypeOf(AlertTask{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask{}),
-		"cluster_instance":          reflect.TypeOf(ClusterInstance{}),
-		"compute":                   reflect.TypeOf(Compute{}),
-		"condition_task":            reflect.TypeOf(RunConditionTask{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask{}),
-		"depends_on":                reflect.TypeOf(TaskDependency{}),
-		"email_notifications":       reflect.TypeOf(JobEmailNotifications{}),
-		"for_each_task":             reflect.TypeOf(RunForEachTask{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask{}),
-		"git_source":                reflect.TypeOf(GitSource{}),
-		"library":                   reflect.TypeOf(compute_tf.Library{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask{}),
-		"resolved_values":           reflect.TypeOf(ResolvedValues{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask{}),
-		"sql_task":                  reflect.TypeOf(SqlTask{}),
-		"state":                     reflect.TypeOf(RunState{}),
-		"status":                    reflect.TypeOf(RunStatus{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask](),
+		"alert_task":                reflect.TypeFor[AlertTask](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask](),
+		"cluster_instance":          reflect.TypeFor[ClusterInstance](),
+		"compute":                   reflect.TypeFor[Compute](),
+		"condition_task":            reflect.TypeFor[RunConditionTask](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask](),
+		"dbt_task":                  reflect.TypeFor[DbtTask](),
+		"depends_on":                reflect.TypeFor[TaskDependency](),
+		"email_notifications":       reflect.TypeFor[JobEmailNotifications](),
+		"for_each_task":             reflect.TypeFor[RunForEachTask](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask](),
+		"git_source":                reflect.TypeFor[GitSource](),
+		"library":                   reflect.TypeFor[compute_tf.Library](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec](),
+		"notebook_task":             reflect.TypeFor[NotebookTask](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask](),
+		"resolved_values":           reflect.TypeFor[ResolvedValues](),
+		"run_job_task":              reflect.TypeFor[RunJobTask](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask](),
+		"sql_task":                  reflect.TypeFor[SqlTask](),
+		"state":                     reflect.TypeFor[RunState](),
+		"status":                    reflect.TypeFor[RunStatus](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -20450,62 +23797,63 @@ func (m RunTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"ai_runtime_task":                 m.AiRuntimeTask,
-			"alert_task":                      m.AlertTask,
-			"attempt_number":                  m.AttemptNumber,
-			"clean_rooms_notebook_task":       m.CleanRoomsNotebookTask,
-			"cleanup_duration":                m.CleanupDuration,
-			"cluster_instance":                m.ClusterInstance,
-			"compute":                         m.Compute,
-			"condition_task":                  m.ConditionTask,
-			"dashboard_task":                  m.DashboardTask,
-			"dbt_cloud_task":                  m.DbtCloudTask,
-			"dbt_platform_task":               m.DbtPlatformTask,
-			"dbt_task":                        m.DbtTask,
-			"depends_on":                      m.DependsOn,
-			"description":                     m.Description,
-			"disable_auto_optimization":       m.DisableAutoOptimization,
-			"disabled":                        m.Disabled,
-			"effective_performance_target":    m.EffectivePerformanceTarget,
-			"effective_serverless_compute_id": m.EffectiveServerlessComputeId,
-			"email_notifications":             m.EmailNotifications,
-			"end_time":                        m.EndTime,
-			"environment_key":                 m.EnvironmentKey,
-			"execution_duration":              m.ExecutionDuration,
-			"existing_cluster_id":             m.ExistingClusterId,
-			"for_each_task":                   m.ForEachTask,
-			"gen_ai_compute_task":             m.GenAiComputeTask,
-			"git_source":                      m.GitSource,
-			"job_cluster_key":                 m.JobClusterKey,
-			"library":                         m.Libraries,
-			"max_retries":                     m.MaxRetries,
-			"min_retry_interval_millis":       m.MinRetryIntervalMillis,
-			"new_cluster":                     m.NewCluster,
-			"notebook_task":                   m.NotebookTask,
-			"notification_settings":           m.NotificationSettings,
-			"pipeline_task":                   m.PipelineTask,
-			"power_bi_task":                   m.PowerBiTask,
-			"python_operator_task":            m.PythonOperatorTask,
-			"python_wheel_task":               m.PythonWheelTask,
-			"queue_duration":                  m.QueueDuration,
-			"resolved_values":                 m.ResolvedValues,
-			"retry_on_timeout":                m.RetryOnTimeout,
-			"run_duration":                    m.RunDuration,
-			"run_id":                          m.RunId,
-			"run_if":                          m.RunIf,
-			"run_job_task":                    m.RunJobTask,
-			"run_page_url":                    m.RunPageUrl,
-			"setup_duration":                  m.SetupDuration,
-			"spark_jar_task":                  m.SparkJarTask,
-			"spark_python_task":               m.SparkPythonTask,
-			"spark_submit_task":               m.SparkSubmitTask,
-			"sql_task":                        m.SqlTask,
-			"start_time":                      m.StartTime,
-			"state":                           m.State,
-			"status":                          m.Status,
-			"task_key":                        m.TaskKey,
-			"timeout_seconds":                 m.TimeoutSeconds,
-			"webhook_notifications":           m.WebhookNotifications,
+			"ai_function_task":             m.AiFunctionTask,
+			"ai_runtime_task":              m.AiRuntimeTask,
+			"alert_task":                   m.AlertTask,
+			"attempt_number":               m.AttemptNumber,
+			"clean_rooms_notebook_task":    m.CleanRoomsNotebookTask,
+			"cleanup_duration":             m.CleanupDuration,
+			"cluster_instance":             m.ClusterInstance,
+			"compute":                      m.Compute,
+			"condition_task":               m.ConditionTask,
+			"dashboard_task":               m.DashboardTask,
+			"dbt_cloud_task":               m.DbtCloudTask,
+			"dbt_platform_task":            m.DbtPlatformTask,
+			"dbt_task":                     m.DbtTask,
+			"depends_on":                   m.DependsOn,
+			"description":                  m.Description,
+			"disable_auto_optimization":    m.DisableAutoOptimization,
+			"disabled":                     m.Disabled,
+			"effective_performance_target": m.EffectivePerformanceTarget,
+			"email_notifications":          m.EmailNotifications,
+			"end_time":                     m.EndTime,
+			"environment_key":              m.EnvironmentKey,
+			"environment_variables_key":    m.EnvironmentVariablesKey,
+			"execution_duration":           m.ExecutionDuration,
+			"existing_cluster_id":          m.ExistingClusterId,
+			"for_each_task":                m.ForEachTask,
+			"gen_ai_compute_task":          m.GenAiComputeTask,
+			"git_source":                   m.GitSource,
+			"job_cluster_key":              m.JobClusterKey,
+			"library":                      m.Libraries,
+			"max_retries":                  m.MaxRetries,
+			"min_retry_interval_millis":    m.MinRetryIntervalMillis,
+			"new_cluster":                  m.NewCluster,
+			"notebook_task":                m.NotebookTask,
+			"notification_settings":        m.NotificationSettings,
+			"pipeline_task":                m.PipelineTask,
+			"power_bi_task":                m.PowerBiTask,
+			"python_operator_task":         m.PythonOperatorTask,
+			"python_wheel_task":            m.PythonWheelTask,
+			"queue_duration":               m.QueueDuration,
+			"resolved_values":              m.ResolvedValues,
+			"retry_on_timeout":             m.RetryOnTimeout,
+			"run_duration":                 m.RunDuration,
+			"run_id":                       m.RunId,
+			"run_if":                       m.RunIf,
+			"run_job_task":                 m.RunJobTask,
+			"run_page_url":                 m.RunPageUrl,
+			"setup_duration":               m.SetupDuration,
+			"spark_jar_task":               m.SparkJarTask,
+			"spark_python_task":            m.SparkPythonTask,
+			"spark_submit_task":            m.SparkSubmitTask,
+			"sql_task":                     m.SqlTask,
+			"start_time":                   m.StartTime,
+			"state":                        m.State,
+			"status":                       m.Status,
+			"task_key":                     m.TaskKey,
+			"timeout_seconds":              m.TimeoutSeconds,
+			"webhook_notifications":        m.WebhookNotifications,
 		})
 }
 
@@ -20513,6 +23861,7 @@ func (m RunTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m RunTask) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"ai_function_task":          AiFunctionTask{}.Type(ctx),
 			"ai_runtime_task":           AiRuntimeTask{}.Type(ctx),
 			"alert_task":                AlertTask{}.Type(ctx),
 			"attempt_number":            types.Int64Type,
@@ -20528,20 +23877,20 @@ func (m RunTask) Type(ctx context.Context) attr.Type {
 			"depends_on": basetypes.ListType{
 				ElemType: TaskDependency{}.Type(ctx),
 			},
-			"description":                     types.StringType,
-			"disable_auto_optimization":       types.BoolType,
-			"disabled":                        types.BoolType,
-			"effective_performance_target":    types.StringType,
-			"effective_serverless_compute_id": types.StringType,
-			"email_notifications":             JobEmailNotifications{}.Type(ctx),
-			"end_time":                        types.Int64Type,
-			"environment_key":                 types.StringType,
-			"execution_duration":              types.Int64Type,
-			"existing_cluster_id":             types.StringType,
-			"for_each_task":                   RunForEachTask{}.Type(ctx),
-			"gen_ai_compute_task":             GenAiComputeTask{}.Type(ctx),
-			"git_source":                      GitSource{}.Type(ctx),
-			"job_cluster_key":                 types.StringType,
+			"description":                  types.StringType,
+			"disable_auto_optimization":    types.BoolType,
+			"disabled":                     types.BoolType,
+			"effective_performance_target": types.StringType,
+			"email_notifications":          JobEmailNotifications{}.Type(ctx),
+			"end_time":                     types.Int64Type,
+			"environment_key":              types.StringType,
+			"environment_variables_key":    types.StringType,
+			"execution_duration":           types.Int64Type,
+			"existing_cluster_id":          types.StringType,
+			"for_each_task":                RunForEachTask{}.Type(ctx),
+			"gen_ai_compute_task":          GenAiComputeTask{}.Type(ctx),
+			"git_source":                   GitSource{}.Type(ctx),
+			"job_cluster_key":              types.StringType,
 			"library": basetypes.ListType{
 				ElemType: compute_tf.Library{}.Type(ctx),
 			},
@@ -20575,6 +23924,31 @@ func (m RunTask) Type(ctx context.Context) attr.Type {
 			"webhook_notifications":     WebhookNotifications{}.Type(ctx),
 		},
 	}
+}
+
+// GetAiFunctionTask returns the value of the AiFunctionTask field in RunTask as
+// a AiFunctionTask value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RunTask) GetAiFunctionTask(ctx context.Context) (AiFunctionTask, bool) {
+	var e AiFunctionTask
+	if m.AiFunctionTask.IsNull() || m.AiFunctionTask.IsUnknown() {
+		return e, false
+	}
+	var v AiFunctionTask
+	d := m.AiFunctionTask.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiFunctionTask sets the value of the AiFunctionTask field in RunTask.
+func (m *RunTask) SetAiFunctionTask(ctx context.Context, v AiFunctionTask) {
+	vs := v.ToObjectValue(ctx)
+	m.AiFunctionTask = vs
 }
 
 // GetAiRuntimeTask returns the value of the AiRuntimeTask field in RunTask as
@@ -21483,7 +24857,7 @@ func (m SparkJarTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m SparkJarTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21602,7 +24976,7 @@ func (m SparkPythonTask) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m SparkPythonTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21701,7 +25075,7 @@ func (m SparkSubmitTask) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m SparkSubmitTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21754,7 +25128,8 @@ func (m *SparkSubmitTask) SetParameters(ctx context.Context, v []types.String) {
 }
 
 type SparseCheckout struct {
-	// List of patterns to include for sparse checkout.
+	// List of patterns to include for sparse checkout. Each pattern is the path
+	// of a directory relative to the repository root.
 	Patterns types.List `tfsdk:"patterns"`
 }
 
@@ -21791,7 +25166,7 @@ func (m SparseCheckout) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m SparseCheckout) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"patterns": reflect.TypeOf(types.String{}),
+		"patterns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -21918,7 +25293,7 @@ func (m SqlAlertOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m SqlAlertOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_statements": reflect.TypeOf(SqlStatementOutput{}),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput](),
 	}
 }
 
@@ -21979,7 +25354,12 @@ func (m *SqlAlertOutput) SetSqlStatements(ctx context.Context, v []SqlStatementO
 }
 
 type SqlConditionConfiguration struct {
-	// The ID of the SQL query to evaluate as the trigger condition.
+	// A SQL file to evaluate as the trigger condition. The file is read at
+	// every evaluation, as the job's run-as identity, and must contain exactly
+	// one SQL statement. Exactly one of `sql_query_id` or `file` must be set.
+	File types.Object `tfsdk:"file"`
+	// The ID of the SQL query to evaluate as the trigger condition. Exactly one
+	// of `sql_query_id` or `file` must be set.
 	SqlQueryId types.String `tfsdk:"sql_query_id"`
 	// Determines how the SQL query result is interpreted to decide whether the
 	// condition fires. Must be set to a recognized value when provided. When
@@ -21994,13 +25374,31 @@ type SqlConditionConfiguration struct {
 }
 
 func (to *SqlConditionConfiguration) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionConfiguration) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				// Recursively sync the fields of File
+				toFile.SyncFieldsDuringCreateOrUpdate(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (to *SqlConditionConfiguration) SyncFieldsDuringRead(ctx context.Context, from SqlConditionConfiguration) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				toFile.SyncFieldsDuringRead(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (m SqlConditionConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
-	attrs["sql_query_id"] = attrs["sql_query_id"].SetRequired()
+	attrs["file"] = attrs["file"].SetOptional()
+	attrs["sql_query_id"] = attrs["sql_query_id"].SetOptional()
 	attrs["trigger_mode"] = attrs["trigger_mode"].SetOptional()
 	attrs["warehouse_id"] = attrs["warehouse_id"].SetRequired()
 
@@ -22015,7 +25413,9 @@ func (m SqlConditionConfiguration) ApplySchemaCustomizations(attrs map[string]tf
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m SqlConditionConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"file": reflect.TypeFor[SqlConditionFile](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -22025,6 +25425,7 @@ func (m SqlConditionConfiguration) ToObjectValue(ctx context.Context) basetypes.
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"file":         m.File,
 			"sql_query_id": m.SqlQueryId,
 			"trigger_mode": m.TriggerMode,
 			"warehouse_id": m.WarehouseId,
@@ -22035,6 +25436,7 @@ func (m SqlConditionConfiguration) ToObjectValue(ctx context.Context) basetypes.
 func (m SqlConditionConfiguration) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"file":         SqlConditionFile{}.Type(ctx),
 			"sql_query_id": types.StringType,
 			"trigger_mode": types.StringType,
 			"warehouse_id": types.StringType,
@@ -22042,17 +25444,102 @@ func (m SqlConditionConfiguration) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// GetFile returns the value of the File field in SqlConditionConfiguration as
+// a SqlConditionFile value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlConditionConfiguration) GetFile(ctx context.Context) (SqlConditionFile, bool) {
+	var e SqlConditionFile
+	if m.File.IsNull() || m.File.IsUnknown() {
+		return e, false
+	}
+	var v SqlConditionFile
+	d := m.File.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFile sets the value of the File field in SqlConditionConfiguration.
+func (m *SqlConditionConfiguration) SetFile(ctx context.Context, v SqlConditionFile) {
+	vs := v.ToObjectValue(ctx)
+	m.File = vs
+}
+
+// A SQL file used as a trigger condition.
+type SqlConditionFile struct {
+	// Absolute path of the SQL file in the workspace, for example
+	// `/Workspace/Users/someone@example.com/conditions/orders_ready.sql`. The
+	// path must start with `/Workspace/`.
+	Path types.String `tfsdk:"path"`
+	// Where the SQL file is stored. Only `WORKSPACE` is supported. When unset,
+	// `WORKSPACE` is used.
+	//
+	// * `WORKSPACE`: SQL file is located in the Databricks workspace. * `GIT`:
+	// Not supported for SQL conditions.
+	Source types.String `tfsdk:"source"`
+}
+
+func (to *SqlConditionFile) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionFile) {
+}
+
+func (to *SqlConditionFile) SyncFieldsDuringRead(ctx context.Context, from SqlConditionFile) {
+}
+
+func (m SqlConditionFile) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["path"] = attrs["path"].SetRequired()
+	attrs["source"] = attrs["source"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlConditionFile.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlConditionFile) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlConditionFile
+// only implements ToObjectValue() and Type().
+func (m SqlConditionFile) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"path":   m.Path,
+			"source": m.Source,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlConditionFile) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"path":   types.StringType,
+			"source": types.StringType,
+		},
+	}
+}
+
 // SQL condition evaluation details captured at the time the run was triggered
 type SqlConditionRunInfoDetails struct {
-	// Whether the last condition evaluation was satisfied (query returned
-	// truthy result).
+	// Whether the last condition evaluation was satisfied. For
+	// QUERY_RETURNS_ROWS, the query returned at least one row. For
+	// RESULT_VALUE_CHANGES, the result value changed.
 	ConditionEvaluationSatisfied types.Bool `tfsdk:"condition_evaluation_satisfied"`
-	// The ID of the SQL session, used by the UI to track session context. Set
-	// for the QUERY_RETURNS_ROWS trigger mode.
+	// The ID of the SQL session of the condition evaluation. Not set by current
+	// evaluations. Use condition_evaluation_sql_statement_id instead.
 	ConditionEvaluationSqlSessionId types.String `tfsdk:"condition_evaluation_sql_session_id"`
-	// The SQL statement ID of the condition evaluation, set when the condition
-	// is evaluated by running a single SQL statement (the RESULT_VALUE_CHANGES
-	// trigger mode). The UI uses it to link to the query execution details.
+	// The SQL statement ID of the condition evaluation. Set for both the
+	// QUERY_RETURNS_ROWS and RESULT_VALUE_CHANGES trigger modes.
 	ConditionEvaluationSqlStatementId types.String `tfsdk:"condition_evaluation_sql_statement_id"`
 }
 
@@ -22106,15 +25593,16 @@ func (m SqlConditionRunInfoDetails) Type(ctx context.Context) attr.Type {
 }
 
 type SqlConditionState struct {
-	// Whether the last condition evaluation was satisfied (query returned
-	// truthy result).
+	// Whether the last condition evaluation was satisfied. For
+	// QUERY_RETURNS_ROWS, the query returned at least one row. For
+	// RESULT_VALUE_CHANGES, the result value changed.
 	LatestConditionEvaluationSatisfied types.Bool `tfsdk:"latest_condition_evaluation_satisfied"`
-	// The ID of the SQL session, used by UI to track session context. Populated
-	// for QUERY_RETURNS_ROWS, which executes the query through Redash.
+	// The ID of the SQL session of the latest condition evaluation. Not set by
+	// current evaluations. Use latest_condition_evaluation_sql_statement_id
+	// instead.
 	LatestConditionEvaluationSqlSessionId types.String `tfsdk:"latest_condition_evaluation_sql_session_id"`
-	// The SEA statement ID of the SQL statement executed for the latest
-	// condition evaluation. Populated for RESULT_VALUE_CHANGES, which executes
-	// the query through the SQL execution API.
+	// The ID of the SQL statement executed for the latest condition evaluation.
+	// Populated for both QUERY_RETURNS_ROWS and RESULT_VALUE_CHANGES.
 	LatestConditionEvaluationSqlStatementId types.String `tfsdk:"latest_condition_evaluation_sql_statement_id"`
 }
 
@@ -22233,7 +25721,7 @@ func (m SqlDashboardOutput) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m SqlDashboardOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"widgets": reflect.TypeOf(SqlDashboardWidgetOutput{}),
+		"widgets": reflect.TypeFor[SqlDashboardWidgetOutput](),
 	}
 }
 
@@ -22348,7 +25836,7 @@ func (m SqlDashboardWidgetOutput) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m SqlDashboardWidgetOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(SqlOutputError{}),
+		"error": reflect.TypeFor[SqlOutputError](),
 	}
 }
 
@@ -22414,6 +25902,8 @@ type SqlOutput struct {
 	AlertOutput types.Object `tfsdk:"alert_output"`
 	// The output of a SQL dashboard task, if available.
 	DashboardOutput types.Object `tfsdk:"dashboard_output"`
+	// The output of a SQL file task, if available.
+	FileOutput types.Object `tfsdk:"file_output"`
 	// The output of a SQL query task, if available.
 	QueryOutput types.Object `tfsdk:"query_output"`
 }
@@ -22434,6 +25924,15 @@ func (to *SqlOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sq
 				// Recursively sync the fields of DashboardOutput
 				toDashboardOutput.SyncFieldsDuringCreateOrUpdate(ctx, fromDashboardOutput)
 				to.SetDashboardOutput(ctx, toDashboardOutput)
+			}
+		}
+	}
+	if !from.FileOutput.IsNull() && !from.FileOutput.IsUnknown() {
+		if toFileOutput, ok := to.GetFileOutput(ctx); ok {
+			if fromFileOutput, ok := from.GetFileOutput(ctx); ok {
+				// Recursively sync the fields of FileOutput
+				toFileOutput.SyncFieldsDuringCreateOrUpdate(ctx, fromFileOutput)
+				to.SetFileOutput(ctx, toFileOutput)
 			}
 		}
 	}
@@ -22465,6 +25964,14 @@ func (to *SqlOutput) SyncFieldsDuringRead(ctx context.Context, from SqlOutput) {
 			}
 		}
 	}
+	if !from.FileOutput.IsNull() && !from.FileOutput.IsUnknown() {
+		if toFileOutput, ok := to.GetFileOutput(ctx); ok {
+			if fromFileOutput, ok := from.GetFileOutput(ctx); ok {
+				toFileOutput.SyncFieldsDuringRead(ctx, fromFileOutput)
+				to.SetFileOutput(ctx, toFileOutput)
+			}
+		}
+	}
 	if !from.QueryOutput.IsNull() && !from.QueryOutput.IsUnknown() {
 		if toQueryOutput, ok := to.GetQueryOutput(ctx); ok {
 			if fromQueryOutput, ok := from.GetQueryOutput(ctx); ok {
@@ -22478,6 +25985,7 @@ func (to *SqlOutput) SyncFieldsDuringRead(ctx context.Context, from SqlOutput) {
 func (m SqlOutput) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["alert_output"] = attrs["alert_output"].SetOptional()
 	attrs["dashboard_output"] = attrs["dashboard_output"].SetOptional()
+	attrs["file_output"] = attrs["file_output"].SetOptional()
 	attrs["query_output"] = attrs["query_output"].SetOptional()
 
 	return attrs
@@ -22492,9 +26000,10 @@ func (m SqlOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m SqlOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_output":     reflect.TypeOf(SqlAlertOutput{}),
-		"dashboard_output": reflect.TypeOf(SqlDashboardOutput{}),
-		"query_output":     reflect.TypeOf(SqlQueryOutput{}),
+		"alert_output":     reflect.TypeFor[SqlAlertOutput](),
+		"dashboard_output": reflect.TypeFor[SqlDashboardOutput](),
+		"file_output":      reflect.TypeFor[SqlTaskSqlFileOutput](),
+		"query_output":     reflect.TypeFor[SqlQueryOutput](),
 	}
 }
 
@@ -22507,6 +26016,7 @@ func (m SqlOutput) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		map[string]attr.Value{
 			"alert_output":     m.AlertOutput,
 			"dashboard_output": m.DashboardOutput,
+			"file_output":      m.FileOutput,
 			"query_output":     m.QueryOutput,
 		})
 }
@@ -22517,6 +26027,7 @@ func (m SqlOutput) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"alert_output":     SqlAlertOutput{}.Type(ctx),
 			"dashboard_output": SqlDashboardOutput{}.Type(ctx),
+			"file_output":      SqlTaskSqlFileOutput{}.Type(ctx),
 			"query_output":     SqlQueryOutput{}.Type(ctx),
 		},
 	}
@@ -22570,6 +26081,31 @@ func (m *SqlOutput) GetDashboardOutput(ctx context.Context) (SqlDashboardOutput,
 func (m *SqlOutput) SetDashboardOutput(ctx context.Context, v SqlDashboardOutput) {
 	vs := v.ToObjectValue(ctx)
 	m.DashboardOutput = vs
+}
+
+// GetFileOutput returns the value of the FileOutput field in SqlOutput as
+// a SqlTaskSqlFileOutput value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlOutput) GetFileOutput(ctx context.Context) (SqlTaskSqlFileOutput, bool) {
+	var e SqlTaskSqlFileOutput
+	if m.FileOutput.IsNull() || m.FileOutput.IsUnknown() {
+		return e, false
+	}
+	var v SqlTaskSqlFileOutput
+	d := m.FileOutput.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFileOutput sets the value of the FileOutput field in SqlOutput.
+func (m *SqlOutput) SetFileOutput(ctx context.Context, v SqlTaskSqlFileOutput) {
+	vs := v.ToObjectValue(ctx)
+	m.FileOutput = vs
 }
 
 // GetQueryOutput returns the value of the QueryOutput field in SqlOutput as
@@ -22647,7 +26183,8 @@ func (m SqlOutputError) Type(ctx context.Context) attr.Type {
 
 type SqlQueryOutput struct {
 	EndpointId types.String `tfsdk:"endpoint_id"`
-	// The link to find the output results.
+	// Deprecated. The link to find the output results, which are only
+	// accessible from the UI.
 	OutputLink types.String `tfsdk:"output_link"`
 	// The text of the SQL query. Can Run permission of the SQL query is
 	// required to view this field.
@@ -22720,7 +26257,7 @@ func (m SqlQueryOutput) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m SqlQueryOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_statements": reflect.TypeOf(SqlStatementOutput{}),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput](),
 	}
 }
 
@@ -22828,6 +26365,408 @@ func (m SqlStatementOutput) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type SqlStatementQueryResult struct {
+	// The metadata for each column in the result set.
+	Columns types.List `tfsdk:"columns"`
+	// The rows returned by the query.
+	Rows types.List `tfsdk:"rows"`
+	// Whether the result set was truncated.
+	Truncated types.Bool `tfsdk:"truncated"`
+}
+
+func (to *SqlStatementQueryResult) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlStatementQueryResult) {
+	if !from.Columns.IsNull() && !from.Columns.IsUnknown() && to.Columns.IsNull() && len(from.Columns.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Columns, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Columns = from.Columns
+	}
+	if !from.Columns.IsNull() && !from.Columns.IsUnknown() {
+		if toColumns, ok := to.GetColumns(ctx); ok {
+			if fromColumns, ok := from.GetColumns(ctx); ok {
+				// Recursively sync the fields of each Columns element by position.
+				for i := range toColumns {
+					if i < len(fromColumns) {
+						toColumns[i].SyncFieldsDuringCreateOrUpdate(ctx, fromColumns[i])
+					}
+				}
+				to.SetColumns(ctx, toColumns)
+			}
+		}
+	}
+	if !from.Rows.IsNull() && !from.Rows.IsUnknown() && to.Rows.IsNull() && len(from.Rows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Rows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Rows = from.Rows
+	}
+	if !from.Rows.IsNull() && !from.Rows.IsUnknown() {
+		if toRows, ok := to.GetRows(ctx); ok {
+			if fromRows, ok := from.GetRows(ctx); ok {
+				// Recursively sync the fields of each Rows element by position.
+				for i := range toRows {
+					if i < len(fromRows) {
+						toRows[i].SyncFieldsDuringCreateOrUpdate(ctx, fromRows[i])
+					}
+				}
+				to.SetRows(ctx, toRows)
+			}
+		}
+	}
+}
+
+func (to *SqlStatementQueryResult) SyncFieldsDuringRead(ctx context.Context, from SqlStatementQueryResult) {
+	if !from.Columns.IsNull() && !from.Columns.IsUnknown() && to.Columns.IsNull() && len(from.Columns.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Columns, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Columns = from.Columns
+	}
+	if !from.Columns.IsNull() && !from.Columns.IsUnknown() {
+		if toColumns, ok := to.GetColumns(ctx); ok {
+			if fromColumns, ok := from.GetColumns(ctx); ok {
+				for i := range toColumns {
+					if i < len(fromColumns) {
+						toColumns[i].SyncFieldsDuringRead(ctx, fromColumns[i])
+					}
+				}
+				to.SetColumns(ctx, toColumns)
+			}
+		}
+	}
+	if !from.Rows.IsNull() && !from.Rows.IsUnknown() && to.Rows.IsNull() && len(from.Rows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Rows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Rows = from.Rows
+	}
+	if !from.Rows.IsNull() && !from.Rows.IsUnknown() {
+		if toRows, ok := to.GetRows(ctx); ok {
+			if fromRows, ok := from.GetRows(ctx); ok {
+				for i := range toRows {
+					if i < len(fromRows) {
+						toRows[i].SyncFieldsDuringRead(ctx, fromRows[i])
+					}
+				}
+				to.SetRows(ctx, toRows)
+			}
+		}
+	}
+}
+
+func (m SqlStatementQueryResult) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["columns"] = attrs["columns"].SetOptional()
+	attrs["rows"] = attrs["rows"].SetOptional()
+	attrs["truncated"] = attrs["truncated"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlStatementQueryResult.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlStatementQueryResult) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"columns": reflect.TypeFor[SqlStatementQueryResultColumn](),
+		"rows":    reflect.TypeFor[SqlStatementQueryResultRow](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlStatementQueryResult
+// only implements ToObjectValue() and Type().
+func (m SqlStatementQueryResult) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"columns":   m.Columns,
+			"rows":      m.Rows,
+			"truncated": m.Truncated,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlStatementQueryResult) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"columns": basetypes.ListType{
+				ElemType: SqlStatementQueryResultColumn{}.Type(ctx),
+			},
+			"rows": basetypes.ListType{
+				ElemType: SqlStatementQueryResultRow{}.Type(ctx),
+			},
+			"truncated": types.BoolType,
+		},
+	}
+}
+
+// GetColumns returns the value of the Columns field in SqlStatementQueryResult as
+// a slice of SqlStatementQueryResultColumn values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlStatementQueryResult) GetColumns(ctx context.Context) ([]SqlStatementQueryResultColumn, bool) {
+	if m.Columns.IsNull() || m.Columns.IsUnknown() {
+		return nil, false
+	}
+	var v []SqlStatementQueryResultColumn
+	d := m.Columns.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetColumns sets the value of the Columns field in SqlStatementQueryResult.
+func (m *SqlStatementQueryResult) SetColumns(ctx context.Context, v []SqlStatementQueryResultColumn) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["columns"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Columns = types.ListValueMust(t, vs)
+}
+
+// GetRows returns the value of the Rows field in SqlStatementQueryResult as
+// a slice of SqlStatementQueryResultRow values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlStatementQueryResult) GetRows(ctx context.Context) ([]SqlStatementQueryResultRow, bool) {
+	if m.Rows.IsNull() || m.Rows.IsUnknown() {
+		return nil, false
+	}
+	var v []SqlStatementQueryResultRow
+	d := m.Rows.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRows sets the value of the Rows field in SqlStatementQueryResult.
+func (m *SqlStatementQueryResult) SetRows(ctx context.Context, v []SqlStatementQueryResultRow) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rows"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Rows = types.ListValueMust(t, vs)
+}
+
+type SqlStatementQueryResultColumn struct {
+	// The name of the column.
+	Name types.String `tfsdk:"name"`
+}
+
+func (to *SqlStatementQueryResultColumn) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlStatementQueryResultColumn) {
+}
+
+func (to *SqlStatementQueryResultColumn) SyncFieldsDuringRead(ctx context.Context, from SqlStatementQueryResultColumn) {
+}
+
+func (m SqlStatementQueryResultColumn) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlStatementQueryResultColumn.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlStatementQueryResultColumn) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlStatementQueryResultColumn
+// only implements ToObjectValue() and Type().
+func (m SqlStatementQueryResultColumn) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlStatementQueryResultColumn) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type SqlStatementQueryResultRow struct {
+	// The values in the row, ordered to match the columns.
+	Values types.List `tfsdk:"values"`
+}
+
+func (to *SqlStatementQueryResultRow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlStatementQueryResultRow) {
+	if !from.Values.IsNull() && !from.Values.IsUnknown() && to.Values.IsNull() && len(from.Values.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Values, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Values = from.Values
+	}
+	if !from.Values.IsNull() && !from.Values.IsUnknown() {
+		if toValues, ok := to.GetValues(ctx); ok {
+			if fromValues, ok := from.GetValues(ctx); ok {
+				// Recursively sync the fields of each Values element by position.
+				for i := range toValues {
+					if i < len(fromValues) {
+						toValues[i].SyncFieldsDuringCreateOrUpdate(ctx, fromValues[i])
+					}
+				}
+				to.SetValues(ctx, toValues)
+			}
+		}
+	}
+}
+
+func (to *SqlStatementQueryResultRow) SyncFieldsDuringRead(ctx context.Context, from SqlStatementQueryResultRow) {
+	if !from.Values.IsNull() && !from.Values.IsUnknown() && to.Values.IsNull() && len(from.Values.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Values, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Values = from.Values
+	}
+	if !from.Values.IsNull() && !from.Values.IsUnknown() {
+		if toValues, ok := to.GetValues(ctx); ok {
+			if fromValues, ok := from.GetValues(ctx); ok {
+				for i := range toValues {
+					if i < len(fromValues) {
+						toValues[i].SyncFieldsDuringRead(ctx, fromValues[i])
+					}
+				}
+				to.SetValues(ctx, toValues)
+			}
+		}
+	}
+}
+
+func (m SqlStatementQueryResultRow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["values"] = attrs["values"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlStatementQueryResultRow.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlStatementQueryResultRow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"values": reflect.TypeFor[SqlStatementQueryResultRowRowValue](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlStatementQueryResultRow
+// only implements ToObjectValue() and Type().
+func (m SqlStatementQueryResultRow) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"values": m.Values,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlStatementQueryResultRow) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"values": basetypes.ListType{
+				ElemType: SqlStatementQueryResultRowRowValue{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetValues returns the value of the Values field in SqlStatementQueryResultRow as
+// a slice of SqlStatementQueryResultRowRowValue values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlStatementQueryResultRow) GetValues(ctx context.Context) ([]SqlStatementQueryResultRowRowValue, bool) {
+	if m.Values.IsNull() || m.Values.IsUnknown() {
+		return nil, false
+	}
+	var v []SqlStatementQueryResultRowRowValue
+	d := m.Values.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetValues sets the value of the Values field in SqlStatementQueryResultRow.
+func (m *SqlStatementQueryResultRow) SetValues(ctx context.Context, v []SqlStatementQueryResultRowRowValue) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["values"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Values = types.ListValueMust(t, vs)
+}
+
+type SqlStatementQueryResultRowRowValue struct {
+	// The value rendered as a string.
+	StringValue types.String `tfsdk:"string_value"`
+}
+
+func (to *SqlStatementQueryResultRowRowValue) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlStatementQueryResultRowRowValue) {
+}
+
+func (to *SqlStatementQueryResultRowRowValue) SyncFieldsDuringRead(ctx context.Context, from SqlStatementQueryResultRowRowValue) {
+}
+
+func (m SqlStatementQueryResultRowRowValue) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["string_value"] = attrs["string_value"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlStatementQueryResultRowRowValue.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlStatementQueryResultRowRowValue) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlStatementQueryResultRowRowValue
+// only implements ToObjectValue() and Type().
+func (m SqlStatementQueryResultRowRowValue) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"string_value": m.StringValue,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlStatementQueryResultRowRowValue) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"string_value": types.StringType,
+		},
+	}
+}
+
 type SqlTask struct {
 	// If alert, indicates that this job must refresh a SQL alert.
 	Alert types.Object `tfsdk:"alert"`
@@ -22876,6 +26815,12 @@ func (to *SqlTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlT
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.Query.IsNull() && !from.Query.IsUnknown() {
 		if toQuery, ok := to.GetQuery(ctx); ok {
 			if fromQuery, ok := from.GetQuery(ctx); ok {
@@ -22912,6 +26857,12 @@ func (to *SqlTask) SyncFieldsDuringRead(ctx context.Context, from SqlTask) {
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.Query.IsNull() && !from.Query.IsUnknown() {
 		if toQuery, ok := to.GetQuery(ctx); ok {
 			if fromQuery, ok := from.GetQuery(ctx); ok {
@@ -22942,11 +26893,11 @@ func (m SqlTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m SqlTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert":      reflect.TypeOf(SqlTaskAlert{}),
-		"dashboard":  reflect.TypeOf(SqlTaskDashboard{}),
-		"file":       reflect.TypeOf(SqlTaskFile{}),
-		"parameters": reflect.TypeOf(types.String{}),
-		"query":      reflect.TypeOf(SqlTaskQuery{}),
+		"alert":      reflect.TypeFor[SqlTaskAlert](),
+		"dashboard":  reflect.TypeFor[SqlTaskDashboard](),
+		"file":       reflect.TypeFor[SqlTaskFile](),
+		"parameters": reflect.TypeFor[types.String](),
+		"query":      reflect.TypeFor[SqlTaskQuery](),
 	}
 }
 
@@ -23177,7 +27128,7 @@ func (m SqlTaskAlert) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m SqlTaskAlert) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(SqlTaskSubscription{}),
+		"subscriptions": reflect.TypeFor[SqlTaskSubscription](),
 	}
 }
 
@@ -23306,7 +27257,7 @@ func (m SqlTaskDashboard) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SqlTaskDashboard) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(SqlTaskSubscription{}),
+		"subscriptions": reflect.TypeFor[SqlTaskSubscription](),
 	}
 }
 
@@ -23473,6 +27424,179 @@ func (m SqlTaskQuery) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type SqlTaskSqlFileOutput struct {
+	// The result of the executed SQL statement, if available.
+	QueryResult types.Object `tfsdk:"query_result"`
+	// The text of the SQL query.
+	QueryText types.String `tfsdk:"query_text"`
+	// Information about SQL statements executed in the run.
+	SqlStatements types.List `tfsdk:"sql_statements"`
+	// The canonical identifier of the SQL warehouse.
+	WarehouseId types.String `tfsdk:"warehouse_id"`
+}
+
+func (to *SqlTaskSqlFileOutput) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlTaskSqlFileOutput) {
+	if !from.QueryResult.IsNull() && !from.QueryResult.IsUnknown() {
+		if toQueryResult, ok := to.GetQueryResult(ctx); ok {
+			if fromQueryResult, ok := from.GetQueryResult(ctx); ok {
+				// Recursively sync the fields of QueryResult
+				toQueryResult.SyncFieldsDuringCreateOrUpdate(ctx, fromQueryResult)
+				to.SetQueryResult(ctx, toQueryResult)
+			}
+		}
+	}
+	if !from.SqlStatements.IsNull() && !from.SqlStatements.IsUnknown() && to.SqlStatements.IsNull() && len(from.SqlStatements.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for SqlStatements, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.SqlStatements = from.SqlStatements
+	}
+	if !from.SqlStatements.IsNull() && !from.SqlStatements.IsUnknown() {
+		if toSqlStatements, ok := to.GetSqlStatements(ctx); ok {
+			if fromSqlStatements, ok := from.GetSqlStatements(ctx); ok {
+				// Recursively sync the fields of each SqlStatements element by position.
+				for i := range toSqlStatements {
+					if i < len(fromSqlStatements) {
+						toSqlStatements[i].SyncFieldsDuringCreateOrUpdate(ctx, fromSqlStatements[i])
+					}
+				}
+				to.SetSqlStatements(ctx, toSqlStatements)
+			}
+		}
+	}
+}
+
+func (to *SqlTaskSqlFileOutput) SyncFieldsDuringRead(ctx context.Context, from SqlTaskSqlFileOutput) {
+	if !from.QueryResult.IsNull() && !from.QueryResult.IsUnknown() {
+		if toQueryResult, ok := to.GetQueryResult(ctx); ok {
+			if fromQueryResult, ok := from.GetQueryResult(ctx); ok {
+				toQueryResult.SyncFieldsDuringRead(ctx, fromQueryResult)
+				to.SetQueryResult(ctx, toQueryResult)
+			}
+		}
+	}
+	if !from.SqlStatements.IsNull() && !from.SqlStatements.IsUnknown() && to.SqlStatements.IsNull() && len(from.SqlStatements.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for SqlStatements, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.SqlStatements = from.SqlStatements
+	}
+	if !from.SqlStatements.IsNull() && !from.SqlStatements.IsUnknown() {
+		if toSqlStatements, ok := to.GetSqlStatements(ctx); ok {
+			if fromSqlStatements, ok := from.GetSqlStatements(ctx); ok {
+				for i := range toSqlStatements {
+					if i < len(fromSqlStatements) {
+						toSqlStatements[i].SyncFieldsDuringRead(ctx, fromSqlStatements[i])
+					}
+				}
+				to.SetSqlStatements(ctx, toSqlStatements)
+			}
+		}
+	}
+}
+
+func (m SqlTaskSqlFileOutput) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["query_result"] = attrs["query_result"].SetOptional()
+	attrs["query_text"] = attrs["query_text"].SetOptional()
+	attrs["sql_statements"] = attrs["sql_statements"].SetOptional()
+	attrs["warehouse_id"] = attrs["warehouse_id"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlTaskSqlFileOutput.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlTaskSqlFileOutput) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"query_result":   reflect.TypeFor[SqlStatementQueryResult](),
+		"sql_statements": reflect.TypeFor[SqlStatementOutput](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlTaskSqlFileOutput
+// only implements ToObjectValue() and Type().
+func (m SqlTaskSqlFileOutput) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"query_result":   m.QueryResult,
+			"query_text":     m.QueryText,
+			"sql_statements": m.SqlStatements,
+			"warehouse_id":   m.WarehouseId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlTaskSqlFileOutput) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"query_result": SqlStatementQueryResult{}.Type(ctx),
+			"query_text":   types.StringType,
+			"sql_statements": basetypes.ListType{
+				ElemType: SqlStatementOutput{}.Type(ctx),
+			},
+			"warehouse_id": types.StringType,
+		},
+	}
+}
+
+// GetQueryResult returns the value of the QueryResult field in SqlTaskSqlFileOutput as
+// a SqlStatementQueryResult value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlTaskSqlFileOutput) GetQueryResult(ctx context.Context) (SqlStatementQueryResult, bool) {
+	var e SqlStatementQueryResult
+	if m.QueryResult.IsNull() || m.QueryResult.IsUnknown() {
+		return e, false
+	}
+	var v SqlStatementQueryResult
+	d := m.QueryResult.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetQueryResult sets the value of the QueryResult field in SqlTaskSqlFileOutput.
+func (m *SqlTaskSqlFileOutput) SetQueryResult(ctx context.Context, v SqlStatementQueryResult) {
+	vs := v.ToObjectValue(ctx)
+	m.QueryResult = vs
+}
+
+// GetSqlStatements returns the value of the SqlStatements field in SqlTaskSqlFileOutput as
+// a slice of SqlStatementOutput values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlTaskSqlFileOutput) GetSqlStatements(ctx context.Context) ([]SqlStatementOutput, bool) {
+	if m.SqlStatements.IsNull() || m.SqlStatements.IsUnknown() {
+		return nil, false
+	}
+	var v []SqlStatementOutput
+	d := m.SqlStatements.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSqlStatements sets the value of the SqlStatements field in SqlTaskSqlFileOutput.
+func (m *SqlTaskSqlFileOutput) SetSqlStatements(ctx context.Context, v []SqlStatementOutput) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_statements"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.SqlStatements = types.ListValueMust(t, vs)
+}
+
 type SqlTaskSubscription struct {
 	// The canonical identifier of the destination to receive email
 	// notification. This parameter is mutually exclusive with user_name. You
@@ -23537,9 +27661,22 @@ type SubmitRun struct {
 	// The user specified id of the budget policy to use for this one-time run.
 	// If not specified, the run will be not be attributed to any budget policy.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
+	// The window the run aims to finish within, in hours, for a Cost-optimized
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
+	// default cost-optimized performance level without additional cost-saving
+	// optimizations.
+	DurationTarget types.String `tfsdk:"duration_target"`
 	// An optional set of email addresses notified when the run begins or
 	// completes.
 	EmailNotifications types.Object `tfsdk:"email_notifications"`
+	// Named environment-variable entries that tasks of this one-time run can
+	// reference by key from `RunTaskSettings.environment_variables_key`. Each
+	// entry's `spec` holds inline `variables` and optional `.env` `files`.
+	// Handled identically to `JobSettings.environment_variables`. Maximum 10
+	// entries. Entries are independent of one another — there is no
+	// cross-entry merging.
+	EnvironmentVariables types.List `tfsdk:"environment_variables"`
 	// A list of task execution environment specifications that can be
 	// referenced by tasks of this run.
 	Environments types.List `tfsdk:"environments"`
@@ -23577,11 +27714,10 @@ type SubmitRun struct {
 	// performance target does not apply to tasks that run on Serverless GPU
 	// compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the one-time run.
 	Queue types.Object `tfsdk:"queue"`
@@ -23634,6 +27770,25 @@ func (to *SubmitRun) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Su
 				// Recursively sync the fields of EmailNotifications
 				toEmailNotifications.SyncFieldsDuringCreateOrUpdate(ctx, fromEmailNotifications)
 				to.SetEmailNotifications(ctx, toEmailNotifications)
+			}
+		}
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				// Recursively sync the fields of each EnvironmentVariables element by position.
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
 			}
 		}
 	}
@@ -23766,6 +27921,24 @@ func (to *SubmitRun) SyncFieldsDuringRead(ctx context.Context, from SubmitRun) {
 			}
 		}
 	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() && to.EnvironmentVariables.IsNull() && len(from.EnvironmentVariables.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EnvironmentVariables, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EnvironmentVariables = from.EnvironmentVariables
+	}
+	if !from.EnvironmentVariables.IsNull() && !from.EnvironmentVariables.IsUnknown() {
+		if toEnvironmentVariables, ok := to.GetEnvironmentVariables(ctx); ok {
+			if fromEnvironmentVariables, ok := from.GetEnvironmentVariables(ctx); ok {
+				for i := range toEnvironmentVariables {
+					if i < len(fromEnvironmentVariables) {
+						toEnvironmentVariables[i].SyncFieldsDuringRead(ctx, fromEnvironmentVariables[i])
+					}
+				}
+				to.SetEnvironmentVariables(ctx, toEnvironmentVariables)
+			}
+		}
+	}
 	if !from.Environments.IsNull() && !from.Environments.IsUnknown() && to.Environments.IsNull() && len(from.Environments.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Environments, and the deserialized field value is Null,
@@ -23861,7 +28034,9 @@ func (m SubmitRun) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].SetOptional()
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].SetComputed()
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
+	attrs["duration_target"] = attrs["duration_target"].SetOptional()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
+	attrs["environment_variables"] = attrs["environment_variables"].SetOptional()
 	attrs["environments"] = attrs["environments"].SetOptional()
 	attrs["git_source"] = attrs["git_source"].SetOptional()
 	attrs["health"] = attrs["health"].SetOptional()
@@ -23890,16 +28065,17 @@ func (m SubmitRun) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m SubmitRun) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list":   reflect.TypeOf(JobAccessControlRequest{}),
-		"email_notifications":   reflect.TypeOf(JobEmailNotifications{}),
-		"environments":          reflect.TypeOf(JobEnvironment{}),
-		"git_source":            reflect.TypeOf(GitSource{}),
-		"health":                reflect.TypeOf(JobsHealthRules{}),
-		"notification_settings": reflect.TypeOf(JobNotificationSettings{}),
-		"queue":                 reflect.TypeOf(QueueSettings{}),
-		"run_as":                reflect.TypeOf(JobRunAs{}),
-		"tasks":                 reflect.TypeOf(SubmitTask{}),
-		"webhook_notifications": reflect.TypeOf(WebhookNotifications{}),
+		"access_control_list":   reflect.TypeFor[JobAccessControlRequest](),
+		"email_notifications":   reflect.TypeFor[JobEmailNotifications](),
+		"environment_variables": reflect.TypeFor[JobEnvironmentVariables](),
+		"environments":          reflect.TypeFor[JobEnvironment](),
+		"git_source":            reflect.TypeFor[GitSource](),
+		"health":                reflect.TypeFor[JobsHealthRules](),
+		"notification_settings": reflect.TypeFor[JobNotificationSettings](),
+		"queue":                 reflect.TypeFor[QueueSettings](),
+		"run_as":                reflect.TypeFor[JobRunAs](),
+		"tasks":                 reflect.TypeFor[SubmitTask](),
+		"webhook_notifications": reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -23912,7 +28088,9 @@ func (m SubmitRun) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 		map[string]attr.Value{
 			"access_control_list":   m.AccessControlList,
 			"budget_policy_id":      m.BudgetPolicyId,
+			"duration_target":       m.DurationTarget,
 			"email_notifications":   m.EmailNotifications,
+			"environment_variables": m.EnvironmentVariables,
 			"environments":          m.Environments,
 			"git_source":            m.GitSource,
 			"health":                m.Health,
@@ -23937,7 +28115,11 @@ func (m SubmitRun) Type(ctx context.Context) attr.Type {
 				ElemType: JobAccessControlRequest{}.Type(ctx),
 			},
 			"budget_policy_id":    types.StringType,
+			"duration_target":     types.StringType,
 			"email_notifications": JobEmailNotifications{}.Type(ctx),
+			"environment_variables": basetypes.ListType{
+				ElemType: JobEnvironmentVariables{}.Type(ctx),
+			},
 			"environments": basetypes.ListType{
 				ElemType: JobEnvironment{}.Type(ctx),
 			},
@@ -24008,6 +28190,32 @@ func (m *SubmitRun) GetEmailNotifications(ctx context.Context) (JobEmailNotifica
 func (m *SubmitRun) SetEmailNotifications(ctx context.Context, v JobEmailNotifications) {
 	vs := v.ToObjectValue(ctx)
 	m.EmailNotifications = vs
+}
+
+// GetEnvironmentVariables returns the value of the EnvironmentVariables field in SubmitRun as
+// a slice of JobEnvironmentVariables values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubmitRun) GetEnvironmentVariables(ctx context.Context) ([]JobEnvironmentVariables, bool) {
+	if m.EnvironmentVariables.IsNull() || m.EnvironmentVariables.IsUnknown() {
+		return nil, false
+	}
+	var v []JobEnvironmentVariables
+	d := m.EnvironmentVariables.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironmentVariables sets the value of the EnvironmentVariables field in SubmitRun.
+func (m *SubmitRun) SetEnvironmentVariables(ctx context.Context, v []JobEnvironmentVariables) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["environment_variables"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EnvironmentVariables = types.ListValueMust(t, vs)
 }
 
 // GetEnvironments returns the value of the Environments field in SubmitRun as
@@ -24262,6 +28470,8 @@ func (m SubmitRunResponse) Type(ctx context.Context) attr.Type {
 }
 
 type SubmitTask struct {
+	// Applies an AI function to a set of input documents or rows.
+	AiFunctionTask types.Object `tfsdk:"ai_function_task"`
 	// The task runs a multi-gpu compute workload on Databricks AI Runtime.
 	// Specify the accelerator type and count, the command to run, and where the
 	// workload's code and MLflow output are stored.
@@ -24286,7 +28496,8 @@ type SubmitTask struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.Object `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.Object `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -24311,6 +28522,12 @@ type SubmitTask struct {
 	// required for Python script, Python wheel and dbt tasks when using
 	// serverless compute or a compute resource that uses Environments mode.
 	EnvironmentKey types.String `tfsdk:"environment_key"`
+	// Reference to a `JobEnvironmentVariables` entry defined in
+	// `RunSettings.environment_variables` for one-time runs or preserved in
+	// `Run.environment_variables` for run snapshots. The selected entry's
+	// variables are applied to this task at execution time. This field supports
+	// serverless tasks using environment version 5 or later.
+	EnvironmentVariablesKey types.String `tfsdk:"environment_variables_key"`
 	// If existing_cluster_id, the ID of an existing cluster that is used for
 	// all runs. When running jobs or tasks on an existing cluster, you may need
 	// to manually restart the cluster if it stops responding. We suggest
@@ -24392,6 +28609,15 @@ type SubmitTask struct {
 }
 
 func (to *SubmitTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SubmitTask) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				// Recursively sync the fields of AiFunctionTask
+				toAiFunctionTask.SyncFieldsDuringCreateOrUpdate(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -24671,6 +28897,14 @@ func (to *SubmitTask) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from S
 }
 
 func (to *SubmitTask) SyncFieldsDuringRead(ctx context.Context, from SubmitTask) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				toAiFunctionTask.SyncFieldsDuringRead(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -24922,6 +29156,7 @@ func (to *SubmitTask) SyncFieldsDuringRead(ctx context.Context, from SubmitTask)
 }
 
 func (m SubmitTask) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_function_task"] = attrs["ai_function_task"].SetOptional()
 	attrs["ai_runtime_task"] = attrs["ai_runtime_task"].SetOptional()
 	attrs["alert_task"] = attrs["alert_task"].SetOptional()
 	attrs["clean_rooms_notebook_task"] = attrs["clean_rooms_notebook_task"].SetOptional()
@@ -24939,6 +29174,7 @@ func (m SubmitTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["disabled"] = attrs["disabled"].SetOptional()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
 	attrs["environment_key"] = attrs["environment_key"].SetOptional()
+	attrs["environment_variables_key"] = attrs["environment_variables_key"].SetOptional()
 	attrs["existing_cluster_id"] = attrs["existing_cluster_id"].SetOptional()
 	attrs["for_each_task"] = attrs["for_each_task"].SetOptional()
 	attrs["gen_ai_compute_task"] = attrs["gen_ai_compute_task"].SetOptional()
@@ -24976,34 +29212,35 @@ func (m SubmitTask) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SubmitTask) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask{}),
-		"alert_task":                reflect.TypeOf(AlertTask{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask{}),
-		"compute":                   reflect.TypeOf(Compute{}),
-		"condition_task":            reflect.TypeOf(ConditionTask{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask{}),
-		"depends_on":                reflect.TypeOf(TaskDependency{}),
-		"email_notifications":       reflect.TypeOf(JobEmailNotifications{}),
-		"for_each_task":             reflect.TypeOf(ForEachTask{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask{}),
-		"health":                    reflect.TypeOf(JobsHealthRules{}),
-		"library":                   reflect.TypeOf(compute_tf.Library{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask{}),
-		"sql_task":                  reflect.TypeOf(SqlTask{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask](),
+		"alert_task":                reflect.TypeFor[AlertTask](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask](),
+		"compute":                   reflect.TypeFor[Compute](),
+		"condition_task":            reflect.TypeFor[ConditionTask](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask](),
+		"dbt_task":                  reflect.TypeFor[DbtTask](),
+		"depends_on":                reflect.TypeFor[TaskDependency](),
+		"email_notifications":       reflect.TypeFor[JobEmailNotifications](),
+		"for_each_task":             reflect.TypeFor[ForEachTask](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask](),
+		"health":                    reflect.TypeFor[JobsHealthRules](),
+		"library":                   reflect.TypeFor[compute_tf.Library](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec](),
+		"notebook_task":             reflect.TypeFor[NotebookTask](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask](),
+		"run_job_task":              reflect.TypeFor[RunJobTask](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask](),
+		"sql_task":                  reflect.TypeFor[SqlTask](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -25014,6 +29251,7 @@ func (m SubmitTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"ai_function_task":          m.AiFunctionTask,
 			"ai_runtime_task":           m.AiRuntimeTask,
 			"alert_task":                m.AlertTask,
 			"clean_rooms_notebook_task": m.CleanRoomsNotebookTask,
@@ -25029,6 +29267,7 @@ func (m SubmitTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"disabled":                  m.Disabled,
 			"email_notifications":       m.EmailNotifications,
 			"environment_key":           m.EnvironmentKey,
+			"environment_variables_key": m.EnvironmentVariablesKey,
 			"existing_cluster_id":       m.ExistingClusterId,
 			"for_each_task":             m.ForEachTask,
 			"gen_ai_compute_task":       m.GenAiComputeTask,
@@ -25060,6 +29299,7 @@ func (m SubmitTask) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m SubmitTask) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"ai_function_task":          AiFunctionTask{}.Type(ctx),
 			"ai_runtime_task":           AiRuntimeTask{}.Type(ctx),
 			"alert_task":                AlertTask{}.Type(ctx),
 			"clean_rooms_notebook_task": CleanRoomsNotebookTask{}.Type(ctx),
@@ -25077,6 +29317,7 @@ func (m SubmitTask) Type(ctx context.Context) attr.Type {
 			"disabled":                  types.BoolType,
 			"email_notifications":       JobEmailNotifications{}.Type(ctx),
 			"environment_key":           types.StringType,
+			"environment_variables_key": types.StringType,
 			"existing_cluster_id":       types.StringType,
 			"for_each_task":             ForEachTask{}.Type(ctx),
 			"gen_ai_compute_task":       GenAiComputeTask{}.Type(ctx),
@@ -25105,6 +29346,31 @@ func (m SubmitTask) Type(ctx context.Context) attr.Type {
 			"webhook_notifications":     WebhookNotifications{}.Type(ctx),
 		},
 	}
+}
+
+// GetAiFunctionTask returns the value of the AiFunctionTask field in SubmitTask as
+// a AiFunctionTask value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubmitTask) GetAiFunctionTask(ctx context.Context) (AiFunctionTask, bool) {
+	var e AiFunctionTask
+	if m.AiFunctionTask.IsNull() || m.AiFunctionTask.IsUnknown() {
+		return e, false
+	}
+	var v AiFunctionTask
+	d := m.AiFunctionTask.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiFunctionTask sets the value of the AiFunctionTask field in SubmitTask.
+func (m *SubmitTask) SetAiFunctionTask(ctx context.Context, v AiFunctionTask) {
+	vs := v.ToObjectValue(ctx)
+	m.AiFunctionTask = vs
 }
 
 // GetAiRuntimeTask returns the value of the AiRuntimeTask field in SubmitTask as
@@ -25810,6 +30076,12 @@ func (m *SubmitTask) SetWebhookNotifications(ctx context.Context, v WebhookNotif
 }
 
 type Subscription struct {
+	// Optional: The configuration for the files attached to the dashboard
+	// snapshot notification. It controls the underlying data of dashboard
+	// widgets that is attached as data files and which pages are included in
+	// the attached PDF. If not specified, the notification is sent with only
+	// the default snapshot.
+	Attachment types.Object `tfsdk:"attachment"`
 	// Optional: Allows users to specify a custom subject line on the email sent
 	// to subscribers.
 	CustomSubject types.String `tfsdk:"custom_subject"`
@@ -25820,6 +30092,15 @@ type Subscription struct {
 }
 
 func (to *Subscription) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Subscription) {
+	if !from.Attachment.IsNull() && !from.Attachment.IsUnknown() {
+		if toAttachment, ok := to.GetAttachment(ctx); ok {
+			if fromAttachment, ok := from.GetAttachment(ctx); ok {
+				// Recursively sync the fields of Attachment
+				toAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromAttachment)
+				to.SetAttachment(ctx, toAttachment)
+			}
+		}
+	}
 	if !from.Subscribers.IsNull() && !from.Subscribers.IsUnknown() && to.Subscribers.IsNull() && len(from.Subscribers.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Subscribers, and the deserialized field value is Null,
@@ -25842,6 +30123,14 @@ func (to *Subscription) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 }
 
 func (to *Subscription) SyncFieldsDuringRead(ctx context.Context, from Subscription) {
+	if !from.Attachment.IsNull() && !from.Attachment.IsUnknown() {
+		if toAttachment, ok := to.GetAttachment(ctx); ok {
+			if fromAttachment, ok := from.GetAttachment(ctx); ok {
+				toAttachment.SyncFieldsDuringRead(ctx, fromAttachment)
+				to.SetAttachment(ctx, toAttachment)
+			}
+		}
+	}
 	if !from.Subscribers.IsNull() && !from.Subscribers.IsUnknown() && to.Subscribers.IsNull() && len(from.Subscribers.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Subscribers, and the deserialized field value is Null,
@@ -25863,6 +30152,7 @@ func (to *Subscription) SyncFieldsDuringRead(ctx context.Context, from Subscript
 }
 
 func (m Subscription) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["attachment"] = attrs["attachment"].SetOptional()
 	attrs["custom_subject"] = attrs["custom_subject"].SetOptional()
 	attrs["paused"] = attrs["paused"].SetOptional()
 	attrs["subscribers"] = attrs["subscribers"].SetOptional()
@@ -25879,7 +30169,8 @@ func (m Subscription) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Subscription) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscribers": reflect.TypeOf(SubscriptionSubscriber{}),
+		"attachment":  reflect.TypeFor[SubscriptionAttachment](),
+		"subscribers": reflect.TypeFor[SubscriptionSubscriber](),
 	}
 }
 
@@ -25890,6 +30181,7 @@ func (m Subscription) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"attachment":     m.Attachment,
 			"custom_subject": m.CustomSubject,
 			"paused":         m.Paused,
 			"subscribers":    m.Subscribers,
@@ -25900,6 +30192,7 @@ func (m Subscription) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m Subscription) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"attachment":     SubscriptionAttachment{}.Type(ctx),
 			"custom_subject": types.StringType,
 			"paused":         types.BoolType,
 			"subscribers": basetypes.ListType{
@@ -25907,6 +30200,31 @@ func (m Subscription) Type(ctx context.Context) attr.Type {
 			},
 		},
 	}
+}
+
+// GetAttachment returns the value of the Attachment field in Subscription as
+// a SubscriptionAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Subscription) GetAttachment(ctx context.Context) (SubscriptionAttachment, bool) {
+	var e SubscriptionAttachment
+	if m.Attachment.IsNull() || m.Attachment.IsUnknown() {
+		return e, false
+	}
+	var v SubscriptionAttachment
+	d := m.Attachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAttachment sets the value of the Attachment field in Subscription.
+func (m *Subscription) SetAttachment(ctx context.Context, v SubscriptionAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.Attachment = vs
 }
 
 // GetSubscribers returns the value of the Subscribers field in Subscription as
@@ -25933,6 +30251,439 @@ func (m *Subscription) SetSubscribers(ctx context.Context, v []SubscriptionSubsc
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["subscribers"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Subscribers = types.ListValueMust(t, vs)
+}
+
+// The configuration for the files attached to the dashboard snapshot
+// notification sent to subscribers. `data_attachment` describes the underlying
+// data of dashboard widgets attached as data files, and `page_attachment`
+// describes which dashboard pages are included in the attached PDF.
+type SubscriptionAttachment struct {
+	// Optional: The configuration for the underlying data of dashboard widgets
+	// attached as tabular data files. If not specified, no tabular data is
+	// attached.
+	DataAttachment types.Object `tfsdk:"data_attachment"`
+	// Optional: The selection of dashboard pages included in the attached PDF.
+	// If not specified, only the first page is included.
+	PageAttachment types.Object `tfsdk:"page_attachment"`
+}
+
+func (to *SubscriptionAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SubscriptionAttachment) {
+	if !from.DataAttachment.IsNull() && !from.DataAttachment.IsUnknown() {
+		if toDataAttachment, ok := to.GetDataAttachment(ctx); ok {
+			if fromDataAttachment, ok := from.GetDataAttachment(ctx); ok {
+				// Recursively sync the fields of DataAttachment
+				toDataAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromDataAttachment)
+				to.SetDataAttachment(ctx, toDataAttachment)
+			}
+		}
+	}
+	if !from.PageAttachment.IsNull() && !from.PageAttachment.IsUnknown() {
+		if toPageAttachment, ok := to.GetPageAttachment(ctx); ok {
+			if fromPageAttachment, ok := from.GetPageAttachment(ctx); ok {
+				// Recursively sync the fields of PageAttachment
+				toPageAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromPageAttachment)
+				to.SetPageAttachment(ctx, toPageAttachment)
+			}
+		}
+	}
+}
+
+func (to *SubscriptionAttachment) SyncFieldsDuringRead(ctx context.Context, from SubscriptionAttachment) {
+	if !from.DataAttachment.IsNull() && !from.DataAttachment.IsUnknown() {
+		if toDataAttachment, ok := to.GetDataAttachment(ctx); ok {
+			if fromDataAttachment, ok := from.GetDataAttachment(ctx); ok {
+				toDataAttachment.SyncFieldsDuringRead(ctx, fromDataAttachment)
+				to.SetDataAttachment(ctx, toDataAttachment)
+			}
+		}
+	}
+	if !from.PageAttachment.IsNull() && !from.PageAttachment.IsUnknown() {
+		if toPageAttachment, ok := to.GetPageAttachment(ctx); ok {
+			if fromPageAttachment, ok := from.GetPageAttachment(ctx); ok {
+				toPageAttachment.SyncFieldsDuringRead(ctx, fromPageAttachment)
+				to.SetPageAttachment(ctx, toPageAttachment)
+			}
+		}
+	}
+}
+
+func (m SubscriptionAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["data_attachment"] = attrs["data_attachment"].SetOptional()
+	attrs["page_attachment"] = attrs["page_attachment"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SubscriptionAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SubscriptionAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"data_attachment": reflect.TypeFor[SubscriptionAttachmentDataAttachment](),
+		"page_attachment": reflect.TypeFor[SubscriptionAttachmentPageAttachment](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SubscriptionAttachment
+// only implements ToObjectValue() and Type().
+func (m SubscriptionAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"data_attachment": m.DataAttachment,
+			"page_attachment": m.PageAttachment,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SubscriptionAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"data_attachment": SubscriptionAttachmentDataAttachment{}.Type(ctx),
+			"page_attachment": SubscriptionAttachmentPageAttachment{}.Type(ctx),
+		},
+	}
+}
+
+// GetDataAttachment returns the value of the DataAttachment field in SubscriptionAttachment as
+// a SubscriptionAttachmentDataAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubscriptionAttachment) GetDataAttachment(ctx context.Context) (SubscriptionAttachmentDataAttachment, bool) {
+	var e SubscriptionAttachmentDataAttachment
+	if m.DataAttachment.IsNull() || m.DataAttachment.IsUnknown() {
+		return e, false
+	}
+	var v SubscriptionAttachmentDataAttachment
+	d := m.DataAttachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDataAttachment sets the value of the DataAttachment field in SubscriptionAttachment.
+func (m *SubscriptionAttachment) SetDataAttachment(ctx context.Context, v SubscriptionAttachmentDataAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.DataAttachment = vs
+}
+
+// GetPageAttachment returns the value of the PageAttachment field in SubscriptionAttachment as
+// a SubscriptionAttachmentPageAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubscriptionAttachment) GetPageAttachment(ctx context.Context) (SubscriptionAttachmentPageAttachment, bool) {
+	var e SubscriptionAttachmentPageAttachment
+	if m.PageAttachment.IsNull() || m.PageAttachment.IsUnknown() {
+		return e, false
+	}
+	var v SubscriptionAttachmentPageAttachment
+	d := m.PageAttachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPageAttachment sets the value of the PageAttachment field in SubscriptionAttachment.
+func (m *SubscriptionAttachment) SetPageAttachment(ctx context.Context, v SubscriptionAttachmentPageAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.PageAttachment = vs
+}
+
+// The configuration for the tabular data files attached to the dashboard
+// snapshot. `widgets` lists the widgets whose data is exported and
+// `file_format` is the output format; each referenced widget's data is exported
+// as a separate file.
+type SubscriptionAttachmentDataAttachment struct {
+	// The file format of the exported tabular data files.
+	FileFormat types.String `tfsdk:"file_format"`
+	// When true, the dashboard's applied filter values are included alongside
+	// the tabular data as an additional attached file.
+	IncludeAppliedFilters types.Bool `tfsdk:"include_applied_filters"`
+	// The widgets whose underlying data is exported. At least one widget must
+	// be referenced.
+	Widgets types.List `tfsdk:"widgets"`
+}
+
+func (to *SubscriptionAttachmentDataAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SubscriptionAttachmentDataAttachment) {
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() {
+		if toWidgets, ok := to.GetWidgets(ctx); ok {
+			if fromWidgets, ok := from.GetWidgets(ctx); ok {
+				// Recursively sync the fields of each Widgets element by position.
+				for i := range toWidgets {
+					if i < len(fromWidgets) {
+						toWidgets[i].SyncFieldsDuringCreateOrUpdate(ctx, fromWidgets[i])
+					}
+				}
+				to.SetWidgets(ctx, toWidgets)
+			}
+		}
+	}
+}
+
+func (to *SubscriptionAttachmentDataAttachment) SyncFieldsDuringRead(ctx context.Context, from SubscriptionAttachmentDataAttachment) {
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() {
+		if toWidgets, ok := to.GetWidgets(ctx); ok {
+			if fromWidgets, ok := from.GetWidgets(ctx); ok {
+				for i := range toWidgets {
+					if i < len(fromWidgets) {
+						toWidgets[i].SyncFieldsDuringRead(ctx, fromWidgets[i])
+					}
+				}
+				to.SetWidgets(ctx, toWidgets)
+			}
+		}
+	}
+}
+
+func (m SubscriptionAttachmentDataAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["file_format"] = attrs["file_format"].SetRequired()
+	attrs["include_applied_filters"] = attrs["include_applied_filters"].SetOptional()
+	attrs["widgets"] = attrs["widgets"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SubscriptionAttachmentDataAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SubscriptionAttachmentDataAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"widgets": reflect.TypeFor[SubscriptionAttachmentDataAttachmentWidget](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SubscriptionAttachmentDataAttachment
+// only implements ToObjectValue() and Type().
+func (m SubscriptionAttachmentDataAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"file_format":             m.FileFormat,
+			"include_applied_filters": m.IncludeAppliedFilters,
+			"widgets":                 m.Widgets,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SubscriptionAttachmentDataAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"file_format":             types.StringType,
+			"include_applied_filters": types.BoolType,
+			"widgets": basetypes.ListType{
+				ElemType: SubscriptionAttachmentDataAttachmentWidget{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetWidgets returns the value of the Widgets field in SubscriptionAttachmentDataAttachment as
+// a slice of SubscriptionAttachmentDataAttachmentWidget values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubscriptionAttachmentDataAttachment) GetWidgets(ctx context.Context) ([]SubscriptionAttachmentDataAttachmentWidget, bool) {
+	if m.Widgets.IsNull() || m.Widgets.IsUnknown() {
+		return nil, false
+	}
+	var v []SubscriptionAttachmentDataAttachmentWidget
+	d := m.Widgets.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWidgets sets the value of the Widgets field in SubscriptionAttachmentDataAttachment.
+func (m *SubscriptionAttachmentDataAttachment) SetWidgets(ctx context.Context, v []SubscriptionAttachmentDataAttachmentWidget) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widgets"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Widgets = types.ListValueMust(t, vs)
+}
+
+// Identifies a dashboard widget whose data to attach. `page_id` and `widget_id`
+// are the URL identifiers from the dashboard's serialized definition returned
+// by the Get dashboard API (`serialized_dashboard`), and together they uniquely
+// identify the widget.
+type SubscriptionAttachmentDataAttachmentWidget struct {
+	// The URL identifier of the page containing the widget. This is the value
+	// of the `name` field of the corresponding entry under `pages` in the
+	// serialized dashboard definition. Format: alphanumeric, hyphen, and
+	// underscore characters allowed, max length 63.
+	PageId types.String `tfsdk:"page_id"`
+	// The URL identifier of the widget. This is the value of the `name` field
+	// of the corresponding widget under that page's `layout` in the serialized
+	// dashboard definition. Format: alphanumeric, hyphen, and underscore
+	// characters allowed, max length 63.
+	WidgetId types.String `tfsdk:"widget_id"`
+}
+
+func (to *SubscriptionAttachmentDataAttachmentWidget) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SubscriptionAttachmentDataAttachmentWidget) {
+}
+
+func (to *SubscriptionAttachmentDataAttachmentWidget) SyncFieldsDuringRead(ctx context.Context, from SubscriptionAttachmentDataAttachmentWidget) {
+}
+
+func (m SubscriptionAttachmentDataAttachmentWidget) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_id"] = attrs["page_id"].SetRequired()
+	attrs["widget_id"] = attrs["widget_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SubscriptionAttachmentDataAttachmentWidget.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SubscriptionAttachmentDataAttachmentWidget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SubscriptionAttachmentDataAttachmentWidget
+// only implements ToObjectValue() and Type().
+func (m SubscriptionAttachmentDataAttachmentWidget) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_id":   m.PageId,
+			"widget_id": m.WidgetId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SubscriptionAttachmentDataAttachmentWidget) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_id":   types.StringType,
+			"widget_id": types.StringType,
+		},
+	}
+}
+
+// The selection of dashboard pages included in the attached PDF.
+// `page_selection` chooses between all pages, the first page only, or an
+// explicit subset listed in `page_ids`.
+type SubscriptionAttachmentPageAttachment struct {
+	// The identifiers of the pages to include in the PDF. Only specified when
+	// `page_selection` is `PAGE_SELECTION_SUBSET`. Each value is the identifier
+	// of a page in the dashboard's serialized definition returned by the Get
+	// dashboard API (`serialized_dashboard`): the value of the `name` field of
+	// an entry under `pages`. Format: alphanumeric, hyphen, and underscore
+	// characters allowed, max length 63.
+	PageIds types.List `tfsdk:"page_ids"`
+	// How the attached pages are selected. When set to `PAGE_SELECTION_SUBSET`,
+	// the pages to include are listed in `page_ids`.
+	PageSelection types.String `tfsdk:"page_selection"`
+}
+
+func (to *SubscriptionAttachmentPageAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SubscriptionAttachmentPageAttachment) {
+	if !from.PageIds.IsNull() && !from.PageIds.IsUnknown() && to.PageIds.IsNull() && len(from.PageIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PageIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PageIds = from.PageIds
+	}
+}
+
+func (to *SubscriptionAttachmentPageAttachment) SyncFieldsDuringRead(ctx context.Context, from SubscriptionAttachmentPageAttachment) {
+	if !from.PageIds.IsNull() && !from.PageIds.IsUnknown() && to.PageIds.IsNull() && len(from.PageIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PageIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PageIds = from.PageIds
+	}
+}
+
+func (m SubscriptionAttachmentPageAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_ids"] = attrs["page_ids"].SetOptional()
+	attrs["page_selection"] = attrs["page_selection"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SubscriptionAttachmentPageAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SubscriptionAttachmentPageAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"page_ids": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SubscriptionAttachmentPageAttachment
+// only implements ToObjectValue() and Type().
+func (m SubscriptionAttachmentPageAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_ids":       m.PageIds,
+			"page_selection": m.PageSelection,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SubscriptionAttachmentPageAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"page_selection": types.StringType,
+		},
+	}
+}
+
+// GetPageIds returns the value of the PageIds field in SubscriptionAttachmentPageAttachment as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SubscriptionAttachmentPageAttachment) GetPageIds(ctx context.Context) ([]types.String, bool) {
+	if m.PageIds.IsNull() || m.PageIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.PageIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPageIds sets the value of the PageIds field in SubscriptionAttachmentPageAttachment.
+func (m *SubscriptionAttachmentPageAttachment) SetPageIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["page_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.PageIds = types.ListValueMust(t, vs)
 }
 
 type SubscriptionSubscriber struct {
@@ -26046,6 +30797,7 @@ func (m TableState) Type(ctx context.Context) attr.Type {
 }
 
 type TableTriggerState struct {
+	// The last observed state of each monitored table.
 	LastSeenTableStates types.List `tfsdk:"last_seen_table_states"`
 	// Indicates whether the trigger is using scalable monitoring.
 	UsingScalableMonitoring types.Bool `tfsdk:"using_scalable_monitoring"`
@@ -26110,7 +30862,7 @@ func (m TableTriggerState) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TableTriggerState) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_seen_table_states": reflect.TypeOf(TableState{}),
+		"last_seen_table_states": reflect.TypeFor[TableState](),
 	}
 }
 
@@ -26205,7 +30957,7 @@ func (m TableUpdateTriggerConfiguration) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m TableUpdateTriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table_names": reflect.TypeOf(types.String{}),
+		"table_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -26264,6 +31016,8 @@ func (m *TableUpdateTriggerConfiguration) SetTableNames(ctx context.Context, v [
 }
 
 type Task struct {
+	// Applies an AI function to a set of input documents or rows.
+	AiFunctionTask types.Object `tfsdk:"ai_function_task"`
 	// The task runs a multi-gpu compute workload on Databricks AI Runtime.
 	// Specify the accelerator type and count, the command to run, and where the
 	// workload's code and MLflow output are stored.
@@ -26288,7 +31042,8 @@ type Task struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.Object `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.Object `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -26314,6 +31069,11 @@ type Task struct {
 	// required for Python script, Python wheel and dbt tasks when using
 	// serverless compute or a compute resource that uses Environments mode.
 	EnvironmentKey types.String `tfsdk:"environment_key"`
+	// Reference to a `JobEnvironmentVariables` entry defined in
+	// `JobSettings.environment_variables`. The selected entry's variables are
+	// applied to this task at execution time. This field supports serverless
+	// tasks using environment version 5 or later.
+	EnvironmentVariablesKey types.String `tfsdk:"environment_variables_key"`
 	// If existing_cluster_id, the ID of an existing cluster that is used for
 	// all runs. When running jobs or tasks on an existing cluster, you may need
 	// to manually restart the cluster if it stops responding. We suggest
@@ -26324,7 +31084,7 @@ type Task struct {
 	ForEachTask types.Object `tfsdk:"for_each_task"`
 
 	GenAiComputeTask types.Object `tfsdk:"gen_ai_compute_task"`
-
+	// An optional set of health rules that can be defined for this task.
 	Health types.Object `tfsdk:"health"`
 	// If job_cluster_key, this task is executed reusing the cluster specified
 	// in `job.settings.job_clusters`.
@@ -26403,6 +31163,15 @@ type Task struct {
 }
 
 func (to *Task) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Task) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				// Recursively sync the fields of AiFunctionTask
+				toAiFunctionTask.SyncFieldsDuringCreateOrUpdate(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -26678,6 +31447,14 @@ func (to *Task) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Task) {
 }
 
 func (to *Task) SyncFieldsDuringRead(ctx context.Context, from Task) {
+	if !from.AiFunctionTask.IsNull() && !from.AiFunctionTask.IsUnknown() {
+		if toAiFunctionTask, ok := to.GetAiFunctionTask(ctx); ok {
+			if fromAiFunctionTask, ok := from.GetAiFunctionTask(ctx); ok {
+				toAiFunctionTask.SyncFieldsDuringRead(ctx, fromAiFunctionTask)
+				to.SetAiFunctionTask(ctx, toAiFunctionTask)
+			}
+		}
+	}
 	if !from.AiRuntimeTask.IsNull() && !from.AiRuntimeTask.IsUnknown() {
 		if toAiRuntimeTask, ok := to.GetAiRuntimeTask(ctx); ok {
 			if fromAiRuntimeTask, ok := from.GetAiRuntimeTask(ctx); ok {
@@ -26925,6 +31702,7 @@ func (to *Task) SyncFieldsDuringRead(ctx context.Context, from Task) {
 }
 
 func (m Task) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["ai_function_task"] = attrs["ai_function_task"].SetOptional()
 	attrs["ai_runtime_task"] = attrs["ai_runtime_task"].SetOptional()
 	attrs["alert_task"] = attrs["alert_task"].SetOptional()
 	attrs["clean_rooms_notebook_task"] = attrs["clean_rooms_notebook_task"].SetOptional()
@@ -26940,6 +31718,7 @@ func (m Task) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 	attrs["disabled"] = attrs["disabled"].SetOptional()
 	attrs["email_notifications"] = attrs["email_notifications"].SetOptional()
 	attrs["environment_key"] = attrs["environment_key"].SetOptional()
+	attrs["environment_variables_key"] = attrs["environment_variables_key"].SetOptional()
 	attrs["existing_cluster_id"] = attrs["existing_cluster_id"].SetOptional()
 	attrs["for_each_task"] = attrs["for_each_task"].SetOptional()
 	attrs["gen_ai_compute_task"] = attrs["gen_ai_compute_task"].SetOptional()
@@ -26978,34 +31757,35 @@ func (m Task) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 // SDK values.
 func (m Task) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ai_runtime_task":           reflect.TypeOf(AiRuntimeTask{}),
-		"alert_task":                reflect.TypeOf(AlertTask{}),
-		"clean_rooms_notebook_task": reflect.TypeOf(CleanRoomsNotebookTask{}),
-		"compute":                   reflect.TypeOf(Compute{}),
-		"condition_task":            reflect.TypeOf(ConditionTask{}),
-		"dashboard_task":            reflect.TypeOf(DashboardTask{}),
-		"dbt_cloud_task":            reflect.TypeOf(DbtCloudTask{}),
-		"dbt_platform_task":         reflect.TypeOf(DbtPlatformTask{}),
-		"dbt_task":                  reflect.TypeOf(DbtTask{}),
-		"depends_on":                reflect.TypeOf(TaskDependency{}),
-		"email_notifications":       reflect.TypeOf(TaskEmailNotifications{}),
-		"for_each_task":             reflect.TypeOf(ForEachTask{}),
-		"gen_ai_compute_task":       reflect.TypeOf(GenAiComputeTask{}),
-		"health":                    reflect.TypeOf(JobsHealthRules{}),
-		"library":                   reflect.TypeOf(compute_tf.Library{}),
-		"new_cluster":               reflect.TypeOf(compute_tf.ClusterSpec{}),
-		"notebook_task":             reflect.TypeOf(NotebookTask{}),
-		"notification_settings":     reflect.TypeOf(TaskNotificationSettings{}),
-		"pipeline_task":             reflect.TypeOf(PipelineTask{}),
-		"power_bi_task":             reflect.TypeOf(PowerBiTask{}),
-		"python_operator_task":      reflect.TypeOf(PythonOperatorTask{}),
-		"python_wheel_task":         reflect.TypeOf(PythonWheelTask{}),
-		"run_job_task":              reflect.TypeOf(RunJobTask{}),
-		"spark_jar_task":            reflect.TypeOf(SparkJarTask{}),
-		"spark_python_task":         reflect.TypeOf(SparkPythonTask{}),
-		"spark_submit_task":         reflect.TypeOf(SparkSubmitTask{}),
-		"sql_task":                  reflect.TypeOf(SqlTask{}),
-		"webhook_notifications":     reflect.TypeOf(WebhookNotifications{}),
+		"ai_function_task":          reflect.TypeFor[AiFunctionTask](),
+		"ai_runtime_task":           reflect.TypeFor[AiRuntimeTask](),
+		"alert_task":                reflect.TypeFor[AlertTask](),
+		"clean_rooms_notebook_task": reflect.TypeFor[CleanRoomsNotebookTask](),
+		"compute":                   reflect.TypeFor[Compute](),
+		"condition_task":            reflect.TypeFor[ConditionTask](),
+		"dashboard_task":            reflect.TypeFor[DashboardTask](),
+		"dbt_cloud_task":            reflect.TypeFor[DbtCloudTask](),
+		"dbt_platform_task":         reflect.TypeFor[DbtPlatformTask](),
+		"dbt_task":                  reflect.TypeFor[DbtTask](),
+		"depends_on":                reflect.TypeFor[TaskDependency](),
+		"email_notifications":       reflect.TypeFor[TaskEmailNotifications](),
+		"for_each_task":             reflect.TypeFor[ForEachTask](),
+		"gen_ai_compute_task":       reflect.TypeFor[GenAiComputeTask](),
+		"health":                    reflect.TypeFor[JobsHealthRules](),
+		"library":                   reflect.TypeFor[compute_tf.Library](),
+		"new_cluster":               reflect.TypeFor[compute_tf.ClusterSpec](),
+		"notebook_task":             reflect.TypeFor[NotebookTask](),
+		"notification_settings":     reflect.TypeFor[TaskNotificationSettings](),
+		"pipeline_task":             reflect.TypeFor[PipelineTask](),
+		"power_bi_task":             reflect.TypeFor[PowerBiTask](),
+		"python_operator_task":      reflect.TypeFor[PythonOperatorTask](),
+		"python_wheel_task":         reflect.TypeFor[PythonWheelTask](),
+		"run_job_task":              reflect.TypeFor[RunJobTask](),
+		"spark_jar_task":            reflect.TypeFor[SparkJarTask](),
+		"spark_python_task":         reflect.TypeFor[SparkPythonTask](),
+		"spark_submit_task":         reflect.TypeFor[SparkSubmitTask](),
+		"sql_task":                  reflect.TypeFor[SqlTask](),
+		"webhook_notifications":     reflect.TypeFor[WebhookNotifications](),
 	}
 }
 
@@ -27016,6 +31796,7 @@ func (m Task) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"ai_function_task":          m.AiFunctionTask,
 			"ai_runtime_task":           m.AiRuntimeTask,
 			"alert_task":                m.AlertTask,
 			"clean_rooms_notebook_task": m.CleanRoomsNotebookTask,
@@ -27031,6 +31812,7 @@ func (m Task) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"disabled":                  m.Disabled,
 			"email_notifications":       m.EmailNotifications,
 			"environment_key":           m.EnvironmentKey,
+			"environment_variables_key": m.EnvironmentVariablesKey,
 			"existing_cluster_id":       m.ExistingClusterId,
 			"for_each_task":             m.ForEachTask,
 			"gen_ai_compute_task":       m.GenAiComputeTask,
@@ -27063,6 +31845,7 @@ func (m Task) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m Task) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"ai_function_task":          AiFunctionTask{}.Type(ctx),
 			"ai_runtime_task":           AiRuntimeTask{}.Type(ctx),
 			"alert_task":                AlertTask{}.Type(ctx),
 			"clean_rooms_notebook_task": CleanRoomsNotebookTask{}.Type(ctx),
@@ -27080,6 +31863,7 @@ func (m Task) Type(ctx context.Context) attr.Type {
 			"disabled":                  types.BoolType,
 			"email_notifications":       TaskEmailNotifications{}.Type(ctx),
 			"environment_key":           types.StringType,
+			"environment_variables_key": types.StringType,
 			"existing_cluster_id":       types.StringType,
 			"for_each_task":             ForEachTask{}.Type(ctx),
 			"gen_ai_compute_task":       GenAiComputeTask{}.Type(ctx),
@@ -27109,6 +31893,31 @@ func (m Task) Type(ctx context.Context) attr.Type {
 			"webhook_notifications":     WebhookNotifications{}.Type(ctx),
 		},
 	}
+}
+
+// GetAiFunctionTask returns the value of the AiFunctionTask field in Task as
+// a AiFunctionTask value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Task) GetAiFunctionTask(ctx context.Context) (AiFunctionTask, bool) {
+	var e AiFunctionTask
+	if m.AiFunctionTask.IsNull() || m.AiFunctionTask.IsUnknown() {
+		return e, false
+	}
+	var v AiFunctionTask
+	d := m.AiFunctionTask.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAiFunctionTask sets the value of the AiFunctionTask field in Task.
+func (m *Task) SetAiFunctionTask(ctx context.Context, v AiFunctionTask) {
+	vs := v.ToObjectValue(ctx)
+	m.AiFunctionTask = vs
 }
 
 // GetAiRuntimeTask returns the value of the AiRuntimeTask field in Task as
@@ -27883,6 +32692,12 @@ type TaskEmailNotifications struct {
 	// `TIMED_OUT` result_state. If this is not specified on job creation,
 	// reset, or update the list is empty, and notifications are not sent.
 	OnFailure types.List `tfsdk:"on_failure"`
+	// A list of email addresses to notify when platform-initiated maintenance
+	// completes for a continuous job.
+	OnMaintenanceComplete types.List `tfsdk:"on_maintenance_complete"`
+	// A list of email addresses to notify when platform-initiated maintenance
+	// starts for a continuous job.
+	OnMaintenanceStart types.List `tfsdk:"on_maintenance_start"`
 	// A list of email addresses to be notified when a run begins. If not
 	// specified on job creation, reset, or update, the list is empty, and
 	// notifications are not sent.
@@ -27915,6 +32730,18 @@ func (to *TaskEmailNotifications) SyncFieldsDuringCreateOrUpdate(ctx context.Con
 		// If a user specified a non-Null, empty list for OnFailure, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.OnFailure = from.OnFailure
+	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
 	}
 	if !from.OnStart.IsNull() && !from.OnStart.IsUnknown() && to.OnStart.IsNull() && len(from.OnStart.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -27949,6 +32776,18 @@ func (to *TaskEmailNotifications) SyncFieldsDuringRead(ctx context.Context, from
 		// set the resulting resource state to the empty list to match the planned value.
 		to.OnFailure = from.OnFailure
 	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
+	}
 	if !from.OnStart.IsNull() && !from.OnStart.IsUnknown() && to.OnStart.IsNull() && len(from.OnStart.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for OnStart, and the deserialized field value is Null,
@@ -27973,6 +32812,8 @@ func (m TaskEmailNotifications) ApplySchemaCustomizations(attrs map[string]tfsch
 	attrs["no_alert_for_skipped_runs"] = attrs["no_alert_for_skipped_runs"].SetOptional()
 	attrs["on_duration_warning_threshold_exceeded"] = attrs["on_duration_warning_threshold_exceeded"].SetOptional()
 	attrs["on_failure"] = attrs["on_failure"].SetOptional()
+	attrs["on_maintenance_complete"] = attrs["on_maintenance_complete"].SetOptional()
+	attrs["on_maintenance_start"] = attrs["on_maintenance_start"].SetOptional()
 	attrs["on_start"] = attrs["on_start"].SetOptional()
 	attrs["on_streaming_backlog_exceeded"] = attrs["on_streaming_backlog_exceeded"].SetOptional()
 	attrs["on_success"] = attrs["on_success"].SetOptional()
@@ -27989,11 +32830,13 @@ func (m TaskEmailNotifications) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m TaskEmailNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(types.String{}),
-		"on_failure":                             reflect.TypeOf(types.String{}),
-		"on_start":                               reflect.TypeOf(types.String{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(types.String{}),
-		"on_success":                             reflect.TypeOf(types.String{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[types.String](),
+		"on_failure":                             reflect.TypeFor[types.String](),
+		"on_maintenance_complete":                reflect.TypeFor[types.String](),
+		"on_maintenance_start":                   reflect.TypeFor[types.String](),
+		"on_start":                               reflect.TypeFor[types.String](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[types.String](),
+		"on_success":                             reflect.TypeFor[types.String](),
 	}
 }
 
@@ -28007,6 +32850,8 @@ func (m TaskEmailNotifications) ToObjectValue(ctx context.Context) basetypes.Obj
 			"no_alert_for_skipped_runs":              m.NoAlertForSkippedRuns,
 			"on_duration_warning_threshold_exceeded": m.OnDurationWarningThresholdExceeded,
 			"on_failure":                             m.OnFailure,
+			"on_maintenance_complete":                m.OnMaintenanceComplete,
+			"on_maintenance_start":                   m.OnMaintenanceStart,
 			"on_start":                               m.OnStart,
 			"on_streaming_backlog_exceeded":          m.OnStreamingBacklogExceeded,
 			"on_success":                             m.OnSuccess,
@@ -28022,6 +32867,12 @@ func (m TaskEmailNotifications) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"on_failure": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"on_maintenance_complete": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"on_maintenance_start": basetypes.ListType{
 				ElemType: types.StringType,
 			},
 			"on_start": basetypes.ListType{
@@ -28087,6 +32938,58 @@ func (m *TaskEmailNotifications) SetOnFailure(ctx context.Context, v []types.Str
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceComplete returns the value of the OnMaintenanceComplete field in TaskEmailNotifications as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TaskEmailNotifications) GetOnMaintenanceComplete(ctx context.Context) ([]types.String, bool) {
+	if m.OnMaintenanceComplete.IsNull() || m.OnMaintenanceComplete.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.OnMaintenanceComplete.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceComplete sets the value of the OnMaintenanceComplete field in TaskEmailNotifications.
+func (m *TaskEmailNotifications) SetOnMaintenanceComplete(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_complete"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceComplete = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceStart returns the value of the OnMaintenanceStart field in TaskEmailNotifications as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TaskEmailNotifications) GetOnMaintenanceStart(ctx context.Context) ([]types.String, bool) {
+	if m.OnMaintenanceStart.IsNull() || m.OnMaintenanceStart.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.OnMaintenanceStart.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceStart sets the value of the OnMaintenanceStart field in TaskEmailNotifications.
+func (m *TaskEmailNotifications) SetOnMaintenanceStart(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_start"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceStart = types.ListValueMust(t, vs)
 }
 
 // GetOnStart returns the value of the OnStart field in TaskEmailNotifications as
@@ -28298,8 +33201,12 @@ type TriggerConfiguration struct {
 	Continuous types.Object `tfsdk:"continuous"`
 	// File arrival trigger configuration.
 	FileArrival types.Object `tfsdk:"file_arrival"`
+	// Job completion trigger configuration.
+	JobCompletion types.Object `tfsdk:"job_completion"`
 	// Model trigger configuration.
 	Model types.Object `tfsdk:"model"`
+	// Overrides applied to runs started by this trigger.
+	Overrides types.Object `tfsdk:"overrides"`
 	// Whether this trigger is paused. Defaults to UNPAUSED when unset; the
 	// server always returns an explicit value on read.
 	PauseStatus types.String `tfsdk:"pause_status"`
@@ -28333,12 +33240,30 @@ func (to *TriggerConfiguration) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 			}
 		}
 	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				// Recursively sync the fields of JobCompletion
+				toJobCompletion.SyncFieldsDuringCreateOrUpdate(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.Model.IsNull() && !from.Model.IsUnknown() {
 		if toModel, ok := to.GetModel(ctx); ok {
 			if fromModel, ok := from.GetModel(ctx); ok {
 				// Recursively sync the fields of Model
 				toModel.SyncFieldsDuringCreateOrUpdate(ctx, fromModel)
 				to.SetModel(ctx, toModel)
+			}
+		}
+	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				// Recursively sync the fields of Overrides
+				toOverrides.SyncFieldsDuringCreateOrUpdate(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
 			}
 		}
 	}
@@ -28397,11 +33322,27 @@ func (to *TriggerConfiguration) SyncFieldsDuringRead(ctx context.Context, from T
 			}
 		}
 	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				toJobCompletion.SyncFieldsDuringRead(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.Model.IsNull() && !from.Model.IsUnknown() {
 		if toModel, ok := to.GetModel(ctx); ok {
 			if fromModel, ok := from.GetModel(ctx); ok {
 				toModel.SyncFieldsDuringRead(ctx, fromModel)
 				to.SetModel(ctx, toModel)
+			}
+		}
+	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				toOverrides.SyncFieldsDuringRead(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
 			}
 		}
 	}
@@ -28442,7 +33383,9 @@ func (to *TriggerConfiguration) SyncFieldsDuringRead(ctx context.Context, from T
 func (m TriggerConfiguration) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["continuous"] = attrs["continuous"].SetOptional()
 	attrs["file_arrival"] = attrs["file_arrival"].SetOptional()
+	attrs["job_completion"] = attrs["job_completion"].SetOptional()
 	attrs["model"] = attrs["model"].SetOptional()
+	attrs["overrides"] = attrs["overrides"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].SetOptional()
 	attrs["schedule"] = attrs["schedule"].SetOptional()
@@ -28461,13 +33404,15 @@ func (m TriggerConfiguration) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m TriggerConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous":    reflect.TypeOf(ContinuousTriggerConfiguration{}),
-		"file_arrival":  reflect.TypeOf(FileArrivalTriggerConfiguration{}),
-		"model":         reflect.TypeOf(ModelTriggerConfiguration{}),
-		"periodic":      reflect.TypeOf(PeriodicTriggerConfiguration{}),
-		"schedule":      reflect.TypeOf(CronTriggerConfiguration{}),
-		"sql_condition": reflect.TypeOf(SqlConditionConfiguration{}),
-		"table_update":  reflect.TypeOf(TableUpdateTriggerConfiguration{}),
+		"continuous":     reflect.TypeFor[ContinuousTriggerConfiguration](),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration](),
+		"model":          reflect.TypeFor[ModelTriggerConfiguration](),
+		"overrides":      reflect.TypeFor[TriggerConfigurationOverrides](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration](),
+		"schedule":       reflect.TypeFor[CronTriggerConfiguration](),
+		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration](),
+		"table_update":   reflect.TypeFor[TableUpdateTriggerConfiguration](),
 	}
 }
 
@@ -28478,14 +33423,16 @@ func (m TriggerConfiguration) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"continuous":    m.Continuous,
-			"file_arrival":  m.FileArrival,
-			"model":         m.Model,
-			"pause_status":  m.PauseStatus,
-			"periodic":      m.Periodic,
-			"schedule":      m.Schedule,
-			"sql_condition": m.SqlCondition,
-			"table_update":  m.TableUpdate,
+			"continuous":     m.Continuous,
+			"file_arrival":   m.FileArrival,
+			"job_completion": m.JobCompletion,
+			"model":          m.Model,
+			"overrides":      m.Overrides,
+			"pause_status":   m.PauseStatus,
+			"periodic":       m.Periodic,
+			"schedule":       m.Schedule,
+			"sql_condition":  m.SqlCondition,
+			"table_update":   m.TableUpdate,
 		})
 }
 
@@ -28493,14 +33440,16 @@ func (m TriggerConfiguration) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m TriggerConfiguration) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"continuous":    ContinuousTriggerConfiguration{}.Type(ctx),
-			"file_arrival":  FileArrivalTriggerConfiguration{}.Type(ctx),
-			"model":         ModelTriggerConfiguration{}.Type(ctx),
-			"pause_status":  types.StringType,
-			"periodic":      PeriodicTriggerConfiguration{}.Type(ctx),
-			"schedule":      CronTriggerConfiguration{}.Type(ctx),
-			"sql_condition": SqlConditionConfiguration{}.Type(ctx),
-			"table_update":  TableUpdateTriggerConfiguration{}.Type(ctx),
+			"continuous":     ContinuousTriggerConfiguration{}.Type(ctx),
+			"file_arrival":   FileArrivalTriggerConfiguration{}.Type(ctx),
+			"job_completion": JobCompletionTriggerConfiguration{}.Type(ctx),
+			"model":          ModelTriggerConfiguration{}.Type(ctx),
+			"overrides":      TriggerConfigurationOverrides{}.Type(ctx),
+			"pause_status":   types.StringType,
+			"periodic":       PeriodicTriggerConfiguration{}.Type(ctx),
+			"schedule":       CronTriggerConfiguration{}.Type(ctx),
+			"sql_condition":  SqlConditionConfiguration{}.Type(ctx),
+			"table_update":   TableUpdateTriggerConfiguration{}.Type(ctx),
 		},
 	}
 }
@@ -28555,6 +33504,31 @@ func (m *TriggerConfiguration) SetFileArrival(ctx context.Context, v FileArrival
 	m.FileArrival = vs
 }
 
+// GetJobCompletion returns the value of the JobCompletion field in TriggerConfiguration as
+// a JobCompletionTriggerConfiguration value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfiguration) GetJobCompletion(ctx context.Context) (JobCompletionTriggerConfiguration, bool) {
+	var e JobCompletionTriggerConfiguration
+	if m.JobCompletion.IsNull() || m.JobCompletion.IsUnknown() {
+		return e, false
+	}
+	var v JobCompletionTriggerConfiguration
+	d := m.JobCompletion.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobCompletion sets the value of the JobCompletion field in TriggerConfiguration.
+func (m *TriggerConfiguration) SetJobCompletion(ctx context.Context, v JobCompletionTriggerConfiguration) {
+	vs := v.ToObjectValue(ctx)
+	m.JobCompletion = vs
+}
+
 // GetModel returns the value of the Model field in TriggerConfiguration as
 // a ModelTriggerConfiguration value.
 // If the field is unknown or null, the boolean return value is false.
@@ -28578,6 +33552,31 @@ func (m *TriggerConfiguration) GetModel(ctx context.Context) (ModelTriggerConfig
 func (m *TriggerConfiguration) SetModel(ctx context.Context, v ModelTriggerConfiguration) {
 	vs := v.ToObjectValue(ctx)
 	m.Model = vs
+}
+
+// GetOverrides returns the value of the Overrides field in TriggerConfiguration as
+// a TriggerConfigurationOverrides value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfiguration) GetOverrides(ctx context.Context) (TriggerConfigurationOverrides, bool) {
+	var e TriggerConfigurationOverrides
+	if m.Overrides.IsNull() || m.Overrides.IsUnknown() {
+		return e, false
+	}
+	var v TriggerConfigurationOverrides
+	d := m.Overrides.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOverrides sets the value of the Overrides field in TriggerConfiguration.
+func (m *TriggerConfiguration) SetOverrides(ctx context.Context, v TriggerConfigurationOverrides) {
+	vs := v.ToObjectValue(ctx)
+	m.Overrides = vs
 }
 
 // GetPeriodic returns the value of the Periodic field in TriggerConfiguration as
@@ -28680,6 +33679,99 @@ func (m *TriggerConfiguration) SetTableUpdate(ctx context.Context, v TableUpdate
 	m.TableUpdate = vs
 }
 
+// Settings that override job defaults for runs started by this trigger.
+type TriggerConfigurationOverrides struct {
+	// Job parameter values keyed by name. Keys must be defined on the job.
+	// Omitted parameters inherit their job defaults. Values support the dynamic
+	// value references available for this trigger type.
+	JobParameters types.Map `tfsdk:"job_parameters"`
+}
+
+func (to *TriggerConfigurationOverrides) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TriggerConfigurationOverrides) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (to *TriggerConfigurationOverrides) SyncFieldsDuringRead(ctx context.Context, from TriggerConfigurationOverrides) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (m TriggerConfigurationOverrides) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["job_parameters"] = attrs["job_parameters"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TriggerConfigurationOverrides.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TriggerConfigurationOverrides) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"job_parameters": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TriggerConfigurationOverrides
+// only implements ToObjectValue() and Type().
+func (m TriggerConfigurationOverrides) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"job_parameters": m.JobParameters,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TriggerConfigurationOverrides) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"job_parameters": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetJobParameters returns the value of the JobParameters field in TriggerConfigurationOverrides as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfigurationOverrides) GetJobParameters(ctx context.Context) (map[string]types.String, bool) {
+	if m.JobParameters.IsNull() || m.JobParameters.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.JobParameters.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobParameters sets the value of the JobParameters field in TriggerConfigurationOverrides.
+func (m *TriggerConfigurationOverrides) SetJobParameters(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.JobParameters = types.MapValueMust(t, vs)
+}
+
 // Per-trigger runtime details returned by `GetJob`. Same length and order as
 // `JobSettings.triggers`; sub-fields are populated independently based on the
 // corresponding `GetJob.include_trigger_state` / `include_trigger_history`
@@ -28749,8 +33841,8 @@ func (m TriggerDetails) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m TriggerDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"history": reflect.TypeOf(TriggerHistory{}),
-		"state":   reflect.TypeOf(PerTriggerState{}),
+		"history": reflect.TypeFor[TriggerHistory](),
+		"state":   reflect.TypeFor[PerTriggerState](),
 	}
 }
 
@@ -28969,9 +34061,9 @@ func (m TriggerHistory) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m TriggerHistory) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_failed":        reflect.TypeOf(TriggerEvaluation{}),
-		"last_not_triggered": reflect.TypeOf(TriggerEvaluation{}),
-		"last_triggered":     reflect.TypeOf(TriggerEvaluation{}),
+		"last_failed":        reflect.TypeFor[TriggerEvaluation](),
+		"last_not_triggered": reflect.TypeFor[TriggerEvaluation](),
+		"last_triggered":     reflect.TypeFor[TriggerEvaluation](),
 	}
 }
 
@@ -29076,6 +34168,9 @@ func (m *TriggerHistory) SetLastTriggered(ctx context.Context, v TriggerEvaluati
 
 // Additional details about what triggered the run
 type TriggerInfo struct {
+	// Additional details for job runs triggered by a job completion trigger
+	// (trigger: "JOB_COMPLETION")
+	JobCompletion types.Object `tfsdk:"job_completion"`
 	// The run id of the Run Job task run
 	RunId types.Int64 `tfsdk:"run_id"`
 	// SQL condition evaluation details for this run
@@ -29083,6 +34178,15 @@ type TriggerInfo struct {
 }
 
 func (to *TriggerInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TriggerInfo) {
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				// Recursively sync the fields of JobCompletion
+				toJobCompletion.SyncFieldsDuringCreateOrUpdate(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.SqlCondition.IsNull() && !from.SqlCondition.IsUnknown() {
 		if toSqlCondition, ok := to.GetSqlCondition(ctx); ok {
 			if fromSqlCondition, ok := from.GetSqlCondition(ctx); ok {
@@ -29095,6 +34199,14 @@ func (to *TriggerInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 }
 
 func (to *TriggerInfo) SyncFieldsDuringRead(ctx context.Context, from TriggerInfo) {
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				toJobCompletion.SyncFieldsDuringRead(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.SqlCondition.IsNull() && !from.SqlCondition.IsUnknown() {
 		if toSqlCondition, ok := to.GetSqlCondition(ctx); ok {
 			if fromSqlCondition, ok := from.GetSqlCondition(ctx); ok {
@@ -29106,6 +34218,7 @@ func (to *TriggerInfo) SyncFieldsDuringRead(ctx context.Context, from TriggerInf
 }
 
 func (m TriggerInfo) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["job_completion"] = attrs["job_completion"].SetOptional()
 	attrs["run_id"] = attrs["run_id"].SetOptional()
 	attrs["sql_condition"] = attrs["sql_condition"].SetOptional()
 
@@ -29121,7 +34234,8 @@ func (m TriggerInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m TriggerInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_condition": reflect.TypeOf(SqlConditionRunInfoDetails{}),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerRunInfoDetails](),
+		"sql_condition":  reflect.TypeFor[SqlConditionRunInfoDetails](),
 	}
 }
 
@@ -29132,8 +34246,9 @@ func (m TriggerInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"run_id":        m.RunId,
-			"sql_condition": m.SqlCondition,
+			"job_completion": m.JobCompletion,
+			"run_id":         m.RunId,
+			"sql_condition":  m.SqlCondition,
 		})
 }
 
@@ -29141,10 +34256,36 @@ func (m TriggerInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m TriggerInfo) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"run_id":        types.Int64Type,
-			"sql_condition": SqlConditionRunInfoDetails{}.Type(ctx),
+			"job_completion": JobCompletionTriggerRunInfoDetails{}.Type(ctx),
+			"run_id":         types.Int64Type,
+			"sql_condition":  SqlConditionRunInfoDetails{}.Type(ctx),
 		},
 	}
+}
+
+// GetJobCompletion returns the value of the JobCompletion field in TriggerInfo as
+// a JobCompletionTriggerRunInfoDetails value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerInfo) GetJobCompletion(ctx context.Context) (JobCompletionTriggerRunInfoDetails, bool) {
+	var e JobCompletionTriggerRunInfoDetails
+	if m.JobCompletion.IsNull() || m.JobCompletion.IsUnknown() {
+		return e, false
+	}
+	var v JobCompletionTriggerRunInfoDetails
+	d := m.JobCompletion.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobCompletion sets the value of the JobCompletion field in TriggerInfo.
+func (m *TriggerInfo) SetJobCompletion(ctx context.Context, v JobCompletionTriggerRunInfoDetails) {
+	vs := v.ToObjectValue(ctx)
+	m.JobCompletion = vs
 }
 
 // GetSqlCondition returns the value of the SqlCondition field in TriggerInfo as
@@ -29175,6 +34316,8 @@ func (m *TriggerInfo) SetSqlCondition(ctx context.Context, v SqlConditionRunInfo
 type TriggerSettings struct {
 	// File arrival trigger settings.
 	FileArrival types.Object `tfsdk:"file_arrival"`
+	// Job completion trigger settings.
+	JobCompletion types.Object `tfsdk:"job_completion"`
 
 	Model types.Object `tfsdk:"model"`
 	// Whether this trigger is paused or not.
@@ -29185,7 +34328,7 @@ type TriggerSettings struct {
 	// in combination with other trigger types and runs *after* other trigger
 	// types conditions are evaluated.
 	SqlCondition types.Object `tfsdk:"sql_condition"`
-
+	// Table update trigger settings.
 	TableUpdate types.Object `tfsdk:"table_update"`
 }
 
@@ -29196,6 +34339,15 @@ func (to *TriggerSettings) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 				// Recursively sync the fields of FileArrival
 				toFileArrival.SyncFieldsDuringCreateOrUpdate(ctx, fromFileArrival)
 				to.SetFileArrival(ctx, toFileArrival)
+			}
+		}
+	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				// Recursively sync the fields of JobCompletion
+				toJobCompletion.SyncFieldsDuringCreateOrUpdate(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
 			}
 		}
 	}
@@ -29246,6 +34398,14 @@ func (to *TriggerSettings) SyncFieldsDuringRead(ctx context.Context, from Trigge
 			}
 		}
 	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				toJobCompletion.SyncFieldsDuringRead(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.Model.IsNull() && !from.Model.IsUnknown() {
 		if toModel, ok := to.GetModel(ctx); ok {
 			if fromModel, ok := from.GetModel(ctx); ok {
@@ -29282,6 +34442,7 @@ func (to *TriggerSettings) SyncFieldsDuringRead(ctx context.Context, from Trigge
 
 func (m TriggerSettings) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["file_arrival"] = attrs["file_arrival"].SetOptional()
+	attrs["job_completion"] = attrs["job_completion"].SetOptional()
 	attrs["model"] = attrs["model"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].SetOptional()
@@ -29300,11 +34461,12 @@ func (m TriggerSettings) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TriggerSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_arrival":  reflect.TypeOf(FileArrivalTriggerConfiguration{}),
-		"model":         reflect.TypeOf(ModelTriggerConfiguration{}),
-		"periodic":      reflect.TypeOf(PeriodicTriggerConfiguration{}),
-		"sql_condition": reflect.TypeOf(SqlConditionConfiguration{}),
-		"table_update":  reflect.TypeOf(TableUpdateTriggerConfiguration{}),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration](),
+		"model":          reflect.TypeFor[ModelTriggerConfiguration](),
+		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration](),
+		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration](),
+		"table_update":   reflect.TypeFor[TableUpdateTriggerConfiguration](),
 	}
 }
 
@@ -29315,12 +34477,13 @@ func (m TriggerSettings) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"file_arrival":  m.FileArrival,
-			"model":         m.Model,
-			"pause_status":  m.PauseStatus,
-			"periodic":      m.Periodic,
-			"sql_condition": m.SqlCondition,
-			"table_update":  m.TableUpdate,
+			"file_arrival":   m.FileArrival,
+			"job_completion": m.JobCompletion,
+			"model":          m.Model,
+			"pause_status":   m.PauseStatus,
+			"periodic":       m.Periodic,
+			"sql_condition":  m.SqlCondition,
+			"table_update":   m.TableUpdate,
 		})
 }
 
@@ -29328,12 +34491,13 @@ func (m TriggerSettings) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 func (m TriggerSettings) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"file_arrival":  FileArrivalTriggerConfiguration{}.Type(ctx),
-			"model":         ModelTriggerConfiguration{}.Type(ctx),
-			"pause_status":  types.StringType,
-			"periodic":      PeriodicTriggerConfiguration{}.Type(ctx),
-			"sql_condition": SqlConditionConfiguration{}.Type(ctx),
-			"table_update":  TableUpdateTriggerConfiguration{}.Type(ctx),
+			"file_arrival":   FileArrivalTriggerConfiguration{}.Type(ctx),
+			"job_completion": JobCompletionTriggerConfiguration{}.Type(ctx),
+			"model":          ModelTriggerConfiguration{}.Type(ctx),
+			"pause_status":   types.StringType,
+			"periodic":       PeriodicTriggerConfiguration{}.Type(ctx),
+			"sql_condition":  SqlConditionConfiguration{}.Type(ctx),
+			"table_update":   TableUpdateTriggerConfiguration{}.Type(ctx),
 		},
 	}
 }
@@ -29361,6 +34525,31 @@ func (m *TriggerSettings) GetFileArrival(ctx context.Context) (FileArrivalTrigge
 func (m *TriggerSettings) SetFileArrival(ctx context.Context, v FileArrivalTriggerConfiguration) {
 	vs := v.ToObjectValue(ctx)
 	m.FileArrival = vs
+}
+
+// GetJobCompletion returns the value of the JobCompletion field in TriggerSettings as
+// a JobCompletionTriggerConfiguration value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerSettings) GetJobCompletion(ctx context.Context) (JobCompletionTriggerConfiguration, bool) {
+	var e JobCompletionTriggerConfiguration
+	if m.JobCompletion.IsNull() || m.JobCompletion.IsUnknown() {
+		return e, false
+	}
+	var v JobCompletionTriggerConfiguration
+	d := m.JobCompletion.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobCompletion sets the value of the JobCompletion field in TriggerSettings.
+func (m *TriggerSettings) SetJobCompletion(ctx context.Context, v JobCompletionTriggerConfiguration) {
+	vs := v.ToObjectValue(ctx)
+	m.JobCompletion = vs
 }
 
 // GetModel returns the value of the Model field in TriggerSettings as
@@ -29464,7 +34653,10 @@ func (m *TriggerSettings) SetTableUpdate(ctx context.Context, v TableUpdateTrigg
 }
 
 type TriggerStateProto struct {
+	// State of the file arrival trigger.
 	FileArrival types.Object `tfsdk:"file_arrival"`
+	// State of the job completion trigger.
+	JobCompletion types.Object `tfsdk:"job_completion"`
 	// Whether this trigger is paused or not. For continuous schedules, it can
 	// differ from the configured pause_status whenever a paused continuous job
 	// is kickstarted by an operation other than an update, such as a run-now.
@@ -29472,7 +34664,7 @@ type TriggerStateProto struct {
 	// State for SQL condition evaluation, can coexist with other trigger
 	// states.
 	SqlCondition types.Object `tfsdk:"sql_condition"`
-
+	// State of the table update trigger.
 	Table types.Object `tfsdk:"table"`
 }
 
@@ -29483,6 +34675,15 @@ func (to *TriggerStateProto) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 				// Recursively sync the fields of FileArrival
 				toFileArrival.SyncFieldsDuringCreateOrUpdate(ctx, fromFileArrival)
 				to.SetFileArrival(ctx, toFileArrival)
+			}
+		}
+	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				// Recursively sync the fields of JobCompletion
+				toJobCompletion.SyncFieldsDuringCreateOrUpdate(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
 			}
 		}
 	}
@@ -29515,6 +34716,14 @@ func (to *TriggerStateProto) SyncFieldsDuringRead(ctx context.Context, from Trig
 			}
 		}
 	}
+	if !from.JobCompletion.IsNull() && !from.JobCompletion.IsUnknown() {
+		if toJobCompletion, ok := to.GetJobCompletion(ctx); ok {
+			if fromJobCompletion, ok := from.GetJobCompletion(ctx); ok {
+				toJobCompletion.SyncFieldsDuringRead(ctx, fromJobCompletion)
+				to.SetJobCompletion(ctx, toJobCompletion)
+			}
+		}
+	}
 	if !from.SqlCondition.IsNull() && !from.SqlCondition.IsUnknown() {
 		if toSqlCondition, ok := to.GetSqlCondition(ctx); ok {
 			if fromSqlCondition, ok := from.GetSqlCondition(ctx); ok {
@@ -29535,6 +34744,7 @@ func (to *TriggerStateProto) SyncFieldsDuringRead(ctx context.Context, from Trig
 
 func (m TriggerStateProto) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["file_arrival"] = attrs["file_arrival"].SetOptional()
+	attrs["job_completion"] = attrs["job_completion"].SetComputed()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["sql_condition"] = attrs["sql_condition"].SetOptional()
 	attrs["table"] = attrs["table"].SetOptional()
@@ -29551,9 +34761,10 @@ func (m TriggerStateProto) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TriggerStateProto) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_arrival":  reflect.TypeOf(FileArrivalTriggerState{}),
-		"sql_condition": reflect.TypeOf(SqlConditionState{}),
-		"table":         reflect.TypeOf(TableTriggerState{}),
+		"file_arrival":   reflect.TypeFor[FileArrivalTriggerState](),
+		"job_completion": reflect.TypeFor[JobCompletionTriggerState](),
+		"sql_condition":  reflect.TypeFor[SqlConditionState](),
+		"table":          reflect.TypeFor[TableTriggerState](),
 	}
 }
 
@@ -29564,10 +34775,11 @@ func (m TriggerStateProto) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"file_arrival":  m.FileArrival,
-			"pause_status":  m.PauseStatus,
-			"sql_condition": m.SqlCondition,
-			"table":         m.Table,
+			"file_arrival":   m.FileArrival,
+			"job_completion": m.JobCompletion,
+			"pause_status":   m.PauseStatus,
+			"sql_condition":  m.SqlCondition,
+			"table":          m.Table,
 		})
 }
 
@@ -29575,10 +34787,11 @@ func (m TriggerStateProto) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 func (m TriggerStateProto) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"file_arrival":  FileArrivalTriggerState{}.Type(ctx),
-			"pause_status":  types.StringType,
-			"sql_condition": SqlConditionState{}.Type(ctx),
-			"table":         TableTriggerState{}.Type(ctx),
+			"file_arrival":   FileArrivalTriggerState{}.Type(ctx),
+			"job_completion": JobCompletionTriggerState{}.Type(ctx),
+			"pause_status":   types.StringType,
+			"sql_condition":  SqlConditionState{}.Type(ctx),
+			"table":          TableTriggerState{}.Type(ctx),
 		},
 	}
 }
@@ -29606,6 +34819,31 @@ func (m *TriggerStateProto) GetFileArrival(ctx context.Context) (FileArrivalTrig
 func (m *TriggerStateProto) SetFileArrival(ctx context.Context, v FileArrivalTriggerState) {
 	vs := v.ToObjectValue(ctx)
 	m.FileArrival = vs
+}
+
+// GetJobCompletion returns the value of the JobCompletion field in TriggerStateProto as
+// a JobCompletionTriggerState value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerStateProto) GetJobCompletion(ctx context.Context) (JobCompletionTriggerState, bool) {
+	var e JobCompletionTriggerState
+	if m.JobCompletion.IsNull() || m.JobCompletion.IsUnknown() {
+		return e, false
+	}
+	var v JobCompletionTriggerState
+	d := m.JobCompletion.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobCompletion sets the value of the JobCompletion field in TriggerStateProto.
+func (m *TriggerStateProto) SetJobCompletion(ctx context.Context, v JobCompletionTriggerState) {
+	vs := v.ToObjectValue(ctx)
+	m.JobCompletion = vs
 }
 
 // GetSqlCondition returns the value of the SqlCondition field in TriggerStateProto as
@@ -29731,8 +34969,8 @@ func (m UpdateJob) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m UpdateJob) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fields_to_remove": reflect.TypeOf(types.String{}),
-		"new_settings":     reflect.TypeOf(JobSettings{}),
+		"fields_to_remove": reflect.TypeFor[types.String](),
+		"new_settings":     reflect.TypeFor[JobSettings](),
 	}
 }
 
@@ -29873,7 +35111,58 @@ func (m ViewItem) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A Unity Catalog volume input source. The function is applied to each file.
+type VolumeSource struct {
+	// Unity Catalog volume path to the input files (e.g.
+	// `/Volumes/<catalog>/<schema>/<volume>/...`).
+	VolumePath types.String `tfsdk:"volume_path"`
+}
+
+func (to *VolumeSource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from VolumeSource) {
+}
+
+func (to *VolumeSource) SyncFieldsDuringRead(ctx context.Context, from VolumeSource) {
+}
+
+func (m VolumeSource) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["volume_path"] = attrs["volume_path"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in VolumeSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m VolumeSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, VolumeSource
+// only implements ToObjectValue() and Type().
+func (m VolumeSource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"volume_path": m.VolumePath,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m VolumeSource) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"volume_path": types.StringType,
+		},
+	}
+}
+
 type Webhook struct {
+	// The ID of the notification destination to call. Must be a UUID.
 	Id types.String `tfsdk:"id"`
 }
 
@@ -29929,6 +35218,15 @@ type WebhookNotifications struct {
 	// An optional list of system notification IDs to call when the run fails. A
 	// maximum of 3 destinations can be specified for the `on_failure` property.
 	OnFailure types.List `tfsdk:"on_failure"`
+	// An optional list of system notification IDs to call when
+	// platform-initiated maintenance completes for a continuous job. A maximum
+	// of 3 destinations can be specified for the `on_maintenance_complete`
+	// property.
+	OnMaintenanceComplete types.List `tfsdk:"on_maintenance_complete"`
+	// An optional list of system notification IDs to call when
+	// platform-initiated maintenance starts for a continuous job. A maximum of
+	// 3 destinations can be specified for the `on_maintenance_start` property.
+	OnMaintenanceStart types.List `tfsdk:"on_maintenance_start"`
 	// An optional list of system notification IDs to call when the run starts.
 	// A maximum of 3 destinations can be specified for the `on_start` property.
 	OnStart types.List `tfsdk:"on_start"`
@@ -29983,6 +35281,44 @@ func (to *WebhookNotifications) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 					}
 				}
 				to.SetOnFailure(ctx, toOnFailure)
+			}
+		}
+	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() {
+		if toOnMaintenanceComplete, ok := to.GetOnMaintenanceComplete(ctx); ok {
+			if fromOnMaintenanceComplete, ok := from.GetOnMaintenanceComplete(ctx); ok {
+				// Recursively sync the fields of each OnMaintenanceComplete element by position.
+				for i := range toOnMaintenanceComplete {
+					if i < len(fromOnMaintenanceComplete) {
+						toOnMaintenanceComplete[i].SyncFieldsDuringCreateOrUpdate(ctx, fromOnMaintenanceComplete[i])
+					}
+				}
+				to.SetOnMaintenanceComplete(ctx, toOnMaintenanceComplete)
+			}
+		}
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() {
+		if toOnMaintenanceStart, ok := to.GetOnMaintenanceStart(ctx); ok {
+			if fromOnMaintenanceStart, ok := from.GetOnMaintenanceStart(ctx); ok {
+				// Recursively sync the fields of each OnMaintenanceStart element by position.
+				for i := range toOnMaintenanceStart {
+					if i < len(fromOnMaintenanceStart) {
+						toOnMaintenanceStart[i].SyncFieldsDuringCreateOrUpdate(ctx, fromOnMaintenanceStart[i])
+					}
+				}
+				to.SetOnMaintenanceStart(ctx, toOnMaintenanceStart)
 			}
 		}
 	}
@@ -30082,6 +35418,42 @@ func (to *WebhookNotifications) SyncFieldsDuringRead(ctx context.Context, from W
 			}
 		}
 	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() && to.OnMaintenanceComplete.IsNull() && len(from.OnMaintenanceComplete.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceComplete, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceComplete = from.OnMaintenanceComplete
+	}
+	if !from.OnMaintenanceComplete.IsNull() && !from.OnMaintenanceComplete.IsUnknown() {
+		if toOnMaintenanceComplete, ok := to.GetOnMaintenanceComplete(ctx); ok {
+			if fromOnMaintenanceComplete, ok := from.GetOnMaintenanceComplete(ctx); ok {
+				for i := range toOnMaintenanceComplete {
+					if i < len(fromOnMaintenanceComplete) {
+						toOnMaintenanceComplete[i].SyncFieldsDuringRead(ctx, fromOnMaintenanceComplete[i])
+					}
+				}
+				to.SetOnMaintenanceComplete(ctx, toOnMaintenanceComplete)
+			}
+		}
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() && to.OnMaintenanceStart.IsNull() && len(from.OnMaintenanceStart.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for OnMaintenanceStart, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.OnMaintenanceStart = from.OnMaintenanceStart
+	}
+	if !from.OnMaintenanceStart.IsNull() && !from.OnMaintenanceStart.IsUnknown() {
+		if toOnMaintenanceStart, ok := to.GetOnMaintenanceStart(ctx); ok {
+			if fromOnMaintenanceStart, ok := from.GetOnMaintenanceStart(ctx); ok {
+				for i := range toOnMaintenanceStart {
+					if i < len(fromOnMaintenanceStart) {
+						toOnMaintenanceStart[i].SyncFieldsDuringRead(ctx, fromOnMaintenanceStart[i])
+					}
+				}
+				to.SetOnMaintenanceStart(ctx, toOnMaintenanceStart)
+			}
+		}
+	}
 	if !from.OnStart.IsNull() && !from.OnStart.IsUnknown() && to.OnStart.IsNull() && len(from.OnStart.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for OnStart, and the deserialized field value is Null,
@@ -30141,6 +35513,8 @@ func (to *WebhookNotifications) SyncFieldsDuringRead(ctx context.Context, from W
 func (m WebhookNotifications) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["on_duration_warning_threshold_exceeded"] = attrs["on_duration_warning_threshold_exceeded"].SetOptional()
 	attrs["on_failure"] = attrs["on_failure"].SetOptional()
+	attrs["on_maintenance_complete"] = attrs["on_maintenance_complete"].SetOptional()
+	attrs["on_maintenance_start"] = attrs["on_maintenance_start"].SetOptional()
 	attrs["on_start"] = attrs["on_start"].SetOptional()
 	attrs["on_streaming_backlog_exceeded"] = attrs["on_streaming_backlog_exceeded"].SetOptional()
 	attrs["on_success"] = attrs["on_success"].SetOptional()
@@ -30157,11 +35531,13 @@ func (m WebhookNotifications) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m WebhookNotifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_duration_warning_threshold_exceeded": reflect.TypeOf(Webhook{}),
-		"on_failure":                             reflect.TypeOf(Webhook{}),
-		"on_start":                               reflect.TypeOf(Webhook{}),
-		"on_streaming_backlog_exceeded":          reflect.TypeOf(Webhook{}),
-		"on_success":                             reflect.TypeOf(Webhook{}),
+		"on_duration_warning_threshold_exceeded": reflect.TypeFor[Webhook](),
+		"on_failure":                             reflect.TypeFor[Webhook](),
+		"on_maintenance_complete":                reflect.TypeFor[Webhook](),
+		"on_maintenance_start":                   reflect.TypeFor[Webhook](),
+		"on_start":                               reflect.TypeFor[Webhook](),
+		"on_streaming_backlog_exceeded":          reflect.TypeFor[Webhook](),
+		"on_success":                             reflect.TypeFor[Webhook](),
 	}
 }
 
@@ -30174,6 +35550,8 @@ func (m WebhookNotifications) ToObjectValue(ctx context.Context) basetypes.Objec
 		map[string]attr.Value{
 			"on_duration_warning_threshold_exceeded": m.OnDurationWarningThresholdExceeded,
 			"on_failure":                             m.OnFailure,
+			"on_maintenance_complete":                m.OnMaintenanceComplete,
+			"on_maintenance_start":                   m.OnMaintenanceStart,
 			"on_start":                               m.OnStart,
 			"on_streaming_backlog_exceeded":          m.OnStreamingBacklogExceeded,
 			"on_success":                             m.OnSuccess,
@@ -30188,6 +35566,12 @@ func (m WebhookNotifications) Type(ctx context.Context) attr.Type {
 				ElemType: Webhook{}.Type(ctx),
 			},
 			"on_failure": basetypes.ListType{
+				ElemType: Webhook{}.Type(ctx),
+			},
+			"on_maintenance_complete": basetypes.ListType{
+				ElemType: Webhook{}.Type(ctx),
+			},
+			"on_maintenance_start": basetypes.ListType{
 				ElemType: Webhook{}.Type(ctx),
 			},
 			"on_start": basetypes.ListType{
@@ -30253,6 +35637,58 @@ func (m *WebhookNotifications) SetOnFailure(ctx context.Context, v []Webhook) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceComplete returns the value of the OnMaintenanceComplete field in WebhookNotifications as
+// a slice of Webhook values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *WebhookNotifications) GetOnMaintenanceComplete(ctx context.Context) ([]Webhook, bool) {
+	if m.OnMaintenanceComplete.IsNull() || m.OnMaintenanceComplete.IsUnknown() {
+		return nil, false
+	}
+	var v []Webhook
+	d := m.OnMaintenanceComplete.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceComplete sets the value of the OnMaintenanceComplete field in WebhookNotifications.
+func (m *WebhookNotifications) SetOnMaintenanceComplete(ctx context.Context, v []Webhook) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_complete"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceComplete = types.ListValueMust(t, vs)
+}
+
+// GetOnMaintenanceStart returns the value of the OnMaintenanceStart field in WebhookNotifications as
+// a slice of Webhook values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *WebhookNotifications) GetOnMaintenanceStart(ctx context.Context) ([]Webhook, bool) {
+	if m.OnMaintenanceStart.IsNull() || m.OnMaintenanceStart.IsUnknown() {
+		return nil, false
+	}
+	var v []Webhook
+	d := m.OnMaintenanceStart.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnMaintenanceStart sets the value of the OnMaintenanceStart field in WebhookNotifications.
+func (m *WebhookNotifications) SetOnMaintenanceStart(ctx context.Context, v []Webhook) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_maintenance_start"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnMaintenanceStart = types.ListValueMust(t, vs)
 }
 
 // GetOnStart returns the value of the OnStart field in WebhookNotifications as

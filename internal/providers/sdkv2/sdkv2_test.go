@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/databricks/databricks-sdk-go/config"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -35,14 +36,15 @@ func TestPluginFrameworkOptInsExistInSdkV2(t *testing.T) {
 }
 
 func TestConfigureDatabricksClient(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	testCases := []struct {
 		name                 string
-		config               map[string]interface{}
+		config               map[string]any
 		validateResourceData func(*common.DatabricksClient)
 	}{
 		{
 			name:   "HTTP timeout set to 65 seconds by default",
-			config: map[string]interface{}{},
+			config: map[string]any{},
 			validateResourceData: func(dc *common.DatabricksClient) {
 				assert.Equal(t, 65, dc.Config.HTTPTimeoutSeconds, "HTTP timeout should be 65 seconds by default")
 				// An unset timeout lets slow endpoints apply their own default.
@@ -53,7 +55,7 @@ func TestConfigureDatabricksClient(t *testing.T) {
 		},
 		{
 			name: "HTTP timeout can be overridden in provider config",
-			config: map[string]interface{}{
+			config: map[string]any{
 				"http_timeout_seconds": 30,
 			},
 			validateResourceData: func(dc *common.DatabricksClient) {
@@ -67,7 +69,7 @@ func TestConfigureDatabricksClient(t *testing.T) {
 		},
 		{
 			name: "workspace_id can be set in provider config",
-			config: map[string]interface{}{
+			config: map[string]any{
 				"host":         "https://accounts.cloud.databricks.com",
 				"account_id":   "00000000-0000-0000-0000-000000000001",
 				"workspace_id": "1234567890",
@@ -87,7 +89,13 @@ func TestConfigureDatabricksClient(t *testing.T) {
 			rd := schema.TestResourceDataRaw(t, p.Schema, tc.config)
 
 			// Call ConfigureDatabricksClient
-			client, diags := ConfigureDatabricksClient(context.Background(), rd, nil)
+			client, diags := ConfigureDatabricksClient(context.Background(), rd, func(cfg *config.Config) error {
+				// Host discovery is external to these configuration cases.
+				cfg.HostMetadataResolver = func(context.Context, string) (*config.HostMetadata, error) {
+					return nil, nil
+				}
+				return nil
+			})
 			assert.False(t, diags.HasError(), "ConfigureDatabricksClient should not return errors")
 
 			// Get the client from the response

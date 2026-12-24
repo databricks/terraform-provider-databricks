@@ -43,7 +43,7 @@ func TestRunningRealTerraformWithFixtureBackend(t *testing.T) {
 		{
 			Method:          "POST",
 			Resource:        "/api/2.0/token/delete",
-			ExpectedRequest: map[string]interface{}{"token_id": "abc"},
+			ExpectedRequest: map[string]any{"token_id": "abc"},
 		},
 	},
 		func(ctx context.Context, client *common.DatabricksClient) {

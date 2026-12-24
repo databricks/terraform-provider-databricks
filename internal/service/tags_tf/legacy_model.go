@@ -67,7 +67,7 @@ func (m CreateTagAssignmentRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateTagAssignmentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment_SdkV2{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment_SdkV2](),
 	}
 }
 
@@ -116,6 +116,7 @@ func (m *CreateTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Context)
 func (m *CreateTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v TagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
@@ -162,7 +163,7 @@ func (m CreateTagPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateTagPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy_SdkV2{}),
+		"tag_policy": reflect.TypeFor[TagPolicy_SdkV2](),
 	}
 }
 
@@ -211,6 +212,7 @@ func (m *CreateTagPolicyRequest_SdkV2) GetTagPolicy(ctx context.Context) (TagPol
 func (m *CreateTagPolicyRequest_SdkV2) SetTagPolicy(ctx context.Context, v TagPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagPolicy = types.ListValueMust(t, vs)
 }
 
@@ -219,7 +221,7 @@ type DeleteTagAssignmentRequest_SdkV2 struct {
 	// entity_id is the app name
 	EntityId types.String `tfsdk:"-"`
 	// The type of entity to which the tag is assigned. Allowed values are apps,
-	// dashboards, designerfiles, geniespaces, notebooks
+	// dashboards, geniespaces, notebooks
 	EntityType types.String `tfsdk:"-"`
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
@@ -276,6 +278,7 @@ func (m DeleteTagAssignmentRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteTagPolicyRequest_SdkV2 struct {
+	// The key of the governed tag whose policy to delete.
 	TagKey types.String `tfsdk:"-"`
 }
 
@@ -327,7 +330,7 @@ type GetTagAssignmentRequest_SdkV2 struct {
 	// entity_id is the app name
 	EntityId types.String `tfsdk:"-"`
 	// The type of entity to which the tag is assigned. Allowed values are apps,
-	// dashboards, designerfiles, geniespaces, notebooks
+	// dashboards, geniespaces, notebooks
 	EntityType types.String `tfsdk:"-"`
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
@@ -384,6 +387,7 @@ func (m GetTagAssignmentRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetTagPolicyRequest_SdkV2 struct {
+	// The key of the governed tag whose policy to get.
 	TagKey types.String `tfsdk:"-"`
 }
 
@@ -435,7 +439,7 @@ type ListTagAssignmentsRequest_SdkV2 struct {
 	// entity_id is the app name
 	EntityId types.String `tfsdk:"-"`
 	// The type of entity to which the tag is assigned. Allowed values are apps,
-	// dashboards, designerfiles, geniespaces, notebooks
+	// dashboards, geniespaces, notebooks
 	EntityType types.String `tfsdk:"-"`
 	// Optional. Maximum number of tag assignments to return in a single page
 	PageSize types.Int64 `tfsdk:"-"`
@@ -562,7 +566,7 @@ func (m ListTagAssignmentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListTagAssignmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignments": reflect.TypeOf(TagAssignment_SdkV2{}),
+		"tag_assignments": reflect.TypeFor[TagAssignment_SdkV2](),
 	}
 }
 
@@ -737,7 +741,7 @@ func (m ListTagPoliciesResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListTagPoliciesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policies": reflect.TypeOf(TagPolicy_SdkV2{}),
+		"tag_policies": reflect.TypeFor[TagPolicy_SdkV2](),
 	}
 }
 
@@ -791,17 +795,24 @@ func (m *ListTagPoliciesResponse_SdkV2) SetTagPolicies(ctx context.Context, v []
 	m.TagPolicies = types.ListValueMust(t, vs)
 }
 
+// A tag assignment attaches a tag, which is a key with an optional value, to a
+// workspace object such as a dashboard, notebook, Genie space or app. An object
+// can have at most one assignment for each tag key. If the key belongs to a
+// governed tag, the caller needs the ASSIGN permission on that governed tag,
+// and the value must be one of its allowed values. See
+// https://docs.databricks.com/aws/en/admin/governed-tags/.
 type TagAssignment_SdkV2 struct {
 	// The identifier of the entity to which the tag is assigned. For apps, the
 	// entity_id is the app name
 	EntityId types.String `tfsdk:"entity_id"`
 	// The type of entity to which the tag is assigned. Allowed values are apps,
-	// dashboards, designerfiles, geniespaces, notebooks
+	// dashboards, geniespaces, notebooks
 	EntityType types.String `tfsdk:"entity_type"`
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
 	TagKey types.String `tfsdk:"tag_key"`
-	// The value of the tag
+	// The value of the tag. If the value is omitted, the tag is assigned with
+	// its key only.
 	TagValue types.String `tfsdk:"tag_value"`
 }
 
@@ -860,18 +871,26 @@ func (m TagAssignment_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A tag policy makes a tag key governed and defines the values that can be
+// assigned to it. Governed tags are enforced across all workspaces in the
+// account, and only users with the ASSIGN permission on the governed tag can
+// assign it. See https://docs.databricks.com/aws/en/admin/governed-tags/.
 type TagPolicy_SdkV2 struct {
 	// Timestamp when the tag policy was created
 	CreateTime types.String `tfsdk:"create_time"`
-
+	// A description of the governed tag, such as its purpose or the meaning of
+	// its values.
 	Description types.String `tfsdk:"description"`
-
+	// The unique identifier of the tag policy, generated when the policy is
+	// created.
 	Id types.String `tfsdk:"id"`
-
+	// The tag key that this policy governs. Tag keys are case-sensitive.
 	TagKey types.String `tfsdk:"tag_key"`
 	// Timestamp when the tag policy was last updated
 	UpdateTime types.String `tfsdk:"update_time"`
-
+	// The allowed values of the governed tag. Only these values can be assigned
+	// to the tag key, and each value must be unique. A policy without values
+	// defines a key-only governed tag.
 	Values types.Set `tfsdk:"values"`
 }
 
@@ -895,8 +914,10 @@ func (to *TagPolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TagPol
 
 func (m TagPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["create_time"] = attrs["create_time"].SetComputed()
+	attrs["create_time"] = attrs["create_time"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["id"] = attrs["id"].SetComputed()
+	attrs["id"] = attrs["id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["tag_key"] = attrs["tag_key"].SetRequired()
 	attrs["tag_key"] = attrs["tag_key"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -914,7 +935,7 @@ func (m TagPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TagPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(Value_SdkV2{}),
+		"values": reflect.TypeFor[Value_SdkV2](),
 	}
 }
 
@@ -981,24 +1002,16 @@ type UpdateTagAssignmentRequest_SdkV2 struct {
 	// entity_id is the app name
 	EntityId types.String `tfsdk:"-"`
 	// The type of entity to which the tag is assigned. Allowed values are apps,
-	// dashboards, designerfiles, geniespaces, notebooks
+	// dashboards, geniespaces, notebooks
 	EntityType types.String `tfsdk:"-"`
 
 	TagAssignment types.List `tfsdk:"tag_assignment"`
 	// The key of the tag. The characters , . : / - = and leading/trailing
 	// spaces are not allowed
 	TagKey types.String `tfsdk:"-"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// The comma-separated list of fields to update. Only `tag_value` can be
+	// updated, because the entity type, entity ID and tag key identify the tag
+	// assignment.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -1048,7 +1061,7 @@ func (m UpdateTagAssignmentRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateTagAssignmentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_assignment": reflect.TypeOf(TagAssignment_SdkV2{}),
+		"tag_assignment": reflect.TypeFor[TagAssignment_SdkV2](),
 	}
 }
 
@@ -1105,24 +1118,18 @@ func (m *UpdateTagAssignmentRequest_SdkV2) GetTagAssignment(ctx context.Context)
 func (m *UpdateTagAssignmentRequest_SdkV2) SetTagAssignment(ctx context.Context, v TagAssignment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_assignment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagAssignment = types.ListValueMust(t, vs)
 }
 
 type UpdateTagPolicyRequest_SdkV2 struct {
+	// The tag key that this policy governs. Tag keys are case-sensitive.
 	TagKey types.String `tfsdk:"-"`
 
 	TagPolicy types.List `tfsdk:"tag_policy"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// The comma-separated list of tag policy fields to update. When the mask
+	// includes `values`, the values in the request replace all existing allowed
+	// values.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -1168,7 +1175,7 @@ func (m UpdateTagPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateTagPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_policy": reflect.TypeOf(TagPolicy_SdkV2{}),
+		"tag_policy": reflect.TypeFor[TagPolicy_SdkV2](),
 	}
 }
 
@@ -1221,10 +1228,13 @@ func (m *UpdateTagPolicyRequest_SdkV2) GetTagPolicy(ctx context.Context) (TagPol
 func (m *UpdateTagPolicyRequest_SdkV2) SetTagPolicy(ctx context.Context, v TagPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tag_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TagPolicy = types.ListValueMust(t, vs)
 }
 
+// An allowed value of a governed tag.
 type Value_SdkV2 struct {
+	// The value that can be assigned to the tag key. Values are case-sensitive.
 	Name types.String `tfsdk:"name"`
 }
 

@@ -7,7 +7,7 @@ subcategory: "Apps"
 
 [Databricks Apps](https://docs.databricks.com/en/dev-tools/databricks-apps/index.html) run directly on a customer's Databricks instance, integrate with their data, use and extend Databricks services, and enable users to interact through single sign-on. This resource creates the application but does not handle app deployment, which should be handled separately as part of your CI/CD pipeline.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example Usage
 
@@ -40,6 +40,18 @@ resource "databricks_app" "this" {
 }
 ```
 
+### Setting a thumbnail
+
+The image shown for the app in the Apps UI can be set from a local file:
+
+```hcl
+resource "databricks_app" "this" {
+  name           = "my-custom-app"
+  description    = "My app"
+  thumbnail_path = "${path.module}/thumbnail.png"
+}
+```
+
 ## Argument Reference
 
 The following arguments are required:
@@ -50,11 +62,18 @@ The following arguments are required:
 * `usage_policy_id` - (Optional) The Usage Policy ID set for this resource.
 * `resources` - (Optional) A list of resources that the app have access to.
 * `user_api_scopes` - (Optional) A list of api scopes granted to the user access token.  See [REST API docs](https://docs.databricks.com/api/workspace/api/scopes) for full list of supported scopes.
-* `compute_size` - (Optional) A string specifying compute size for the App. Possible values are `MEDIUM`, `LARGE`.
+* `compute_size` - (Optional) A string specifying compute size for the App. Possible values are `MEDIUM`, `LARGE`. If omitted, the app uses `MEDIUM`.
+* `compute_min_instances` - (Optional) Minimum number of app instances the app is configured to run. Must be set together with `compute_max_instances`.
+* `compute_max_instances` - (Optional) Maximum number of app instances the app is configured to run. Must be set together with `compute_min_instances`. Omitting both disables horizontal scaling.
 * `git_repository` - (Optional) Git repository configuration for app deployments (see [below](#git_repository-configuration-attribute)). When specified, deployments can reference code from this repository by providing only the git reference (branch, tag, or commit).
 * `git_source` - (Optional) The Git source to deploy from, specifying the reference to check out and an optional path to the app source code within the repository configured in `git_repository` (see [below](#git_source-configuration-attribute)).
 * `source_code_path` - (Optional) Workspace filesystem path of the source code to deploy from, as an alternative to Git-based deployment (`git_repository`/`git_source`). This value is not returned by the service; the workspace path of the last active deployment is exported as `default_source_code_path`.
 * `telemetry_export_destinations` - (Optional) A list of destinations to which the app's telemetry (logs, metrics, traces) is exported (see [below](#telemetry_export_destinations-configuration-attribute)).
+* `thumbnail_path` - (Optional) Path to a local PNG or JPEG file of at most 250 KB to show as the app's thumbnail in the Apps UI. The provider checks the file the way the Apps UI does and rejects other files at plan time, or at apply time if the file doesn't exist yet when Terraform plans, for example because another resource writes it. The image can't be read back from the service, so the provider keeps the file's MD5 hash in `thumbnail_md5` and uploads the file again when its content changes; changes made to the thumbnail outside of Terraform aren't detected. Removing the argument deletes the thumbnail.
+* `provider_config` - (Optional) Configure the provider for management through account provider. It is an attribute, set as `provider_config = { workspace_id = "<workspace-id>" }`, and consists of the following fields:
+  * `workspace_id` - (Optional) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with. To use the workspace of the provider (its `workspace_id` for an account-level provider), omit the whole `provider_config`. When the workspace the app resolves to changes, including through the provider's `workspace_id` while `provider_config` is omitted, Terraform plans to replace the app.
+
+-> Updates apply the whole configuration: an argument removed from the configuration is cleared or reset to its default, even if it was set outside Terraform. Enabling or disabling horizontal scaling (`compute_min_instances`/`compute_max_instances`) cannot be combined with a change to `compute_size` or `git_repository` in the same apply.
 
 ### resources Configuration Attribute
 
@@ -154,6 +173,7 @@ In addition to all arguments above, the following attributes are exported:
 * `oauth2_app_client_id` - The OAuth2 client ID of the app's integration, set when the app uses user authorization.
 * `oauth2_app_integration_id` - The unique ID of the OAuth2 integration associated with the app.
 * `thumbnail_url` - The URL of the thumbnail image for the app.
+* `thumbnail_md5` - The MD5 hash of the file in `thumbnail_path` that was last uploaded as the app's thumbnail.
 * `active_deployment` attribute - the active deployment of the app. A deployment is considered active when it has been deployed to the app compute.
   * `deployment_id` - The unique ID of the deployment.
   * `source_code_path` - The workspace file system path of the source code used to create the deployment.
@@ -167,6 +187,10 @@ In addition to all arguments above, the following attributes are exported:
   * `deployment_artifacts` attribute
     * `source_code_path` - The snapshotted workspace file system path of the source code loaded by the deployed app.
 * `pending_deployment` attribute - the pending deployment of the app. A deployment is considered pending when it is being prepared for deployment to the app compute. Schema is identical to `active_deployment`.
+
+## Deletion
+
+Destroying the app waits until the service has deleted it, for up to 20 minutes. Resources that can only be deleted once the app is gone, such as the `databricks_app_space` that contains it, can then be destroyed in the same run.
 
 ## Import
 
@@ -184,6 +208,28 @@ Alternatively, when using `terraform` version 1.4 or earlier, import using the `
 ```bash
 terraform import databricks_app.this <app_name>
 ```
+
+Importing by `id` reads the app from the provider's workspace, since Terraform does not pass `provider_config` to the provider during import. With an account-level provider, to import an app from a workspace other than the provider's `workspace_id`, or when the provider has no `workspace_id`, pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource. As with any import, write the app's current arguments, such as `resources`, into the configuration before you apply, since the apply sets the app to the configuration:
+
+```hcl
+import {
+  to = databricks_app.this
+  identity = {
+    id           = "<app_name>"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_app" "this" {
+  name = "<app_name>"
+  # ... the app's other arguments
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
+```
+
+An imported app has no `thumbnail_md5`, so the next apply uploads the image in `thumbnail_path`, if it is set.
 
 ## Related Resources
 

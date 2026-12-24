@@ -70,7 +70,7 @@ func (m CreateDatabaseCatalogRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateDatabaseCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"catalog": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -119,6 +119,7 @@ func (m *CreateDatabaseCatalogRequest_SdkV2) GetCatalog(ctx context.Context) (Da
 func (m *CreateDatabaseCatalogRequest_SdkV2) SetCatalog(ctx context.Context, v DatabaseCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Catalog = types.ListValueMust(t, vs)
 }
 
@@ -166,7 +167,7 @@ func (m CreateDatabaseInstanceRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateDatabaseInstanceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instance": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -215,6 +216,7 @@ func (m *CreateDatabaseInstanceRequest_SdkV2) GetDatabaseInstance(ctx context.Co
 func (m *CreateDatabaseInstanceRequest_SdkV2) SetDatabaseInstance(ctx context.Context, v DatabaseInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstance = types.ListValueMust(t, vs)
 }
 
@@ -267,7 +269,7 @@ func (m CreateDatabaseInstanceRoleRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m CreateDatabaseInstanceRoleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance_role": reflect.TypeOf(DatabaseInstanceRole_SdkV2{}),
+		"database_instance_role": reflect.TypeFor[DatabaseInstanceRole_SdkV2](),
 	}
 }
 
@@ -320,6 +322,7 @@ func (m *CreateDatabaseInstanceRoleRequest_SdkV2) GetDatabaseInstanceRole(ctx co
 func (m *CreateDatabaseInstanceRoleRequest_SdkV2) SetDatabaseInstanceRole(ctx context.Context, v DatabaseInstanceRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstanceRole = types.ListValueMust(t, vs)
 }
 
@@ -366,7 +369,7 @@ func (m CreateDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table": reflect.TypeOf(DatabaseTable_SdkV2{}),
+		"table": reflect.TypeFor[DatabaseTable_SdkV2](),
 	}
 }
 
@@ -415,6 +418,7 @@ func (m *CreateDatabaseTableRequest_SdkV2) GetTable(ctx context.Context) (Databa
 func (m *CreateDatabaseTableRequest_SdkV2) SetTable(ctx context.Context, v DatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -461,7 +465,7 @@ func (m CreateSyncedDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateSyncedDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_table": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 
@@ -510,6 +514,7 @@ func (m *CreateSyncedDatabaseTableRequest_SdkV2) GetSyncedTable(ctx context.Cont
 func (m *CreateSyncedDatabaseTableRequest_SdkV2) SetSyncedTable(ctx context.Context, v SyncedDatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["synced_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SyncedTable = types.ListValueMust(t, vs)
 }
 
@@ -566,15 +571,27 @@ func (m CustomTag_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A Database Catalog registers a Postgres database that lives in a Lakebase
+// database instance as a catalog in Unity Catalog, so that the database's
+// schemas and tables are governed and discoverable through Unity Catalog. For
+// an overview, see
+// https://docs.databricks.com/aws/en/oltp/projects/register-uc.
 type DatabaseCatalog_SdkV2 struct {
+	// If true, the database named in database_name is created in the instance
+	// when it does not already exist, with the calling user as its owner.
+	// Defaults to false.
 	CreateDatabaseIfNotExists types.Bool `tfsdk:"create_database_if_not_exists"`
 	// The name of the DatabaseInstance housing the database.
 	DatabaseInstanceName types.String `tfsdk:"database_instance_name"`
-	// The name of the database (in an instance) associated with the catalog.
+	// The name of the Postgres database in the instance that the catalog
+	// registers. The database must already exist unless
+	// create_database_if_not_exists is true. The system databases postgres,
+	// databricks_system, template0 and template1 cannot be registered.
 	DatabaseName types.String `tfsdk:"database_name"`
-	// The name of the catalog in UC.
+	// The name of the catalog in Unity Catalog.
 	Name types.String `tfsdk:"name"`
-
+	// An immutable UUID identifier for the catalog, assigned when the catalog
+	// is created.
 	Uid types.String `tfsdk:"uid"`
 }
 
@@ -643,9 +660,15 @@ func (m DatabaseCatalog_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A short-lived credential for connecting to database instances with the
+// caller's Databricks identity.
 type DatabaseCredential_SdkV2 struct {
+	// The time at which the token expires. Tokens are valid for one hour after
+	// they are issued, and a new token is needed to open connections after that
+	// time.
 	ExpirationTime types.String `tfsdk:"expiration_time"`
-
+	// The OAuth token to use as the Postgres password when connecting to a
+	// database instance.
 	Token types.String `tfsdk:"token"`
 }
 
@@ -699,6 +722,7 @@ func (m DatabaseCredential_SdkV2) Type(ctx context.Context) attr.Type {
 // compute and storage.
 type DatabaseInstance_SdkV2 struct {
 	// The sku of the instance. Valid values are "CU_1", "CU_2", "CU_4", "CU_8".
+	// Must be set when creating an instance.
 	Capacity types.String `tfsdk:"capacity"`
 	// The refs of the child instances. This is only available if the instance
 	// is parent instance.
@@ -708,10 +732,11 @@ type DatabaseInstance_SdkV2 struct {
 	// The email of the creator of the instance.
 	Creator types.String `tfsdk:"creator"`
 	// Custom tags associated with the instance. This field is only included on
-	// create and update responses.
+	// create and update responses. An instance can have at most 10 tags; keys
+	// must be unique ignoring case.
 	CustomTags types.List `tfsdk:"custom_tags"`
-	// Deprecated. The sku of the instance; this field will always match the
-	// value of capacity. This is an output only field that contains the value
+	// Deprecated: this field always matches the value of capacity; read
+	// capacity instead. This is an output only field that contains the value
 	// computed from the input field combined with server side defaults. Use the
 	// field without the effective_ prefix to set the value.
 	EffectiveCapacity types.String `tfsdk:"effective_capacity"`
@@ -756,18 +781,21 @@ type DatabaseInstance_SdkV2 struct {
 	// false.
 	EnablePgNativeLogin types.Bool `tfsdk:"enable_pg_native_login"`
 	// Whether to enable secondaries to serve read-only traffic. Defaults to
-	// false.
+	// false. Requires a node_count greater than 1.
 	EnableReadableSecondaries types.Bool `tfsdk:"enable_readable_secondaries"`
 	// The name of the instance. This is the unique identifier for the instance.
+	// Must be 1 to 63 characters long, contain only letters, digits and
+	// hyphens, start with a letter, and not contain consecutive hyphens.
 	Name types.String `tfsdk:"name"`
 	// The number of nodes in the instance, composed of 1 primary and 0 or more
 	// secondaries. Defaults to 1 primary and 0 secondaries. This field is input
 	// only, see effective_node_count for the output.
 	NodeCount types.Int64 `tfsdk:"node_count"`
 	// The ref of the parent instance. This is only available if the instance is
-	// child instance. Input: For specifying the parent instance to create a
-	// child instance. Optional. Output: Only populated if provided as input to
-	// create a child instance.
+	// a child instance. A child instance inherits custom_tags and
+	// usage_policy_id from its parent and cannot set them. Input: For
+	// specifying the parent instance to create a child instance. Optional.
+	// Output: Only populated if provided as input to create a child instance.
 	ParentInstanceRef types.List `tfsdk:"parent_instance_ref"`
 	// The version of Postgres running on the instance.
 	PgVersion types.String `tfsdk:"pg_version"`
@@ -783,7 +811,8 @@ type DatabaseInstance_SdkV2 struct {
 	// The current state of the instance.
 	State types.String `tfsdk:"state"`
 	// Whether to stop the instance. An input only param, see effective_stopped
-	// for the output.
+	// for the output. An instance cannot be created in the stopped state; set
+	// this field on update to stop or start the instance.
 	Stopped types.Bool `tfsdk:"stopped"`
 	// An immutable UUID identifier for the instance.
 	Uid types.String `tfsdk:"uid"`
@@ -1037,10 +1066,10 @@ func (m DatabaseInstance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DatabaseInstance_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"child_instance_refs":   reflect.TypeOf(DatabaseInstanceRef_SdkV2{}),
-		"custom_tags":           reflect.TypeOf(CustomTag_SdkV2{}),
-		"effective_custom_tags": reflect.TypeOf(CustomTag_SdkV2{}),
-		"parent_instance_ref":   reflect.TypeOf(DatabaseInstanceRef_SdkV2{}),
+		"child_instance_refs":   reflect.TypeFor[DatabaseInstanceRef_SdkV2](),
+		"custom_tags":           reflect.TypeFor[CustomTag_SdkV2](),
+		"effective_custom_tags": reflect.TypeFor[CustomTag_SdkV2](),
+		"parent_instance_ref":   reflect.TypeFor[DatabaseInstanceRef_SdkV2](),
 	}
 }
 
@@ -1223,6 +1252,7 @@ func (m *DatabaseInstance_SdkV2) GetParentInstanceRef(ctx context.Context) (Data
 func (m *DatabaseInstance_SdkV2) SetParentInstanceRef(ctx context.Context, v DatabaseInstanceRef_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parent_instance_ref"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ParentInstanceRef = types.ListValueMust(t, vs)
 }
 
@@ -1407,8 +1437,8 @@ func (m DatabaseInstanceRole_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DatabaseInstanceRole_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":           reflect.TypeOf(DatabaseInstanceRoleAttributes_SdkV2{}),
-		"effective_attributes": reflect.TypeOf(DatabaseInstanceRoleAttributes_SdkV2{}),
+		"attributes":           reflect.TypeFor[DatabaseInstanceRoleAttributes_SdkV2](),
+		"effective_attributes": reflect.TypeFor[DatabaseInstanceRoleAttributes_SdkV2](),
 	}
 }
 
@@ -1469,6 +1499,7 @@ func (m *DatabaseInstanceRole_SdkV2) GetAttributes(ctx context.Context) (Databas
 func (m *DatabaseInstanceRole_SdkV2) SetAttributes(ctx context.Context, v DatabaseInstanceRoleAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Attributes = types.ListValueMust(t, vs)
 }
 
@@ -1495,6 +1526,7 @@ func (m *DatabaseInstanceRole_SdkV2) GetEffectiveAttributes(ctx context.Context)
 func (m *DatabaseInstanceRole_SdkV2) SetEffectiveAttributes(ctx context.Context, v DatabaseInstanceRoleAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAttributes = types.ListValueMust(t, vs)
 }
 
@@ -1562,24 +1594,26 @@ func (m DatabaseInstanceRoleAttributes_SdkV2) Type(ctx context.Context) attr.Typ
 	}
 }
 
+// A database table is a table that already exists in a Postgres database of a
+// Lakebase database instance and is registered in Unity Catalog, so that it is
+// governed and discoverable there while the Postgres table remains the source
+// of truth. Unlike a synced table, no data is copied from a Unity Catalog
+// source table into Postgres.
 type DatabaseTable_SdkV2 struct {
-	// Name of the target database instance. This is required when creating
-	// database tables in standard catalogs. This is optional when creating
-	// database tables in registered catalogs. If this field is specified when
-	// creating database tables in registered catalogs, the database instance
-	// name MUST match that of the registered catalog (or the request will be
-	// rejected).
+	// The name of the database instance that hosts the Postgres table. It must
+	// be set when creating a database table.
 	DatabaseInstanceName types.String `tfsdk:"database_instance_name"`
-	// Target Postgres database object (logical database) name for this table.
-	//
-	// When creating a table in a standard catalog, this field is required. In
-	// this scenario, specifying this field will allow targeting an arbitrary
-	// postgres database.
-	//
-	// Registration of database tables via /database/tables is currently only
-	// supported in standard catalogs.
+	// The name of the Postgres database in the instance that contains the
+	// table. It must be set when creating a database table. Tables in the
+	// system databases postgres, databricks_system, template0 and template1,
+	// and tables in the schemas pg_catalog and information_schema, cannot be
+	// registered.
 	LogicalDatabaseName types.String `tfsdk:"logical_database_name"`
-	// Full three-part (catalog, schema, table) name of the table.
+	// Full three-part (catalog, schema, table) name of the table in Unity
+	// Catalog. The catalog must be a standard or default storage catalog;
+	// database tables cannot be registered in a database catalog. The schema
+	// and table parts must match the schema and table names of the Postgres
+	// table that is registered.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -1633,6 +1667,7 @@ func (m DatabaseTable_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteDatabaseCatalogRequest_SdkV2 struct {
+	// The Unity Catalog name of the catalog to delete.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -1681,14 +1716,13 @@ func (m DeleteDatabaseCatalogRequest_SdkV2) Type(ctx context.Context) attr.Type 
 
 type DeleteDatabaseInstanceRequest_SdkV2 struct {
 	// By default, an instance cannot be deleted if it has descendant instances
-	// created via PITR. If this flag is specified as true, all descendent
-	// instances will be deleted as well.
+	// created via PITR. Setting this flag to true is not supported and the
+	// request is rejected; delete the child instances first.
 	Force types.Bool `tfsdk:"-"`
 	// Name of the instance to delete.
 	Name types.String `tfsdk:"-"`
-	// Deprecated. Omitting the field or setting it to true will result in the
-	// field being hard deleted. Setting a value of false will throw a bad
-	// request.
+	// Deprecated: omitting the field or setting it to true hard deletes the
+	// instance. Setting it to false returns a bad request.
 	Purge types.Bool `tfsdk:"-"`
 }
 
@@ -1806,6 +1840,8 @@ func (m DeleteDatabaseInstanceRoleRequest_SdkV2) Type(ctx context.Context) attr.
 }
 
 type DeleteDatabaseTableRequest_SdkV2 struct {
+	// Specifies the database table by its full three-part (catalog, schema,
+	// table) name.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -1853,9 +1889,12 @@ func (m DeleteDatabaseTableRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteSyncedDatabaseTableRequest_SdkV2 struct {
+	// Specifies the synced table by its full three-part (catalog, schema,
+	// table) name.
 	Name types.String `tfsdk:"-"`
-	// Optional. When set to true, the actual PostgreSQL table will be dropped
-	// from the database.
+	// When true, the Postgres table is also dropped from the database. When
+	// false, the synced table is unregistered from Unity Catalog and its
+	// pipeline stops syncing it, but the Postgres table and its data are kept.
 	PurgeData types.Bool `tfsdk:"-"`
 }
 
@@ -1961,7 +2000,7 @@ func (m DeltaTableSyncInfo_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type FindDatabaseInstanceByUidRequest_SdkV2 struct {
-	// UID of the cluster to get.
+	// UID of the instance to get, as returned in the uid field of the instance.
 	Uid types.String `tfsdk:"-"`
 }
 
@@ -2010,17 +2049,19 @@ func (m FindDatabaseInstanceByUidRequest_SdkV2) Type(ctx context.Context) attr.T
 
 // Generates a credential that can be used to access database instances
 type GenerateDatabaseCredentialRequest_SdkV2 struct {
-	// A set of UC permissions to add to the credential. We verify that the
-	// caller has the necessary permissions in UC and include a reference in the
-	// token. Postgres uses that token to give the connecting user additional
-	// grants to the Postgres resources that correspond to the UC resources. The
-	// UC resources need to be something that have a Postgres counterpart. For
-	// example, a synced table or a table in a UC database catalog.
+	// Unity Catalog permissions to embed in the credential. Databricks verifies
+	// that the caller holds each permission in Unity Catalog and records a
+	// reference to it in the token. When the user connects, Postgres grants
+	// them the matching privileges on the Postgres objects that back those
+	// Unity Catalog resources. Each resource must have a Postgres counterpart,
+	// such as a synced table or a table in a database catalog.
 	Claims types.List `tfsdk:"claims"`
-	// Instances to request a credential for. At least one of instance_names or
-	// claims must be specified.
+	// Names of the database instances to connect to with the credential. Every
+	// named instance must exist in the workspace, or the request fails. At
+	// least one of instance_names or claims must be specified.
 	InstanceNames types.List `tfsdk:"instance_names"`
-
+	// A client-generated identifier for this request, such as a UUID. The
+	// request fails when it is omitted.
 	RequestId types.String `tfsdk:"request_id"`
 }
 
@@ -2096,8 +2137,8 @@ func (m GenerateDatabaseCredentialRequest_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenerateDatabaseCredentialRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"claims":         reflect.TypeOf(RequestedClaims_SdkV2{}),
-		"instance_names": reflect.TypeOf(types.String{}),
+		"claims":         reflect.TypeFor[RequestedClaims_SdkV2](),
+		"instance_names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2182,6 +2223,7 @@ func (m *GenerateDatabaseCredentialRequest_SdkV2) SetInstanceNames(ctx context.C
 }
 
 type GetDatabaseCatalogRequest_SdkV2 struct {
+	// The Unity Catalog name of the catalog to retrieve.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2229,7 +2271,7 @@ func (m GetDatabaseCatalogRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetDatabaseInstanceRequest_SdkV2 struct {
-	// Name of the cluster to get.
+	// Name of the instance to get.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2329,6 +2371,8 @@ func (m GetDatabaseInstanceRoleRequest_SdkV2) Type(ctx context.Context) attr.Typ
 }
 
 type GetDatabaseTableRequest_SdkV2 struct {
+	// Specifies the database table by its full three-part (catalog, schema,
+	// table) name.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2376,6 +2420,8 @@ func (m GetDatabaseTableRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetSyncedDatabaseTableRequest_SdkV2 struct {
+	// Specifies the synced table by its full three-part (catalog, schema,
+	// table) name.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2546,7 +2592,7 @@ func (m ListDatabaseCatalogsResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListDatabaseCatalogsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_catalogs": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"database_catalogs": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -2724,7 +2770,7 @@ func (m ListDatabaseInstanceRolesResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m ListDatabaseInstanceRolesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance_roles": reflect.TypeOf(DatabaseInstanceRole_SdkV2{}),
+		"database_instance_roles": reflect.TypeFor[DatabaseInstanceRole_SdkV2](),
 	}
 }
 
@@ -2779,7 +2825,8 @@ func (m *ListDatabaseInstanceRolesResponse_SdkV2) SetDatabaseInstanceRoles(ctx c
 }
 
 type ListDatabaseInstancesRequest_SdkV2 struct {
-	// Upper bound for items returned. The maximum value is 100.
+	// Upper bound for items returned. Defaults to 100, which is also the
+	// maximum value.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token to go to the next page of Database Instances. Requests
 	// first page if absent.
@@ -2898,7 +2945,7 @@ func (m ListDatabaseInstancesResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListDatabaseInstancesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instances": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instances": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -3077,7 +3124,7 @@ func (m ListSyncedDatabaseTablesResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListSyncedDatabaseTablesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_tables": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_tables": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 
@@ -3203,8 +3250,11 @@ func (m NewPipelineSpec_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type RequestedClaims_SdkV2 struct {
+	// The level of access that the credential grants on the listed resources.
+	// READ_ONLY covers SELECT on each table, along with USE SCHEMA on its
+	// schema and USE CATALOG on its catalog.
 	PermissionSet types.String `tfsdk:"permission_set"`
-
+	// The Unity Catalog resources that the permission set applies to.
 	Resources types.List `tfsdk:"resources"`
 }
 
@@ -3267,7 +3317,7 @@ func (m RequestedClaims_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m RequestedClaims_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(RequestedResource_SdkV2{}),
+		"resources": reflect.TypeFor[RequestedResource_SdkV2](),
 	}
 }
 
@@ -3322,6 +3372,8 @@ func (m *RequestedClaims_SdkV2) SetResources(ctx context.Context, v []RequestedR
 }
 
 type RequestedResource_SdkV2 struct {
+	// The full three-level Unity Catalog name of the database table or synced
+	// table, in the form catalog.schema.table.
 	TableName types.String `tfsdk:"table_name"`
 
 	UnspecifiedResourceName types.String `tfsdk:"unspecified_resource_name"`
@@ -3373,8 +3425,16 @@ func (m RequestedResource_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A synced table is a Postgres table in a Lakebase database instance that
+// Databricks keeps in sync with a source table in Unity Catalog. A data
+// synchronization pipeline loads the source data and then applies later changes
+// according to the scheduling policy, so the table can serve low-latency
+// queries without a hand-built ETL process. For an overview, see
+// https://docs.databricks.com/aws/en/oltp/projects/sync-tables.
 type SyncedDatabaseTable_SdkV2 struct {
-	// Synced Table data synchronization status
+	// Reports the status of the data synchronization pipeline that keeps this
+	// table in sync with its source, including the pipeline ID and the position
+	// of the last successful sync.
 	DataSynchronizationStatus types.List `tfsdk:"data_synchronization_status"`
 	// Name of the target database instance. This is required when creating
 	// synced database tables in standard catalogs. This is optional when
@@ -3384,11 +3444,11 @@ type SyncedDatabaseTable_SdkV2 struct {
 	// the request will be rejected).
 	DatabaseInstanceName types.String `tfsdk:"database_instance_name"`
 	// The name of the database instance that this table is registered to. This
-	// field is always returned, and for tables inside database catalogs is
-	// inferred database instance associated with the catalog. This is an output
-	// only field that contains the value computed from the input field combined
-	// with server side defaults. Use the field without the effective_ prefix to
-	// set the value.
+	// field is always returned; for tables inside database catalogs it is the
+	// database instance associated with the catalog. This is an output only
+	// field that contains the value computed from the input field combined with
+	// server side defaults. Use the field without the effective_ prefix to set
+	// the value.
 	EffectiveDatabaseInstanceName types.String `tfsdk:"effective_database_instance_name"`
 	// The name of the logical database that this table is registered to. This
 	// is an output only field that contains the value computed from the input
@@ -3405,12 +3465,13 @@ type SyncedDatabaseTable_SdkV2 struct {
 	//
 	// When creating a synced table in a standard catalog, this field is
 	// required. In this scenario, specifying this field will allow targeting an
-	// arbitrary postgres database. Note that this has implications for the
-	// `create_database_objects_is_missing` field in `spec`.
+	// arbitrary postgres database. If this database does not exist yet, it is
+	// created when `create_database_objects_if_missing` in `spec` is true.
 	LogicalDatabaseName types.String `tfsdk:"logical_database_name"`
 	// Full three-part (catalog, schema, table) name of the table.
 	Name types.String `tfsdk:"name"`
-
+	// Specifies the source table, the key columns and how the data
+	// synchronization pipeline runs.
 	Spec types.List `tfsdk:"spec"`
 	// The provisioning state of the synced table entity in Unity Catalog. This
 	// is distinct from the state of the data synchronization pipeline (i.e. the
@@ -3503,8 +3564,8 @@ func (m SyncedDatabaseTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SyncedDatabaseTable_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_synchronization_status": reflect.TypeOf(SyncedTableStatus_SdkV2{}),
-		"spec":                        reflect.TypeOf(SyncedTableSpec_SdkV2{}),
+		"data_synchronization_status": reflect.TypeFor[SyncedTableStatus_SdkV2](),
+		"spec":                        reflect.TypeFor[SyncedTableSpec_SdkV2](),
 	}
 }
 
@@ -3569,6 +3630,7 @@ func (m *SyncedDatabaseTable_SdkV2) GetDataSynchronizationStatus(ctx context.Con
 func (m *SyncedDatabaseTable_SdkV2) SetDataSynchronizationStatus(ctx context.Context, v SyncedTableStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_synchronization_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataSynchronizationStatus = types.ListValueMust(t, vs)
 }
 
@@ -3595,6 +3657,7 @@ func (m *SyncedDatabaseTable_SdkV2) GetSpec(ctx context.Context) (SyncedTableSpe
 func (m *SyncedDatabaseTable_SdkV2) SetSpec(ctx context.Context, v SyncedTableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -3653,7 +3716,7 @@ func (m SyncedTableContinuousUpdateStatus_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m SyncedTableContinuousUpdateStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -3706,6 +3769,7 @@ func (m *SyncedTableContinuousUpdateStatus_SdkV2) GetInitialPipelineSyncProgress
 func (m *SyncedTableContinuousUpdateStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -3713,7 +3777,6 @@ func (m *SyncedTableContinuousUpdateStatus_SdkV2) SetInitialPipelineSyncProgress
 // OFFLINE_FAILED or the SYNCED_PIPELINE_FAILED state.
 type SyncedTableFailedStatus_SdkV2 struct {
 	// The last source table Delta version that was successfully synced to the
-	// synced table. The last source table Delta version that was synced to the
 	// synced table. Only populated if the table is still synced and available
 	// for serving.
 	LastProcessedCommitVersion types.Int64 `tfsdk:"last_processed_commit_version"`
@@ -3846,6 +3909,8 @@ func (m SyncedTablePipelineProgress_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type SyncedTablePosition_SdkV2 struct {
+	// Identifies the position in the source Delta table at the time of the last
+	// successful sync.
 	DeltaTableSyncInfo types.List `tfsdk:"delta_table_sync_info"`
 	// The end timestamp of the most recent successful synchronization. This is
 	// the time when the data is available in the synced table.
@@ -3898,7 +3963,7 @@ func (m SyncedTablePosition_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m SyncedTablePosition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_table_sync_info": reflect.TypeOf(DeltaTableSyncInfo_SdkV2{}),
+		"delta_table_sync_info": reflect.TypeFor[DeltaTableSyncInfo_SdkV2](),
 	}
 }
 
@@ -3951,6 +4016,7 @@ func (m *SyncedTablePosition_SdkV2) GetDeltaTableSyncInfo(ctx context.Context) (
 func (m *SyncedTablePosition_SdkV2) SetDeltaTableSyncInfo(ctx context.Context, v DeltaTableSyncInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_table_sync_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaTableSyncInfo = types.ListValueMust(t, vs)
 }
 
@@ -4001,7 +4067,7 @@ func (m SyncedTableProvisioningStatus_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m SyncedTableProvisioningStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"initial_pipeline_sync_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"initial_pipeline_sync_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -4050,6 +4116,7 @@ func (m *SyncedTableProvisioningStatus_SdkV2) GetInitialPipelineSyncProgress(ctx
 func (m *SyncedTableProvisioningStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -4060,7 +4127,8 @@ type SyncedTableSpec_SdkV2 struct {
 	// workspace-level enablement.
 	AcceleratedSync types.Bool `tfsdk:"accelerated_sync"`
 	// If true, the synced table's logical database and schema resources in PG
-	// will be created if they do not already exist.
+	// will be created if they do not already exist. The request fails if this
+	// is false and the database or schema does not exist.
 	CreateDatabaseObjectsIfMissing types.Bool `tfsdk:"create_database_objects_if_missing"`
 	// At most one of existing_pipeline_id and new_pipeline_spec should be
 	// defined.
@@ -4081,14 +4149,25 @@ type SyncedTableSpec_SdkV2 struct {
 	// requires write permissions, whereas the source table only requires read
 	// permissions.
 	NewPipelineSpec types.List `tfsdk:"new_pipeline_spec"`
-	// Primary Key columns to be used for data insert/update in the destination.
+	// The primary key columns are used to insert and update rows in the
+	// destination table. At least one column is required. Rows whose primary
+	// key columns contain null values are not synced, and the primary key
+	// cannot be changed after the table is created.
 	PrimaryKeyColumns types.List `tfsdk:"primary_key_columns"`
-	// Scheduling policy of the underlying pipeline.
+	// Specifies the scheduling policy of the underlying pipeline. With
+	// CONTINUOUS, the pipeline keeps running and applies source changes as they
+	// happen. With TRIGGERED and SNAPSHOT, the pipeline stops after the initial
+	// load and syncs again only when it is run (manually, on a schedule or from
+	// a job); TRIGGERED applies source changes incrementally, while SNAPSHOT
+	// copies the full source table on every run. CONTINUOUS and TRIGGERED
+	// require the source table to provide a change data feed.
 	SchedulingPolicy types.String `tfsdk:"scheduling_policy"`
 	// Three-part (catalog, schema, table) name of the source Delta table.
 	SourceTableFullName types.String `tfsdk:"source_table_full_name"`
-	// Time series key to deduplicate (tie-break) rows with the same primary
-	// key.
+	// The time series key deduplicates (tie-breaks) rows with the same primary
+	// key. When primary key values can repeat in the source table, the synced
+	// table keeps only the row with the latest value of this column for each
+	// primary key. The key cannot be changed after the table is created.
 	TimeseriesKey types.String `tfsdk:"timeseries_key"`
 	// Override the default Delta->PG type mapping for specific columns. A
 	// TypeOverride with PG_SPECIFIC_TYPE_UNSPECIFIED is rejected; a valid
@@ -4232,9 +4311,9 @@ func (m SyncedTableSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m SyncedTableSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"new_pipeline_spec":   reflect.TypeOf(NewPipelineSpec_SdkV2{}),
-		"primary_key_columns": reflect.TypeOf(types.String{}),
-		"type_overrides":      reflect.TypeOf(SyncedTableSpecTypeOverride_SdkV2{}),
+		"new_pipeline_spec":   reflect.TypeFor[NewPipelineSpec_SdkV2](),
+		"primary_key_columns": reflect.TypeFor[types.String](),
+		"type_overrides":      reflect.TypeFor[SyncedTableSpecTypeOverride_SdkV2](),
 	}
 }
 
@@ -4303,6 +4382,7 @@ func (m *SyncedTableSpec_SdkV2) GetNewPipelineSpec(ctx context.Context) (NewPipe
 func (m *SyncedTableSpec_SdkV2) SetNewPipelineSpec(ctx context.Context, v NewPipelineSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_pipeline_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewPipelineSpec = types.ListValueMust(t, vs)
 }
 
@@ -4422,10 +4502,16 @@ func (m SyncedTableSpecTypeOverride_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Status of a synced table.
 type SyncedTableStatus_SdkV2 struct {
+	// Provides detailed status for an online table with the CONTINUOUS
+	// scheduling policy. It is populated when detailed_state is
+	// SYNCED_TABLE_ONLINE_CONTINUOUS_UPDATE or
+	// SYNCED_TABLE_ONLINE_UPDATING_PIPELINE_RESOURCES.
 	ContinuousUpdateStatus types.List `tfsdk:"continuous_update_status"`
 	// The state of the synced table.
 	DetailedState types.String `tfsdk:"detailed_state"`
-
+	// Provides detailed status for a table whose data synchronization pipeline
+	// has failed. It is populated when detailed_state is
+	// SYNCED_TABLE_OFFLINE_FAILED or SYNCED_TABLE_ONLINE_PIPELINE_FAILED.
 	FailedStatus types.List `tfsdk:"failed_status"`
 	// Summary of the last successful synchronization from source to
 	// destination.
@@ -4447,9 +4533,16 @@ type SyncedTableStatus_SdkV2 struct {
 	// the client (in the case of bin packing), or generated by the server (when
 	// creating a new pipeline).
 	PipelineId types.String `tfsdk:"pipeline_id"`
-
+	// Provides detailed status while the table is being provisioned. It is
+	// populated when detailed_state is
+	// SYNCED_TABLE_PROVISIONING_PIPELINE_RESOURCES or
+	// SYNCED_TABLE_PROVISIONING_INITIAL_SNAPSHOT.
 	ProvisioningStatus types.List `tfsdk:"provisioning_status"`
-
+	// Provides detailed status for an online table with the TRIGGERED or
+	// SNAPSHOT scheduling policy. It is populated when detailed_state is
+	// SYNCED_TABLE_ONLINE_TRIGGERED_UPDATE,
+	// SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE or
+	// SYNCED_TABLE_ONLINE_UPDATING_PIPELINE_RESOURCES.
 	TriggeredUpdateStatus types.List `tfsdk:"triggered_update_status"`
 }
 
@@ -4571,11 +4664,11 @@ func (m SyncedTableStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m SyncedTableStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"continuous_update_status": reflect.TypeOf(SyncedTableContinuousUpdateStatus_SdkV2{}),
-		"failed_status":            reflect.TypeOf(SyncedTableFailedStatus_SdkV2{}),
-		"last_sync":                reflect.TypeOf(SyncedTablePosition_SdkV2{}),
-		"provisioning_status":      reflect.TypeOf(SyncedTableProvisioningStatus_SdkV2{}),
-		"triggered_update_status":  reflect.TypeOf(SyncedTableTriggeredUpdateStatus_SdkV2{}),
+		"continuous_update_status": reflect.TypeFor[SyncedTableContinuousUpdateStatus_SdkV2](),
+		"failed_status":            reflect.TypeFor[SyncedTableFailedStatus_SdkV2](),
+		"last_sync":                reflect.TypeFor[SyncedTablePosition_SdkV2](),
+		"provisioning_status":      reflect.TypeFor[SyncedTableProvisioningStatus_SdkV2](),
+		"triggered_update_status":  reflect.TypeFor[SyncedTableTriggeredUpdateStatus_SdkV2](),
 	}
 }
 
@@ -4646,6 +4739,7 @@ func (m *SyncedTableStatus_SdkV2) GetContinuousUpdateStatus(ctx context.Context)
 func (m *SyncedTableStatus_SdkV2) SetContinuousUpdateStatus(ctx context.Context, v SyncedTableContinuousUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ContinuousUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -4672,6 +4766,7 @@ func (m *SyncedTableStatus_SdkV2) GetFailedStatus(ctx context.Context) (SyncedTa
 func (m *SyncedTableStatus_SdkV2) SetFailedStatus(ctx context.Context, v SyncedTableFailedStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failed_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailedStatus = types.ListValueMust(t, vs)
 }
 
@@ -4698,6 +4793,7 @@ func (m *SyncedTableStatus_SdkV2) GetLastSync(ctx context.Context) (SyncedTableP
 func (m *SyncedTableStatus_SdkV2) SetLastSync(ctx context.Context, v SyncedTablePosition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_sync"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastSync = types.ListValueMust(t, vs)
 }
 
@@ -4724,6 +4820,7 @@ func (m *SyncedTableStatus_SdkV2) GetProvisioningStatus(ctx context.Context) (Sy
 func (m *SyncedTableStatus_SdkV2) SetProvisioningStatus(ctx context.Context, v SyncedTableProvisioningStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningStatus = types.ListValueMust(t, vs)
 }
 
@@ -4750,6 +4847,7 @@ func (m *SyncedTableStatus_SdkV2) GetTriggeredUpdateStatus(ctx context.Context) 
 func (m *SyncedTableStatus_SdkV2) SetTriggeredUpdateStatus(ctx context.Context, v SyncedTableTriggeredUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -4808,7 +4906,7 @@ func (m SyncedTableTriggeredUpdateStatus_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m SyncedTableTriggeredUpdateStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"triggered_update_progress": reflect.TypeOf(SyncedTablePipelineProgress_SdkV2{}),
+		"triggered_update_progress": reflect.TypeFor[SyncedTablePipelineProgress_SdkV2](),
 	}
 }
 
@@ -4861,13 +4959,14 @@ func (m *SyncedTableTriggeredUpdateStatus_SdkV2) GetTriggeredUpdateProgress(ctx 
 func (m *SyncedTableTriggeredUpdateStatus_SdkV2) SetTriggeredUpdateProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateProgress = types.ListValueMust(t, vs)
 }
 
 type UpdateDatabaseCatalogRequest_SdkV2 struct {
 	// Note that updating a database catalog is not yet supported.
 	DatabaseCatalog types.List `tfsdk:"database_catalog"`
-	// The name of the catalog in UC.
+	// The name of the catalog in Unity Catalog.
 	Name types.String `tfsdk:"-"`
 	// The list of fields to update. Setting this field is not yet supported.
 	UpdateMask types.String `tfsdk:"-"`
@@ -4914,7 +5013,7 @@ func (m UpdateDatabaseCatalogRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateDatabaseCatalogRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_catalog": reflect.TypeOf(DatabaseCatalog_SdkV2{}),
+		"database_catalog": reflect.TypeFor[DatabaseCatalog_SdkV2](),
 	}
 }
 
@@ -4967,16 +5066,20 @@ func (m *UpdateDatabaseCatalogRequest_SdkV2) GetDatabaseCatalog(ctx context.Cont
 func (m *UpdateDatabaseCatalogRequest_SdkV2) SetDatabaseCatalog(ctx context.Context, v DatabaseCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseCatalog = types.ListValueMust(t, vs)
 }
 
 type UpdateDatabaseInstanceRequest_SdkV2 struct {
+	// Specifies the instance to update, identified by its name.
 	DatabaseInstance types.List `tfsdk:"database_instance"`
 	// The name of the instance. This is the unique identifier for the instance.
+	// Must be 1 to 63 characters long, contain only letters, digits and
+	// hyphens, start with a letter, and not contain consecutive hyphens.
 	Name types.String `tfsdk:"-"`
 	// The list of fields to update. If unspecified, all fields will be updated
-	// when possible. To wipe out custom_tags, specify custom_tags in the
-	// update_mask with an empty custom_tags map.
+	// when possible. Use "*" to update every field. To wipe out custom_tags,
+	// specify custom_tags in the update_mask with an empty custom_tags list.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -5021,7 +5124,7 @@ func (m UpdateDatabaseInstanceRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateDatabaseInstanceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"database_instance": reflect.TypeOf(DatabaseInstance_SdkV2{}),
+		"database_instance": reflect.TypeFor[DatabaseInstance_SdkV2](),
 	}
 }
 
@@ -5074,15 +5177,17 @@ func (m *UpdateDatabaseInstanceRequest_SdkV2) GetDatabaseInstance(ctx context.Co
 func (m *UpdateDatabaseInstanceRequest_SdkV2) SetDatabaseInstance(ctx context.Context, v DatabaseInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstance = types.ListValueMust(t, vs)
 }
 
 type UpdateSyncedDatabaseTableRequest_SdkV2 struct {
 	// Full three-part (catalog, schema, table) name of the table.
 	Name types.String `tfsdk:"-"`
-	// Note that updating a synced database table is not yet supported.
+	// The synced database table and requested spec values.
 	SyncedTable types.List `tfsdk:"synced_table"`
-	// The list of fields to update. Setting this field is not yet supported.
+	// The list of fields to update. Updatable paths include
+	// spec.accelerated_sync and *.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -5127,7 +5232,7 @@ func (m UpdateSyncedDatabaseTableRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateSyncedDatabaseTableRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"synced_table": reflect.TypeOf(SyncedDatabaseTable_SdkV2{}),
+		"synced_table": reflect.TypeFor[SyncedDatabaseTable_SdkV2](),
 	}
 }
 
@@ -5180,5 +5285,6 @@ func (m *UpdateSyncedDatabaseTableRequest_SdkV2) GetSyncedTable(ctx context.Cont
 func (m *UpdateSyncedDatabaseTableRequest_SdkV2) SetSyncedTable(ctx context.Context, v SyncedDatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["synced_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SyncedTable = types.ListValueMust(t, vs)
 }

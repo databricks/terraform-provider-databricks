@@ -23,6 +23,404 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
+// Adobe Analytics connector options, set in each `custom_report` table object's
+// connector_options.adobe_analytics_options. aggregation_window,
+// sync_start_date and custom_report_options are read per table, not
+// source-wide.
+type AdobeAnalyticsOptions struct {
+	// (Required) Aggregation window selecting the report's leading time
+	// dimension.
+	AggregationWindow types.String `tfsdk:"aggregation_window"`
+	// (Required) Custom report definition. Every Adobe Analytics table is a
+	// custom report built from the report suites, metrics, calculated metrics,
+	// dimensions, and segments specified here.
+	CustomReportOptions types.Object `tfsdk:"custom_report_options"`
+	// (Required) Start date for the initial sync in YYYY-MM-DD format. Must not
+	// be in the future.
+	SyncStartDate types.String `tfsdk:"sync_start_date"`
+}
+
+func (to *AdobeAnalyticsOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AdobeAnalyticsOptions) {
+	if !from.CustomReportOptions.IsNull() && !from.CustomReportOptions.IsUnknown() {
+		if toCustomReportOptions, ok := to.GetCustomReportOptions(ctx); ok {
+			if fromCustomReportOptions, ok := from.GetCustomReportOptions(ctx); ok {
+				// Recursively sync the fields of CustomReportOptions
+				toCustomReportOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromCustomReportOptions)
+				to.SetCustomReportOptions(ctx, toCustomReportOptions)
+			}
+		}
+	}
+}
+
+func (to *AdobeAnalyticsOptions) SyncFieldsDuringRead(ctx context.Context, from AdobeAnalyticsOptions) {
+	if !from.CustomReportOptions.IsNull() && !from.CustomReportOptions.IsUnknown() {
+		if toCustomReportOptions, ok := to.GetCustomReportOptions(ctx); ok {
+			if fromCustomReportOptions, ok := from.GetCustomReportOptions(ctx); ok {
+				toCustomReportOptions.SyncFieldsDuringRead(ctx, fromCustomReportOptions)
+				to.SetCustomReportOptions(ctx, toCustomReportOptions)
+			}
+		}
+	}
+}
+
+func (m AdobeAnalyticsOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["aggregation_window"] = attrs["aggregation_window"].SetRequired()
+	attrs["custom_report_options"] = attrs["custom_report_options"].SetRequired()
+	attrs["sync_start_date"] = attrs["sync_start_date"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AdobeAnalyticsOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AdobeAnalyticsOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"custom_report_options": reflect.TypeFor[AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AdobeAnalyticsOptions
+// only implements ToObjectValue() and Type().
+func (m AdobeAnalyticsOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"aggregation_window":    m.AggregationWindow,
+			"custom_report_options": m.CustomReportOptions,
+			"sync_start_date":       m.SyncStartDate,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AdobeAnalyticsOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"aggregation_window":    types.StringType,
+			"custom_report_options": AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions{}.Type(ctx),
+			"sync_start_date":       types.StringType,
+		},
+	}
+}
+
+// GetCustomReportOptions returns the value of the CustomReportOptions field in AdobeAnalyticsOptions as
+// a AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptions) GetCustomReportOptions(ctx context.Context) (AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions, bool) {
+	var e AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions
+	if m.CustomReportOptions.IsNull() || m.CustomReportOptions.IsUnknown() {
+		return e, false
+	}
+	var v AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions
+	d := m.CustomReportOptions.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCustomReportOptions sets the value of the CustomReportOptions field in AdobeAnalyticsOptions.
+func (m *AdobeAnalyticsOptions) SetCustomReportOptions(ctx context.Context, v AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.CustomReportOptions = vs
+}
+
+// User-defined custom report for the Adobe Analytics connector. Only supported
+// on table-type objects, since a custom report requires a destination table.
+type AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions struct {
+	// (Optional) Calculated metrics to fetch for the report (e.g.
+	// "cm<company_id>_<metric_id>").
+	CalculatedMetrics types.List `tfsdk:"calculated_metrics"`
+	// (Optional) Dimensions to break down the report (e.g.
+	// "variables/mobiledevicetype"). At most five.
+	Dimensions types.List `tfsdk:"dimensions"`
+	// (Required) Whether to run the report against every report suite the
+	// credential can access. When false, include_specific_report_suites must be
+	// set.
+	IncludeAllReportSuites types.Bool `tfsdk:"include_all_report_suites"`
+	// (Optional) Report suites to fetch the report against (e.g.
+	// "myreportsuite"). Required when include_all_report_suites is false.
+	IncludeSpecificReportSuites types.List `tfsdk:"include_specific_report_suites"`
+	// (Optional) Metrics to fetch for the report (e.g. "metrics/occurrences").
+	// At least one metric or calculated metric is required.
+	Metrics types.List `tfsdk:"metrics"`
+	// (Optional) Segments to filter the data in the report (e.g.
+	// "s<company_id>_<segment_id>").
+	Segments types.List `tfsdk:"segments"`
+}
+
+func (to *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) {
+	if !from.CalculatedMetrics.IsNull() && !from.CalculatedMetrics.IsUnknown() && to.CalculatedMetrics.IsNull() && len(from.CalculatedMetrics.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for CalculatedMetrics, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.CalculatedMetrics = from.CalculatedMetrics
+	}
+	if !from.Dimensions.IsNull() && !from.Dimensions.IsUnknown() && to.Dimensions.IsNull() && len(from.Dimensions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Dimensions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Dimensions = from.Dimensions
+	}
+	if !from.IncludeSpecificReportSuites.IsNull() && !from.IncludeSpecificReportSuites.IsUnknown() && to.IncludeSpecificReportSuites.IsNull() && len(from.IncludeSpecificReportSuites.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for IncludeSpecificReportSuites, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.IncludeSpecificReportSuites = from.IncludeSpecificReportSuites
+	}
+	if !from.Metrics.IsNull() && !from.Metrics.IsUnknown() && to.Metrics.IsNull() && len(from.Metrics.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Metrics, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Metrics = from.Metrics
+	}
+	if !from.Segments.IsNull() && !from.Segments.IsUnknown() && to.Segments.IsNull() && len(from.Segments.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Segments, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Segments = from.Segments
+	}
+}
+
+func (to *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SyncFieldsDuringRead(ctx context.Context, from AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) {
+	if !from.CalculatedMetrics.IsNull() && !from.CalculatedMetrics.IsUnknown() && to.CalculatedMetrics.IsNull() && len(from.CalculatedMetrics.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for CalculatedMetrics, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.CalculatedMetrics = from.CalculatedMetrics
+	}
+	if !from.Dimensions.IsNull() && !from.Dimensions.IsUnknown() && to.Dimensions.IsNull() && len(from.Dimensions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Dimensions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Dimensions = from.Dimensions
+	}
+	if !from.IncludeSpecificReportSuites.IsNull() && !from.IncludeSpecificReportSuites.IsUnknown() && to.IncludeSpecificReportSuites.IsNull() && len(from.IncludeSpecificReportSuites.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for IncludeSpecificReportSuites, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.IncludeSpecificReportSuites = from.IncludeSpecificReportSuites
+	}
+	if !from.Metrics.IsNull() && !from.Metrics.IsUnknown() && to.Metrics.IsNull() && len(from.Metrics.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Metrics, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Metrics = from.Metrics
+	}
+	if !from.Segments.IsNull() && !from.Segments.IsUnknown() && to.Segments.IsNull() && len(from.Segments.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Segments, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Segments = from.Segments
+	}
+}
+
+func (m AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["calculated_metrics"] = attrs["calculated_metrics"].SetOptional()
+	attrs["dimensions"] = attrs["dimensions"].SetOptional()
+	attrs["include_all_report_suites"] = attrs["include_all_report_suites"].SetRequired()
+	attrs["include_specific_report_suites"] = attrs["include_specific_report_suites"].SetOptional()
+	attrs["metrics"] = attrs["metrics"].SetOptional()
+	attrs["segments"] = attrs["segments"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"calculated_metrics":             reflect.TypeFor[types.String](),
+		"dimensions":                     reflect.TypeFor[types.String](),
+		"include_specific_report_suites": reflect.TypeFor[types.String](),
+		"metrics":                        reflect.TypeFor[types.String](),
+		"segments":                       reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions
+// only implements ToObjectValue() and Type().
+func (m AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"calculated_metrics":             m.CalculatedMetrics,
+			"dimensions":                     m.Dimensions,
+			"include_all_report_suites":      m.IncludeAllReportSuites,
+			"include_specific_report_suites": m.IncludeSpecificReportSuites,
+			"metrics":                        m.Metrics,
+			"segments":                       m.Segments,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"calculated_metrics": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"dimensions": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"include_all_report_suites": types.BoolType,
+			"include_specific_report_suites": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"metrics": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"segments": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetCalculatedMetrics returns the value of the CalculatedMetrics field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetCalculatedMetrics(ctx context.Context) ([]types.String, bool) {
+	if m.CalculatedMetrics.IsNull() || m.CalculatedMetrics.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.CalculatedMetrics.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCalculatedMetrics sets the value of the CalculatedMetrics field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SetCalculatedMetrics(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["calculated_metrics"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.CalculatedMetrics = types.ListValueMust(t, vs)
+}
+
+// GetDimensions returns the value of the Dimensions field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetDimensions(ctx context.Context) ([]types.String, bool) {
+	if m.Dimensions.IsNull() || m.Dimensions.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Dimensions.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDimensions sets the value of the Dimensions field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SetDimensions(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dimensions"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Dimensions = types.ListValueMust(t, vs)
+}
+
+// GetIncludeSpecificReportSuites returns the value of the IncludeSpecificReportSuites field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetIncludeSpecificReportSuites(ctx context.Context) ([]types.String, bool) {
+	if m.IncludeSpecificReportSuites.IsNull() || m.IncludeSpecificReportSuites.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.IncludeSpecificReportSuites.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetIncludeSpecificReportSuites sets the value of the IncludeSpecificReportSuites field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SetIncludeSpecificReportSuites(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["include_specific_report_suites"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.IncludeSpecificReportSuites = types.ListValueMust(t, vs)
+}
+
+// GetMetrics returns the value of the Metrics field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetMetrics(ctx context.Context) ([]types.String, bool) {
+	if m.Metrics.IsNull() || m.Metrics.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Metrics.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMetrics sets the value of the Metrics field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SetMetrics(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metrics"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Metrics = types.ListValueMust(t, vs)
+}
+
+// GetSegments returns the value of the Segments field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) GetSegments(ctx context.Context) ([]types.String, bool) {
+	if m.Segments.IsNull() || m.Segments.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Segments.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSegments sets the value of the Segments field in AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions.
+func (m *AdobeAnalyticsOptionsAdobeAnalyticsCustomReportOptions) SetSegments(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["segments"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Segments = types.ListValueMust(t, vs)
+}
+
 // Top-level configuration for API Source connectors with arbitrary
 // configuration.
 type ApiSourceConnectorConfig struct {
@@ -31,9 +429,21 @@ type ApiSourceConnectorConfig struct {
 }
 
 func (to *ApiSourceConnectorConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ApiSourceConnectorConfig) {
+	if !from.Configs.IsNull() && !from.Configs.IsUnknown() && to.Configs.IsNull() && len(from.Configs.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configs = from.Configs
+	}
 }
 
 func (to *ApiSourceConnectorConfig) SyncFieldsDuringRead(ctx context.Context, from ApiSourceConnectorConfig) {
+	if !from.Configs.IsNull() && !from.Configs.IsUnknown() && to.Configs.IsNull() && len(from.Configs.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configs = from.Configs
+	}
 }
 
 func (m ApiSourceConnectorConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -51,7 +461,7 @@ func (m ApiSourceConnectorConfig) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ApiSourceConnectorConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"configs": reflect.TypeOf(types.String{}),
+		"configs": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -110,9 +520,21 @@ type ApiSourceConnectorOptions struct {
 }
 
 func (to *ApiSourceConnectorOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ApiSourceConnectorOptions) {
+	if !from.Options.IsNull() && !from.Options.IsUnknown() && to.Options.IsNull() && len(from.Options.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Options, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Options = from.Options
+	}
 }
 
 func (to *ApiSourceConnectorOptions) SyncFieldsDuringRead(ctx context.Context, from ApiSourceConnectorOptions) {
+	if !from.Options.IsNull() && !from.Options.IsUnknown() && to.Options.IsNull() && len(from.Options.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Options, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Options = from.Options
+	}
 }
 
 func (m ApiSourceConnectorOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -130,7 +552,7 @@ func (m ApiSourceConnectorOptions) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ApiSourceConnectorOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -183,6 +605,7 @@ func (m *ApiSourceConnectorOptions) SetOptions(ctx context.Context, v map[string
 }
 
 type ApplyEnvironmentRequest struct {
+	// The ID of the pipeline to apply the environment to.
 	PipelineId types.String `tfsdk:"-"`
 }
 
@@ -329,7 +752,7 @@ func (m AutoFullRefreshPolicy) Type(ctx context.Context) attr.Type {
 
 type AvroTransformerOptions struct {
 	// (Optional) Parse mode for Avro data. Valid values: FAILFAST, PERMISSIVE.
-	// Defaults to FAILFAST.
+	// Defaults to PERMISSIVE.
 	ParseMode types.String `tfsdk:"parse_mode"`
 	// Inline Avro JSON schema string.
 	Schema types.String `tfsdk:"schema"`
@@ -381,7 +804,7 @@ func (m AvroTransformerOptions) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AvroTransformerOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schema_registry": reflect.TypeOf(SchemaRegistryConfig{}),
+		"schema_registry": reflect.TypeFor[SchemaRegistryConfig](),
 	}
 }
 
@@ -440,19 +863,23 @@ type ClonePipelineRequest struct {
 	// If false, deployment will fail if name conflicts with that of another
 	// pipeline.
 	AllowDuplicateNames types.Bool `tfsdk:"allow_duplicate_names"`
-	// Budget policy of this pipeline.
+	// ID (UUID) of the serverless budget policy applied to this pipeline. Only
+	// supported for serverless pipelines.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
-	// A catalog in Unity Catalog to publish data from this pipeline to. If
-	// `target` is specified, tables in this pipeline are published to a
-	// `target` schema inside `catalog` (for example,
-	// `catalog`.`target`.`table`). If `target` is not specified, no data is
-	// published to Unity Catalog.
+	// A catalog in Unity Catalog to publish data from this pipeline to. Tables
+	// are published to the schema set in `schema` (or the legacy `target`)
+	// inside this catalog, for example `catalog`.`schema`.`table`; source code
+	// can also use fully qualified names to write to other schemas and
+	// catalogs. If `catalog` is not specified, the pipeline uses the legacy
+	// Hive metastore.
 	Catalog types.String `tfsdk:"catalog"`
-	// SDP Release Channel that specifies which version to use.
+	// Release channel that selects the pipeline runtime version: `CURRENT` (the
+	// default) or `PREVIEW`, which runs on the upcoming runtime release.
 	Channel types.String `tfsdk:"channel"`
 	// The type of clone to perform. Currently, only deep copies are supported
 	CloneMode types.String `tfsdk:"clone_mode"`
-	// Cluster settings for this pipeline deployment.
+	// Cluster settings for this pipeline deployment. Applies to classic
+	// (non-serverless) pipelines. Omit this field when `serverless` is `true`.
 	Clusters types.List `tfsdk:"clusters"`
 	// String-String configuration for this pipeline execution.
 	Configuration types.Map `tfsdk:"configuration"`
@@ -466,8 +893,11 @@ type ClonePipelineRequest struct {
 	// Deployment type of this pipeline.
 	Deployment types.Object `tfsdk:"deployment"`
 	// Whether the pipeline is in Development mode. Defaults to false.
+	//
+	// Deprecated: set development mode for each update instead.
 	Development types.Bool `tfsdk:"development"`
-	// Pipeline product edition.
+	// Pipeline product edition: `CORE`, `PRO`, or `ADVANCED`. Serverless
+	// pipelines require `ADVANCED`.
 	Edition types.String `tfsdk:"edition"`
 	// Environment specification for this pipeline used to install dependencies.
 	Environment types.Object `tfsdk:"environment"`
@@ -492,6 +922,12 @@ type ClonePipelineRequest struct {
 	Name types.String `tfsdk:"name"`
 	// List of notification settings for this pipeline.
 	Notifications types.List `tfsdk:"notifications"`
+	// Path of the pipeline parent folder in workspace file tree.
+	//
+	// If absent, the pipeline doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
+	ParentPath types.String `tfsdk:"parent_path"`
 	// Whether Photon is enabled for this pipeline.
 	Photon types.Bool `tfsdk:"photon"`
 	// Source pipeline to clone from
@@ -504,9 +940,14 @@ type ClonePipelineRequest struct {
 	RootPath types.String `tfsdk:"root_path"`
 	// The default schema (database) where tables are read from or published to.
 	Schema types.String `tfsdk:"schema"`
-	// Whether serverless compute is enabled for this pipeline.
+	// Whether serverless compute is enabled for this pipeline. Serverless is
+	// the recommended compute for new pipelines; set this to `true` to run the
+	// pipeline on serverless. For notebook/file pipelines, omitting this field
+	// uses classic compute configured through the `clusters` field. When
+	// `true`, omit `clusters`; Photon is always enabled.
 	Serverless types.Bool `tfsdk:"serverless"`
-	// Serverless compute ID specified by the user for serverless pipelines.
+	// Serverless compute ID specified by the user for serverless pipelines. Use
+	// compute_policy_id instead. Only one of these fields may be set.
 	ServerlessComputeId types.String `tfsdk:"serverless_compute_id"`
 	// DBFS root directory for storing checkpoints and tables.
 	Storage types.String `tfsdk:"storage"`
@@ -519,6 +960,8 @@ type ClonePipelineRequest struct {
 	// also specify `catalog`. This legacy field is deprecated for pipeline
 	// creation in favor of the `schema` field.
 	Target types.String `tfsdk:"target"`
+	// Test configuration for this pipeline. Used only by test-only updates.
+	Testing types.Object `tfsdk:"testing"`
 	// Which pipeline trigger to use. Deprecated: Use `continuous` instead.
 	Trigger types.Object `tfsdk:"trigger"`
 	// Usage policy of this pipeline.
@@ -544,6 +987,12 @@ func (to *ClonePipelineRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -646,6 +1095,21 @@ func (to *ClonePipelineRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				// Recursively sync the fields of Testing
+				toTesting.SyncFieldsDuringCreateOrUpdate(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
+			}
+		}
+	}
 	if !from.Trigger.IsNull() && !from.Trigger.IsUnknown() {
 		if toTrigger, ok := to.GetTrigger(ctx); ok {
 			if fromTrigger, ok := from.GetTrigger(ctx); ok {
@@ -675,6 +1139,12 @@ func (to *ClonePipelineRequest) SyncFieldsDuringRead(ctx context.Context, from C
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -768,6 +1238,20 @@ func (to *ClonePipelineRequest) SyncFieldsDuringRead(ctx context.Context, from C
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				toTesting.SyncFieldsDuringRead(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
+			}
+		}
+	}
 	if !from.Trigger.IsNull() && !from.Trigger.IsUnknown() {
 		if toTrigger, ok := to.GetTrigger(ctx); ok {
 			if fromTrigger, ok := from.GetTrigger(ctx); ok {
@@ -800,6 +1284,7 @@ func (m ClonePipelineRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 	attrs["libraries"] = attrs["libraries"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["notifications"] = attrs["notifications"].SetOptional()
+	attrs["parent_path"] = attrs["parent_path"].SetOptional()
 	attrs["photon"] = attrs["photon"].SetOptional()
 	attrs["restart_window"] = attrs["restart_window"].SetOptional()
 	attrs["root_path"] = attrs["root_path"].SetOptional()
@@ -809,6 +1294,7 @@ func (m ClonePipelineRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 	attrs["storage"] = attrs["storage"].SetOptional()
 	attrs["tags"] = attrs["tags"].SetOptional()
 	attrs["target"] = attrs["target"].SetOptional()
+	attrs["testing"] = attrs["testing"].SetOptional()
 	attrs["trigger"] = attrs["trigger"].SetOptional()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
 	attrs["pipeline_id"] = attrs["pipeline_id"].SetRequired()
@@ -825,19 +1311,20 @@ func (m ClonePipelineRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ClonePipelineRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment{}),
-		"event_log":            reflect.TypeOf(EventLogSpec{}),
-		"filters":              reflect.TypeOf(Filters{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary{}),
-		"notifications":        reflect.TypeOf(Notifications{}),
-		"restart_window":       reflect.TypeOf(RestartWindow{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger{}),
+		"clusters":             reflect.TypeFor[PipelineCluster](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment](),
+		"event_log":            reflect.TypeFor[EventLogSpec](),
+		"filters":              reflect.TypeFor[Filters](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition](),
+		"libraries":            reflect.TypeFor[PipelineLibrary](),
+		"notifications":        reflect.TypeFor[Notifications](),
+		"restart_window":       reflect.TypeFor[RestartWindow](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting](),
+		"trigger":              reflect.TypeFor[PipelineTrigger](),
 	}
 }
 
@@ -869,6 +1356,7 @@ func (m ClonePipelineRequest) ToObjectValue(ctx context.Context) basetypes.Objec
 			"libraries":              m.Libraries,
 			"name":                   m.Name,
 			"notifications":          m.Notifications,
+			"parent_path":            m.ParentPath,
 			"photon":                 m.Photon,
 			"pipeline_id":            m.PipelineId,
 			"restart_window":         m.RestartWindow,
@@ -879,6 +1367,7 @@ func (m ClonePipelineRequest) ToObjectValue(ctx context.Context) basetypes.Objec
 			"storage":                m.Storage,
 			"tags":                   m.Tags,
 			"target":                 m.Target,
+			"testing":                m.Testing,
 			"trigger":                m.Trigger,
 			"usage_policy_id":        m.UsagePolicyId,
 		})
@@ -917,6 +1406,7 @@ func (m ClonePipelineRequest) Type(ctx context.Context) attr.Type {
 			"notifications": basetypes.ListType{
 				ElemType: Notifications{}.Type(ctx),
 			},
+			"parent_path":           types.StringType,
 			"photon":                types.BoolType,
 			"pipeline_id":           types.StringType,
 			"restart_window":        RestartWindow{}.Type(ctx),
@@ -929,6 +1419,7 @@ func (m ClonePipelineRequest) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"target":          types.StringType,
+			"testing":         PipelineTesting{}.Type(ctx),
 			"trigger":         PipelineTrigger{}.Type(ctx),
 			"usage_policy_id": types.StringType,
 		},
@@ -1240,6 +1731,31 @@ func (m *ClonePipelineRequest) SetTags(ctx context.Context, v map[string]types.S
 	m.Tags = types.MapValueMust(t, vs)
 }
 
+// GetTesting returns the value of the Testing field in ClonePipelineRequest as
+// a PipelineTesting value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ClonePipelineRequest) GetTesting(ctx context.Context) (PipelineTesting, bool) {
+	var e PipelineTesting
+	if m.Testing.IsNull() || m.Testing.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTesting
+	d := m.Testing.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTesting sets the value of the Testing field in ClonePipelineRequest.
+func (m *ClonePipelineRequest) SetTesting(ctx context.Context, v PipelineTesting) {
+	vs := v.ToObjectValue(ctx)
+	m.Testing = vs
+}
+
 // GetTrigger returns the value of the Trigger field in ClonePipelineRequest as
 // a PipelineTrigger value.
 // If the field is unknown or null, the boolean return value is false.
@@ -1352,7 +1868,7 @@ func (m ConfluenceConnectorOptions) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ConfluenceConnectorOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"include_confluence_spaces": reflect.TypeOf(types.String{}),
+		"include_confluence_spaces": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1506,13 +2022,15 @@ func (m ConnectionParameters) Type(ctx context.Context) attr.Type {
 // Wrapper message for source-specific options to support multiple connector
 // types
 type ConnectorOptions struct {
+	AdobeAnalyticsOptions types.Object `tfsdk:"adobe_analytics_options"`
 	// Connector-specific options for API Source connectors.
 	ApiSourceConnectorOptions types.Object `tfsdk:"api_source_connector_options"`
 
 	ConfluenceOptions types.Object `tfsdk:"confluence_options"`
 
 	GdriveOptions types.Object `tfsdk:"gdrive_options"`
-
+	// Google Ads options for this object, such as the lookback window, sync
+	// start date and custom report definition.
 	GoogleAdsOptions types.Object `tfsdk:"google_ads_options"`
 
 	JiraOptions types.Object `tfsdk:"jira_options"`
@@ -1525,6 +2043,8 @@ type ConnectorOptions struct {
 
 	MetaAdsOptions types.Object `tfsdk:"meta_ads_options"`
 
+	OnedriveOptions types.Object `tfsdk:"onedrive_options"`
+
 	OutlookOptions types.Object `tfsdk:"outlook_options"`
 
 	RabbitmqOptions types.Object `tfsdk:"rabbitmq_options"`
@@ -1534,13 +2054,23 @@ type ConnectorOptions struct {
 	SharepointOptions types.Object `tfsdk:"sharepoint_options"`
 
 	SmartsheetOptions types.Object `tfsdk:"smartsheet_options"`
-
+	// TikTok Ads options for this object, such as the lookback window, sync
+	// start date and custom report definition.
 	TiktokAdsOptions types.Object `tfsdk:"tiktok_ads_options"`
 
 	ZendeskSupportOptions types.Object `tfsdk:"zendesk_support_options"`
 }
 
 func (to *ConnectorOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ConnectorOptions) {
+	if !from.AdobeAnalyticsOptions.IsNull() && !from.AdobeAnalyticsOptions.IsUnknown() {
+		if toAdobeAnalyticsOptions, ok := to.GetAdobeAnalyticsOptions(ctx); ok {
+			if fromAdobeAnalyticsOptions, ok := from.GetAdobeAnalyticsOptions(ctx); ok {
+				// Recursively sync the fields of AdobeAnalyticsOptions
+				toAdobeAnalyticsOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromAdobeAnalyticsOptions)
+				to.SetAdobeAnalyticsOptions(ctx, toAdobeAnalyticsOptions)
+			}
+		}
+	}
 	if !from.ApiSourceConnectorOptions.IsNull() && !from.ApiSourceConnectorOptions.IsUnknown() {
 		if toApiSourceConnectorOptions, ok := to.GetApiSourceConnectorOptions(ctx); ok {
 			if fromApiSourceConnectorOptions, ok := from.GetApiSourceConnectorOptions(ctx); ok {
@@ -1622,6 +2152,15 @@ func (to *ConnectorOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, 
 			}
 		}
 	}
+	if !from.OnedriveOptions.IsNull() && !from.OnedriveOptions.IsUnknown() {
+		if toOnedriveOptions, ok := to.GetOnedriveOptions(ctx); ok {
+			if fromOnedriveOptions, ok := from.GetOnedriveOptions(ctx); ok {
+				// Recursively sync the fields of OnedriveOptions
+				toOnedriveOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromOnedriveOptions)
+				to.SetOnedriveOptions(ctx, toOnedriveOptions)
+			}
+		}
+	}
 	if !from.OutlookOptions.IsNull() && !from.OutlookOptions.IsUnknown() {
 		if toOutlookOptions, ok := to.GetOutlookOptions(ctx); ok {
 			if fromOutlookOptions, ok := from.GetOutlookOptions(ctx); ok {
@@ -1688,6 +2227,14 @@ func (to *ConnectorOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, 
 }
 
 func (to *ConnectorOptions) SyncFieldsDuringRead(ctx context.Context, from ConnectorOptions) {
+	if !from.AdobeAnalyticsOptions.IsNull() && !from.AdobeAnalyticsOptions.IsUnknown() {
+		if toAdobeAnalyticsOptions, ok := to.GetAdobeAnalyticsOptions(ctx); ok {
+			if fromAdobeAnalyticsOptions, ok := from.GetAdobeAnalyticsOptions(ctx); ok {
+				toAdobeAnalyticsOptions.SyncFieldsDuringRead(ctx, fromAdobeAnalyticsOptions)
+				to.SetAdobeAnalyticsOptions(ctx, toAdobeAnalyticsOptions)
+			}
+		}
+	}
 	if !from.ApiSourceConnectorOptions.IsNull() && !from.ApiSourceConnectorOptions.IsUnknown() {
 		if toApiSourceConnectorOptions, ok := to.GetApiSourceConnectorOptions(ctx); ok {
 			if fromApiSourceConnectorOptions, ok := from.GetApiSourceConnectorOptions(ctx); ok {
@@ -1760,6 +2307,14 @@ func (to *ConnectorOptions) SyncFieldsDuringRead(ctx context.Context, from Conne
 			}
 		}
 	}
+	if !from.OnedriveOptions.IsNull() && !from.OnedriveOptions.IsUnknown() {
+		if toOnedriveOptions, ok := to.GetOnedriveOptions(ctx); ok {
+			if fromOnedriveOptions, ok := from.GetOnedriveOptions(ctx); ok {
+				toOnedriveOptions.SyncFieldsDuringRead(ctx, fromOnedriveOptions)
+				to.SetOnedriveOptions(ctx, toOnedriveOptions)
+			}
+		}
+	}
 	if !from.OutlookOptions.IsNull() && !from.OutlookOptions.IsUnknown() {
 		if toOutlookOptions, ok := to.GetOutlookOptions(ctx); ok {
 			if fromOutlookOptions, ok := from.GetOutlookOptions(ctx); ok {
@@ -1819,6 +2374,7 @@ func (to *ConnectorOptions) SyncFieldsDuringRead(ctx context.Context, from Conne
 }
 
 func (m ConnectorOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["adobe_analytics_options"] = attrs["adobe_analytics_options"].SetOptional()
 	attrs["api_source_connector_options"] = attrs["api_source_connector_options"].SetOptional()
 	attrs["confluence_options"] = attrs["confluence_options"].SetOptional()
 	attrs["gdrive_options"] = attrs["gdrive_options"].SetOptional()
@@ -1828,6 +2384,7 @@ func (m ConnectorOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 	attrs["linkedin_ads_options"] = attrs["linkedin_ads_options"].SetOptional()
 	attrs["marketo_options"] = attrs["marketo_options"].SetOptional()
 	attrs["meta_ads_options"] = attrs["meta_ads_options"].SetOptional()
+	attrs["onedrive_options"] = attrs["onedrive_options"].SetOptional()
 	attrs["outlook_options"] = attrs["outlook_options"].SetOptional()
 	attrs["rabbitmq_options"] = attrs["rabbitmq_options"].SetOptional()
 	attrs["reddit_ads_options"] = attrs["reddit_ads_options"].SetOptional()
@@ -1848,22 +2405,24 @@ func (m ConnectorOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ConnectorOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_source_connector_options": reflect.TypeOf(ApiSourceConnectorOptions{}),
-		"confluence_options":           reflect.TypeOf(ConfluenceConnectorOptions{}),
-		"gdrive_options":               reflect.TypeOf(GoogleDriveOptions{}),
-		"google_ads_options":           reflect.TypeOf(GoogleAdsOptions{}),
-		"jira_options":                 reflect.TypeOf(JiraConnectorOptions{}),
-		"kafka_options":                reflect.TypeOf(KafkaOptions{}),
-		"linkedin_ads_options":         reflect.TypeOf(LinkedInAdsOptions{}),
-		"marketo_options":              reflect.TypeOf(MarketoOptions{}),
-		"meta_ads_options":             reflect.TypeOf(MetaMarketingOptions{}),
-		"outlook_options":              reflect.TypeOf(OutlookOptions{}),
-		"rabbitmq_options":             reflect.TypeOf(RabbitmqOptions{}),
-		"reddit_ads_options":           reflect.TypeOf(RedditAdsOptions{}),
-		"sharepoint_options":           reflect.TypeOf(SharepointOptions{}),
-		"smartsheet_options":           reflect.TypeOf(SmartsheetOptions{}),
-		"tiktok_ads_options":           reflect.TypeOf(TikTokAdsOptions{}),
-		"zendesk_support_options":      reflect.TypeOf(ZendeskSupportOptions{}),
+		"adobe_analytics_options":      reflect.TypeFor[AdobeAnalyticsOptions](),
+		"api_source_connector_options": reflect.TypeFor[ApiSourceConnectorOptions](),
+		"confluence_options":           reflect.TypeFor[ConfluenceConnectorOptions](),
+		"gdrive_options":               reflect.TypeFor[GoogleDriveOptions](),
+		"google_ads_options":           reflect.TypeFor[GoogleAdsOptions](),
+		"jira_options":                 reflect.TypeFor[JiraConnectorOptions](),
+		"kafka_options":                reflect.TypeFor[KafkaOptions](),
+		"linkedin_ads_options":         reflect.TypeFor[LinkedInAdsOptions](),
+		"marketo_options":              reflect.TypeFor[MarketoOptions](),
+		"meta_ads_options":             reflect.TypeFor[MetaMarketingOptions](),
+		"onedrive_options":             reflect.TypeFor[OneDriveOptions](),
+		"outlook_options":              reflect.TypeFor[OutlookOptions](),
+		"rabbitmq_options":             reflect.TypeFor[RabbitmqOptions](),
+		"reddit_ads_options":           reflect.TypeFor[RedditAdsOptions](),
+		"sharepoint_options":           reflect.TypeFor[SharepointOptions](),
+		"smartsheet_options":           reflect.TypeFor[SmartsheetOptions](),
+		"tiktok_ads_options":           reflect.TypeFor[TikTokAdsOptions](),
+		"zendesk_support_options":      reflect.TypeFor[ZendeskSupportOptions](),
 	}
 }
 
@@ -1874,6 +2433,7 @@ func (m ConnectorOptions) ToObjectValue(ctx context.Context) basetypes.ObjectVal
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"adobe_analytics_options":      m.AdobeAnalyticsOptions,
 			"api_source_connector_options": m.ApiSourceConnectorOptions,
 			"confluence_options":           m.ConfluenceOptions,
 			"gdrive_options":               m.GdriveOptions,
@@ -1883,6 +2443,7 @@ func (m ConnectorOptions) ToObjectValue(ctx context.Context) basetypes.ObjectVal
 			"linkedin_ads_options":         m.LinkedinAdsOptions,
 			"marketo_options":              m.MarketoOptions,
 			"meta_ads_options":             m.MetaAdsOptions,
+			"onedrive_options":             m.OnedriveOptions,
 			"outlook_options":              m.OutlookOptions,
 			"rabbitmq_options":             m.RabbitmqOptions,
 			"reddit_ads_options":           m.RedditAdsOptions,
@@ -1897,6 +2458,7 @@ func (m ConnectorOptions) ToObjectValue(ctx context.Context) basetypes.ObjectVal
 func (m ConnectorOptions) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"adobe_analytics_options":      AdobeAnalyticsOptions{}.Type(ctx),
 			"api_source_connector_options": ApiSourceConnectorOptions{}.Type(ctx),
 			"confluence_options":           ConfluenceConnectorOptions{}.Type(ctx),
 			"gdrive_options":               GoogleDriveOptions{}.Type(ctx),
@@ -1906,6 +2468,7 @@ func (m ConnectorOptions) Type(ctx context.Context) attr.Type {
 			"linkedin_ads_options":         LinkedInAdsOptions{}.Type(ctx),
 			"marketo_options":              MarketoOptions{}.Type(ctx),
 			"meta_ads_options":             MetaMarketingOptions{}.Type(ctx),
+			"onedrive_options":             OneDriveOptions{}.Type(ctx),
 			"outlook_options":              OutlookOptions{}.Type(ctx),
 			"rabbitmq_options":             RabbitmqOptions{}.Type(ctx),
 			"reddit_ads_options":           RedditAdsOptions{}.Type(ctx),
@@ -1915,6 +2478,31 @@ func (m ConnectorOptions) Type(ctx context.Context) attr.Type {
 			"zendesk_support_options":      ZendeskSupportOptions{}.Type(ctx),
 		},
 	}
+}
+
+// GetAdobeAnalyticsOptions returns the value of the AdobeAnalyticsOptions field in ConnectorOptions as
+// a AdobeAnalyticsOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ConnectorOptions) GetAdobeAnalyticsOptions(ctx context.Context) (AdobeAnalyticsOptions, bool) {
+	var e AdobeAnalyticsOptions
+	if m.AdobeAnalyticsOptions.IsNull() || m.AdobeAnalyticsOptions.IsUnknown() {
+		return e, false
+	}
+	var v AdobeAnalyticsOptions
+	d := m.AdobeAnalyticsOptions.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAdobeAnalyticsOptions sets the value of the AdobeAnalyticsOptions field in ConnectorOptions.
+func (m *ConnectorOptions) SetAdobeAnalyticsOptions(ctx context.Context, v AdobeAnalyticsOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.AdobeAnalyticsOptions = vs
 }
 
 // GetApiSourceConnectorOptions returns the value of the ApiSourceConnectorOptions field in ConnectorOptions as
@@ -2142,6 +2730,31 @@ func (m *ConnectorOptions) SetMetaAdsOptions(ctx context.Context, v MetaMarketin
 	m.MetaAdsOptions = vs
 }
 
+// GetOnedriveOptions returns the value of the OnedriveOptions field in ConnectorOptions as
+// a OneDriveOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ConnectorOptions) GetOnedriveOptions(ctx context.Context) (OneDriveOptions, bool) {
+	var e OneDriveOptions
+	if m.OnedriveOptions.IsNull() || m.OnedriveOptions.IsUnknown() {
+		return e, false
+	}
+	var v OneDriveOptions
+	d := m.OnedriveOptions.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOnedriveOptions sets the value of the OnedriveOptions field in ConnectorOptions.
+func (m *ConnectorOptions) SetOnedriveOptions(ctx context.Context, v OneDriveOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.OnedriveOptions = vs
+}
+
 // GetOutlookOptions returns the value of the OutlookOptions field in ConnectorOptions as
 // a OutlookOptions value.
 // If the field is unknown or null, the boolean return value is false.
@@ -2320,18 +2933,26 @@ func (m *ConnectorOptions) SetZendeskSupportOptions(ctx context.Context, v Zende
 type CreatePipeline struct {
 	// If false, deployment will fail if name conflicts with that of another
 	// pipeline.
+	//
+	// Ignored when `parent_path` is set. A pipeline in a workspace folder must
+	// have a name that is unique within that folder, and creation fails if the
+	// folder already contains an object with the same name.
 	AllowDuplicateNames types.Bool `tfsdk:"allow_duplicate_names"`
-	// Budget policy of this pipeline.
+	// ID (UUID) of the serverless budget policy applied to this pipeline. Only
+	// supported for serverless pipelines.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
-	// A catalog in Unity Catalog to publish data from this pipeline to. If
-	// `target` is specified, tables in this pipeline are published to a
-	// `target` schema inside `catalog` (for example,
-	// `catalog`.`target`.`table`). If `target` is not specified, no data is
-	// published to Unity Catalog.
+	// A catalog in Unity Catalog to publish data from this pipeline to. Tables
+	// are published to the schema set in `schema` (or the legacy `target`)
+	// inside this catalog, for example `catalog`.`schema`.`table`; source code
+	// can also use fully qualified names to write to other schemas and
+	// catalogs. If `catalog` is not specified, the pipeline uses the legacy
+	// Hive metastore.
 	Catalog types.String `tfsdk:"catalog"`
-	// SDP Release Channel that specifies which version to use.
+	// Release channel that selects the pipeline runtime version: `CURRENT` (the
+	// default) or `PREVIEW`, which runs on the upcoming runtime release.
 	Channel types.String `tfsdk:"channel"`
-	// Cluster settings for this pipeline deployment.
+	// Cluster settings for this pipeline deployment. Applies to classic
+	// (non-serverless) pipelines. Omit this field when `serverless` is `true`.
 	Clusters types.List `tfsdk:"clusters"`
 	// String-String configuration for this pipeline execution.
 	Configuration types.Map `tfsdk:"configuration"`
@@ -2345,10 +2966,15 @@ type CreatePipeline struct {
 	// Deployment type of this pipeline.
 	Deployment types.Object `tfsdk:"deployment"`
 	// Whether the pipeline is in Development mode. Defaults to false.
+	//
+	// Deprecated: set development mode for each update instead.
 	Development types.Bool `tfsdk:"development"`
-
+	// If true, no pipeline is created. The response contains the settings that
+	// would be applied, with server defaults filled in, instead of a pipeline
+	// ID.
 	DryRun types.Bool `tfsdk:"dry_run"`
-	// Pipeline product edition.
+	// Pipeline product edition: `CORE`, `PRO`, or `ADVANCED`. Serverless
+	// pipelines require `ADVANCED`.
 	Edition types.String `tfsdk:"edition"`
 	// Environment specification for this pipeline used to install dependencies.
 	Environment types.Object `tfsdk:"environment"`
@@ -2372,6 +2998,12 @@ type CreatePipeline struct {
 	// Key/value map of default parameters to use for pipeline execution.
 	// Maximum total size: 10k characters (JSON format)
 	Parameters types.Map `tfsdk:"parameters"`
+	// Path of the pipeline parent folder in workspace file tree.
+	//
+	// If absent, the pipeline doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
+	ParentPath types.String `tfsdk:"parent_path"`
 	// Whether Photon is enabled for this pipeline.
 	Photon types.Bool `tfsdk:"photon"`
 	// Restart window of this pipeline.
@@ -2380,13 +3012,19 @@ type CreatePipeline struct {
 	// editing the pipeline in the Databricks user interface and it is added to
 	// sys.path when executing Python sources during pipeline execution.
 	RootPath types.String `tfsdk:"root_path"`
-
+	// The user or service principal that the pipeline runs as. If not
+	// specified, the pipeline runs as the user who created the pipeline.
 	RunAs types.Object `tfsdk:"run_as"`
 	// The default schema (database) where tables are read from or published to.
 	Schema types.String `tfsdk:"schema"`
-	// Whether serverless compute is enabled for this pipeline.
+	// Whether serverless compute is enabled for this pipeline. Serverless is
+	// the recommended compute for new pipelines; set this to `true` to run the
+	// pipeline on serverless. For notebook/file pipelines, omitting this field
+	// uses classic compute configured through the `clusters` field. When
+	// `true`, omit `clusters`; Photon is always enabled.
 	Serverless types.Bool `tfsdk:"serverless"`
-	// Serverless compute ID specified by the user for serverless pipelines.
+	// Serverless compute ID specified by the user for serverless pipelines. Use
+	// compute_policy_id instead. Only one of these fields may be set.
 	ServerlessComputeId types.String `tfsdk:"serverless_compute_id"`
 	// DBFS root directory for storing checkpoints and tables.
 	Storage types.String `tfsdk:"storage"`
@@ -2399,6 +3037,8 @@ type CreatePipeline struct {
 	// also specify `catalog`. This legacy field is deprecated for pipeline
 	// creation in favor of the `schema` field.
 	Target types.String `tfsdk:"target"`
+	// Test configuration for this pipeline. Used only by test-only updates.
+	Testing types.Object `tfsdk:"testing"`
 	// Which pipeline trigger to use. Deprecated: Use `continuous` instead.
 	Trigger types.Object `tfsdk:"trigger"`
 	// Usage policy of this pipeline.
@@ -2424,6 +3064,12 @@ func (to *CreatePipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -2517,6 +3163,12 @@ func (to *CreatePipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RestartWindow.IsNull() && !from.RestartWindow.IsUnknown() {
 		if toRestartWindow, ok := to.GetRestartWindow(ctx); ok {
 			if fromRestartWindow, ok := from.GetRestartWindow(ctx); ok {
@@ -2532,6 +3184,21 @@ func (to *CreatePipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 				// Recursively sync the fields of RunAs
 				toRunAs.SyncFieldsDuringCreateOrUpdate(ctx, fromRunAs)
 				to.SetRunAs(ctx, toRunAs)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				// Recursively sync the fields of Testing
+				toTesting.SyncFieldsDuringCreateOrUpdate(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
 			}
 		}
 	}
@@ -2564,6 +3231,12 @@ func (to *CreatePipeline) SyncFieldsDuringRead(ctx context.Context, from CreateP
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -2649,6 +3322,12 @@ func (to *CreatePipeline) SyncFieldsDuringRead(ctx context.Context, from CreateP
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RestartWindow.IsNull() && !from.RestartWindow.IsUnknown() {
 		if toRestartWindow, ok := to.GetRestartWindow(ctx); ok {
 			if fromRestartWindow, ok := from.GetRestartWindow(ctx); ok {
@@ -2662,6 +3341,20 @@ func (to *CreatePipeline) SyncFieldsDuringRead(ctx context.Context, from CreateP
 			if fromRunAs, ok := from.GetRunAs(ctx); ok {
 				toRunAs.SyncFieldsDuringRead(ctx, fromRunAs)
 				to.SetRunAs(ctx, toRunAs)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				toTesting.SyncFieldsDuringRead(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
 			}
 		}
 	}
@@ -2697,6 +3390,7 @@ func (m CreatePipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["notifications"] = attrs["notifications"].SetOptional()
 	attrs["parameters"] = attrs["parameters"].SetOptional()
+	attrs["parent_path"] = attrs["parent_path"].SetOptional()
 	attrs["photon"] = attrs["photon"].SetOptional()
 	attrs["restart_window"] = attrs["restart_window"].SetOptional()
 	attrs["root_path"] = attrs["root_path"].SetOptional()
@@ -2707,6 +3401,7 @@ func (m CreatePipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["storage"] = attrs["storage"].SetOptional()
 	attrs["tags"] = attrs["tags"].SetOptional()
 	attrs["target"] = attrs["target"].SetOptional()
+	attrs["testing"] = attrs["testing"].SetOptional()
 	attrs["trigger"] = attrs["trigger"].SetOptional()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
 
@@ -2722,21 +3417,22 @@ func (m CreatePipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m CreatePipeline) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment{}),
-		"event_log":            reflect.TypeOf(EventLogSpec{}),
-		"filters":              reflect.TypeOf(Filters{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary{}),
-		"notifications":        reflect.TypeOf(Notifications{}),
-		"parameters":           reflect.TypeOf(types.String{}),
-		"restart_window":       reflect.TypeOf(RestartWindow{}),
-		"run_as":               reflect.TypeOf(RunAs{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger{}),
+		"clusters":             reflect.TypeFor[PipelineCluster](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment](),
+		"event_log":            reflect.TypeFor[EventLogSpec](),
+		"filters":              reflect.TypeFor[Filters](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition](),
+		"libraries":            reflect.TypeFor[PipelineLibrary](),
+		"notifications":        reflect.TypeFor[Notifications](),
+		"parameters":           reflect.TypeFor[types.String](),
+		"restart_window":       reflect.TypeFor[RestartWindow](),
+		"run_as":               reflect.TypeFor[RunAs](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting](),
+		"trigger":              reflect.TypeFor[PipelineTrigger](),
 	}
 }
 
@@ -2768,6 +3464,7 @@ func (m CreatePipeline) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 			"name":                  m.Name,
 			"notifications":         m.Notifications,
 			"parameters":            m.Parameters,
+			"parent_path":           m.ParentPath,
 			"photon":                m.Photon,
 			"restart_window":        m.RestartWindow,
 			"root_path":             m.RootPath,
@@ -2778,6 +3475,7 @@ func (m CreatePipeline) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 			"storage":               m.Storage,
 			"tags":                  m.Tags,
 			"target":                m.Target,
+			"testing":               m.Testing,
 			"trigger":               m.Trigger,
 			"usage_policy_id":       m.UsagePolicyId,
 		})
@@ -2818,6 +3516,7 @@ func (m CreatePipeline) Type(ctx context.Context) attr.Type {
 			"parameters": basetypes.MapType{
 				ElemType: types.StringType,
 			},
+			"parent_path":           types.StringType,
 			"photon":                types.BoolType,
 			"restart_window":        RestartWindow{}.Type(ctx),
 			"root_path":             types.StringType,
@@ -2830,6 +3529,7 @@ func (m CreatePipeline) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"target":          types.StringType,
+			"testing":         PipelineTesting{}.Type(ctx),
 			"trigger":         PipelineTrigger{}.Type(ctx),
 			"usage_policy_id": types.StringType,
 		},
@@ -3192,6 +3892,31 @@ func (m *CreatePipeline) SetTags(ctx context.Context, v map[string]types.String)
 	m.Tags = types.MapValueMust(t, vs)
 }
 
+// GetTesting returns the value of the Testing field in CreatePipeline as
+// a PipelineTesting value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreatePipeline) GetTesting(ctx context.Context) (PipelineTesting, bool) {
+	var e PipelineTesting
+	if m.Testing.IsNull() || m.Testing.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTesting
+	d := m.Testing.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTesting sets the value of the Testing field in CreatePipeline.
+func (m *CreatePipeline) SetTesting(ctx context.Context, v PipelineTesting) {
+	vs := v.ToObjectValue(ctx)
+	m.Testing = vs
+}
+
 // GetTrigger returns the value of the Trigger field in CreatePipeline as
 // a PipelineTrigger value.
 // If the field is unknown or null, the boolean return value is false.
@@ -3264,7 +3989,7 @@ func (m CreatePipelineResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreatePipelineResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_settings": reflect.TypeOf(PipelineSpec{}),
+		"effective_settings": reflect.TypeFor[PipelineSpec](),
 	}
 }
 
@@ -3486,6 +4211,108 @@ func (m DataStagingOptions) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A dataset defined by the pipeline.
+type Dataset struct {
+	// The type of the dataset. TABLE is deprecated and never returned.
+	DatasetType types.String `tfsdk:"dataset_type"`
+	// The flows that write to this dataset.
+	InputFlows types.List `tfsdk:"input_flows"`
+	// Whether the dataset is private to the pipeline, i.e. not published to the
+	// catalog.
+	IsPrivate types.Bool `tfsdk:"is_private"`
+}
+
+func (to *Dataset) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Dataset) {
+	if !from.InputFlows.IsNull() && !from.InputFlows.IsUnknown() && to.InputFlows.IsNull() && len(from.InputFlows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputFlows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputFlows = from.InputFlows
+	}
+}
+
+func (to *Dataset) SyncFieldsDuringRead(ctx context.Context, from Dataset) {
+	if !from.InputFlows.IsNull() && !from.InputFlows.IsUnknown() && to.InputFlows.IsNull() && len(from.InputFlows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputFlows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputFlows = from.InputFlows
+	}
+}
+
+func (m Dataset) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["dataset_type"] = attrs["dataset_type"].SetOptional()
+	attrs["input_flows"] = attrs["input_flows"].SetOptional()
+	attrs["is_private"] = attrs["is_private"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Dataset.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Dataset) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"input_flows": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Dataset
+// only implements ToObjectValue() and Type().
+func (m Dataset) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"dataset_type": m.DatasetType,
+			"input_flows":  m.InputFlows,
+			"is_private":   m.IsPrivate,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Dataset) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"dataset_type": types.StringType,
+			"input_flows": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"is_private": types.BoolType,
+		},
+	}
+}
+
+// GetInputFlows returns the value of the InputFlows field in Dataset as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Dataset) GetInputFlows(ctx context.Context) ([]types.String, bool) {
+	if m.InputFlows.IsNull() || m.InputFlows.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.InputFlows.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetInputFlows sets the value of the InputFlows field in Dataset.
+func (m *Dataset) SetInputFlows(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_flows"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.InputFlows = types.ListValueMust(t, vs)
+}
+
 type DeletePipelineRequest struct {
 	// If false, pipeline deletion will not cascade to its datasets (MVs, STs,
 	// Views). By default, this parameter will be true and all tables will be
@@ -3494,7 +4321,7 @@ type DeletePipelineRequest struct {
 	// If true, deletion will proceed even if resource cleanup fails. By
 	// default, deletion will fail if resources cleanup is required but fails.
 	Force types.Bool `tfsdk:"-"`
-
+	// The ID of the pipeline to delete.
 	PipelineId types.String `tfsdk:"-"`
 }
 
@@ -3589,20 +4416,28 @@ func (m DeletePipelineResponse) Type(ctx context.Context) attr.Type {
 }
 
 type EditPipeline struct {
-	// If false, deployment will fail if name has changed and conflicts the name
-	// of another pipeline.
+	// If false, deployment will fail if name has changed and conflicts with the
+	// name of another pipeline.
+	//
+	// Ignored when the pipeline is in a workspace folder or the request sets
+	// `parent_path`. Renaming or moving such a pipeline fails if the target
+	// folder already contains an object with the same name.
 	AllowDuplicateNames types.Bool `tfsdk:"allow_duplicate_names"`
-	// Budget policy of this pipeline.
+	// ID (UUID) of the serverless budget policy applied to this pipeline. Only
+	// supported for serverless pipelines.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
-	// A catalog in Unity Catalog to publish data from this pipeline to. If
-	// `target` is specified, tables in this pipeline are published to a
-	// `target` schema inside `catalog` (for example,
-	// `catalog`.`target`.`table`). If `target` is not specified, no data is
-	// published to Unity Catalog.
+	// A catalog in Unity Catalog to publish data from this pipeline to. Tables
+	// are published to the schema set in `schema` (or the legacy `target`)
+	// inside this catalog, for example `catalog`.`schema`.`table`; source code
+	// can also use fully qualified names to write to other schemas and
+	// catalogs. If `catalog` is not specified, the pipeline uses the legacy
+	// Hive metastore.
 	Catalog types.String `tfsdk:"catalog"`
-	// SDP Release Channel that specifies which version to use.
+	// Release channel that selects the pipeline runtime version: `CURRENT` (the
+	// default) or `PREVIEW`, which runs on the upcoming runtime release.
 	Channel types.String `tfsdk:"channel"`
-	// Cluster settings for this pipeline deployment.
+	// Cluster settings for this pipeline deployment. Applies to classic
+	// (non-serverless) pipelines. Omit this field when `serverless` is `true`.
 	Clusters types.List `tfsdk:"clusters"`
 	// String-String configuration for this pipeline execution.
 	Configuration types.Map `tfsdk:"configuration"`
@@ -3616,8 +4451,11 @@ type EditPipeline struct {
 	// Deployment type of this pipeline.
 	Deployment types.Object `tfsdk:"deployment"`
 	// Whether the pipeline is in Development mode. Defaults to false.
+	//
+	// Deprecated: set development mode for each update instead.
 	Development types.Bool `tfsdk:"development"`
-	// Pipeline product edition.
+	// Pipeline product edition: `CORE`, `PRO`, or `ADVANCED`. Serverless
+	// pipelines require `ADVANCED`.
 	Edition types.String `tfsdk:"edition"`
 	// Environment specification for this pipeline used to install dependencies.
 	Environment types.Object `tfsdk:"environment"`
@@ -3645,6 +4483,12 @@ type EditPipeline struct {
 	// Key/value map of default parameters to use for pipeline execution.
 	// Maximum total size: 10k characters (JSON format)
 	Parameters types.Map `tfsdk:"parameters"`
+	// Path of the pipeline parent folder in workspace file tree.
+	//
+	// If absent, the pipeline doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
+	ParentPath types.String `tfsdk:"parent_path"`
 	// Whether Photon is enabled for this pipeline.
 	Photon types.Bool `tfsdk:"photon"`
 	// Unique identifier for this pipeline.
@@ -3655,13 +4499,18 @@ type EditPipeline struct {
 	// editing the pipeline in the Databricks user interface and it is added to
 	// sys.path when executing Python sources during pipeline execution.
 	RootPath types.String `tfsdk:"root_path"`
-
+	// The user or service principal that the pipeline runs as.
 	RunAs types.Object `tfsdk:"run_as"`
 	// The default schema (database) where tables are read from or published to.
 	Schema types.String `tfsdk:"schema"`
-	// Whether serverless compute is enabled for this pipeline.
+	// Whether serverless compute is enabled for this pipeline. Serverless is
+	// the recommended compute for new pipelines; set this to `true` to run the
+	// pipeline on serverless. For notebook/file pipelines, omitting this field
+	// uses classic compute configured through the `clusters` field. When
+	// `true`, omit `clusters`; Photon is always enabled.
 	Serverless types.Bool `tfsdk:"serverless"`
-	// Serverless compute ID specified by the user for serverless pipelines.
+	// Serverless compute ID specified by the user for serverless pipelines. Use
+	// compute_policy_id instead. Only one of these fields may be set.
 	ServerlessComputeId types.String `tfsdk:"serverless_compute_id"`
 	// DBFS root directory for storing checkpoints and tables.
 	Storage types.String `tfsdk:"storage"`
@@ -3674,6 +4523,8 @@ type EditPipeline struct {
 	// also specify `catalog`. This legacy field is deprecated for pipeline
 	// creation in favor of the `schema` field.
 	Target types.String `tfsdk:"target"`
+	// Test configuration for this pipeline. Used only by test-only updates.
+	Testing types.Object `tfsdk:"testing"`
 	// Which pipeline trigger to use. Deprecated: Use `continuous` instead.
 	Trigger types.Object `tfsdk:"trigger"`
 	// Usage policy of this pipeline.
@@ -3699,6 +4550,12 @@ func (to *EditPipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -3792,6 +4649,12 @@ func (to *EditPipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RestartWindow.IsNull() && !from.RestartWindow.IsUnknown() {
 		if toRestartWindow, ok := to.GetRestartWindow(ctx); ok {
 			if fromRestartWindow, ok := from.GetRestartWindow(ctx); ok {
@@ -3807,6 +4670,21 @@ func (to *EditPipeline) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 				// Recursively sync the fields of RunAs
 				toRunAs.SyncFieldsDuringCreateOrUpdate(ctx, fromRunAs)
 				to.SetRunAs(ctx, toRunAs)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				// Recursively sync the fields of Testing
+				toTesting.SyncFieldsDuringCreateOrUpdate(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
 			}
 		}
 	}
@@ -3839,6 +4717,12 @@ func (to *EditPipeline) SyncFieldsDuringRead(ctx context.Context, from EditPipel
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -3924,6 +4808,12 @@ func (to *EditPipeline) SyncFieldsDuringRead(ctx context.Context, from EditPipel
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RestartWindow.IsNull() && !from.RestartWindow.IsUnknown() {
 		if toRestartWindow, ok := to.GetRestartWindow(ctx); ok {
 			if fromRestartWindow, ok := from.GetRestartWindow(ctx); ok {
@@ -3937,6 +4827,20 @@ func (to *EditPipeline) SyncFieldsDuringRead(ctx context.Context, from EditPipel
 			if fromRunAs, ok := from.GetRunAs(ctx); ok {
 				toRunAs.SyncFieldsDuringRead(ctx, fromRunAs)
 				to.SetRunAs(ctx, toRunAs)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				toTesting.SyncFieldsDuringRead(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
 			}
 		}
 	}
@@ -3972,6 +4876,7 @@ func (m EditPipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["notifications"] = attrs["notifications"].SetOptional()
 	attrs["parameters"] = attrs["parameters"].SetOptional()
+	attrs["parent_path"] = attrs["parent_path"].SetOptional()
 	attrs["photon"] = attrs["photon"].SetOptional()
 	attrs["restart_window"] = attrs["restart_window"].SetOptional()
 	attrs["root_path"] = attrs["root_path"].SetOptional()
@@ -3982,6 +4887,7 @@ func (m EditPipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["storage"] = attrs["storage"].SetOptional()
 	attrs["tags"] = attrs["tags"].SetOptional()
 	attrs["target"] = attrs["target"].SetOptional()
+	attrs["testing"] = attrs["testing"].SetOptional()
 	attrs["trigger"] = attrs["trigger"].SetOptional()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
 	attrs["pipeline_id"] = attrs["pipeline_id"].SetRequired()
@@ -3998,21 +4904,22 @@ func (m EditPipeline) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EditPipeline) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment{}),
-		"event_log":            reflect.TypeOf(EventLogSpec{}),
-		"filters":              reflect.TypeOf(Filters{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary{}),
-		"notifications":        reflect.TypeOf(Notifications{}),
-		"parameters":           reflect.TypeOf(types.String{}),
-		"restart_window":       reflect.TypeOf(RestartWindow{}),
-		"run_as":               reflect.TypeOf(RunAs{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger{}),
+		"clusters":             reflect.TypeFor[PipelineCluster](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment](),
+		"event_log":            reflect.TypeFor[EventLogSpec](),
+		"filters":              reflect.TypeFor[Filters](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition](),
+		"libraries":            reflect.TypeFor[PipelineLibrary](),
+		"notifications":        reflect.TypeFor[Notifications](),
+		"parameters":           reflect.TypeFor[types.String](),
+		"restart_window":       reflect.TypeFor[RestartWindow](),
+		"run_as":               reflect.TypeFor[RunAs](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting](),
+		"trigger":              reflect.TypeFor[PipelineTrigger](),
 	}
 }
 
@@ -4044,6 +4951,7 @@ func (m EditPipeline) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"name":                   m.Name,
 			"notifications":          m.Notifications,
 			"parameters":             m.Parameters,
+			"parent_path":            m.ParentPath,
 			"photon":                 m.Photon,
 			"pipeline_id":            m.PipelineId,
 			"restart_window":         m.RestartWindow,
@@ -4055,6 +4963,7 @@ func (m EditPipeline) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"storage":                m.Storage,
 			"tags":                   m.Tags,
 			"target":                 m.Target,
+			"testing":                m.Testing,
 			"trigger":                m.Trigger,
 			"usage_policy_id":        m.UsagePolicyId,
 		})
@@ -4095,6 +5004,7 @@ func (m EditPipeline) Type(ctx context.Context) attr.Type {
 			"parameters": basetypes.MapType{
 				ElemType: types.StringType,
 			},
+			"parent_path":           types.StringType,
 			"photon":                types.BoolType,
 			"pipeline_id":           types.StringType,
 			"restart_window":        RestartWindow{}.Type(ctx),
@@ -4108,6 +5018,7 @@ func (m EditPipeline) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"target":          types.StringType,
+			"testing":         PipelineTesting{}.Type(ctx),
 			"trigger":         PipelineTrigger{}.Type(ctx),
 			"usage_policy_id": types.StringType,
 		},
@@ -4470,6 +5381,31 @@ func (m *EditPipeline) SetTags(ctx context.Context, v map[string]types.String) {
 	m.Tags = types.MapValueMust(t, vs)
 }
 
+// GetTesting returns the value of the Testing field in EditPipeline as
+// a PipelineTesting value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EditPipeline) GetTesting(ctx context.Context) (PipelineTesting, bool) {
+	var e PipelineTesting
+	if m.Testing.IsNull() || m.Testing.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTesting
+	d := m.Testing.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTesting sets the value of the Testing field in EditPipeline.
+func (m *EditPipeline) SetTesting(ctx context.Context, v PipelineTesting) {
+	vs := v.ToObjectValue(ctx)
+	m.Testing = vs
+}
+
 // GetTrigger returns the value of the Trigger field in EditPipeline as
 // a PipelineTrigger value.
 // If the field is unknown or null, the boolean return value is false.
@@ -4602,7 +5538,7 @@ func (m ErrorDetail) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ErrorDetail) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exceptions": reflect.TypeOf(SerializedException{}),
+		"exceptions": reflect.TypeFor[SerializedException](),
 	}
 }
 
@@ -4826,6 +5762,12 @@ func (to *FileIngestionOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 			}
 		}
 	}
+	if !from.FormatOptions.IsNull() && !from.FormatOptions.IsUnknown() && to.FormatOptions.IsNull() && len(from.FormatOptions.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for FormatOptions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.FormatOptions = from.FormatOptions
+	}
 }
 
 func (to *FileIngestionOptions) SyncFieldsDuringRead(ctx context.Context, from FileIngestionOptions) {
@@ -4846,6 +5788,12 @@ func (to *FileIngestionOptions) SyncFieldsDuringRead(ctx context.Context, from F
 				to.SetFileFilters(ctx, toFileFilters)
 			}
 		}
+	}
+	if !from.FormatOptions.IsNull() && !from.FormatOptions.IsUnknown() && to.FormatOptions.IsNull() && len(from.FormatOptions.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for FormatOptions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.FormatOptions = from.FormatOptions
 	}
 }
 
@@ -4874,8 +5822,8 @@ func (m FileIngestionOptions) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m FileIngestionOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_filters":   reflect.TypeOf(FileFilter{}),
-		"format_options": reflect.TypeOf(types.String{}),
+		"file_filters":   reflect.TypeFor[FileFilter](),
+		"format_options": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5076,8 +6024,8 @@ func (m Filters) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Filters) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclude": reflect.TypeOf(types.String{}),
-		"include": reflect.TypeOf(types.String{}),
+		"exclude": reflect.TypeFor[types.String](),
+		"include": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5157,6 +6105,113 @@ func (m *Filters) SetInclude(ctx context.Context, v []types.String) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["include"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Include = types.ListValueMust(t, vs)
+}
+
+// A flow defined by the pipeline.
+type Flow struct {
+	// The type of the flow. INCREMENTAL is deprecated and never returned.
+	FlowType types.String `tfsdk:"flow_type"`
+	// The datasets of this pipeline this flow reads. Reads outside the pipeline
+	// are not represented.
+	InputDatasets types.List `tfsdk:"input_datasets"`
+	// The dataset this flow writes.
+	OutputDataset types.String `tfsdk:"output_dataset"`
+	// The sink this flow writes.
+	OutputSink types.String `tfsdk:"output_sink"`
+}
+
+func (to *Flow) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Flow) {
+	if !from.InputDatasets.IsNull() && !from.InputDatasets.IsUnknown() && to.InputDatasets.IsNull() && len(from.InputDatasets.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputDatasets, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputDatasets = from.InputDatasets
+	}
+}
+
+func (to *Flow) SyncFieldsDuringRead(ctx context.Context, from Flow) {
+	if !from.InputDatasets.IsNull() && !from.InputDatasets.IsUnknown() && to.InputDatasets.IsNull() && len(from.InputDatasets.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputDatasets, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputDatasets = from.InputDatasets
+	}
+}
+
+func (m Flow) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["flow_type"] = attrs["flow_type"].SetOptional()
+	attrs["input_datasets"] = attrs["input_datasets"].SetOptional()
+	attrs["output_dataset"] = attrs["output_dataset"].SetOptional()
+	attrs["output_sink"] = attrs["output_sink"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Flow.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Flow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"input_datasets": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Flow
+// only implements ToObjectValue() and Type().
+func (m Flow) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"flow_type":      m.FlowType,
+			"input_datasets": m.InputDatasets,
+			"output_dataset": m.OutputDataset,
+			"output_sink":    m.OutputSink,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Flow) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"flow_type": types.StringType,
+			"input_datasets": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"output_dataset": types.StringType,
+			"output_sink":    types.StringType,
+		},
+	}
+}
+
+// GetInputDatasets returns the value of the InputDatasets field in Flow as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Flow) GetInputDatasets(ctx context.Context) ([]types.String, bool) {
+	if m.InputDatasets.IsNull() || m.InputDatasets.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.InputDatasets.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetInputDatasets sets the value of the InputDatasets field in Flow.
+func (m *Flow) SetInputDatasets(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_datasets"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.InputDatasets = types.ListValueMust(t, vs)
 }
 
 type GetPipelinePermissionLevelsRequest struct {
@@ -5270,7 +6325,7 @@ func (m GetPipelinePermissionLevelsResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m GetPipelinePermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(PipelinePermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[PipelinePermissionsDescription](),
 	}
 }
 
@@ -5371,6 +6426,7 @@ func (m GetPipelinePermissionsRequest) Type(ctx context.Context) attr.Type {
 }
 
 type GetPipelineRequest struct {
+	// The ID of the pipeline.
 	PipelineId types.String `tfsdk:"-"`
 }
 
@@ -5428,7 +6484,8 @@ type GetPipelineResponse struct {
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
 	// Publishing mode of the pipeline
 	EffectivePublishingMode types.String `tfsdk:"effective_publishing_mode"`
-	// Serverless compute ID resolved for the pipeline.
+	// Serverless compute ID resolved for the pipeline. For the equivalent
+	// compute policy ID, use effective_compute_policy_id.
 	EffectiveServerlessComputeId types.String `tfsdk:"effective_serverless_compute_id"`
 	// The health of a pipeline.
 	Health types.String `tfsdk:"health"`
@@ -5478,6 +6535,12 @@ func (to *GetPipelineResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Contex
 			}
 		}
 	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RunAs.IsNull() && !from.RunAs.IsUnknown() {
 		if toRunAs, ok := to.GetRunAs(ctx); ok {
 			if fromRunAs, ok := from.GetRunAs(ctx); ok {
@@ -5516,6 +6579,12 @@ func (to *GetPipelineResponse) SyncFieldsDuringRead(ctx context.Context, from Ge
 				to.SetLatestUpdates(ctx, toLatestUpdates)
 			}
 		}
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
 	}
 	if !from.RunAs.IsNull() && !from.RunAs.IsUnknown() {
 		if toRunAs, ok := to.GetRunAs(ctx); ok {
@@ -5565,10 +6634,10 @@ func (m GetPipelineResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m GetPipelineResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_updates": reflect.TypeOf(UpdateStateInfo{}),
-		"parameters":     reflect.TypeOf(types.String{}),
-		"run_as":         reflect.TypeOf(RunAs{}),
-		"spec":           reflect.TypeOf(PipelineSpec{}),
+		"latest_updates": reflect.TypeFor[UpdateStateInfo](),
+		"parameters":     reflect.TypeFor[types.String](),
+		"run_as":         reflect.TypeFor[RunAs](),
+		"spec":           reflect.TypeFor[PipelineSpec](),
 	}
 }
 
@@ -5824,7 +6893,7 @@ func (m GetUpdateResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GetUpdateResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"update": reflect.TypeOf(UpdateInfo{}),
+		"update": reflect.TypeFor[UpdateInfo](),
 	}
 }
 
@@ -6015,9 +7084,9 @@ func (m GoogleAdsCustomReportOptions) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GoogleAdsCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metrics":         reflect.TypeOf(types.String{}),
-		"resource_fields": reflect.TypeOf(types.String{}),
-		"segments":        reflect.TypeOf(types.String{}),
+		"metrics":         reflect.TypeFor[types.String](),
+		"resource_fields": reflect.TypeFor[types.String](),
+		"segments":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6195,7 +7264,7 @@ func (m GoogleAdsOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m GoogleAdsOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(GoogleAdsCustomReportOptions{}),
+		"custom_report_options": reflect.TypeFor[GoogleAdsCustomReportOptions](),
 	}
 }
 
@@ -6298,7 +7367,7 @@ func (m GoogleDriveOptions) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m GoogleDriveOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_ingestion_options": reflect.TypeOf(FileIngestionOptions{}),
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions](),
 	}
 }
 
@@ -6349,6 +7418,206 @@ func (m *GoogleDriveOptions) GetFileIngestionOptions(ctx context.Context) (FileI
 func (m *GoogleDriveOptions) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions) {
 	vs := v.ToObjectValue(ctx)
 	m.FileIngestionOptions = vs
+}
+
+// One element of a pipeline update's graph: a dataset, sink or flow.
+type GraphElement struct {
+	// Set when the element is a dataset defined by the pipeline; see
+	// Dataset.dataset_type.
+	Dataset types.Object `tfsdk:"dataset"`
+	// Set when the element is a flow: a query that reads data and writes to one
+	// dataset or sink. Every flow is returned as an element, including the flow
+	// that defines a materialized view or view.
+	Flow types.Object `tfsdk:"flow"`
+	// Always set. Fully qualified and unquoted, e.g. `main.sales.orders`, when
+	// the pipeline qualifies the element. Unique among elements of the same
+	// kind.
+	Identifier types.String `tfsdk:"identifier"`
+	// Set when the element is a sink: an external destination written by the
+	// pipeline, such as a Kafka topic or Delta table.
+	Sink types.Object `tfsdk:"sink"`
+}
+
+func (to *GraphElement) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GraphElement) {
+	if !from.Dataset.IsNull() && !from.Dataset.IsUnknown() {
+		if toDataset, ok := to.GetDataset(ctx); ok {
+			if fromDataset, ok := from.GetDataset(ctx); ok {
+				// Recursively sync the fields of Dataset
+				toDataset.SyncFieldsDuringCreateOrUpdate(ctx, fromDataset)
+				to.SetDataset(ctx, toDataset)
+			}
+		}
+	}
+	if !from.Flow.IsNull() && !from.Flow.IsUnknown() {
+		if toFlow, ok := to.GetFlow(ctx); ok {
+			if fromFlow, ok := from.GetFlow(ctx); ok {
+				// Recursively sync the fields of Flow
+				toFlow.SyncFieldsDuringCreateOrUpdate(ctx, fromFlow)
+				to.SetFlow(ctx, toFlow)
+			}
+		}
+	}
+	if !from.Sink.IsNull() && !from.Sink.IsUnknown() {
+		if toSink, ok := to.GetSink(ctx); ok {
+			if fromSink, ok := from.GetSink(ctx); ok {
+				// Recursively sync the fields of Sink
+				toSink.SyncFieldsDuringCreateOrUpdate(ctx, fromSink)
+				to.SetSink(ctx, toSink)
+			}
+		}
+	}
+}
+
+func (to *GraphElement) SyncFieldsDuringRead(ctx context.Context, from GraphElement) {
+	if !from.Dataset.IsNull() && !from.Dataset.IsUnknown() {
+		if toDataset, ok := to.GetDataset(ctx); ok {
+			if fromDataset, ok := from.GetDataset(ctx); ok {
+				toDataset.SyncFieldsDuringRead(ctx, fromDataset)
+				to.SetDataset(ctx, toDataset)
+			}
+		}
+	}
+	if !from.Flow.IsNull() && !from.Flow.IsUnknown() {
+		if toFlow, ok := to.GetFlow(ctx); ok {
+			if fromFlow, ok := from.GetFlow(ctx); ok {
+				toFlow.SyncFieldsDuringRead(ctx, fromFlow)
+				to.SetFlow(ctx, toFlow)
+			}
+		}
+	}
+	if !from.Sink.IsNull() && !from.Sink.IsUnknown() {
+		if toSink, ok := to.GetSink(ctx); ok {
+			if fromSink, ok := from.GetSink(ctx); ok {
+				toSink.SyncFieldsDuringRead(ctx, fromSink)
+				to.SetSink(ctx, toSink)
+			}
+		}
+	}
+}
+
+func (m GraphElement) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["dataset"] = attrs["dataset"].SetOptional()
+	attrs["flow"] = attrs["flow"].SetOptional()
+	attrs["identifier"] = attrs["identifier"].SetOptional()
+	attrs["sink"] = attrs["sink"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GraphElement.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GraphElement) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"dataset": reflect.TypeFor[Dataset](),
+		"flow":    reflect.TypeFor[Flow](),
+		"sink":    reflect.TypeFor[Sink](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GraphElement
+// only implements ToObjectValue() and Type().
+func (m GraphElement) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"dataset":    m.Dataset,
+			"flow":       m.Flow,
+			"identifier": m.Identifier,
+			"sink":       m.Sink,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GraphElement) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"dataset":    Dataset{}.Type(ctx),
+			"flow":       Flow{}.Type(ctx),
+			"identifier": types.StringType,
+			"sink":       Sink{}.Type(ctx),
+		},
+	}
+}
+
+// GetDataset returns the value of the Dataset field in GraphElement as
+// a Dataset value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *GraphElement) GetDataset(ctx context.Context) (Dataset, bool) {
+	var e Dataset
+	if m.Dataset.IsNull() || m.Dataset.IsUnknown() {
+		return e, false
+	}
+	var v Dataset
+	d := m.Dataset.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDataset sets the value of the Dataset field in GraphElement.
+func (m *GraphElement) SetDataset(ctx context.Context, v Dataset) {
+	vs := v.ToObjectValue(ctx)
+	m.Dataset = vs
+}
+
+// GetFlow returns the value of the Flow field in GraphElement as
+// a Flow value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *GraphElement) GetFlow(ctx context.Context) (Flow, bool) {
+	var e Flow
+	if m.Flow.IsNull() || m.Flow.IsUnknown() {
+		return e, false
+	}
+	var v Flow
+	d := m.Flow.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFlow sets the value of the Flow field in GraphElement.
+func (m *GraphElement) SetFlow(ctx context.Context, v Flow) {
+	vs := v.ToObjectValue(ctx)
+	m.Flow = vs
+}
+
+// GetSink returns the value of the Sink field in GraphElement as
+// a Sink value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *GraphElement) GetSink(ctx context.Context) (Sink, bool) {
+	var e Sink
+	if m.Sink.IsNull() || m.Sink.IsUnknown() {
+		return e, false
+	}
+	var v Sink
+	d := m.Sink.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSink sets the value of the Sink field in GraphElement.
+func (m *GraphElement) SetSink(ctx context.Context, v Sink) {
+	vs := v.ToObjectValue(ctx)
+	m.Sink = vs
 }
 
 type IngestionConfig struct {
@@ -6434,9 +7703,9 @@ func (m IngestionConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m IngestionConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"report": reflect.TypeOf(ReportSpec{}),
-		"schema": reflect.TypeOf(SchemaSpec{}),
-		"table":  reflect.TypeOf(TableSpec{}),
+		"report": reflect.TypeFor[ReportSpec](),
+		"schema": reflect.TypeFor[SchemaSpec](),
+		"table":  reflect.TypeFor[TableSpec](),
 	}
 }
 
@@ -6606,7 +7875,7 @@ func (m IngestionGatewayPipelineDefinition) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m IngestionGatewayPipelineDefinition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connection_parameters": reflect.TypeOf(ConnectionParameters{}),
+		"connection_parameters": reflect.TypeFor[ConnectionParameters](),
 	}
 }
 
@@ -6874,11 +8143,11 @@ func (m IngestionPipelineDefinition) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m IngestionPipelineDefinition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_staging_options":  reflect.TypeOf(DataStagingOptions{}),
-		"full_refresh_window":   reflect.TypeOf(OperationTimeWindow{}),
-		"objects":               reflect.TypeOf(IngestionConfig{}),
-		"source_configurations": reflect.TypeOf(SourceConfig{}),
-		"table_configuration":   reflect.TypeOf(TableSpecificConfig{}),
+		"data_staging_options":  reflect.TypeFor[DataStagingOptions](),
+		"full_refresh_window":   reflect.TypeFor[OperationTimeWindow](),
+		"objects":               reflect.TypeFor[IngestionConfig](),
+		"source_configurations": reflect.TypeFor[SourceConfig](),
+		"table_configuration":   reflect.TypeFor[TableSpecificConfig](),
 	}
 }
 
@@ -7126,7 +8395,7 @@ func (m IngestionPipelineDefinitionFanoutOptions) ApplySchemaCustomizations(attr
 // SDK values.
 func (m IngestionPipelineDefinitionFanoutOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"transforms": reflect.TypeOf(Transformer{}),
+		"transforms": reflect.TypeFor[Transformer](),
 	}
 }
 
@@ -7244,7 +8513,7 @@ func (m IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig)
 // SDK values.
 func (m IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cursor_columns": reflect.TypeOf(types.String{}),
+		"cursor_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7318,6 +8587,12 @@ type IngestionPipelineDefinitionWorkdayReportParameters struct {
 }
 
 func (to *IngestionPipelineDefinitionWorkdayReportParameters) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IngestionPipelineDefinitionWorkdayReportParameters) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.ReportParameters.IsNull() && !from.ReportParameters.IsUnknown() && to.ReportParameters.IsNull() && len(from.ReportParameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for ReportParameters, and the deserialized field value is Null,
@@ -7340,6 +8615,12 @@ func (to *IngestionPipelineDefinitionWorkdayReportParameters) SyncFieldsDuringCr
 }
 
 func (to *IngestionPipelineDefinitionWorkdayReportParameters) SyncFieldsDuringRead(ctx context.Context, from IngestionPipelineDefinitionWorkdayReportParameters) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.ReportParameters.IsNull() && !from.ReportParameters.IsUnknown() && to.ReportParameters.IsNull() && len(from.ReportParameters.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for ReportParameters, and the deserialized field value is Null,
@@ -7377,8 +8658,8 @@ func (m IngestionPipelineDefinitionWorkdayReportParameters) ApplySchemaCustomiza
 // SDK values.
 func (m IngestionPipelineDefinitionWorkdayReportParameters) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":        reflect.TypeOf(types.String{}),
-		"report_parameters": reflect.TypeOf(IngestionPipelineDefinitionWorkdayReportParametersQueryKeyValue{}),
+		"parameters":        reflect.TypeFor[types.String](),
+		"report_parameters": reflect.TypeFor[IngestionPipelineDefinitionWorkdayReportParametersQueryKeyValue](),
 	}
 }
 
@@ -7558,7 +8839,7 @@ func (m JiraConnectorOptions) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m JiraConnectorOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"include_jira_spaces": reflect.TypeOf(types.String{}),
+		"include_jira_spaces": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7704,6 +8985,12 @@ type KafkaOptions struct {
 }
 
 func (to *KafkaOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from KafkaOptions) {
+	if !from.ClientConfig.IsNull() && !from.ClientConfig.IsUnknown() && to.ClientConfig.IsNull() && len(from.ClientConfig.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for ClientConfig, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.ClientConfig = from.ClientConfig
+	}
 	if !from.KeyTransformer.IsNull() && !from.KeyTransformer.IsUnknown() {
 		if toKeyTransformer, ok := to.GetKeyTransformer(ctx); ok {
 			if fromKeyTransformer, ok := from.GetKeyTransformer(ctx); ok {
@@ -7731,6 +9018,12 @@ func (to *KafkaOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 }
 
 func (to *KafkaOptions) SyncFieldsDuringRead(ctx context.Context, from KafkaOptions) {
+	if !from.ClientConfig.IsNull() && !from.ClientConfig.IsUnknown() && to.ClientConfig.IsNull() && len(from.ClientConfig.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for ClientConfig, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.ClientConfig = from.ClientConfig
+	}
 	if !from.KeyTransformer.IsNull() && !from.KeyTransformer.IsUnknown() {
 		if toKeyTransformer, ok := to.GetKeyTransformer(ctx); ok {
 			if fromKeyTransformer, ok := from.GetKeyTransformer(ctx); ok {
@@ -7776,10 +9069,10 @@ func (m KafkaOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m KafkaOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"client_config":     reflect.TypeOf(types.String{}),
-		"key_transformer":   reflect.TypeOf(Transformer{}),
-		"topics":            reflect.TypeOf(types.String{}),
-		"value_transformer": reflect.TypeOf(Transformer{}),
+		"client_config":     reflect.TypeFor[types.String](),
+		"key_transformer":   reflect.TypeFor[Transformer](),
+		"topics":            reflect.TypeFor[types.String](),
+		"value_transformer": reflect.TypeFor[Transformer](),
 	}
 }
 
@@ -7982,7 +9275,7 @@ func (m LinkedInAdsOptions) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m LinkedInAdsOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(LinkedInAdsOptionsLinkedInAdsCustomReportOptions{}),
+		"custom_report_options": reflect.TypeFor[LinkedInAdsOptionsLinkedInAdsCustomReportOptions](),
 	}
 }
 
@@ -8105,8 +9398,8 @@ func (m LinkedInAdsOptionsLinkedInAdsCustomReportOptions) ApplySchemaCustomizati
 // SDK values.
 func (m LinkedInAdsOptionsLinkedInAdsCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entity_granularity": reflect.TypeOf(types.String{}),
-		"metrics":            reflect.TypeOf(types.String{}),
+		"entity_granularity": reflect.TypeFor[types.String](),
+		"metrics":            reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8192,6 +9485,194 @@ func (m *LinkedInAdsOptionsLinkedInAdsCustomReportOptions) SetMetrics(ctx contex
 	m.Metrics = types.ListValueMust(t, vs)
 }
 
+type ListGraphElementsRequest struct {
+	// Maximum number of elements to return in one page. The server picks a
+	// default when unset and caps larger values.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Page token from a previous response's next_page_token. pipeline_id and
+	// update_id must match the request that returned the token.
+	PageToken types.String `tfsdk:"-"`
+	// ID of the pipeline.
+	PipelineId types.String `tfsdk:"-"`
+	// ID of the pipeline update. The update must have completed.
+	UpdateId types.String `tfsdk:"-"`
+}
+
+func (to *ListGraphElementsRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListGraphElementsRequest) {
+}
+
+func (to *ListGraphElementsRequest) SyncFieldsDuringRead(ctx context.Context, from ListGraphElementsRequest) {
+}
+
+func (m ListGraphElementsRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["pipeline_id"] = attrs["pipeline_id"].SetRequired()
+	attrs["update_id"] = attrs["update_id"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListGraphElementsRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListGraphElementsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListGraphElementsRequest
+// only implements ToObjectValue() and Type().
+func (m ListGraphElementsRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":   m.PageSize,
+			"page_token":  m.PageToken,
+			"pipeline_id": m.PipelineId,
+			"update_id":   m.UpdateId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListGraphElementsRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":   types.Int64Type,
+			"page_token":  types.StringType,
+			"pipeline_id": types.StringType,
+			"update_id":   types.StringType,
+		},
+	}
+}
+
+// Response of ListGraphElements.
+type ListGraphElementsResponse struct {
+	// The graph elements. Across the pages of one request, each element is
+	// returned exactly once. An element's inputs can reference elements on any
+	// page.
+	GraphElements types.List `tfsdk:"graph_elements"`
+	// Token to retrieve the next page of elements. Unset on the last page.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListGraphElementsResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListGraphElementsResponse) {
+	if !from.GraphElements.IsNull() && !from.GraphElements.IsUnknown() && to.GraphElements.IsNull() && len(from.GraphElements.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for GraphElements, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.GraphElements = from.GraphElements
+	}
+	if !from.GraphElements.IsNull() && !from.GraphElements.IsUnknown() {
+		if toGraphElements, ok := to.GetGraphElements(ctx); ok {
+			if fromGraphElements, ok := from.GetGraphElements(ctx); ok {
+				// Recursively sync the fields of each GraphElements element by position.
+				for i := range toGraphElements {
+					if i < len(fromGraphElements) {
+						toGraphElements[i].SyncFieldsDuringCreateOrUpdate(ctx, fromGraphElements[i])
+					}
+				}
+				to.SetGraphElements(ctx, toGraphElements)
+			}
+		}
+	}
+}
+
+func (to *ListGraphElementsResponse) SyncFieldsDuringRead(ctx context.Context, from ListGraphElementsResponse) {
+	if !from.GraphElements.IsNull() && !from.GraphElements.IsUnknown() && to.GraphElements.IsNull() && len(from.GraphElements.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for GraphElements, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.GraphElements = from.GraphElements
+	}
+	if !from.GraphElements.IsNull() && !from.GraphElements.IsUnknown() {
+		if toGraphElements, ok := to.GetGraphElements(ctx); ok {
+			if fromGraphElements, ok := from.GetGraphElements(ctx); ok {
+				for i := range toGraphElements {
+					if i < len(fromGraphElements) {
+						toGraphElements[i].SyncFieldsDuringRead(ctx, fromGraphElements[i])
+					}
+				}
+				to.SetGraphElements(ctx, toGraphElements)
+			}
+		}
+	}
+}
+
+func (m ListGraphElementsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["graph_elements"] = attrs["graph_elements"].SetOptional()
+	attrs["next_page_token"] = attrs["next_page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListGraphElementsResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListGraphElementsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"graph_elements": reflect.TypeFor[GraphElement](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListGraphElementsResponse
+// only implements ToObjectValue() and Type().
+func (m ListGraphElementsResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"graph_elements":  m.GraphElements,
+			"next_page_token": m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListGraphElementsResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"graph_elements": basetypes.ListType{
+				ElemType: GraphElement{}.Type(ctx),
+			},
+			"next_page_token": types.StringType,
+		},
+	}
+}
+
+// GetGraphElements returns the value of the GraphElements field in ListGraphElementsResponse as
+// a slice of GraphElement values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListGraphElementsResponse) GetGraphElements(ctx context.Context) ([]GraphElement, bool) {
+	if m.GraphElements.IsNull() || m.GraphElements.IsUnknown() {
+		return nil, false
+	}
+	var v []GraphElement
+	d := m.GraphElements.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetGraphElements sets the value of the GraphElements field in ListGraphElementsResponse.
+func (m *ListGraphElementsResponse) SetGraphElements(ctx context.Context, v []GraphElement) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["graph_elements"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.GraphElements = types.ListValueMust(t, vs)
+}
+
 type ListPipelineEventsRequest struct {
 	// Criteria to select a subset of results, expressed using a SQL-like
 	// syntax. The supported filters are: 1. level='INFO' (or WARN or ERROR) 2.
@@ -8255,7 +9736,7 @@ func (m ListPipelineEventsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListPipelineEventsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8384,7 +9865,7 @@ func (m ListPipelineEventsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListPipelineEventsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events": reflect.TypeOf(PipelineEvent{}),
+		"events": reflect.TypeFor[PipelineEvent](),
 	}
 }
 
@@ -8457,8 +9938,8 @@ type ListPipelinesRequest struct {
 	// 25. The maximum value is 100. An error is returned if the value of
 	// max_results is greater than 100.
 	MaxResults types.Int64 `tfsdk:"-"`
-	// A list of strings specifying the order of results. Supported order_by
-	// fields are id and name. The default is id asc. This field is optional.
+	// A list of strings specifying the order of results. The supported order_by
+	// field is id. The default is id asc. This field is optional.
 	OrderBy types.List `tfsdk:"-"`
 	// Page token returned by previous call
 	PageToken types.String `tfsdk:"-"`
@@ -8500,7 +9981,7 @@ func (m ListPipelinesRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListPipelinesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"order_by": reflect.TypeOf(types.String{}),
+		"order_by": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8624,7 +10105,7 @@ func (m ListPipelinesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListPipelinesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statuses": reflect.TypeOf(PipelineStateInfo{}),
+		"statuses": reflect.TypeFor[PipelineStateInfo](),
 	}
 }
 
@@ -8748,7 +10229,7 @@ type ListUpdatesResponse struct {
 	// If present, then this token can be used in a subsequent request to fetch
 	// the previous page.
 	PrevPageToken types.String `tfsdk:"prev_page_token"`
-
+	// The updates for the pipeline, ordered with the newest update first.
 	Updates types.List `tfsdk:"updates"`
 }
 
@@ -8812,7 +10293,7 @@ func (m ListUpdatesResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListUpdatesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updates": reflect.TypeOf(UpdateInfo{}),
+		"updates": reflect.TypeFor[UpdateInfo](),
 	}
 }
 
@@ -9078,10 +10559,10 @@ func (m MetaMarketingOptions) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m MetaMarketingOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_attribution_windows": reflect.TypeOf(types.String{}),
-		"action_breakdowns":          reflect.TypeOf(types.String{}),
-		"breakdowns":                 reflect.TypeOf(types.String{}),
-		"custom_report_options":      reflect.TypeOf(MetaMarketingOptionsMetaMarketingCustomReportOptions{}),
+		"action_attribution_windows": reflect.TypeFor[types.String](),
+		"action_breakdowns":          reflect.TypeFor[types.String](),
+		"breakdowns":                 reflect.TypeFor[types.String](),
+		"custom_report_options":      reflect.TypeFor[MetaMarketingOptionsMetaMarketingCustomReportOptions](),
 	}
 }
 
@@ -9314,9 +10795,9 @@ func (m MetaMarketingOptionsMetaMarketingCustomReportOptions) ApplySchemaCustomi
 // SDK values.
 func (m MetaMarketingOptionsMetaMarketingCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_attribution_windows": reflect.TypeOf(types.String{}),
-		"action_breakdowns":          reflect.TypeOf(types.String{}),
-		"breakdowns":                 reflect.TypeOf(types.String{}),
+		"action_attribution_windows": reflect.TypeFor[types.String](),
+		"action_breakdowns":          reflect.TypeFor[types.String](),
+		"breakdowns":                 reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9541,8 +11022,8 @@ func (m Notifications) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Notifications) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alerts":           reflect.TypeOf(types.String{}),
-		"email_recipients": reflect.TypeOf(types.String{}),
+		"alerts":           reflect.TypeFor[types.String](),
+		"email_recipients": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9624,6 +11105,109 @@ func (m *Notifications) SetEmailRecipients(ctx context.Context, v []types.String
 	m.EmailRecipients = types.ListValueMust(t, vs)
 }
 
+type OneDriveOptions struct {
+	// (Optional) The type of OneDrive entity to ingest. If not specified,
+	// defaults to FILE.
+	EntityType types.String `tfsdk:"entity_type"`
+	// (Optional) File ingestion options for processing files.
+	FileIngestionOptions types.Object `tfsdk:"file_ingestion_options"`
+	// Required. The OneDrive URL.
+	Url types.String `tfsdk:"url"`
+}
+
+func (to *OneDriveOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from OneDriveOptions) {
+	if !from.FileIngestionOptions.IsNull() && !from.FileIngestionOptions.IsUnknown() {
+		if toFileIngestionOptions, ok := to.GetFileIngestionOptions(ctx); ok {
+			if fromFileIngestionOptions, ok := from.GetFileIngestionOptions(ctx); ok {
+				// Recursively sync the fields of FileIngestionOptions
+				toFileIngestionOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromFileIngestionOptions)
+				to.SetFileIngestionOptions(ctx, toFileIngestionOptions)
+			}
+		}
+	}
+}
+
+func (to *OneDriveOptions) SyncFieldsDuringRead(ctx context.Context, from OneDriveOptions) {
+	if !from.FileIngestionOptions.IsNull() && !from.FileIngestionOptions.IsUnknown() {
+		if toFileIngestionOptions, ok := to.GetFileIngestionOptions(ctx); ok {
+			if fromFileIngestionOptions, ok := from.GetFileIngestionOptions(ctx); ok {
+				toFileIngestionOptions.SyncFieldsDuringRead(ctx, fromFileIngestionOptions)
+				to.SetFileIngestionOptions(ctx, toFileIngestionOptions)
+			}
+		}
+	}
+}
+
+func (m OneDriveOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["entity_type"] = attrs["entity_type"].SetOptional()
+	attrs["file_ingestion_options"] = attrs["file_ingestion_options"].SetOptional()
+	attrs["url"] = attrs["url"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in OneDriveOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m OneDriveOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, OneDriveOptions
+// only implements ToObjectValue() and Type().
+func (m OneDriveOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"entity_type":            m.EntityType,
+			"file_ingestion_options": m.FileIngestionOptions,
+			"url":                    m.Url,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m OneDriveOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"entity_type":            types.StringType,
+			"file_ingestion_options": FileIngestionOptions{}.Type(ctx),
+			"url":                    types.StringType,
+		},
+	}
+}
+
+// GetFileIngestionOptions returns the value of the FileIngestionOptions field in OneDriveOptions as
+// a FileIngestionOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *OneDriveOptions) GetFileIngestionOptions(ctx context.Context) (FileIngestionOptions, bool) {
+	var e FileIngestionOptions
+	if m.FileIngestionOptions.IsNull() || m.FileIngestionOptions.IsUnknown() {
+		return e, false
+	}
+	var v FileIngestionOptions
+	d := m.FileIngestionOptions.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFileIngestionOptions sets the value of the FileIngestionOptions field in OneDriveOptions.
+func (m *OneDriveOptions) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.FileIngestionOptions = vs
+}
+
 // Proto representing a window
 type OperationTimeWindow struct {
 	// Days of week in which the window is allowed to happen If not specified
@@ -9673,7 +11257,7 @@ func (m OperationTimeWindow) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m OperationTimeWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"days_of_week": reflect.TypeOf(types.String{}),
+		"days_of_week": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10045,13 +11629,13 @@ func (m OutlookOptions) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m OutlookOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"folder_filter":     reflect.TypeOf(types.String{}),
-		"include_folders":   reflect.TypeOf(types.String{}),
-		"include_mailboxes": reflect.TypeOf(types.String{}),
-		"include_senders":   reflect.TypeOf(types.String{}),
-		"include_subjects":  reflect.TypeOf(types.String{}),
-		"sender_filter":     reflect.TypeOf(types.String{}),
-		"subject_filter":    reflect.TypeOf(types.String{}),
+		"folder_filter":     reflect.TypeFor[types.String](),
+		"include_folders":   reflect.TypeFor[types.String](),
+		"include_mailboxes": reflect.TypeFor[types.String](),
+		"include_senders":   reflect.TypeFor[types.String](),
+		"include_subjects":  reflect.TypeFor[types.String](),
+		"sender_filter":     reflect.TypeFor[types.String](),
+		"subject_filter":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10475,7 +12059,7 @@ func (m PipelineAccessControlResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m PipelineAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(PipelinePermission{}),
+		"all_permissions": reflect.TypeFor[PipelinePermission](),
 	}
 }
 
@@ -10671,6 +12255,12 @@ func (to *PipelineCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.GcpAttributes.IsNull() && !from.GcpAttributes.IsUnknown() {
 		if toGcpAttributes, ok := to.GetGcpAttributes(ctx); ok {
 			if fromGcpAttributes, ok := from.GetGcpAttributes(ctx); ok {
@@ -10698,6 +12288,18 @@ func (to *PipelineCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -10740,6 +12342,12 @@ func (to *PipelineCluster) SyncFieldsDuringRead(ctx context.Context, from Pipeli
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.GcpAttributes.IsNull() && !from.GcpAttributes.IsUnknown() {
 		if toGcpAttributes, ok := to.GetGcpAttributes(ctx); ok {
 			if fromGcpAttributes, ok := from.GetGcpAttributes(ctx); ok {
@@ -10765,6 +12373,18 @@ func (to *PipelineCluster) SyncFieldsDuringRead(ctx context.Context, from Pipeli
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -10807,16 +12427,16 @@ func (m PipelineCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PipelineCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":        reflect.TypeOf(PipelineClusterAutoscale{}),
-		"aws_attributes":   reflect.TypeOf(compute_tf.AwsAttributes{}),
-		"azure_attributes": reflect.TypeOf(compute_tf.AzureAttributes{}),
-		"cluster_log_conf": reflect.TypeOf(compute_tf.ClusterLogConf{}),
-		"custom_tags":      reflect.TypeOf(types.String{}),
-		"gcp_attributes":   reflect.TypeOf(compute_tf.GcpAttributes{}),
-		"init_scripts":     reflect.TypeOf(compute_tf.InitScriptInfo{}),
-		"spark_conf":       reflect.TypeOf(types.String{}),
-		"spark_env_vars":   reflect.TypeOf(types.String{}),
-		"ssh_public_keys":  reflect.TypeOf(types.String{}),
+		"autoscale":        reflect.TypeFor[PipelineClusterAutoscale](),
+		"aws_attributes":   reflect.TypeFor[compute_tf.AwsAttributes](),
+		"azure_attributes": reflect.TypeFor[compute_tf.AzureAttributes](),
+		"cluster_log_conf": reflect.TypeFor[compute_tf.ClusterLogConf](),
+		"custom_tags":      reflect.TypeFor[types.String](),
+		"gcp_attributes":   reflect.TypeFor[compute_tf.GcpAttributes](),
+		"init_scripts":     reflect.TypeFor[compute_tf.InitScriptInfo](),
+		"spark_conf":       reflect.TypeFor[types.String](),
+		"spark_env_vars":   reflect.TypeFor[types.String](),
+		"ssh_public_keys":  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11397,10 +13017,10 @@ func (m PipelineEvent) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m PipelineEvent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error":      reflect.TypeOf(ErrorDetail{}),
-		"origin":     reflect.TypeOf(Origin{}),
-		"sequence":   reflect.TypeOf(Sequencing{}),
-		"truncation": reflect.TypeOf(Truncation{}),
+		"error":      reflect.TypeFor[ErrorDetail](),
+		"origin":     reflect.TypeFor[Origin](),
+		"sequence":   reflect.TypeFor[Sequencing](),
+		"truncation": reflect.TypeFor[Truncation](),
 	}
 }
 
@@ -11655,10 +13275,10 @@ func (m PipelineLibrary) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PipelineLibrary) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file":     reflect.TypeOf(FileLibrary{}),
-		"glob":     reflect.TypeOf(PathPattern{}),
-		"maven":    reflect.TypeOf(compute_tf.MavenLibrary{}),
-		"notebook": reflect.TypeOf(NotebookLibrary{}),
+		"file":     reflect.TypeFor[FileLibrary](),
+		"glob":     reflect.TypeFor[PathPattern](),
+		"maven":    reflect.TypeFor[compute_tf.MavenLibrary](),
+		"notebook": reflect.TypeFor[NotebookLibrary](),
 	}
 }
 
@@ -11835,7 +13455,7 @@ func (m PipelinePermission) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PipelinePermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11959,7 +13579,7 @@ func (m PipelinePermissions) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PipelinePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PipelineAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[PipelineAccessControlResponse](),
 	}
 }
 
@@ -12132,7 +13752,7 @@ func (m PipelinePermissionsRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m PipelinePermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(PipelineAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[PipelineAccessControlRequest](),
 	}
 }
 
@@ -12187,17 +13807,21 @@ func (m *PipelinePermissionsRequest) SetAccessControlList(ctx context.Context, v
 }
 
 type PipelineSpec struct {
-	// Budget policy of this pipeline.
+	// ID (UUID) of the serverless budget policy applied to this pipeline. Only
+	// supported for serverless pipelines.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
-	// A catalog in Unity Catalog to publish data from this pipeline to. If
-	// `target` is specified, tables in this pipeline are published to a
-	// `target` schema inside `catalog` (for example,
-	// `catalog`.`target`.`table`). If `target` is not specified, no data is
-	// published to Unity Catalog.
+	// A catalog in Unity Catalog to publish data from this pipeline to. Tables
+	// are published to the schema set in `schema` (or the legacy `target`)
+	// inside this catalog, for example `catalog`.`schema`.`table`; source code
+	// can also use fully qualified names to write to other schemas and
+	// catalogs. If `catalog` is not specified, the pipeline uses the legacy
+	// Hive metastore.
 	Catalog types.String `tfsdk:"catalog"`
-	// SDP Release Channel that specifies which version to use.
+	// Release channel that selects the pipeline runtime version: `CURRENT` (the
+	// default) or `PREVIEW`, which runs on the upcoming runtime release.
 	Channel types.String `tfsdk:"channel"`
-	// Cluster settings for this pipeline deployment.
+	// Cluster settings for this pipeline deployment. Applies to classic
+	// (non-serverless) pipelines. Omit this field when `serverless` is `true`.
 	Clusters types.List `tfsdk:"clusters"`
 	// String-String configuration for this pipeline execution.
 	Configuration types.Map `tfsdk:"configuration"`
@@ -12211,8 +13835,11 @@ type PipelineSpec struct {
 	// Deployment type of this pipeline.
 	Deployment types.Object `tfsdk:"deployment"`
 	// Whether the pipeline is in Development mode. Defaults to false.
+	//
+	// Deprecated: set development mode for each update instead.
 	Development types.Bool `tfsdk:"development"`
-	// Pipeline product edition.
+	// Pipeline product edition: `CORE`, `PRO`, or `ADVANCED`. Serverless
+	// pipelines require `ADVANCED`.
 	Edition types.String `tfsdk:"edition"`
 	// Environment specification for this pipeline used to install dependencies.
 	Environment types.Object `tfsdk:"environment"`
@@ -12233,6 +13860,12 @@ type PipelineSpec struct {
 	Name types.String `tfsdk:"name"`
 	// List of notification settings for this pipeline.
 	Notifications types.List `tfsdk:"notifications"`
+	// Path of the pipeline parent folder in workspace file tree.
+	//
+	// If absent, the pipeline doesn't have a parent folder.
+	//
+	// Example: /Workspace/Projects/my_project
+	ParentPath types.String `tfsdk:"parent_path"`
 	// Whether Photon is enabled for this pipeline.
 	Photon types.Bool `tfsdk:"photon"`
 	// Restart window of this pipeline.
@@ -12243,9 +13876,14 @@ type PipelineSpec struct {
 	RootPath types.String `tfsdk:"root_path"`
 	// The default schema (database) where tables are read from or published to.
 	Schema types.String `tfsdk:"schema"`
-	// Whether serverless compute is enabled for this pipeline.
+	// Whether serverless compute is enabled for this pipeline. Serverless is
+	// the recommended compute for new pipelines; set this to `true` to run the
+	// pipeline on serverless. For notebook/file pipelines, omitting this field
+	// uses classic compute configured through the `clusters` field. When
+	// `true`, omit `clusters`; Photon is always enabled.
 	Serverless types.Bool `tfsdk:"serverless"`
-	// Serverless compute ID specified by the user for serverless pipelines.
+	// Serverless compute ID specified by the user for serverless pipelines. Use
+	// compute_policy_id instead. Only one of these fields may be set.
 	ServerlessComputeId types.String `tfsdk:"serverless_compute_id"`
 	// DBFS root directory for storing checkpoints and tables.
 	Storage types.String `tfsdk:"storage"`
@@ -12258,6 +13896,8 @@ type PipelineSpec struct {
 	// also specify `catalog`. This legacy field is deprecated for pipeline
 	// creation in favor of the `schema` field.
 	Target types.String `tfsdk:"target"`
+	// Test configuration for this pipeline. Used only by test-only updates.
+	Testing types.Object `tfsdk:"testing"`
 	// Which pipeline trigger to use. Deprecated: Use `continuous` instead.
 	Trigger types.Object `tfsdk:"trigger"`
 	// Usage policy of this pipeline.
@@ -12283,6 +13923,12 @@ func (to *PipelineSpec) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -12385,6 +14031,21 @@ func (to *PipelineSpec) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				// Recursively sync the fields of Testing
+				toTesting.SyncFieldsDuringCreateOrUpdate(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
+			}
+		}
+	}
 	if !from.Trigger.IsNull() && !from.Trigger.IsUnknown() {
 		if toTrigger, ok := to.GetTrigger(ctx); ok {
 			if fromTrigger, ok := from.GetTrigger(ctx); ok {
@@ -12414,6 +14075,12 @@ func (to *PipelineSpec) SyncFieldsDuringRead(ctx context.Context, from PipelineS
 				to.SetClusters(ctx, toClusters)
 			}
 		}
+	}
+	if !from.Configuration.IsNull() && !from.Configuration.IsUnknown() && to.Configuration.IsNull() && len(from.Configuration.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Configuration, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Configuration = from.Configuration
 	}
 	if !from.Deployment.IsNull() && !from.Deployment.IsUnknown() {
 		if toDeployment, ok := to.GetDeployment(ctx); ok {
@@ -12507,6 +14174,20 @@ func (to *PipelineSpec) SyncFieldsDuringRead(ctx context.Context, from PipelineS
 			}
 		}
 	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+	if !from.Testing.IsNull() && !from.Testing.IsUnknown() {
+		if toTesting, ok := to.GetTesting(ctx); ok {
+			if fromTesting, ok := from.GetTesting(ctx); ok {
+				toTesting.SyncFieldsDuringRead(ctx, fromTesting)
+				to.SetTesting(ctx, toTesting)
+			}
+		}
+	}
 	if !from.Trigger.IsNull() && !from.Trigger.IsUnknown() {
 		if toTrigger, ok := to.GetTrigger(ctx); ok {
 			if fromTrigger, ok := from.GetTrigger(ctx); ok {
@@ -12536,6 +14217,7 @@ func (m PipelineSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["libraries"] = attrs["libraries"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["notifications"] = attrs["notifications"].SetOptional()
+	attrs["parent_path"] = attrs["parent_path"].SetOptional()
 	attrs["photon"] = attrs["photon"].SetOptional()
 	attrs["restart_window"] = attrs["restart_window"].SetOptional()
 	attrs["root_path"] = attrs["root_path"].SetOptional()
@@ -12545,6 +14227,7 @@ func (m PipelineSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["storage"] = attrs["storage"].SetOptional()
 	attrs["tags"] = attrs["tags"].SetOptional()
 	attrs["target"] = attrs["target"].SetOptional()
+	attrs["testing"] = attrs["testing"].SetOptional()
 	attrs["trigger"] = attrs["trigger"].SetOptional()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
 
@@ -12560,19 +14243,20 @@ func (m PipelineSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m PipelineSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters":             reflect.TypeOf(PipelineCluster{}),
-		"configuration":        reflect.TypeOf(types.String{}),
-		"deployment":           reflect.TypeOf(PipelineDeployment{}),
-		"environment":          reflect.TypeOf(PipelinesEnvironment{}),
-		"event_log":            reflect.TypeOf(EventLogSpec{}),
-		"filters":              reflect.TypeOf(Filters{}),
-		"gateway_definition":   reflect.TypeOf(IngestionGatewayPipelineDefinition{}),
-		"ingestion_definition": reflect.TypeOf(IngestionPipelineDefinition{}),
-		"libraries":            reflect.TypeOf(PipelineLibrary{}),
-		"notifications":        reflect.TypeOf(Notifications{}),
-		"restart_window":       reflect.TypeOf(RestartWindow{}),
-		"tags":                 reflect.TypeOf(types.String{}),
-		"trigger":              reflect.TypeOf(PipelineTrigger{}),
+		"clusters":             reflect.TypeFor[PipelineCluster](),
+		"configuration":        reflect.TypeFor[types.String](),
+		"deployment":           reflect.TypeFor[PipelineDeployment](),
+		"environment":          reflect.TypeFor[PipelinesEnvironment](),
+		"event_log":            reflect.TypeFor[EventLogSpec](),
+		"filters":              reflect.TypeFor[Filters](),
+		"gateway_definition":   reflect.TypeFor[IngestionGatewayPipelineDefinition](),
+		"ingestion_definition": reflect.TypeFor[IngestionPipelineDefinition](),
+		"libraries":            reflect.TypeFor[PipelineLibrary](),
+		"notifications":        reflect.TypeFor[Notifications](),
+		"restart_window":       reflect.TypeFor[RestartWindow](),
+		"tags":                 reflect.TypeFor[types.String](),
+		"testing":              reflect.TypeFor[PipelineTesting](),
+		"trigger":              reflect.TypeFor[PipelineTrigger](),
 	}
 }
 
@@ -12601,6 +14285,7 @@ func (m PipelineSpec) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"libraries":             m.Libraries,
 			"name":                  m.Name,
 			"notifications":         m.Notifications,
+			"parent_path":           m.ParentPath,
 			"photon":                m.Photon,
 			"restart_window":        m.RestartWindow,
 			"root_path":             m.RootPath,
@@ -12610,6 +14295,7 @@ func (m PipelineSpec) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"storage":               m.Storage,
 			"tags":                  m.Tags,
 			"target":                m.Target,
+			"testing":               m.Testing,
 			"trigger":               m.Trigger,
 			"usage_policy_id":       m.UsagePolicyId,
 		})
@@ -12645,6 +14331,7 @@ func (m PipelineSpec) Type(ctx context.Context) attr.Type {
 			"notifications": basetypes.ListType{
 				ElemType: Notifications{}.Type(ctx),
 			},
+			"parent_path":           types.StringType,
 			"photon":                types.BoolType,
 			"restart_window":        RestartWindow{}.Type(ctx),
 			"root_path":             types.StringType,
@@ -12656,6 +14343,7 @@ func (m PipelineSpec) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"target":          types.StringType,
+			"testing":         PipelineTesting{}.Type(ctx),
 			"trigger":         PipelineTrigger{}.Type(ctx),
 			"usage_policy_id": types.StringType,
 		},
@@ -12967,6 +14655,31 @@ func (m *PipelineSpec) SetTags(ctx context.Context, v map[string]types.String) {
 	m.Tags = types.MapValueMust(t, vs)
 }
 
+// GetTesting returns the value of the Testing field in PipelineSpec as
+// a PipelineTesting value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineSpec) GetTesting(ctx context.Context) (PipelineTesting, bool) {
+	var e PipelineTesting
+	if m.Testing.IsNull() || m.Testing.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTesting
+	d := m.Testing.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTesting sets the value of the Testing field in PipelineSpec.
+func (m *PipelineSpec) SetTesting(ctx context.Context, v PipelineTesting) {
+	vs := v.ToObjectValue(ctx)
+	m.Testing = vs
+}
+
 // GetTrigger returns the value of the Trigger field in PipelineSpec as
 // a PipelineTrigger value.
 // If the field is unknown or null, the boolean return value is false.
@@ -13009,7 +14722,7 @@ type PipelineStateInfo struct {
 	// The username that the pipeline runs as. This is a read only value derived
 	// from the pipeline owner.
 	RunAsUserName types.String `tfsdk:"run_as_user_name"`
-
+	// The current state of the pipeline.
 	State types.String `tfsdk:"state"`
 }
 
@@ -13078,7 +14791,7 @@ func (m PipelineStateInfo) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PipelineStateInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"latest_updates": reflect.TypeOf(UpdateStateInfo{}),
+		"latest_updates": reflect.TypeFor[UpdateStateInfo](),
 	}
 }
 
@@ -13144,6 +14857,509 @@ func (m *PipelineStateInfo) SetLatestUpdates(ctx context.Context, v []UpdateStat
 	m.LatestUpdates = types.ListValueMust(t, vs)
 }
 
+// The packages that a pipeline's tests need in addition to the pipeline's
+// environment.
+type PipelineTestEnvironment struct {
+	// A list of files that declare the packages the tests need, each an
+	// absolute path that starts with `/Workspace/` or `/Volumes/`: a project
+	// folder, a wheel, or a requirements file after `-r`, for example `-r
+	// /Workspace/Users/someone@example.com/orders/requirements-test.txt`. A
+	// project folder can take `--editable` and an extra, for example
+	// `--editable /Workspace/Users/someone@example.com/orders[test]`. Package
+	// names, such as `faker==33.0`, URLs, and other pip options are rejected.
+	Dependencies types.List `tfsdk:"dependencies"`
+}
+
+func (to *PipelineTestEnvironment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PipelineTestEnvironment) {
+	if !from.Dependencies.IsNull() && !from.Dependencies.IsUnknown() && to.Dependencies.IsNull() && len(from.Dependencies.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Dependencies, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Dependencies = from.Dependencies
+	}
+}
+
+func (to *PipelineTestEnvironment) SyncFieldsDuringRead(ctx context.Context, from PipelineTestEnvironment) {
+	if !from.Dependencies.IsNull() && !from.Dependencies.IsUnknown() && to.Dependencies.IsNull() && len(from.Dependencies.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Dependencies, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Dependencies = from.Dependencies
+	}
+}
+
+func (m PipelineTestEnvironment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["dependencies"] = attrs["dependencies"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in PipelineTestEnvironment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m PipelineTestEnvironment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"dependencies": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, PipelineTestEnvironment
+// only implements ToObjectValue() and Type().
+func (m PipelineTestEnvironment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"dependencies": m.Dependencies,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m PipelineTestEnvironment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"dependencies": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetDependencies returns the value of the Dependencies field in PipelineTestEnvironment as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTestEnvironment) GetDependencies(ctx context.Context) ([]types.String, bool) {
+	if m.Dependencies.IsNull() || m.Dependencies.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Dependencies.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDependencies sets the value of the Dependencies field in PipelineTestEnvironment.
+func (m *PipelineTestEnvironment) SetDependencies(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dependencies"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Dependencies = types.ListValueMust(t, vs)
+}
+
+// Options for selecting the tests that a test-only update runs.
+type PipelineTestOptions struct {
+	// A list of arguments to pass to pytest, for example `["-k", "backfill"]`.
+	// Only `-k` and `-m` are accepted, each followed by its value. Other
+	// arguments are rejected.
+	PytestArgs types.List `tfsdk:"pytest_args"`
+	// A list of test files or folders to run, as absolute workspace paths
+	// inside the pipeline's test sources. A path outside the test sources is
+	// rejected. To run one test, append `::` and the test name to a file path,
+	// for example `/Workspace/orders/tests/test_orders.py::test_backfill`. When
+	// empty, pytest collects tests from all declared test sources (still
+	// filtered by `pytest_args` if set). The list supports at most 200 entries,
+	// each up to 4096 characters.
+	TestSelection types.List `tfsdk:"test_selection"`
+}
+
+func (to *PipelineTestOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PipelineTestOptions) {
+	if !from.PytestArgs.IsNull() && !from.PytestArgs.IsUnknown() && to.PytestArgs.IsNull() && len(from.PytestArgs.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PytestArgs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PytestArgs = from.PytestArgs
+	}
+	if !from.TestSelection.IsNull() && !from.TestSelection.IsUnknown() && to.TestSelection.IsNull() && len(from.TestSelection.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TestSelection, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TestSelection = from.TestSelection
+	}
+}
+
+func (to *PipelineTestOptions) SyncFieldsDuringRead(ctx context.Context, from PipelineTestOptions) {
+	if !from.PytestArgs.IsNull() && !from.PytestArgs.IsUnknown() && to.PytestArgs.IsNull() && len(from.PytestArgs.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PytestArgs, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PytestArgs = from.PytestArgs
+	}
+	if !from.TestSelection.IsNull() && !from.TestSelection.IsUnknown() && to.TestSelection.IsNull() && len(from.TestSelection.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TestSelection, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TestSelection = from.TestSelection
+	}
+}
+
+func (m PipelineTestOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["pytest_args"] = attrs["pytest_args"].SetOptional()
+	attrs["test_selection"] = attrs["test_selection"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in PipelineTestOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m PipelineTestOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"pytest_args":    reflect.TypeFor[types.String](),
+		"test_selection": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, PipelineTestOptions
+// only implements ToObjectValue() and Type().
+func (m PipelineTestOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"pytest_args":    m.PytestArgs,
+			"test_selection": m.TestSelection,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m PipelineTestOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"pytest_args": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"test_selection": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetPytestArgs returns the value of the PytestArgs field in PipelineTestOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTestOptions) GetPytestArgs(ctx context.Context) ([]types.String, bool) {
+	if m.PytestArgs.IsNull() || m.PytestArgs.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.PytestArgs.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPytestArgs sets the value of the PytestArgs field in PipelineTestOptions.
+func (m *PipelineTestOptions) SetPytestArgs(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pytest_args"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.PytestArgs = types.ListValueMust(t, vs)
+}
+
+// GetTestSelection returns the value of the TestSelection field in PipelineTestOptions as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTestOptions) GetTestSelection(ctx context.Context) ([]types.String, bool) {
+	if m.TestSelection.IsNull() || m.TestSelection.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.TestSelection.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTestSelection sets the value of the TestSelection field in PipelineTestOptions.
+func (m *PipelineTestOptions) SetTestSelection(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["test_selection"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TestSelection = types.ListValueMust(t, vs)
+}
+
+// A workspace location that holds pipeline tests.
+type PipelineTestSource struct {
+	// An absolute workspace path to a `.py` test file, or to a folder followed
+	// by `/**`.
+	Glob types.Object `tfsdk:"glob"`
+}
+
+func (to *PipelineTestSource) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PipelineTestSource) {
+	if !from.Glob.IsNull() && !from.Glob.IsUnknown() {
+		if toGlob, ok := to.GetGlob(ctx); ok {
+			if fromGlob, ok := from.GetGlob(ctx); ok {
+				// Recursively sync the fields of Glob
+				toGlob.SyncFieldsDuringCreateOrUpdate(ctx, fromGlob)
+				to.SetGlob(ctx, toGlob)
+			}
+		}
+	}
+}
+
+func (to *PipelineTestSource) SyncFieldsDuringRead(ctx context.Context, from PipelineTestSource) {
+	if !from.Glob.IsNull() && !from.Glob.IsUnknown() {
+		if toGlob, ok := to.GetGlob(ctx); ok {
+			if fromGlob, ok := from.GetGlob(ctx); ok {
+				toGlob.SyncFieldsDuringRead(ctx, fromGlob)
+				to.SetGlob(ctx, toGlob)
+			}
+		}
+	}
+}
+
+func (m PipelineTestSource) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["glob"] = attrs["glob"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in PipelineTestSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m PipelineTestSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"glob": reflect.TypeFor[PathPattern](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, PipelineTestSource
+// only implements ToObjectValue() and Type().
+func (m PipelineTestSource) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"glob": m.Glob,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m PipelineTestSource) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"glob": PathPattern{}.Type(ctx),
+		},
+	}
+}
+
+// GetGlob returns the value of the Glob field in PipelineTestSource as
+// a PathPattern value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTestSource) GetGlob(ctx context.Context) (PathPattern, bool) {
+	var e PathPattern
+	if m.Glob.IsNull() || m.Glob.IsUnknown() {
+		return e, false
+	}
+	var v PathPattern
+	d := m.Glob.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetGlob sets the value of the Glob field in PipelineTestSource.
+func (m *PipelineTestSource) SetGlob(ctx context.Context, v PathPattern) {
+	vs := v.ToObjectValue(ctx)
+	m.Glob = vs
+}
+
+// Test configuration for a pipeline.
+type PipelineTesting struct {
+	// Packages that only the tests need. Test-only updates install them in
+	// addition to the pipeline's `environment`. Other updates do not.
+	Environment types.Object `tfsdk:"environment"`
+	// The workspace files and folders that hold the pipeline's tests. They must
+	// not overlap the pipeline's `libraries`.
+	Sources types.List `tfsdk:"sources"`
+}
+
+func (to *PipelineTesting) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PipelineTesting) {
+	if !from.Environment.IsNull() && !from.Environment.IsUnknown() {
+		if toEnvironment, ok := to.GetEnvironment(ctx); ok {
+			if fromEnvironment, ok := from.GetEnvironment(ctx); ok {
+				// Recursively sync the fields of Environment
+				toEnvironment.SyncFieldsDuringCreateOrUpdate(ctx, fromEnvironment)
+				to.SetEnvironment(ctx, toEnvironment)
+			}
+		}
+	}
+	if !from.Sources.IsNull() && !from.Sources.IsUnknown() && to.Sources.IsNull() && len(from.Sources.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Sources, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Sources = from.Sources
+	}
+	if !from.Sources.IsNull() && !from.Sources.IsUnknown() {
+		if toSources, ok := to.GetSources(ctx); ok {
+			if fromSources, ok := from.GetSources(ctx); ok {
+				// Recursively sync the fields of each Sources element by position.
+				for i := range toSources {
+					if i < len(fromSources) {
+						toSources[i].SyncFieldsDuringCreateOrUpdate(ctx, fromSources[i])
+					}
+				}
+				to.SetSources(ctx, toSources)
+			}
+		}
+	}
+}
+
+func (to *PipelineTesting) SyncFieldsDuringRead(ctx context.Context, from PipelineTesting) {
+	if !from.Environment.IsNull() && !from.Environment.IsUnknown() {
+		if toEnvironment, ok := to.GetEnvironment(ctx); ok {
+			if fromEnvironment, ok := from.GetEnvironment(ctx); ok {
+				toEnvironment.SyncFieldsDuringRead(ctx, fromEnvironment)
+				to.SetEnvironment(ctx, toEnvironment)
+			}
+		}
+	}
+	if !from.Sources.IsNull() && !from.Sources.IsUnknown() && to.Sources.IsNull() && len(from.Sources.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Sources, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Sources = from.Sources
+	}
+	if !from.Sources.IsNull() && !from.Sources.IsUnknown() {
+		if toSources, ok := to.GetSources(ctx); ok {
+			if fromSources, ok := from.GetSources(ctx); ok {
+				for i := range toSources {
+					if i < len(fromSources) {
+						toSources[i].SyncFieldsDuringRead(ctx, fromSources[i])
+					}
+				}
+				to.SetSources(ctx, toSources)
+			}
+		}
+	}
+}
+
+func (m PipelineTesting) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["environment"] = attrs["environment"].SetOptional()
+	attrs["sources"] = attrs["sources"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in PipelineTesting.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m PipelineTesting) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"environment": reflect.TypeFor[PipelineTestEnvironment](),
+		"sources":     reflect.TypeFor[PipelineTestSource](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, PipelineTesting
+// only implements ToObjectValue() and Type().
+func (m PipelineTesting) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"environment": m.Environment,
+			"sources":     m.Sources,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m PipelineTesting) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"environment": PipelineTestEnvironment{}.Type(ctx),
+			"sources": basetypes.ListType{
+				ElemType: PipelineTestSource{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetEnvironment returns the value of the Environment field in PipelineTesting as
+// a PipelineTestEnvironment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTesting) GetEnvironment(ctx context.Context) (PipelineTestEnvironment, bool) {
+	var e PipelineTestEnvironment
+	if m.Environment.IsNull() || m.Environment.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTestEnvironment
+	d := m.Environment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnvironment sets the value of the Environment field in PipelineTesting.
+func (m *PipelineTesting) SetEnvironment(ctx context.Context, v PipelineTestEnvironment) {
+	vs := v.ToObjectValue(ctx)
+	m.Environment = vs
+}
+
+// GetSources returns the value of the Sources field in PipelineTesting as
+// a slice of PipelineTestSource values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PipelineTesting) GetSources(ctx context.Context) ([]PipelineTestSource, bool) {
+	if m.Sources.IsNull() || m.Sources.IsUnknown() {
+		return nil, false
+	}
+	var v []PipelineTestSource
+	d := m.Sources.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSources sets the value of the Sources field in PipelineTesting.
+func (m *PipelineTesting) SetSources(ctx context.Context, v []PipelineTestSource) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sources"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Sources = types.ListValueMust(t, vs)
+}
+
 type PipelineTrigger struct {
 	Cron types.Object `tfsdk:"cron"`
 
@@ -13206,8 +15422,8 @@ func (m PipelineTrigger) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PipelineTrigger) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron":   reflect.TypeOf(CronTrigger{}),
-		"manual": reflect.TypeOf(ManualTrigger{}),
+		"cron":   reflect.TypeFor[CronTrigger](),
+		"manual": reflect.TypeFor[ManualTrigger](),
 	}
 }
 
@@ -13343,7 +15559,7 @@ func (m PipelinesEnvironment) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m PipelinesEnvironment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(types.String{}),
+		"dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13441,7 +15657,7 @@ func (m PostgresCatalogConfig) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PostgresCatalogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"slot_config": reflect.TypeOf(PostgresSlotConfig{}),
+		"slot_config": reflect.TypeFor[PostgresSlotConfig](),
 	}
 }
 
@@ -13551,7 +15767,7 @@ type ProtobufTransformerOptions struct {
 	// Required: fully-qualified message type name.
 	MessageName types.String `tfsdk:"message_name"`
 	// (Optional) Parse mode for Protobuf data. Valid values: FAILFAST,
-	// PERMISSIVE. Defaults to FAILFAST.
+	// PERMISSIVE. Defaults to PERMISSIVE.
 	ParseMode types.String `tfsdk:"parse_mode"`
 	// (Optional) Maximum expansion depth for recursive protobuf fields. Spark
 	// SQL does not natively support recursive types, so recursive fields are
@@ -13605,7 +15821,7 @@ func (m ProtobufTransformerOptions) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ProtobufTransformerOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schema_registry": reflect.TypeOf(SchemaRegistryConfig{}),
+		"schema_registry": reflect.TypeFor[SchemaRegistryConfig](),
 	}
 }
 
@@ -13770,7 +15986,7 @@ func (m RedditAdsOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m RedditAdsOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(RedditAdsOptionsRedditAdsCustomReportOptions{}),
+		"custom_report_options": reflect.TypeFor[RedditAdsOptionsRedditAdsCustomReportOptions](),
 	}
 }
 
@@ -13881,8 +16097,8 @@ func (m RedditAdsOptionsRedditAdsCustomReportOptions) ApplySchemaCustomizations(
 // SDK values.
 func (m RedditAdsOptionsRedditAdsCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"breakdowns": reflect.TypeOf(types.String{}),
-		"fields":     reflect.TypeOf(types.String{}),
+		"breakdowns": reflect.TypeFor[types.String](),
+		"fields":     reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13962,6 +16178,153 @@ func (m *RedditAdsOptionsRedditAdsCustomReportOptions) SetFields(ctx context.Con
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["fields"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Fields = types.ListValueMust(t, vs)
+}
+
+// A repair request where every destination table in tables_to_repair is
+// repaired using the same action defined by action and params.
+type RepairRequest struct {
+	// Action to be executed for repairing a broken destination table.
+	Action types.String `tfsdk:"action"`
+	// Params for the REPOSITION_CURSOR or
+	// RECONCILE_COMPLETE_SNAPSHOT_AND_REPOSITION_CURSOR action.
+	RepositionCursorParams types.Object `tfsdk:"reposition_cursor_params"`
+	// List of destination tables for repair, must be non-empty. Use the "*"
+	// wildcard to repair all tables. Use the same format as refresh_selection.
+	TablesToRepair types.List `tfsdk:"tables_to_repair"`
+}
+
+func (to *RepairRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RepairRequest) {
+	if !from.RepositionCursorParams.IsNull() && !from.RepositionCursorParams.IsUnknown() {
+		if toRepositionCursorParams, ok := to.GetRepositionCursorParams(ctx); ok {
+			if fromRepositionCursorParams, ok := from.GetRepositionCursorParams(ctx); ok {
+				// Recursively sync the fields of RepositionCursorParams
+				toRepositionCursorParams.SyncFieldsDuringCreateOrUpdate(ctx, fromRepositionCursorParams)
+				to.SetRepositionCursorParams(ctx, toRepositionCursorParams)
+			}
+		}
+	}
+	if !from.TablesToRepair.IsNull() && !from.TablesToRepair.IsUnknown() && to.TablesToRepair.IsNull() && len(from.TablesToRepair.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TablesToRepair, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TablesToRepair = from.TablesToRepair
+	}
+}
+
+func (to *RepairRequest) SyncFieldsDuringRead(ctx context.Context, from RepairRequest) {
+	if !from.RepositionCursorParams.IsNull() && !from.RepositionCursorParams.IsUnknown() {
+		if toRepositionCursorParams, ok := to.GetRepositionCursorParams(ctx); ok {
+			if fromRepositionCursorParams, ok := from.GetRepositionCursorParams(ctx); ok {
+				toRepositionCursorParams.SyncFieldsDuringRead(ctx, fromRepositionCursorParams)
+				to.SetRepositionCursorParams(ctx, toRepositionCursorParams)
+			}
+		}
+	}
+	if !from.TablesToRepair.IsNull() && !from.TablesToRepair.IsUnknown() && to.TablesToRepair.IsNull() && len(from.TablesToRepair.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for TablesToRepair, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.TablesToRepair = from.TablesToRepair
+	}
+}
+
+func (m RepairRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["action"] = attrs["action"].SetRequired()
+	attrs["reposition_cursor_params"] = attrs["reposition_cursor_params"].SetOptional()
+	attrs["tables_to_repair"] = attrs["tables_to_repair"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RepairRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RepairRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"reposition_cursor_params": reflect.TypeFor[RepositionCursorParams](),
+		"tables_to_repair":         reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RepairRequest
+// only implements ToObjectValue() and Type().
+func (m RepairRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"action":                   m.Action,
+			"reposition_cursor_params": m.RepositionCursorParams,
+			"tables_to_repair":         m.TablesToRepair,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RepairRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"action":                   types.StringType,
+			"reposition_cursor_params": RepositionCursorParams{}.Type(ctx),
+			"tables_to_repair": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetRepositionCursorParams returns the value of the RepositionCursorParams field in RepairRequest as
+// a RepositionCursorParams value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RepairRequest) GetRepositionCursorParams(ctx context.Context) (RepositionCursorParams, bool) {
+	var e RepositionCursorParams
+	if m.RepositionCursorParams.IsNull() || m.RepositionCursorParams.IsUnknown() {
+		return e, false
+	}
+	var v RepositionCursorParams
+	d := m.RepositionCursorParams.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRepositionCursorParams sets the value of the RepositionCursorParams field in RepairRequest.
+func (m *RepairRequest) SetRepositionCursorParams(ctx context.Context, v RepositionCursorParams) {
+	vs := v.ToObjectValue(ctx)
+	m.RepositionCursorParams = vs
+}
+
+// GetTablesToRepair returns the value of the TablesToRepair field in RepairRequest as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RepairRequest) GetTablesToRepair(ctx context.Context) ([]types.String, bool) {
+	if m.TablesToRepair.IsNull() || m.TablesToRepair.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.TablesToRepair.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTablesToRepair sets the value of the TablesToRepair field in RepairRequest.
+func (m *RepairRequest) SetTablesToRepair(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tables_to_repair"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TablesToRepair = types.ListValueMust(t, vs)
 }
 
 // Specifies a replace_where predicate override for a replace where flow.
@@ -14077,7 +16440,7 @@ func (m ReportSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m ReportSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"table_configuration": reflect.TypeOf(TableSpecificConfig{}),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig](),
 	}
 }
 
@@ -14134,6 +16497,56 @@ func (m *ReportSpec) SetTableConfiguration(ctx context.Context, v TableSpecificC
 	m.TableConfiguration = vs
 }
 
+// Params required for the REPOSITION_CURSOR and
+// RECONCILE_COMPLETE_SNAPSHOT_AND_REPOSITION_CURSOR action.
+type RepositionCursorParams struct {
+	// Strategy for choosing new CDC cursor after reposition.
+	Strategy types.String `tfsdk:"strategy"`
+}
+
+func (to *RepositionCursorParams) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RepositionCursorParams) {
+}
+
+func (to *RepositionCursorParams) SyncFieldsDuringRead(ctx context.Context, from RepositionCursorParams) {
+}
+
+func (m RepositionCursorParams) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["strategy"] = attrs["strategy"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RepositionCursorParams.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RepositionCursorParams) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RepositionCursorParams
+// only implements ToObjectValue() and Type().
+func (m RepositionCursorParams) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"strategy": m.Strategy,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RepositionCursorParams) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"strategy": types.StringType,
+		},
+	}
+}
+
 type RestartWindow struct {
 	// Days of week in which the restart is allowed to happen (within a
 	// five-hour window starting at start_hour). If not specified all days of
@@ -14184,7 +16597,7 @@ func (m RestartWindow) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RestartWindow) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"days_of_week": reflect.TypeOf(types.String{}),
+		"days_of_week": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14374,7 +16787,7 @@ func (m RewindSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m RewindSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"datasets": reflect.TypeOf(RewindDatasetSpec{}),
+		"datasets": reflect.TypeFor[RewindDatasetSpec](),
 	}
 }
 
@@ -14552,7 +16965,7 @@ func (m SchemaRegistryConfig) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m SchemaRegistryConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"confluent_options": reflect.TypeOf(ConfluentSchemaRegistryOptions{}),
+		"confluent_options": reflect.TypeFor[ConfluentSchemaRegistryOptions](),
 	}
 }
 
@@ -14612,7 +17025,7 @@ type SchemaSpec struct {
 	DestinationCatalog types.String `tfsdk:"destination_catalog"`
 	// Required. Destination schema to store tables in. Tables with the same
 	// name as the source tables are created in this destination schema. The
-	// pipeline fails If a table with the same name already exists.
+	// pipeline fails if a table with the same name already exists.
 	DestinationSchema types.String `tfsdk:"destination_schema"`
 	// Fanout options for multi-table routing from streaming sources. When set,
 	// records are routed to destination tables based on a per-record routing
@@ -14711,9 +17124,9 @@ func (m SchemaSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m SchemaSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connector_options":   reflect.TypeOf(ConnectorOptions{}),
-		"fanout_options":      reflect.TypeOf(IngestionPipelineDefinitionFanoutOptions{}),
-		"table_configuration": reflect.TypeOf(TableSpecificConfig{}),
+		"connector_options":   reflect.TypeFor[ConnectorOptions](),
+		"fanout_options":      reflect.TypeFor[IngestionPipelineDefinitionFanoutOptions](),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig](),
 	}
 }
 
@@ -14870,7 +17283,7 @@ func (m Sequencing) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Sequencing) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_plane_id": reflect.TypeOf(DataPlaneId{}),
+		"data_plane_id": reflect.TypeFor[DataPlaneId](),
 	}
 }
 
@@ -14990,7 +17403,7 @@ func (m SerializedException) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SerializedException) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"stack": reflect.TypeOf(StackFrame{}),
+		"stack": reflect.TypeFor[StackFrame](),
 	}
 }
 
@@ -15096,7 +17509,7 @@ func (m SharepointOptions) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SharepointOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_ingestion_options": reflect.TypeOf(FileIngestionOptions{}),
+		"file_ingestion_options": reflect.TypeFor[FileIngestionOptions](),
 	}
 }
 
@@ -15147,6 +17560,102 @@ func (m *SharepointOptions) GetFileIngestionOptions(ctx context.Context) (FileIn
 func (m *SharepointOptions) SetFileIngestionOptions(ctx context.Context, v FileIngestionOptions) {
 	vs := v.ToObjectValue(ctx)
 	m.FileIngestionOptions = vs
+}
+
+// A sink defined by the pipeline.
+type Sink struct {
+	// The format of the sink, e.g. "delta" or "kafka".
+	Format types.String `tfsdk:"format"`
+	// The flows that write to this sink.
+	InputFlows types.List `tfsdk:"input_flows"`
+}
+
+func (to *Sink) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sink) {
+	if !from.InputFlows.IsNull() && !from.InputFlows.IsUnknown() && to.InputFlows.IsNull() && len(from.InputFlows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputFlows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputFlows = from.InputFlows
+	}
+}
+
+func (to *Sink) SyncFieldsDuringRead(ctx context.Context, from Sink) {
+	if !from.InputFlows.IsNull() && !from.InputFlows.IsUnknown() && to.InputFlows.IsNull() && len(from.InputFlows.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for InputFlows, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.InputFlows = from.InputFlows
+	}
+}
+
+func (m Sink) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["format"] = attrs["format"].SetOptional()
+	attrs["input_flows"] = attrs["input_flows"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Sink.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Sink) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"input_flows": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Sink
+// only implements ToObjectValue() and Type().
+func (m Sink) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"format":      m.Format,
+			"input_flows": m.InputFlows,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Sink) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"format": types.StringType,
+			"input_flows": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetInputFlows returns the value of the InputFlows field in Sink as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Sink) GetInputFlows(ctx context.Context) ([]types.String, bool) {
+	if m.InputFlows.IsNull() || m.InputFlows.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.InputFlows.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetInputFlows sets the value of the InputFlows field in Sink.
+func (m *Sink) SetInputFlows(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["input_flows"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.InputFlows = types.ListValueMust(t, vs)
 }
 
 // Smartsheet specific options for ingestion
@@ -15250,7 +17759,7 @@ func (m SourceCatalogConfig) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m SourceCatalogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"postgres": reflect.TypeOf(PostgresCatalogConfig{}),
+		"postgres": reflect.TypeFor[PostgresCatalogConfig](),
 	}
 }
 
@@ -15306,7 +17815,9 @@ type SourceConfig struct {
 	ApiSourceConnectorConfig types.Object `tfsdk:"api_source_connector_config"`
 	// Catalog-level source configuration parameters
 	Catalog types.Object `tfsdk:"catalog"`
-
+	// Pipeline-level Google Ads configuration, such as the manager account used
+	// to list customer accounts during source selection. Object-level
+	// google_ads_options override it.
 	GoogleAdsConfig types.Object `tfsdk:"google_ads_config"`
 }
 
@@ -15384,9 +17895,9 @@ func (m SourceConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m SourceConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"api_source_connector_config": reflect.TypeOf(ApiSourceConnectorConfig{}),
-		"catalog":                     reflect.TypeOf(SourceCatalogConfig{}),
-		"google_ads_config":           reflect.TypeOf(GoogleAdsConfig{}),
+		"api_source_connector_config": reflect.TypeFor[ApiSourceConnectorConfig](),
+		"catalog":                     reflect.TypeFor[SourceCatalogConfig](),
+		"google_ads_config":           reflect.TypeFor[GoogleAdsConfig](),
 	}
 }
 
@@ -15553,6 +18064,8 @@ func (m StackFrame) Type(ctx context.Context) attr.Type {
 }
 
 type StartUpdate struct {
+	// What triggered this update, as recorded in the update's `cause`. Defaults
+	// to `API_CALL`.
 	Cause types.String `tfsdk:"cause"`
 	// Whether the update is started in the development mode. This is
 	// recommended for interactive development and testing. Reuses compute for
@@ -15566,15 +18079,28 @@ type StartUpdate struct {
 	// Refresh on a table means that the states of the table will be reset
 	// before the refresh.
 	FullRefreshSelection types.List `tfsdk:"full_refresh_selection"`
+	// A list of file paths that identify the tables to update with a full
+	// refresh.
+	FullRefreshSelectionByPath types.List `tfsdk:"full_refresh_selection_by_path"`
 	// Key/value map of parameters to pass to the pipeline execution
 	Parameters types.Map `tfsdk:"parameters"`
-
+	// The ID of the pipeline to start an update for.
 	PipelineId types.String `tfsdk:"-"`
 	// A list of tables to update without fullRefresh. If both refresh_selection
 	// and full_refresh_selection are empty, this is a full graph update. Full
 	// Refresh on a table means that the states of the table will be reset
 	// before the refresh.
 	RefreshSelection types.List `tfsdk:"refresh_selection"`
+	// A list of file paths that identify the tables to update.
+	RefreshSelectionByPath types.List `tfsdk:"refresh_selection_by_path"`
+	// A list of repair requests to fix broken destination tables in a CDC
+	// managed ingestion pipeline. Each request specifies a repair action and
+	// the tables it applies to. When repair requests are specified,
+	// `full_refresh` must be false and `full_refresh_selection` must be empty.
+	// `refresh_selection` can name tables to refresh or use `"*"` to refresh
+	// all tables. Other selection fields must be empty. A table listed in both
+	// `refresh_selection` and `tables_to_repair` receives the requested repair.
+	RepairRequests types.List `tfsdk:"repair_requests"`
 	// A list of predicate overrides for replace_where flows in this update.
 	// Only replace_where flows may be specified. Flows not listed use their
 	// original predicate.
@@ -15587,6 +18113,20 @@ type StartUpdate struct {
 	// The information about the requested rewind operation. If specified this
 	// is a rewind mode update.
 	RewindSpec types.Object `tfsdk:"rewind_spec"`
+	// If true, this is a test-only update: it runs the pipeline's tests and
+	// does not update the pipeline's datasets. Requires a triggered pipeline
+	// with `testing.sources` declared. A failing test does not stop the other
+	// tests. The update is `COMPLETED` if at least one test is collected and no
+	// test fails or errors (skipped tests count as collected). Otherwise the
+	// update is `FAILED`, including when no tests are collected. Cannot be
+	// combined with `full_refresh`, `refresh_selection`,
+	// `full_refresh_selection`, `validate_only`, or `explore_only`. Use
+	// `test_options.test_selection` to select tests rather than pipeline
+	// tables.
+	TestOnly types.Bool `tfsdk:"test_only"`
+	// Options for selecting the tests that this test-only update runs. Requires
+	// `test_only`. When absent, every test in the pipeline's test sources runs.
+	TestOptions types.Object `tfsdk:"test_options"`
 	// If true, this update only validates the correctness of pipeline source
 	// code but does not materialize or publish any datasets.
 	ValidateOnly types.Bool `tfsdk:"validate_only"`
@@ -15599,11 +18139,48 @@ func (to *StartUpdate) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
 	}
+	if !from.FullRefreshSelectionByPath.IsNull() && !from.FullRefreshSelectionByPath.IsUnknown() && to.FullRefreshSelectionByPath.IsNull() && len(from.FullRefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FullRefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FullRefreshSelectionByPath = from.FullRefreshSelectionByPath
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RefreshSelection.IsNull() && !from.RefreshSelection.IsUnknown() && to.RefreshSelection.IsNull() && len(from.RefreshSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for RefreshSelection, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.RefreshSelection = from.RefreshSelection
+	}
+	if !from.RefreshSelectionByPath.IsNull() && !from.RefreshSelectionByPath.IsUnknown() && to.RefreshSelectionByPath.IsNull() && len(from.RefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RefreshSelectionByPath = from.RefreshSelectionByPath
+	}
+	if !from.RepairRequests.IsNull() && !from.RepairRequests.IsUnknown() && to.RepairRequests.IsNull() && len(from.RepairRequests.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RepairRequests, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RepairRequests = from.RepairRequests
+	}
+	if !from.RepairRequests.IsNull() && !from.RepairRequests.IsUnknown() {
+		if toRepairRequests, ok := to.GetRepairRequests(ctx); ok {
+			if fromRepairRequests, ok := from.GetRepairRequests(ctx); ok {
+				// Recursively sync the fields of each RepairRequests element by position.
+				for i := range toRepairRequests {
+					if i < len(fromRepairRequests) {
+						toRepairRequests[i].SyncFieldsDuringCreateOrUpdate(ctx, fromRepairRequests[i])
+					}
+				}
+				to.SetRepairRequests(ctx, toRepairRequests)
+			}
+		}
 	}
 	if !from.ReplaceWhereOverrides.IsNull() && !from.ReplaceWhereOverrides.IsUnknown() && to.ReplaceWhereOverrides.IsNull() && len(from.ReplaceWhereOverrides.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -15639,6 +18216,15 @@ func (to *StartUpdate) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 			}
 		}
 	}
+	if !from.TestOptions.IsNull() && !from.TestOptions.IsUnknown() {
+		if toTestOptions, ok := to.GetTestOptions(ctx); ok {
+			if fromTestOptions, ok := from.GetTestOptions(ctx); ok {
+				// Recursively sync the fields of TestOptions
+				toTestOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromTestOptions)
+				to.SetTestOptions(ctx, toTestOptions)
+			}
+		}
+	}
 }
 
 func (to *StartUpdate) SyncFieldsDuringRead(ctx context.Context, from StartUpdate) {
@@ -15648,11 +18234,47 @@ func (to *StartUpdate) SyncFieldsDuringRead(ctx context.Context, from StartUpdat
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
 	}
+	if !from.FullRefreshSelectionByPath.IsNull() && !from.FullRefreshSelectionByPath.IsUnknown() && to.FullRefreshSelectionByPath.IsNull() && len(from.FullRefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FullRefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FullRefreshSelectionByPath = from.FullRefreshSelectionByPath
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RefreshSelection.IsNull() && !from.RefreshSelection.IsUnknown() && to.RefreshSelection.IsNull() && len(from.RefreshSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for RefreshSelection, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.RefreshSelection = from.RefreshSelection
+	}
+	if !from.RefreshSelectionByPath.IsNull() && !from.RefreshSelectionByPath.IsUnknown() && to.RefreshSelectionByPath.IsNull() && len(from.RefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RefreshSelectionByPath = from.RefreshSelectionByPath
+	}
+	if !from.RepairRequests.IsNull() && !from.RepairRequests.IsUnknown() && to.RepairRequests.IsNull() && len(from.RepairRequests.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RepairRequests, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RepairRequests = from.RepairRequests
+	}
+	if !from.RepairRequests.IsNull() && !from.RepairRequests.IsUnknown() {
+		if toRepairRequests, ok := to.GetRepairRequests(ctx); ok {
+			if fromRepairRequests, ok := from.GetRepairRequests(ctx); ok {
+				for i := range toRepairRequests {
+					if i < len(fromRepairRequests) {
+						toRepairRequests[i].SyncFieldsDuringRead(ctx, fromRepairRequests[i])
+					}
+				}
+				to.SetRepairRequests(ctx, toRepairRequests)
+			}
+		}
 	}
 	if !from.ReplaceWhereOverrides.IsNull() && !from.ReplaceWhereOverrides.IsUnknown() && to.ReplaceWhereOverrides.IsNull() && len(from.ReplaceWhereOverrides.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -15686,6 +18308,14 @@ func (to *StartUpdate) SyncFieldsDuringRead(ctx context.Context, from StartUpdat
 			}
 		}
 	}
+	if !from.TestOptions.IsNull() && !from.TestOptions.IsUnknown() {
+		if toTestOptions, ok := to.GetTestOptions(ctx); ok {
+			if fromTestOptions, ok := from.GetTestOptions(ctx); ok {
+				toTestOptions.SyncFieldsDuringRead(ctx, fromTestOptions)
+				to.SetTestOptions(ctx, toTestOptions)
+			}
+		}
+	}
 }
 
 func (m StartUpdate) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -15693,11 +18323,16 @@ func (m StartUpdate) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 	attrs["development"] = attrs["development"].SetOptional()
 	attrs["full_refresh"] = attrs["full_refresh"].SetOptional()
 	attrs["full_refresh_selection"] = attrs["full_refresh_selection"].SetOptional()
+	attrs["full_refresh_selection_by_path"] = attrs["full_refresh_selection_by_path"].SetOptional()
 	attrs["parameters"] = attrs["parameters"].SetOptional()
 	attrs["refresh_selection"] = attrs["refresh_selection"].SetOptional()
+	attrs["refresh_selection_by_path"] = attrs["refresh_selection_by_path"].SetOptional()
+	attrs["repair_requests"] = attrs["repair_requests"].SetOptional()
 	attrs["replace_where_overrides"] = attrs["replace_where_overrides"].SetOptional()
 	attrs["reset_checkpoint_selection"] = attrs["reset_checkpoint_selection"].SetOptional()
 	attrs["rewind_spec"] = attrs["rewind_spec"].SetOptional()
+	attrs["test_only"] = attrs["test_only"].SetOptional()
+	attrs["test_options"] = attrs["test_options"].SetOptional()
 	attrs["validate_only"] = attrs["validate_only"].SetOptional()
 	attrs["pipeline_id"] = attrs["pipeline_id"].SetRequired()
 
@@ -15713,12 +18348,16 @@ func (m StartUpdate) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m StartUpdate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_refresh_selection":     reflect.TypeOf(types.String{}),
-		"parameters":                 reflect.TypeOf(types.String{}),
-		"refresh_selection":          reflect.TypeOf(types.String{}),
-		"replace_where_overrides":    reflect.TypeOf(ReplaceWhereOverride{}),
-		"reset_checkpoint_selection": reflect.TypeOf(types.String{}),
-		"rewind_spec":                reflect.TypeOf(RewindSpec{}),
+		"full_refresh_selection":         reflect.TypeFor[types.String](),
+		"full_refresh_selection_by_path": reflect.TypeFor[types.String](),
+		"parameters":                     reflect.TypeFor[types.String](),
+		"refresh_selection":              reflect.TypeFor[types.String](),
+		"refresh_selection_by_path":      reflect.TypeFor[types.String](),
+		"repair_requests":                reflect.TypeFor[RepairRequest](),
+		"replace_where_overrides":        reflect.TypeFor[ReplaceWhereOverride](),
+		"reset_checkpoint_selection":     reflect.TypeFor[types.String](),
+		"rewind_spec":                    reflect.TypeFor[RewindSpec](),
+		"test_options":                   reflect.TypeFor[PipelineTestOptions](),
 	}
 }
 
@@ -15729,17 +18368,22 @@ func (m StartUpdate) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"cause":                      m.Cause,
-			"development":                m.Development,
-			"full_refresh":               m.FullRefresh,
-			"full_refresh_selection":     m.FullRefreshSelection,
-			"parameters":                 m.Parameters,
-			"pipeline_id":                m.PipelineId,
-			"refresh_selection":          m.RefreshSelection,
-			"replace_where_overrides":    m.ReplaceWhereOverrides,
-			"reset_checkpoint_selection": m.ResetCheckpointSelection,
-			"rewind_spec":                m.RewindSpec,
-			"validate_only":              m.ValidateOnly,
+			"cause":                          m.Cause,
+			"development":                    m.Development,
+			"full_refresh":                   m.FullRefresh,
+			"full_refresh_selection":         m.FullRefreshSelection,
+			"full_refresh_selection_by_path": m.FullRefreshSelectionByPath,
+			"parameters":                     m.Parameters,
+			"pipeline_id":                    m.PipelineId,
+			"refresh_selection":              m.RefreshSelection,
+			"refresh_selection_by_path":      m.RefreshSelectionByPath,
+			"repair_requests":                m.RepairRequests,
+			"replace_where_overrides":        m.ReplaceWhereOverrides,
+			"reset_checkpoint_selection":     m.ResetCheckpointSelection,
+			"rewind_spec":                    m.RewindSpec,
+			"test_only":                      m.TestOnly,
+			"test_options":                   m.TestOptions,
+			"validate_only":                  m.ValidateOnly,
 		})
 }
 
@@ -15753,12 +18397,21 @@ func (m StartUpdate) Type(ctx context.Context) attr.Type {
 			"full_refresh_selection": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"full_refresh_selection_by_path": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"parameters": basetypes.MapType{
 				ElemType: types.StringType,
 			},
 			"pipeline_id": types.StringType,
 			"refresh_selection": basetypes.ListType{
 				ElemType: types.StringType,
+			},
+			"refresh_selection_by_path": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"repair_requests": basetypes.ListType{
+				ElemType: RepairRequest{}.Type(ctx),
 			},
 			"replace_where_overrides": basetypes.ListType{
 				ElemType: ReplaceWhereOverride{}.Type(ctx),
@@ -15767,6 +18420,8 @@ func (m StartUpdate) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"rewind_spec":   RewindSpec{}.Type(ctx),
+			"test_only":     types.BoolType,
+			"test_options":  PipelineTestOptions{}.Type(ctx),
 			"validate_only": types.BoolType,
 		},
 	}
@@ -15796,6 +18451,32 @@ func (m *StartUpdate) SetFullRefreshSelection(ctx context.Context, v []types.Str
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_refresh_selection"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.FullRefreshSelection = types.ListValueMust(t, vs)
+}
+
+// GetFullRefreshSelectionByPath returns the value of the FullRefreshSelectionByPath field in StartUpdate as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *StartUpdate) GetFullRefreshSelectionByPath(ctx context.Context) ([]types.String, bool) {
+	if m.FullRefreshSelectionByPath.IsNull() || m.FullRefreshSelectionByPath.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.FullRefreshSelectionByPath.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFullRefreshSelectionByPath sets the value of the FullRefreshSelectionByPath field in StartUpdate.
+func (m *StartUpdate) SetFullRefreshSelectionByPath(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_refresh_selection_by_path"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.FullRefreshSelectionByPath = types.ListValueMust(t, vs)
 }
 
 // GetParameters returns the value of the Parameters field in StartUpdate as
@@ -15848,6 +18529,58 @@ func (m *StartUpdate) SetRefreshSelection(ctx context.Context, v []types.String)
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh_selection"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.RefreshSelection = types.ListValueMust(t, vs)
+}
+
+// GetRefreshSelectionByPath returns the value of the RefreshSelectionByPath field in StartUpdate as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *StartUpdate) GetRefreshSelectionByPath(ctx context.Context) ([]types.String, bool) {
+	if m.RefreshSelectionByPath.IsNull() || m.RefreshSelectionByPath.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.RefreshSelectionByPath.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRefreshSelectionByPath sets the value of the RefreshSelectionByPath field in StartUpdate.
+func (m *StartUpdate) SetRefreshSelectionByPath(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh_selection_by_path"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.RefreshSelectionByPath = types.ListValueMust(t, vs)
+}
+
+// GetRepairRequests returns the value of the RepairRequests field in StartUpdate as
+// a slice of RepairRequest values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *StartUpdate) GetRepairRequests(ctx context.Context) ([]RepairRequest, bool) {
+	if m.RepairRequests.IsNull() || m.RepairRequests.IsUnknown() {
+		return nil, false
+	}
+	var v []RepairRequest
+	d := m.RepairRequests.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRepairRequests sets the value of the RepairRequests field in StartUpdate.
+func (m *StartUpdate) SetRepairRequests(ctx context.Context, v []RepairRequest) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["repair_requests"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.RepairRequests = types.ListValueMust(t, vs)
 }
 
 // GetReplaceWhereOverrides returns the value of the ReplaceWhereOverrides field in StartUpdate as
@@ -15927,7 +18660,33 @@ func (m *StartUpdate) SetRewindSpec(ctx context.Context, v RewindSpec) {
 	m.RewindSpec = vs
 }
 
+// GetTestOptions returns the value of the TestOptions field in StartUpdate as
+// a PipelineTestOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *StartUpdate) GetTestOptions(ctx context.Context) (PipelineTestOptions, bool) {
+	var e PipelineTestOptions
+	if m.TestOptions.IsNull() || m.TestOptions.IsUnknown() {
+		return e, false
+	}
+	var v PipelineTestOptions
+	d := m.TestOptions.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTestOptions sets the value of the TestOptions field in StartUpdate.
+func (m *StartUpdate) SetTestOptions(ctx context.Context, v PipelineTestOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.TestOptions = vs
+}
+
 type StartUpdateResponse struct {
+	// The ID of the update that was started.
 	UpdateId types.String `tfsdk:"update_id"`
 }
 
@@ -16016,6 +18775,7 @@ func (m StopPipelineResponse) Type(ctx context.Context) attr.Type {
 }
 
 type StopRequest struct {
+	// The ID of the pipeline to stop.
 	PipelineId types.String `tfsdk:"-"`
 }
 
@@ -16150,8 +18910,8 @@ func (m TableSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m TableSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"connector_options":   reflect.TypeOf(ConnectorOptions{}),
-		"table_configuration": reflect.TypeOf(TableSpecificConfig{}),
+		"connector_options":   reflect.TypeFor[ConnectorOptions](),
+		"table_configuration": reflect.TypeFor[TableSpecificConfig](),
 	}
 }
 
@@ -16354,6 +19114,12 @@ func (to *TableSpecificConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Contex
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SequenceBy = from.SequenceBy
 	}
+	if !from.TableProperties.IsNull() && !from.TableProperties.IsUnknown() && to.TableProperties.IsNull() && len(from.TableProperties.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for TableProperties, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.TableProperties = from.TableProperties
+	}
 	if !from.WorkdayReportParameters.IsNull() && !from.WorkdayReportParameters.IsUnknown() {
 		if toWorkdayReportParameters, ok := to.GetWorkdayReportParameters(ctx); ok {
 			if fromWorkdayReportParameters, ok := from.GetWorkdayReportParameters(ctx); ok {
@@ -16412,6 +19178,12 @@ func (to *TableSpecificConfig) SyncFieldsDuringRead(ctx context.Context, from Ta
 		// set the resulting resource state to the empty list to match the planned value.
 		to.SequenceBy = from.SequenceBy
 	}
+	if !from.TableProperties.IsNull() && !from.TableProperties.IsUnknown() && to.TableProperties.IsNull() && len(from.TableProperties.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for TableProperties, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.TableProperties = from.TableProperties
+	}
 	if !from.WorkdayReportParameters.IsNull() && !from.WorkdayReportParameters.IsUnknown() {
 		if toWorkdayReportParameters, ok := to.GetWorkdayReportParameters(ctx); ok {
 			if fromWorkdayReportParameters, ok := from.GetWorkdayReportParameters(ctx); ok {
@@ -16450,15 +19222,15 @@ func (m TableSpecificConfig) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m TableSpecificConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_full_refresh_policy":     reflect.TypeOf(AutoFullRefreshPolicy{}),
-		"clustering_columns":           reflect.TypeOf(types.String{}),
-		"exclude_columns":              reflect.TypeOf(types.String{}),
-		"include_columns":              reflect.TypeOf(types.String{}),
-		"primary_keys":                 reflect.TypeOf(types.String{}),
-		"query_based_connector_config": reflect.TypeOf(IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig{}),
-		"sequence_by":                  reflect.TypeOf(types.String{}),
-		"table_properties":             reflect.TypeOf(types.String{}),
-		"workday_report_parameters":    reflect.TypeOf(IngestionPipelineDefinitionWorkdayReportParameters{}),
+		"auto_full_refresh_policy":     reflect.TypeFor[AutoFullRefreshPolicy](),
+		"clustering_columns":           reflect.TypeFor[types.String](),
+		"exclude_columns":              reflect.TypeFor[types.String](),
+		"include_columns":              reflect.TypeFor[types.String](),
+		"primary_keys":                 reflect.TypeFor[types.String](),
+		"query_based_connector_config": reflect.TypeFor[IngestionPipelineDefinitionTableSpecificConfigQueryBasedConnectorConfig](),
+		"sequence_by":                  reflect.TypeFor[types.String](),
+		"table_properties":             reflect.TypeFor[types.String](),
+		"workday_report_parameters":    reflect.TypeFor[IngestionPipelineDefinitionWorkdayReportParameters](),
 	}
 }
 
@@ -16848,9 +19620,9 @@ func (m TikTokAdsOptions) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m TikTokAdsOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_report_options": reflect.TypeOf(TikTokAdsOptionsTikTokAdsCustomReportOptions{}),
-		"dimensions":            reflect.TypeOf(types.String{}),
-		"metrics":               reflect.TypeOf(types.String{}),
+		"custom_report_options": reflect.TypeFor[TikTokAdsOptionsTikTokAdsCustomReportOptions](),
+		"dimensions":            reflect.TypeFor[types.String](),
+		"metrics":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17040,8 +19812,8 @@ func (m TikTokAdsOptionsTikTokAdsCustomReportOptions) ApplySchemaCustomizations(
 // SDK values.
 func (m TikTokAdsOptionsTikTokAdsCustomReportOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dimensions": reflect.TypeOf(types.String{}),
-		"metrics":    reflect.TypeOf(types.String{}),
+		"dimensions": reflect.TypeFor[types.String](),
+		"metrics":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17129,10 +19901,11 @@ func (m *TikTokAdsOptionsTikTokAdsCustomReportOptions) SetMetrics(ctx context.Co
 	m.Metrics = types.ListValueMust(t, vs)
 }
 
-// Specifies how to transform binary data into structured data.
+// One step that transforms a column: either decodes data into structured data
+// (`format`) or reshapes an already-decoded column (`operation`).
 type Transformer struct {
 	AvroOptions types.Object `tfsdk:"avro_options"`
-	// Required: the wire format of the data.
+	// The format to decode the input column from.
 	Format types.String `tfsdk:"format"`
 	// Optional input column to transform. When set, the transformer reads from
 	// this column instead of the default source column.
@@ -17223,9 +19996,9 @@ func (m Transformer) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Transformer) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"avro_options":     reflect.TypeOf(AvroTransformerOptions{}),
-		"json_options":     reflect.TypeOf(JsonTransformerOptions{}),
-		"protobuf_options": reflect.TypeOf(ProtobufTransformerOptions{}),
+		"avro_options":     reflect.TypeFor[AvroTransformerOptions](),
+		"json_options":     reflect.TypeFor[JsonTransformerOptions](),
+		"protobuf_options": reflect.TypeFor[ProtobufTransformerOptions](),
 	}
 }
 
@@ -17399,7 +20172,7 @@ func (m Truncation) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Truncation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"truncated_fields": reflect.TypeOf(TruncationTruncationDetail{}),
+		"truncated_fields": reflect.TypeFor[TruncationTruncationDetail](),
 	}
 }
 
@@ -17518,6 +20291,9 @@ type UpdateInfo struct {
 	// Refresh on a table means that the states of the table will be reset
 	// before the refresh.
 	FullRefreshSelection types.List `tfsdk:"full_refresh_selection"`
+	// A list of file paths that identify the tables to update with a full
+	// refresh.
+	FullRefreshSelectionByPath types.List `tfsdk:"full_refresh_selection_by_path"`
 	// Indicates whether the update is either part of a continuous job run, or
 	// running in legacy continuous pipeline mode. Returned only for GetUpdate;
 	// not populated in ListUpdates responses.
@@ -17531,8 +20307,13 @@ type UpdateInfo struct {
 	// Refresh on a table means that the states of the table will be reset
 	// before the refresh.
 	RefreshSelection types.List `tfsdk:"refresh_selection"`
+	// A list of file paths that identify the tables to update.
+	RefreshSelectionByPath types.List `tfsdk:"refresh_selection_by_path"`
 	// The update state.
 	State types.String `tfsdk:"state"`
+	// If true, this update is a test-only update. False or absent for other
+	// updates.
+	TestOnly types.Bool `tfsdk:"test_only"`
 	// The ID of this update.
 	UpdateId types.String `tfsdk:"update_id"`
 	// If true, this update only validates the correctness of pipeline source
@@ -17556,11 +20337,29 @@ func (to *UpdateInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from U
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
 	}
+	if !from.FullRefreshSelectionByPath.IsNull() && !from.FullRefreshSelectionByPath.IsUnknown() && to.FullRefreshSelectionByPath.IsNull() && len(from.FullRefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FullRefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FullRefreshSelectionByPath = from.FullRefreshSelectionByPath
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RefreshSelection.IsNull() && !from.RefreshSelection.IsUnknown() && to.RefreshSelection.IsNull() && len(from.RefreshSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for RefreshSelection, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.RefreshSelection = from.RefreshSelection
+	}
+	if !from.RefreshSelectionByPath.IsNull() && !from.RefreshSelectionByPath.IsUnknown() && to.RefreshSelectionByPath.IsNull() && len(from.RefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RefreshSelectionByPath = from.RefreshSelectionByPath
 	}
 }
 
@@ -17579,11 +20378,29 @@ func (to *UpdateInfo) SyncFieldsDuringRead(ctx context.Context, from UpdateInfo)
 		// set the resulting resource state to the empty list to match the planned value.
 		to.FullRefreshSelection = from.FullRefreshSelection
 	}
+	if !from.FullRefreshSelectionByPath.IsNull() && !from.FullRefreshSelectionByPath.IsUnknown() && to.FullRefreshSelectionByPath.IsNull() && len(from.FullRefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for FullRefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.FullRefreshSelectionByPath = from.FullRefreshSelectionByPath
+	}
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 	if !from.RefreshSelection.IsNull() && !from.RefreshSelection.IsUnknown() && to.RefreshSelection.IsNull() && len(from.RefreshSelection.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for RefreshSelection, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.RefreshSelection = from.RefreshSelection
+	}
+	if !from.RefreshSelectionByPath.IsNull() && !from.RefreshSelectionByPath.IsUnknown() && to.RefreshSelectionByPath.IsNull() && len(from.RefreshSelectionByPath.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for RefreshSelectionByPath, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.RefreshSelectionByPath = from.RefreshSelectionByPath
 	}
 }
 
@@ -17594,11 +20411,14 @@ func (m UpdateInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
 	attrs["full_refresh"] = attrs["full_refresh"].SetOptional()
 	attrs["full_refresh_selection"] = attrs["full_refresh_selection"].SetOptional()
+	attrs["full_refresh_selection_by_path"] = attrs["full_refresh_selection_by_path"].SetOptional()
 	attrs["mode"] = attrs["mode"].SetOptional()
 	attrs["parameters"] = attrs["parameters"].SetOptional()
 	attrs["pipeline_id"] = attrs["pipeline_id"].SetOptional()
 	attrs["refresh_selection"] = attrs["refresh_selection"].SetOptional()
+	attrs["refresh_selection_by_path"] = attrs["refresh_selection_by_path"].SetOptional()
 	attrs["state"] = attrs["state"].SetOptional()
+	attrs["test_only"] = attrs["test_only"].SetOptional()
 	attrs["update_id"] = attrs["update_id"].SetOptional()
 	attrs["validate_only"] = attrs["validate_only"].SetOptional()
 
@@ -17614,10 +20434,12 @@ func (m UpdateInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m UpdateInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config":                 reflect.TypeOf(PipelineSpec{}),
-		"full_refresh_selection": reflect.TypeOf(types.String{}),
-		"parameters":             reflect.TypeOf(types.String{}),
-		"refresh_selection":      reflect.TypeOf(types.String{}),
+		"config":                         reflect.TypeFor[PipelineSpec](),
+		"full_refresh_selection":         reflect.TypeFor[types.String](),
+		"full_refresh_selection_by_path": reflect.TypeFor[types.String](),
+		"parameters":                     reflect.TypeFor[types.String](),
+		"refresh_selection":              reflect.TypeFor[types.String](),
+		"refresh_selection_by_path":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17628,19 +20450,22 @@ func (m UpdateInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"cause":                  m.Cause,
-			"cluster_id":             m.ClusterId,
-			"config":                 m.Config,
-			"creation_time":          m.CreationTime,
-			"full_refresh":           m.FullRefresh,
-			"full_refresh_selection": m.FullRefreshSelection,
-			"mode":                   m.Mode,
-			"parameters":             m.Parameters,
-			"pipeline_id":            m.PipelineId,
-			"refresh_selection":      m.RefreshSelection,
-			"state":                  m.State,
-			"update_id":              m.UpdateId,
-			"validate_only":          m.ValidateOnly,
+			"cause":                          m.Cause,
+			"cluster_id":                     m.ClusterId,
+			"config":                         m.Config,
+			"creation_time":                  m.CreationTime,
+			"full_refresh":                   m.FullRefresh,
+			"full_refresh_selection":         m.FullRefreshSelection,
+			"full_refresh_selection_by_path": m.FullRefreshSelectionByPath,
+			"mode":                           m.Mode,
+			"parameters":                     m.Parameters,
+			"pipeline_id":                    m.PipelineId,
+			"refresh_selection":              m.RefreshSelection,
+			"refresh_selection_by_path":      m.RefreshSelectionByPath,
+			"state":                          m.State,
+			"test_only":                      m.TestOnly,
+			"update_id":                      m.UpdateId,
+			"validate_only":                  m.ValidateOnly,
 		})
 }
 
@@ -17656,6 +20481,9 @@ func (m UpdateInfo) Type(ctx context.Context) attr.Type {
 			"full_refresh_selection": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"full_refresh_selection_by_path": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"mode": types.StringType,
 			"parameters": basetypes.MapType{
 				ElemType: types.StringType,
@@ -17664,7 +20492,11 @@ func (m UpdateInfo) Type(ctx context.Context) attr.Type {
 			"refresh_selection": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"refresh_selection_by_path": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"state":         types.StringType,
+			"test_only":     types.BoolType,
 			"update_id":     types.StringType,
 			"validate_only": types.BoolType,
 		},
@@ -17722,6 +20554,32 @@ func (m *UpdateInfo) SetFullRefreshSelection(ctx context.Context, v []types.Stri
 	m.FullRefreshSelection = types.ListValueMust(t, vs)
 }
 
+// GetFullRefreshSelectionByPath returns the value of the FullRefreshSelectionByPath field in UpdateInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateInfo) GetFullRefreshSelectionByPath(ctx context.Context) ([]types.String, bool) {
+	if m.FullRefreshSelectionByPath.IsNull() || m.FullRefreshSelectionByPath.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.FullRefreshSelectionByPath.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFullRefreshSelectionByPath sets the value of the FullRefreshSelectionByPath field in UpdateInfo.
+func (m *UpdateInfo) SetFullRefreshSelectionByPath(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["full_refresh_selection_by_path"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.FullRefreshSelectionByPath = types.ListValueMust(t, vs)
+}
+
 // GetParameters returns the value of the Parameters field in UpdateInfo as
 // a map of string to types.String values.
 // If the field is unknown or null, the boolean return value is false.
@@ -17774,11 +20632,38 @@ func (m *UpdateInfo) SetRefreshSelection(ctx context.Context, v []types.String) 
 	m.RefreshSelection = types.ListValueMust(t, vs)
 }
 
+// GetRefreshSelectionByPath returns the value of the RefreshSelectionByPath field in UpdateInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateInfo) GetRefreshSelectionByPath(ctx context.Context) ([]types.String, bool) {
+	if m.RefreshSelectionByPath.IsNull() || m.RefreshSelectionByPath.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.RefreshSelectionByPath.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRefreshSelectionByPath sets the value of the RefreshSelectionByPath field in UpdateInfo.
+func (m *UpdateInfo) SetRefreshSelectionByPath(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh_selection_by_path"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.RefreshSelectionByPath = types.ListValueMust(t, vs)
+}
+
 type UpdateStateInfo struct {
+	// The time when the update was created, in ISO 8601 format.
 	CreationTime types.String `tfsdk:"creation_time"`
-
+	// The state of the update.
 	State types.String `tfsdk:"state"`
-
+	// The ID of the update.
 	UpdateId types.String `tfsdk:"update_id"`
 }
 

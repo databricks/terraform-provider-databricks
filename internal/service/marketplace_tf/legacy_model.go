@@ -118,7 +118,7 @@ func (m AddExchangeForListingResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m AddExchangeForListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_for_listing": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_for_listing": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -167,6 +167,7 @@ func (m *AddExchangeForListingResponse_SdkV2) GetExchangeForListing(ctx context.
 func (m *AddExchangeForListingResponse_SdkV2) SetExchangeForListing(ctx context.Context, v ExchangeListing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exchange_for_listing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExchangeForListing = types.ListValueMust(t, vs)
 }
 
@@ -207,7 +208,7 @@ func (m BatchGetListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m BatchGetListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ids": reflect.TypeOf(types.String{}),
+		"ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -321,7 +322,7 @@ func (m BatchGetListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m BatchGetListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -410,7 +411,7 @@ func (m BatchGetProvidersRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m BatchGetProvidersRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ids": reflect.TypeOf(types.String{}),
+		"ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -524,7 +525,7 @@ func (m BatchGetProvidersResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m BatchGetProvidersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"providers": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -626,12 +627,13 @@ func (m ConsumerTerms_SdkV2) Type(ctx context.Context) attr.Type {
 // contact info for the consumer requesting data or performing a listing
 // installation
 type ContactInfo_SdkV2 struct {
+	// Company of the consumer contact.
 	Company types.String `tfsdk:"company"`
-
+	// Email address of the consumer contact.
 	Email types.String `tfsdk:"email"`
-
+	// First name of the consumer contact.
 	FirstName types.String `tfsdk:"first_name"`
-
+	// Last name of the consumer contact.
 	LastName types.String `tfsdk:"last_name"`
 }
 
@@ -730,7 +732,7 @@ func (m CreateExchangeFilterRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateExchangeFilterRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -779,6 +781,7 @@ func (m *CreateExchangeFilterRequest_SdkV2) GetFilter(ctx context.Context) (Exch
 func (m *CreateExchangeFilterRequest_SdkV2) SetFilter(ctx context.Context, v ExchangeFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -872,7 +875,7 @@ func (m CreateExchangeRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateExchangeRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -921,6 +924,7 @@ func (m *CreateExchangeRequest_SdkV2) GetExchange(ctx context.Context) (Exchange
 func (m *CreateExchangeRequest_SdkV2) SetExchange(ctx context.Context, v Exchange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exchange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Exchange = types.ListValueMust(t, vs)
 }
 
@@ -972,12 +976,16 @@ func (m CreateExchangeResponse_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type CreateFileRequest_SdkV2 struct {
+	// Name shown to consumers for the file, for example a notebook title. At
+	// most 255 characters.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Provider profile or listing to attach the file to.
 	FileParent types.List `tfsdk:"file_parent"`
-
+	// Purpose of the file. PROVIDER_ICON requires a PROVIDER parent;
+	// EMBEDDED_NOTEBOOK requires a LISTING parent.
 	MarketplaceFileType types.String `tfsdk:"marketplace_file_type"`
-
+	// MIME type of the file content: text/html for notebooks; image/png,
+	// image/jpeg or image/svg+xml for icons.
 	MimeType types.String `tfsdk:"mime_type"`
 }
 
@@ -1023,7 +1031,7 @@ func (m CreateFileRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateFileRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -1078,12 +1086,14 @@ func (m *CreateFileRequest_SdkV2) GetFileParent(ctx context.Context) (FileParent
 func (m *CreateFileRequest_SdkV2) SetFileParent(ctx context.Context, v FileParent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_parent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileParent = types.ListValueMust(t, vs)
 }
 
 type CreateFileResponse_SdkV2 struct {
+	// Metadata of the created file.
 	FileInfo types.List `tfsdk:"file_info"`
-	// Pre-signed POST URL to blob storage
+	// Short-lived URL for uploading the file content with an HTTP PUT request.
 	UploadUrl types.String `tfsdk:"upload_url"`
 }
 
@@ -1127,7 +1137,7 @@ func (m CreateFileResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateFileResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_info": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_info": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -1178,6 +1188,7 @@ func (m *CreateFileResponse_SdkV2) GetFileInfo(ctx context.Context) (FileInfo_Sd
 func (m *CreateFileResponse_SdkV2) SetFileInfo(ctx context.Context, v FileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileInfo = types.ListValueMust(t, vs)
 }
 
@@ -1257,8 +1268,8 @@ func (m CreateInstallationRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateInstallationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"accepted_consumer_terms": reflect.TypeOf(ConsumerTerms_SdkV2{}),
-		"repo_detail":             reflect.TypeOf(RepoInstallation_SdkV2{}),
+		"accepted_consumer_terms": reflect.TypeFor[ConsumerTerms_SdkV2](),
+		"repo_detail":             reflect.TypeFor[RepoInstallation_SdkV2](),
 	}
 }
 
@@ -1319,6 +1330,7 @@ func (m *CreateInstallationRequest_SdkV2) GetAcceptedConsumerTerms(ctx context.C
 func (m *CreateInstallationRequest_SdkV2) SetAcceptedConsumerTerms(ctx context.Context, v ConsumerTerms_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["accepted_consumer_terms"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AcceptedConsumerTerms = types.ListValueMust(t, vs)
 }
 
@@ -1345,10 +1357,12 @@ func (m *CreateInstallationRequest_SdkV2) GetRepoDetail(ctx context.Context) (Re
 func (m *CreateInstallationRequest_SdkV2) SetRepoDetail(ctx context.Context, v RepoInstallation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["repo_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RepoDetail = types.ListValueMust(t, vs)
 }
 
 type CreateListingRequest_SdkV2 struct {
+	// Listing to create.
 	Listing types.List `tfsdk:"listing"`
 }
 
@@ -1391,7 +1405,7 @@ func (m CreateListingRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateListingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -1440,10 +1454,12 @@ func (m *CreateListingRequest_SdkV2) GetListing(ctx context.Context) (Listing_Sd
 func (m *CreateListingRequest_SdkV2) SetListing(ctx context.Context, v Listing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["listing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Listing = types.ListValueMust(t, vs)
 }
 
 type CreateListingResponse_SdkV2 struct {
+	// ID of the created listing.
 	ListingId types.String `tfsdk:"listing_id"`
 }
 
@@ -1558,7 +1574,7 @@ func (m CreatePersonalizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreatePersonalizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"accepted_consumer_terms": reflect.TypeOf(ConsumerTerms_SdkV2{}),
+		"accepted_consumer_terms": reflect.TypeFor[ConsumerTerms_SdkV2](),
 	}
 }
 
@@ -1623,6 +1639,7 @@ func (m *CreatePersonalizationRequest_SdkV2) GetAcceptedConsumerTerms(ctx contex
 func (m *CreatePersonalizationRequest_SdkV2) SetAcceptedConsumerTerms(ctx context.Context, v ConsumerTerms_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["accepted_consumer_terms"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AcceptedConsumerTerms = types.ListValueMust(t, vs)
 }
 
@@ -1715,6 +1732,7 @@ func (m CreateProviderAnalyticsDashboardRequest_SdkV2) Type(ctx context.Context)
 }
 
 type CreateProviderRequest_SdkV2 struct {
+	// Provider profile to create.
 	Provider types.List `tfsdk:"provider"`
 }
 
@@ -1757,7 +1775,7 @@ func (m CreateProviderRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateProviderRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -1806,10 +1824,12 @@ func (m *CreateProviderRequest_SdkV2) GetProvider(ctx context.Context) (Provider
 func (m *CreateProviderRequest_SdkV2) SetProvider(ctx context.Context, v ProviderInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provider"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Provider = types.ListValueMust(t, vs)
 }
 
 type CreateProviderResponse_SdkV2 struct {
+	// ID of the created provider profile.
 	Id types.String `tfsdk:"id"`
 }
 
@@ -1857,8 +1877,9 @@ func (m CreateProviderResponse_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DataRefreshInfo_SdkV2 struct {
+	// Number of time units. Must be greater than zero.
 	Interval types.Int64 `tfsdk:"interval"`
-
+	// Time unit that the interval is expressed in.
 	Unit types.String `tfsdk:"unit"`
 }
 
@@ -2085,6 +2106,7 @@ func (m DeleteExchangeResponse_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteFileRequest_SdkV2 struct {
+	// ID of the file to delete.
 	FileId types.String `tfsdk:"-"`
 }
 
@@ -2266,6 +2288,7 @@ func (m DeleteInstallationResponse_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteListingRequest_SdkV2 struct {
+	// ID of the listing to delete.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -2354,6 +2377,7 @@ func (m DeleteListingResponse_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type DeleteProviderRequest_SdkV2 struct {
+	// ID of the provider profile to delete.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -2564,8 +2588,8 @@ func (m Exchange_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Exchange_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters":         reflect.TypeOf(ExchangeFilter_SdkV2{}),
-		"linked_listings": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"filters":         reflect.TypeFor[ExchangeFilter_SdkV2](),
+		"linked_listings": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -2826,25 +2850,29 @@ func (m ExchangeListing_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type FileInfo_SdkV2 struct {
+	// Time the file was created, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
 	// Name displayed to users for applicable files, e.g. embedded notebooks
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Short-lived URL for downloading the file content.
 	DownloadLink types.String `tfsdk:"download_link"`
-
+	// Provider or listing that the file belongs to.
 	FileParent types.List `tfsdk:"file_parent"`
-
+	// ID of the file.
 	Id types.String `tfsdk:"id"`
-
+	// Purpose of the file, such as a provider icon or a notebook attached to a
+	// listing.
 	MarketplaceFileType types.String `tfsdk:"marketplace_file_type"`
-
+	// MIME type of the file content, for example text/html for notebooks or
+	// image/png for icons.
 	MimeType types.String `tfsdk:"mime_type"`
-
+	// Processing status of the file. New files start in FILE_STATUS_STAGING and
+	// become FILE_STATUS_PUBLISHED after Databricks has sanitized them.
 	Status types.String `tfsdk:"status"`
 	// Populated if status is in a failed state with more information on reason
 	// for the failure.
 	StatusMessage types.String `tfsdk:"status_message"`
-
+	// Time the file was last updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
 }
 
@@ -2896,7 +2924,7 @@ func (m FileInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m FileInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -2963,12 +2991,15 @@ func (m *FileInfo_SdkV2) GetFileParent(ctx context.Context) (FileParent_SdkV2, b
 func (m *FileInfo_SdkV2) SetFileParent(ctx context.Context, v FileParent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_parent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileParent = types.ListValueMust(t, vs)
 }
 
 type FileParent_SdkV2 struct {
+	// Type of the parent: PROVIDER for provider icons, LISTING for notebooks
+	// attached to a listing.
 	FileParentType types.String `tfsdk:"file_parent_type"`
-
+	// ID of the provider or listing that the file belongs to.
 	ParentId types.String `tfsdk:"parent_id"`
 }
 
@@ -3108,7 +3139,7 @@ func (m GetExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -3157,10 +3188,12 @@ func (m *GetExchangeResponse_SdkV2) GetExchange(ctx context.Context) (Exchange_S
 func (m *GetExchangeResponse_SdkV2) SetExchange(ctx context.Context, v Exchange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exchange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Exchange = types.ListValueMust(t, vs)
 }
 
 type GetFileRequest_SdkV2 struct {
+	// ID of the file.
 	FileId types.String `tfsdk:"-"`
 }
 
@@ -3208,6 +3241,7 @@ func (m GetFileRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetFileResponse_SdkV2 struct {
+	// Metadata of the file.
 	FileInfo types.List `tfsdk:"file_info"`
 }
 
@@ -3250,7 +3284,7 @@ func (m GetFileResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m GetFileResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_info": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_info": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -3299,6 +3333,7 @@ func (m *GetFileResponse_SdkV2) GetFileInfo(ctx context.Context) (FileInfo_SdkV2
 func (m *GetFileResponse_SdkV2) SetFileInfo(ctx context.Context, v FileInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileInfo = types.ListValueMust(t, vs)
 }
 
@@ -3344,7 +3379,7 @@ func (m GetLatestVersionProviderAnalyticsDashboardRequest_SdkV2) Type(ctx contex
 }
 
 type GetLatestVersionProviderAnalyticsDashboardResponse_SdkV2 struct {
-	// version here is latest logical version of the dashboard template
+	// Latest available version of the dashboard template.
 	Version types.Int64 `tfsdk:"version"`
 }
 
@@ -3513,7 +3548,7 @@ func (m GetListingContentMetadataResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetListingContentMetadataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shared_data_objects": reflect.TypeOf(SharedDataObject_SdkV2{}),
+		"shared_data_objects": reflect.TypeFor[SharedDataObject_SdkV2](),
 	}
 }
 
@@ -3615,6 +3650,7 @@ func (m GetListingRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetListingResponse_SdkV2 struct {
+	// The requested listing.
 	Listing types.List `tfsdk:"listing"`
 }
 
@@ -3657,7 +3693,7 @@ func (m GetListingResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -3706,12 +3742,15 @@ func (m *GetListingResponse_SdkV2) GetListing(ctx context.Context) (Listing_SdkV
 func (m *GetListingResponse_SdkV2) SetListing(ctx context.Context, v Listing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["listing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Listing = types.ListValueMust(t, vs)
 }
 
 type GetListingsRequest_SdkV2 struct {
+	// Maximum number of results to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the next_page_token field of a previous response. Omit to get
+	// the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -3762,8 +3801,9 @@ func (m GetListingsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetListingsResponse_SdkV2 struct {
+	// Listings on this page.
 	Listings types.List `tfsdk:"listings"`
-
+	// Token for the next page. Not set when there are no more results.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -3826,7 +3866,7 @@ func (m GetListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -3989,7 +4029,7 @@ func (m GetPersonalizationRequestResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetPersonalizationRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"personalization_requests": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"personalization_requests": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -4089,6 +4129,7 @@ func (m GetProviderRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetProviderResponse_SdkV2 struct {
+	// The requested provider profile.
 	Provider types.List `tfsdk:"provider"`
 }
 
@@ -4131,7 +4172,7 @@ func (m GetProviderResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GetProviderResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -4180,6 +4221,7 @@ func (m *GetProviderResponse_SdkV2) GetProvider(ctx context.Context) (ProviderIn
 func (m *GetProviderResponse_SdkV2) SetProvider(ctx context.Context, v ProviderInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provider"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Provider = types.ListValueMust(t, vs)
 }
 
@@ -4226,7 +4268,7 @@ func (m Installation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m Installation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -4275,6 +4317,7 @@ func (m *Installation_SdkV2) GetInstallation(ctx context.Context) (InstallationD
 func (m *Installation_SdkV2) SetInstallation(ctx context.Context, v InstallationDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["installation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Installation = types.ListValueMust(t, vs)
 }
 
@@ -4394,8 +4437,8 @@ func (m InstallationDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m InstallationDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"token_detail": reflect.TypeOf(TokenDetail_SdkV2{}),
-		"tokens":       reflect.TypeOf(TokenInfo_SdkV2{}),
+		"token_detail": reflect.TypeFor[TokenDetail_SdkV2](),
+		"tokens":       reflect.TypeFor[TokenInfo_SdkV2](),
 	}
 }
 
@@ -4470,6 +4513,7 @@ func (m *InstallationDetail_SdkV2) GetTokenDetail(ctx context.Context) (TokenDet
 func (m *InstallationDetail_SdkV2) SetTokenDetail(ctx context.Context, v TokenDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenDetail = types.ListValueMust(t, vs)
 }
 
@@ -4616,7 +4660,7 @@ func (m ListAllInstallationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListAllInstallationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installations": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installations": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -4723,8 +4767,9 @@ func (m ListAllPersonalizationRequestsRequest_SdkV2) Type(ctx context.Context) a
 }
 
 type ListAllPersonalizationRequestsResponse_SdkV2 struct {
+	// Token for the next page. Not set when there are no more results.
 	NextPageToken types.String `tfsdk:"next_page_token"`
-
+	// Personalization requests on this page.
 	PersonalizationRequests types.List `tfsdk:"personalization_requests"`
 }
 
@@ -4787,7 +4832,7 @@ func (m ListAllPersonalizationRequestsResponse_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m ListAllPersonalizationRequestsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"personalization_requests": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"personalization_requests": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -5020,7 +5065,7 @@ func (m ListExchangeFiltersResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListExchangeFiltersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filters": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filters": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -5196,7 +5241,7 @@ func (m ListExchangesForListingResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListExchangesForListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_listing": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_listing": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -5367,7 +5412,7 @@ func (m ListExchangesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListExchangesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchanges": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchanges": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -5422,10 +5467,12 @@ func (m *ListExchangesResponse_SdkV2) SetExchanges(ctx context.Context, v []Exch
 }
 
 type ListFilesRequest_SdkV2 struct {
+	// Provider profile or listing whose files to list.
 	FileParent types.List `tfsdk:"-"`
-
+	// Maximum number of results to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the next_page_token field of a previous response. Omit to get
+	// the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -5470,7 +5517,7 @@ func (m ListFilesRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListFilesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_parent": reflect.TypeOf(FileParent_SdkV2{}),
+		"file_parent": reflect.TypeFor[FileParent_SdkV2](),
 	}
 }
 
@@ -5523,12 +5570,14 @@ func (m *ListFilesRequest_SdkV2) GetFileParent(ctx context.Context) (FileParent_
 func (m *ListFilesRequest_SdkV2) SetFileParent(ctx context.Context, v FileParent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_parent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileParent = types.ListValueMust(t, vs)
 }
 
 type ListFilesResponse_SdkV2 struct {
+	// Files on this page.
 	FileInfos types.List `tfsdk:"file_infos"`
-
+	// Token for the next page. Not set when there are no more results.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -5591,7 +5640,7 @@ func (m ListFilesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ListFilesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_infos": reflect.TypeOf(FileInfo_SdkV2{}),
+		"file_infos": reflect.TypeFor[FileInfo_SdkV2](),
 	}
 }
 
@@ -5767,7 +5816,7 @@ func (m ListFulfillmentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListFulfillmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"fulfillments": reflect.TypeOf(ListingFulfillment_SdkV2{}),
+		"fulfillments": reflect.TypeFor[ListingFulfillment_SdkV2](),
 	}
 }
 
@@ -5943,7 +5992,7 @@ func (m ListInstallationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListInstallationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installations": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installations": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -6119,7 +6168,7 @@ func (m ListListingsForExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListListingsForExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange_listings": reflect.TypeOf(ExchangeListing_SdkV2{}),
+		"exchange_listings": reflect.TypeFor[ExchangeListing_SdkV2](),
 	}
 }
 
@@ -6277,10 +6326,10 @@ func (m ListListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":       reflect.TypeOf(types.String{}),
-		"categories":   reflect.TypeOf(types.String{}),
-		"provider_ids": reflect.TypeOf(types.String{}),
-		"tags":         reflect.TypeOf(ListingTag_SdkV2{}),
+		"assets":       reflect.TypeFor[types.String](),
+		"categories":   reflect.TypeFor[types.String](),
+		"provider_ids": reflect.TypeFor[types.String](),
+		"tags":         reflect.TypeFor[ListingTag_SdkV2](),
 	}
 }
 
@@ -6429,6 +6478,7 @@ func (m *ListListingsRequest_SdkV2) GetTags(ctx context.Context) (ListingTag_Sdk
 func (m *ListListingsRequest_SdkV2) SetTags(ctx context.Context, v ListingTag_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -6497,7 +6547,7 @@ func (m ListListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -6593,11 +6643,13 @@ func (m ListProviderAnalyticsDashboardRequest_SdkV2) Type(ctx context.Context) a
 }
 
 type ListProviderAnalyticsDashboardResponse_SdkV2 struct {
-	// dashboard_id will be used to open Lakeview dashboard.
+	// ID of the AI/BI dashboard in the workspace. Use it to open the dashboard.
 	DashboardId types.String `tfsdk:"dashboard_id"`
-
+	// Marketplace-specific ID of the dashboard record. Use it as the `id` when
+	// updating the dashboard.
 	Id types.String `tfsdk:"id"`
-
+	// Version of the dashboard template that the dashboard was created or last
+	// updated from.
 	Version types.Int64 `tfsdk:"version"`
 }
 
@@ -6651,8 +6703,10 @@ func (m ListProviderAnalyticsDashboardResponse_SdkV2) Type(ctx context.Context) 
 }
 
 type ListProvidersRequest_SdkV2 struct {
+	// Maximum number of results to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the next_page_token field of a previous response. Omit to get
+	// the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -6703,8 +6757,9 @@ func (m ListProvidersRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListProvidersResponse_SdkV2 struct {
+	// Token for the next page. Not set when there are no more results.
 	NextPageToken types.String `tfsdk:"next_page_token"`
-
+	// Provider profiles on this page.
 	Providers types.List `tfsdk:"providers"`
 }
 
@@ -6767,7 +6822,7 @@ func (m ListProvidersResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListProvidersResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"providers": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -6821,11 +6876,18 @@ func (m *ListProvidersResponse_SdkV2) SetProviders(ctx context.Context, v []Prov
 	m.Providers = types.ListValueMust(t, vs)
 }
 
+// A Marketplace listing: a data product that a provider offers to consumers.
+// The summary holds the listing's identity, status and sharing configuration,
+// and the detail holds the descriptive content that consumers see on the
+// listing page.
 type Listing_SdkV2 struct {
+	// Descriptive content shown to consumers on the listing page, such as the
+	// description, links and data attributes.
 	Detail types.List `tfsdk:"detail"`
-
+	// ID of the listing. Assigned by the server; not allowed in create
+	// requests.
 	Id types.String `tfsdk:"id"`
-
+	// Identity, status and sharing configuration of the listing.
 	Summary types.List `tfsdk:"summary"`
 }
 
@@ -6888,8 +6950,8 @@ func (m Listing_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Listing_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"detail":  reflect.TypeOf(ListingDetail_SdkV2{}),
-		"summary": reflect.TypeOf(ListingSummary_SdkV2{}),
+		"detail":  reflect.TypeFor[ListingDetail_SdkV2](),
+		"summary": reflect.TypeFor[ListingSummary_SdkV2](),
 	}
 }
 
@@ -6944,6 +7006,7 @@ func (m *Listing_SdkV2) GetDetail(ctx context.Context) (ListingDetail_SdkV2, boo
 func (m *Listing_SdkV2) SetDetail(ctx context.Context, v ListingDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["detail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Detail = types.ListValueMust(t, vs)
 }
 
@@ -6970,12 +7033,13 @@ func (m *Listing_SdkV2) GetSummary(ctx context.Context) (ListingSummary_SdkV2, b
 func (m *Listing_SdkV2) SetSummary(ctx context.Context, v ListingSummary_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["summary"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Summary = types.ListValueMust(t, vs)
 }
 
 type ListingDetail_SdkV2 struct {
-	// Type of assets included in the listing. eg. GIT_REPO, DATA_TABLE, MODEL,
-	// NOTEBOOK
+	// Types of assets included in the listing. At least one is required unless
+	// the listing is a DRAFT. Duplicate values are ignored.
 	Assets types.List `tfsdk:"assets"`
 	// The ending date timestamp for when the data spans
 	CollectionDateEnd types.Int64 `tfsdk:"collection_date_end"`
@@ -6987,37 +7051,36 @@ type ListingDetail_SdkV2 struct {
 	Cost types.String `tfsdk:"cost"`
 	// Where/how the data is sourced
 	DataSource types.String `tfsdk:"data_source"`
-
+	// Detailed description of the data product. Supports basic Markdown
+	// formatting such as bold, italics and lists.
 	Description types.String `tfsdk:"description"`
-
+	// URL of documentation that helps consumers use the data product.
 	DocumentationLink types.String `tfsdk:"documentation_link"`
-
+	// Sample notebooks attached to the listing. Create each notebook with
+	// createFile, using the EMBEDDED_NOTEBOOK file type and the listing as the
+	// parent, and reference it here.
 	EmbeddedNotebookFileInfos types.List `tfsdk:"embedded_notebook_file_infos"`
 
 	FileIds types.List `tfsdk:"file_ids"`
 	// Which geo region the listing data is collected from
 	GeographicalCoverage types.String `tfsdk:"geographical_coverage"`
-	// ID 20, 21 removed don't use License of the data asset - Required for
-	// listings with model based assets
+	// License of the data asset. Required for listings with model-based assets.
 	License types.String `tfsdk:"license"`
 	// What the pricing model is (e.g. paid, subscription, paid upfront); should
 	// only be present if cost is paid
 	PricingModel types.String `tfsdk:"pricing_model"`
-
+	// URL of the privacy policy for the listing. Defaults to the provider
+	// profile's privacy policy link when empty.
 	PrivacyPolicyLink types.String `tfsdk:"privacy_policy_link"`
 	// size of the dataset in GB
 	Size types.Float64 `tfsdk:"size"`
-
+	// URL where consumers can get support for the listing.
 	SupportLink types.String `tfsdk:"support_link"`
-	// Listing tags - Simple key value pair to annotate listings. When should I
-	// use tags vs dedicated fields? Using tags avoids the need to add new
-	// columns in the database for new annotations. However, this should be used
-	// sparingly since tags are stored as key value pair. Use tags only: 1. If
-	// the field is optional and won't need to have NOT NULL integrity check 2.
-	// The value is fairly fixed, static and low cardinality (eg. enums). 3. The
-	// value won't be used in filters or joins with other tables.
+	// Tags that annotate the listing with fixed, low-cardinality values, such
+	// as supported languages or tasks.
 	Tags types.List `tfsdk:"tags"`
-
+	// URL of the terms of service for the listing. Defaults to the provider
+	// profile's terms of service link when empty.
 	TermsOfService types.String `tfsdk:"terms_of_service"`
 	// How often data is updated
 	UpdateFrequency types.List `tfsdk:"update_frequency"`
@@ -7196,12 +7259,12 @@ func (m ListingDetail_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListingDetail_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":                       reflect.TypeOf(types.String{}),
-		"collection_granularity":       reflect.TypeOf(DataRefreshInfo_SdkV2{}),
-		"embedded_notebook_file_infos": reflect.TypeOf(FileInfo_SdkV2{}),
-		"file_ids":                     reflect.TypeOf(types.String{}),
-		"tags":                         reflect.TypeOf(ListingTag_SdkV2{}),
-		"update_frequency":             reflect.TypeOf(DataRefreshInfo_SdkV2{}),
+		"assets":                       reflect.TypeFor[types.String](),
+		"collection_granularity":       reflect.TypeFor[DataRefreshInfo_SdkV2](),
+		"embedded_notebook_file_infos": reflect.TypeFor[FileInfo_SdkV2](),
+		"file_ids":                     reflect.TypeFor[types.String](),
+		"tags":                         reflect.TypeFor[ListingTag_SdkV2](),
+		"update_frequency":             reflect.TypeFor[DataRefreshInfo_SdkV2](),
 	}
 }
 
@@ -7322,6 +7385,7 @@ func (m *ListingDetail_SdkV2) GetCollectionGranularity(ctx context.Context) (Dat
 func (m *ListingDetail_SdkV2) SetCollectionGranularity(ctx context.Context, v DataRefreshInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["collection_granularity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CollectionGranularity = types.ListValueMust(t, vs)
 }
 
@@ -7426,6 +7490,7 @@ func (m *ListingDetail_SdkV2) GetUpdateFrequency(ctx context.Context) (DataRefre
 func (m *ListingDetail_SdkV2) SetUpdateFrequency(ctx context.Context, v DataRefreshInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["update_frequency"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UpdateFrequency = types.ListValueMust(t, vs)
 }
 
@@ -7502,8 +7567,8 @@ func (m ListingFulfillment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListingFulfillment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"repo_info":  reflect.TypeOf(RepoInfo_SdkV2{}),
-		"share_info": reflect.TypeOf(ShareInfo_SdkV2{}),
+		"repo_info":  reflect.TypeFor[RepoInfo_SdkV2](),
+		"share_info": reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -7562,6 +7627,7 @@ func (m *ListingFulfillment_SdkV2) GetRepoInfo(ctx context.Context) (RepoInfo_Sd
 func (m *ListingFulfillment_SdkV2) SetRepoInfo(ctx context.Context, v RepoInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["repo_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RepoInfo = types.ListValueMust(t, vs)
 }
 
@@ -7588,10 +7654,14 @@ func (m *ListingFulfillment_SdkV2) GetShareInfo(ctx context.Context) (ShareInfo_
 func (m *ListingFulfillment_SdkV2) SetShareInfo(ctx context.Context, v ShareInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ShareInfo = types.ListValueMust(t, vs)
 }
 
 type ListingSetting_SdkV2 struct {
+	// PUBLIC listings are visible to all consumers in the Marketplace. PRIVATE
+	// listings are visible only to members of the private exchanges that they
+	// are shared in.
 	Visibility types.String `tfsdk:"visibility"`
 }
 
@@ -7639,43 +7709,57 @@ func (m ListingSetting_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListingSummary_SdkV2 struct {
+	// Categories that consumers can use to filter listings. They also appear as
+	// tags on the listing tile and detail page.
 	Categories types.List `tfsdk:"categories"`
-
+	// Time the listing was created, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
-
+	// Name of the user who created the listing.
 	CreatedBy types.String `tfsdk:"created_by"`
-
+	// ID of the user who created the listing.
 	CreatedById types.Int64 `tfsdk:"created_by_id"`
-
+	// IDs of the private exchanges that the listing is shared in. A listing can
+	// be linked to at most 10 exchanges.
 	ExchangeIds types.List `tfsdk:"exchange_ids"`
-	// if a git repo is being created, a listing will be initialized with this
-	// field as opposed to a share
+	// Git repository that holds the listing's assets, used instead of a share
+	// for notebook and Git repo listings. A listing cannot have both a share
+	// and a Git repo.
 	GitRepo types.List `tfsdk:"git_repo"`
-
+	// How consumers get access to the listing. STANDARD listings are instantly
+	// available; PERSONALIZED listings require the provider to approve each
+	// consumer request. Cannot be changed after the listing is created.
 	ListingType types.String `tfsdk:"listing_type"`
-
+	// Display name of the listing. Must start with a letter or digit and be at
+	// most 100 characters.
 	Name types.String `tfsdk:"name"`
-
+	// ID of the provider profile that owns the listing.
 	ProviderId types.String `tfsdk:"provider_id"`
-
+	// Cloud and region of the provider's Unity Catalog metastore. Not allowed
+	// in create requests.
 	ProviderRegion types.List `tfsdk:"provider_region"`
 
 	PublishedAt types.Int64 `tfsdk:"published_at"`
 
 	PublishedBy types.String `tfsdk:"published_by"`
-
+	// Listing settings, such as whether the listing is visible in the public
+	// Marketplace or only in private exchanges.
 	Setting types.List `tfsdk:"setting"`
-
+	// Delta Sharing share that holds the listing's data assets. Required to
+	// publish a STANDARD listing, except for app and MCP server listings;
+	// notebook and Git repo listings can use git_repo instead. The caller must
+	// have access to the share.
 	Share types.List `tfsdk:"share"`
-
+	// Publication status of the listing. Only PUBLISHED listings are visible to
+	// consumers; create a listing as DRAFT and set the status to PUBLISHED when
+	// it is ready.
 	Status types.String `tfsdk:"status"`
-
+	// One-line subtitle shown with the listing name.
 	Subtitle types.String `tfsdk:"subtitle"`
-
+	// Time the listing was last updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
-
+	// Name of the user who last updated the listing.
 	UpdatedBy types.String `tfsdk:"updated_by"`
-
+	// ID of the user who last updated the listing.
 	UpdatedById types.Int64 `tfsdk:"updated_by_id"`
 }
 
@@ -7814,12 +7898,12 @@ func (m ListingSummary_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListingSummary_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"categories":      reflect.TypeOf(types.String{}),
-		"exchange_ids":    reflect.TypeOf(types.String{}),
-		"git_repo":        reflect.TypeOf(RepoInfo_SdkV2{}),
-		"provider_region": reflect.TypeOf(RegionInfo_SdkV2{}),
-		"setting":         reflect.TypeOf(ListingSetting_SdkV2{}),
-		"share":           reflect.TypeOf(ShareInfo_SdkV2{}),
+		"categories":      reflect.TypeFor[types.String](),
+		"exchange_ids":    reflect.TypeFor[types.String](),
+		"git_repo":        reflect.TypeFor[RepoInfo_SdkV2](),
+		"provider_region": reflect.TypeFor[RegionInfo_SdkV2](),
+		"setting":         reflect.TypeFor[ListingSetting_SdkV2](),
+		"share":           reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -7966,6 +8050,7 @@ func (m *ListingSummary_SdkV2) GetGitRepo(ctx context.Context) (RepoInfo_SdkV2, 
 func (m *ListingSummary_SdkV2) SetGitRepo(ctx context.Context, v RepoInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_repo"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitRepo = types.ListValueMust(t, vs)
 }
 
@@ -7992,6 +8077,7 @@ func (m *ListingSummary_SdkV2) GetProviderRegion(ctx context.Context) (RegionInf
 func (m *ListingSummary_SdkV2) SetProviderRegion(ctx context.Context, v RegionInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provider_region"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProviderRegion = types.ListValueMust(t, vs)
 }
 
@@ -8018,6 +8104,7 @@ func (m *ListingSummary_SdkV2) GetSetting(ctx context.Context) (ListingSetting_S
 func (m *ListingSummary_SdkV2) SetSetting(ctx context.Context, v ListingSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -8044,6 +8131,7 @@ func (m *ListingSummary_SdkV2) GetShare(ctx context.Context) (ShareInfo_SdkV2, b
 func (m *ListingSummary_SdkV2) SetShare(ctx context.Context, v ShareInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Share = types.ListValueMust(t, vs)
 }
 
@@ -8089,7 +8177,7 @@ func (m ListingTag_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ListingTag_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tag_values": reflect.TypeOf(types.String{}),
+		"tag_values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8144,37 +8232,42 @@ func (m *ListingTag_SdkV2) SetTagValues(ctx context.Context, v []types.String) {
 }
 
 type PersonalizationRequest_SdkV2 struct {
+	// Comment that the consumer entered with the request.
 	Comment types.String `tfsdk:"comment"`
-
+	// Cloud and region of the consumer's Unity Catalog metastore.
 	ConsumerRegion types.List `tfsdk:"consumer_region"`
-
+	// Contact details that the consumer entered with the request.
 	ContactInfo types.List `tfsdk:"contact_info"`
-
+	// Time the request was created, in epoch milliseconds.
 	CreatedAt types.Int64 `tfsdk:"created_at"`
-
+	// ID of the personalization request.
 	Id types.String `tfsdk:"id"`
-
+	// How the consumer intends to use the data product, as entered with the
+	// request.
 	IntendedUse types.String `tfsdk:"intended_use"`
 
 	IsFromLighthouse types.Bool `tfsdk:"is_from_lighthouse"`
-
+	// ID of the listing that the request was made for.
 	ListingId types.String `tfsdk:"listing_id"`
-
+	// Name of the listing that the request was made for.
 	ListingName types.String `tfsdk:"listing_name"`
-
+	// ID of the consumer's Unity Catalog metastore.
 	MetastoreId types.String `tfsdk:"metastore_id"`
-
+	// ID of the provider profile that owns the listing.
 	ProviderId types.String `tfsdk:"provider_id"`
-
+	// How the consumer receives the shared data:
+	// DELTA_SHARING_RECIPIENT_TYPE_DATABRICKS for a consumer on a Databricks
+	// workspace, DELTA_SHARING_RECIPIENT_TYPE_OPEN for a consumer on another
+	// platform who uses a credential file.
 	RecipientType types.String `tfsdk:"recipient_type"`
 	// Share information is required for data listings but should be
 	// empty/ignored for non-data listings (MCP and App).
 	Share types.List `tfsdk:"share"`
-
+	// Current status of the request.
 	Status types.String `tfsdk:"status"`
-
+	// Reason that the provider gave in the most recent status update.
 	StatusMessage types.String `tfsdk:"status_message"`
-
+	// Time the request was last updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
 }
 
@@ -8268,9 +8361,9 @@ func (m PersonalizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m PersonalizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"consumer_region": reflect.TypeOf(RegionInfo_SdkV2{}),
-		"contact_info":    reflect.TypeOf(ContactInfo_SdkV2{}),
-		"share":           reflect.TypeOf(ShareInfo_SdkV2{}),
+		"consumer_region": reflect.TypeFor[RegionInfo_SdkV2](),
+		"contact_info":    reflect.TypeFor[ContactInfo_SdkV2](),
+		"share":           reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -8353,6 +8446,7 @@ func (m *PersonalizationRequest_SdkV2) GetConsumerRegion(ctx context.Context) (R
 func (m *PersonalizationRequest_SdkV2) SetConsumerRegion(ctx context.Context, v RegionInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["consumer_region"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConsumerRegion = types.ListValueMust(t, vs)
 }
 
@@ -8379,6 +8473,7 @@ func (m *PersonalizationRequest_SdkV2) GetContactInfo(ctx context.Context) (Cont
 func (m *PersonalizationRequest_SdkV2) SetContactInfo(ctx context.Context, v ContactInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["contact_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ContactInfo = types.ListValueMust(t, vs)
 }
 
@@ -8405,10 +8500,13 @@ func (m *PersonalizationRequest_SdkV2) GetShare(ctx context.Context) (ShareInfo_
 func (m *PersonalizationRequest_SdkV2) SetShare(ctx context.Context, v ShareInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Share = types.ListValueMust(t, vs)
 }
 
 type ProviderAnalyticsDashboard_SdkV2 struct {
+	// Marketplace-specific ID of the dashboard record, distinct from the AI/BI
+	// dashboard ID.
 	Id types.String `tfsdk:"id"`
 }
 
@@ -8456,32 +8554,45 @@ func (m ProviderAnalyticsDashboard_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ProviderInfo_SdkV2 struct {
+	// Email address that Databricks uses to contact the provider. Not shown to
+	// consumers.
 	BusinessContactEmail types.String `tfsdk:"business_contact_email"`
-
+	// URL of the provider's website. Shown on all of the provider's listings.
 	CompanyWebsiteLink types.String `tfsdk:"company_website_link"`
-
+	// ID of the provider icon file used in dark mode, created with createFile
+	// using the PROVIDER_ICON file type.
 	DarkModeIconFileId types.String `tfsdk:"dark_mode_icon_file_id"`
-
+	// URL for downloading the dark mode provider icon. Populated by the server
+	// from dark_mode_icon_file_id.
 	DarkModeIconFilePath types.String `tfsdk:"dark_mode_icon_file_path"`
-
+	// Description of the provider organization, shown on the provider profile
+	// and on all of its listings.
 	Description types.String `tfsdk:"description"`
-
+	// ID of the provider icon file, created with createFile using the
+	// PROVIDER_ICON file type.
 	IconFileId types.String `tfsdk:"icon_file_id"`
-
+	// URL for downloading the provider icon. Populated by the server from
+	// icon_file_id.
 	IconFilePath types.String `tfsdk:"icon_file_path"`
-
+	// ID of the provider profile. Assigned by the server; not allowed in create
+	// or update requests.
 	Id types.String `tfsdk:"id"`
-	// is_featured is accessible by consumers only
+	// Whether Databricks features the provider in the Marketplace. Set by
+	// Databricks; not allowed in create or update requests.
 	IsFeatured types.Bool `tfsdk:"is_featured"`
-
+	// Display name of the provider. Consumers can filter listings by provider
+	// name.
 	Name types.String `tfsdk:"name"`
-
+	// URL of the provider's privacy policy. Shown on all of the provider's
+	// listings unless a listing sets its own privacy policy.
 	PrivacyPolicyLink types.String `tfsdk:"privacy_policy_link"`
 	// published_by is only applicable to data aggregators (e.g. Crux)
 	PublishedBy types.String `tfsdk:"published_by"`
-
+	// Email address that consumers can use to request support. Shown on all of
+	// the provider's listings.
 	SupportContactEmail types.String `tfsdk:"support_contact_email"`
-
+	// URL of the provider's terms of service. Shown on all of the provider's
+	// listings unless a listing sets its own terms of service.
 	TermOfServiceLink types.String `tfsdk:"term_of_service_link"`
 }
 
@@ -8568,8 +8679,9 @@ func (m ProviderInfo_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type RegionInfo_SdkV2 struct {
+	// Cloud provider: aws, azure or gcp.
 	Cloud types.String `tfsdk:"cloud"`
-
+	// Cloud region, for example us-west-2.
 	Region types.String `tfsdk:"region"`
 }
 
@@ -8893,9 +9005,9 @@ func (m SearchListingsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m SearchListingsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"assets":       reflect.TypeOf(types.String{}),
-		"categories":   reflect.TypeOf(types.String{}),
-		"provider_ids": reflect.TypeOf(types.String{}),
+		"assets":       reflect.TypeFor[types.String](),
+		"categories":   reflect.TypeFor[types.String](),
+		"provider_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -9082,7 +9194,7 @@ func (m SearchListingsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m SearchListingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listings": reflect.TypeOf(Listing_SdkV2{}),
+		"listings": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -9137,6 +9249,8 @@ func (m *SearchListingsResponse_SdkV2) SetListings(ctx context.Context, v []List
 }
 
 type ShareInfo_SdkV2 struct {
+	// Name of the Delta Sharing share in the provider's Unity Catalog
+	// metastore.
 	Name types.String `tfsdk:"name"`
 
 	Type_ types.String `tfsdk:"type"`
@@ -9431,7 +9545,7 @@ func (m UpdateExchangeFilterRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateExchangeFilterRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -9482,6 +9596,7 @@ func (m *UpdateExchangeFilterRequest_SdkV2) GetFilter(ctx context.Context) (Exch
 func (m *UpdateExchangeFilterRequest_SdkV2) SetFilter(ctx context.Context, v ExchangeFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -9528,7 +9643,7 @@ func (m UpdateExchangeFilterResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateExchangeFilterResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter": reflect.TypeOf(ExchangeFilter_SdkV2{}),
+		"filter": reflect.TypeFor[ExchangeFilter_SdkV2](),
 	}
 }
 
@@ -9577,6 +9692,7 @@ func (m *UpdateExchangeFilterResponse_SdkV2) GetFilter(ctx context.Context) (Exc
 func (m *UpdateExchangeFilterResponse_SdkV2) SetFilter(ctx context.Context, v ExchangeFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -9626,7 +9742,7 @@ func (m UpdateExchangeRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateExchangeRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -9677,6 +9793,7 @@ func (m *UpdateExchangeRequest_SdkV2) GetExchange(ctx context.Context) (Exchange
 func (m *UpdateExchangeRequest_SdkV2) SetExchange(ctx context.Context, v Exchange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exchange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Exchange = types.ListValueMust(t, vs)
 }
 
@@ -9723,7 +9840,7 @@ func (m UpdateExchangeResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateExchangeResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exchange": reflect.TypeOf(Exchange_SdkV2{}),
+		"exchange": reflect.TypeFor[Exchange_SdkV2](),
 	}
 }
 
@@ -9772,6 +9889,7 @@ func (m *UpdateExchangeResponse_SdkV2) GetExchange(ctx context.Context) (Exchang
 func (m *UpdateExchangeResponse_SdkV2) SetExchange(ctx context.Context, v Exchange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["exchange"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Exchange = types.ListValueMust(t, vs)
 }
 
@@ -9827,7 +9945,7 @@ func (m UpdateInstallationRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateInstallationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -9882,6 +10000,7 @@ func (m *UpdateInstallationRequest_SdkV2) GetInstallation(ctx context.Context) (
 func (m *UpdateInstallationRequest_SdkV2) SetInstallation(ctx context.Context, v InstallationDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["installation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Installation = types.ListValueMust(t, vs)
 }
 
@@ -9928,7 +10047,7 @@ func (m UpdateInstallationResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateInstallationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"installation": reflect.TypeOf(InstallationDetail_SdkV2{}),
+		"installation": reflect.TypeFor[InstallationDetail_SdkV2](),
 	}
 }
 
@@ -9977,12 +10096,15 @@ func (m *UpdateInstallationResponse_SdkV2) GetInstallation(ctx context.Context) 
 func (m *UpdateInstallationResponse_SdkV2) SetInstallation(ctx context.Context, v InstallationDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["installation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Installation = types.ListValueMust(t, vs)
 }
 
 type UpdateListingRequest_SdkV2 struct {
+	// ID of the listing to update.
 	Id types.String `tfsdk:"-"`
-
+	// Full definition of the listing, including the fields that are not
+	// changing.
 	Listing types.List `tfsdk:"listing"`
 }
 
@@ -10026,7 +10148,7 @@ func (m UpdateListingRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateListingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -10077,10 +10199,12 @@ func (m *UpdateListingRequest_SdkV2) GetListing(ctx context.Context) (Listing_Sd
 func (m *UpdateListingRequest_SdkV2) SetListing(ctx context.Context, v Listing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["listing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Listing = types.ListValueMust(t, vs)
 }
 
 type UpdateListingResponse_SdkV2 struct {
+	// The updated listing.
 	Listing types.List `tfsdk:"listing"`
 }
 
@@ -10123,7 +10247,7 @@ func (m UpdateListingResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateListingResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"listing": reflect.TypeOf(Listing_SdkV2{}),
+		"listing": reflect.TypeFor[Listing_SdkV2](),
 	}
 }
 
@@ -10172,18 +10296,25 @@ func (m *UpdateListingResponse_SdkV2) GetListing(ctx context.Context) (Listing_S
 func (m *UpdateListingResponse_SdkV2) SetListing(ctx context.Context, v Listing_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["listing"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Listing = types.ListValueMust(t, vs)
 }
 
 type UpdatePersonalizationRequestRequest_SdkV2 struct {
+	// ID of the listing that the request was made for.
 	ListingId types.String `tfsdk:"-"`
-
+	// Message for the consumer that explains the status change, at most 255
+	// characters.
 	Reason types.String `tfsdk:"reason"`
-
+	// ID of the personalization request.
 	RequestId types.String `tfsdk:"-"`
-
+	// Share to grant the consumer access to. Required when fulfilling a request
+	// for a listing with data assets and not allowed with other statuses.
+	// Ignored for app and MCP server listings.
 	Share types.List `tfsdk:"share"`
-
+	// New status of the request. Allowed transitions: NEW or REQUEST_PENDING to
+	// REQUEST_PENDING, FULFILLED or DENIED; FULFILLED to DENIED; DENIED to
+	// REQUEST_PENDING.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -10230,7 +10361,7 @@ func (m UpdatePersonalizationRequestRequest_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m UpdatePersonalizationRequestRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"share": reflect.TypeOf(ShareInfo_SdkV2{}),
+		"share": reflect.TypeFor[ShareInfo_SdkV2](),
 	}
 }
 
@@ -10287,10 +10418,12 @@ func (m *UpdatePersonalizationRequestRequest_SdkV2) GetShare(ctx context.Context
 func (m *UpdatePersonalizationRequestRequest_SdkV2) SetShare(ctx context.Context, v ShareInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Share = types.ListValueMust(t, vs)
 }
 
 type UpdatePersonalizationRequestResponse_SdkV2 struct {
+	// The updated personalization request.
 	Request types.List `tfsdk:"request"`
 }
 
@@ -10333,7 +10466,7 @@ func (m UpdatePersonalizationRequestResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m UpdatePersonalizationRequestResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"request": reflect.TypeOf(PersonalizationRequest_SdkV2{}),
+		"request": reflect.TypeFor[PersonalizationRequest_SdkV2](),
 	}
 }
 
@@ -10382,15 +10515,17 @@ func (m *UpdatePersonalizationRequestResponse_SdkV2) GetRequest(ctx context.Cont
 func (m *UpdatePersonalizationRequestResponse_SdkV2) SetRequest(ctx context.Context, v PersonalizationRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["request"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Request = types.ListValueMust(t, vs)
 }
 
 type UpdateProviderAnalyticsDashboardRequest_SdkV2 struct {
-	// id is immutable property and can't be updated.
+	// Marketplace-specific ID of the dashboard record, as returned when the
+	// dashboard was created or retrieved.
 	Id types.String `tfsdk:"-"`
-	// this is the version of the dashboard template we want to update our user
-	// to current expectation is that it should be equal to latest version of
-	// the dashboard template
+	// Version of the dashboard template to update to. Must be newer than the
+	// version that the dashboard currently uses; use the version returned by
+	// getLatestVersionProviderAnalyticsDashboard.
 	Version types.Int64 `tfsdk:"version"`
 }
 
@@ -10441,11 +10576,12 @@ func (m UpdateProviderAnalyticsDashboardRequest_SdkV2) Type(ctx context.Context)
 }
 
 type UpdateProviderAnalyticsDashboardResponse_SdkV2 struct {
-	// this is newly created Lakeview dashboard for the user
+	// ID of the AI/BI dashboard that now contains the updated template.
 	DashboardId types.String `tfsdk:"dashboard_id"`
-	// id & version should be the same as the request
+	// Marketplace-specific ID of the dashboard record, the same as in the
+	// request.
 	Id types.String `tfsdk:"id"`
-
+	// Version of the dashboard template that the dashboard now uses.
 	Version types.Int64 `tfsdk:"version"`
 }
 
@@ -10499,8 +10635,10 @@ func (m UpdateProviderAnalyticsDashboardResponse_SdkV2) Type(ctx context.Context
 }
 
 type UpdateProviderRequest_SdkV2 struct {
+	// ID of the provider profile to update.
 	Id types.String `tfsdk:"-"`
-
+	// Full definition of the provider profile, including the fields that are
+	// not changing.
 	Provider types.List `tfsdk:"provider"`
 }
 
@@ -10544,7 +10682,7 @@ func (m UpdateProviderRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateProviderRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -10595,10 +10733,12 @@ func (m *UpdateProviderRequest_SdkV2) GetProvider(ctx context.Context) (Provider
 func (m *UpdateProviderRequest_SdkV2) SetProvider(ctx context.Context, v ProviderInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provider"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Provider = types.ListValueMust(t, vs)
 }
 
 type UpdateProviderResponse_SdkV2 struct {
+	// The updated provider profile.
 	Provider types.List `tfsdk:"provider"`
 }
 
@@ -10641,7 +10781,7 @@ func (m UpdateProviderResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateProviderResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"provider": reflect.TypeOf(ProviderInfo_SdkV2{}),
+		"provider": reflect.TypeFor[ProviderInfo_SdkV2](),
 	}
 }
 
@@ -10690,5 +10830,6 @@ func (m *UpdateProviderResponse_SdkV2) GetProvider(ctx context.Context) (Provide
 func (m *UpdateProviderResponse_SdkV2) SetProvider(ctx context.Context, v ProviderInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provider"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Provider = types.ListValueMust(t, vs)
 }

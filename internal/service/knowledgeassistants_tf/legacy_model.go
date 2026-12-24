@@ -72,7 +72,7 @@ func (m CreateExampleRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateExampleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example_SdkV2{}),
+		"example": reflect.TypeFor[Example_SdkV2](),
 	}
 }
 
@@ -123,6 +123,7 @@ func (m *CreateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *CreateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -170,7 +171,7 @@ func (m CreateKnowledgeAssistantRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateKnowledgeAssistantRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant_SdkV2{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant_SdkV2](),
 	}
 }
 
@@ -219,6 +220,7 @@ func (m *CreateKnowledgeAssistantRequest_SdkV2) GetKnowledgeAssistant(ctx contex
 func (m *CreateKnowledgeAssistantRequest_SdkV2) SetKnowledgeAssistant(ctx context.Context, v KnowledgeAssistant_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_assistant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeAssistant = types.ListValueMust(t, vs)
 }
 
@@ -269,7 +271,7 @@ func (m CreateKnowledgeSourceRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateKnowledgeSourceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource_SdkV2{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource_SdkV2](),
 	}
 }
 
@@ -320,6 +322,7 @@ func (m *CreateKnowledgeSourceRequest_SdkV2) GetKnowledgeSource(ctx context.Cont
 func (m *CreateKnowledgeSourceRequest_SdkV2) SetKnowledgeSource(ctx context.Context, v KnowledgeSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeSource = types.ListValueMust(t, vs)
 }
 
@@ -470,21 +473,23 @@ func (m DeleteKnowledgeSourceRequest_SdkV2) Type(ctx context.Context) attr.Type 
 	}
 }
 
-// An example associated with a Knowledge Assistant. Contains a question and
-// guidelines for how the assistant should respond.
+// An example associated with a Knowledge Assistant. An example is a sample
+// question with guidelines for answering it. The assistant uses its examples to
+// steer how it answers matching questions.
 type Example_SdkV2 struct {
 	// Timestamp when this example was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId types.String `tfsdk:"example_id"`
-	// Guidelines for answering the question. Optional — examples may be
-	// created with just a question; the front-end form does not require
-	// guidelines.
+	// Guidelines for answering the question. Guidelines are optional: an
+	// example can be created with just a question.
 	Guidelines types.List `tfsdk:"guidelines"`
-	// Full resource name:
-	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id} The
+	// server assigns the name when the example is created.
 	Name types.String `tfsdk:"name"`
-	// The example question.
+	// The sample question the example teaches the assistant to answer.
 	Question types.String `tfsdk:"question"`
 	// Timestamp when this example was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
@@ -528,7 +533,7 @@ func (m Example_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Example_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"guidelines": reflect.TypeOf(types.String{}),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -854,7 +859,7 @@ func (m GetKnowledgeAssistantPermissionLevelsResponse_SdkV2) ApplySchemaCustomiz
 // SDK values.
 func (m GetKnowledgeAssistantPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(KnowledgeAssistantPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[KnowledgeAssistantPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -1359,7 +1364,7 @@ func (m KnowledgeAssistantAccessControlResponse_SdkV2) ApplySchemaCustomizations
 // SDK values.
 func (m KnowledgeAssistantAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(KnowledgeAssistantPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[KnowledgeAssistantPermission_SdkV2](),
 	}
 }
 
@@ -1462,7 +1467,7 @@ func (m KnowledgeAssistantPermission_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m KnowledgeAssistantPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1586,7 +1591,7 @@ func (m KnowledgeAssistantPermissions_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m KnowledgeAssistantPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -1759,7 +1764,7 @@ func (m KnowledgeAssistantPermissionsRequest_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m KnowledgeAssistantPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -1813,10 +1818,11 @@ func (m *KnowledgeAssistantPermissionsRequest_SdkV2) SetAccessControlList(ctx co
 	m.AccessControlList = types.ListValueMust(t, vs)
 }
 
-// KnowledgeSource represents a source of knowledge for the KnowledgeAssistant.
-// Used in create/update requests and returned in Get/List responses. Note:
-// REQUIRED annotations below represent create-time requirements. For updates,
-// required fields are determined by the update mask.
+// A source of knowledge that a Knowledge Assistant uses to answer questions.
+// The supported source types are a Vector Search index, a Unity Catalog volume
+// path containing files, and a Unity Catalog table containing file content. The
+// REQUIRED annotations on the fields describe create-time requirements; for
+// updates, the fields listed in update_mask determine what changes.
 type KnowledgeSource_SdkV2 struct {
 	// Timestamp when this knowledge source was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -1828,25 +1834,28 @@ type KnowledgeSource_SdkV2 struct {
 	// creating a Knowledge Source. When updating a Knowledge Source, optional
 	// unless included in update_mask.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Specification for a Unity Catalog table that contains file content.
 	FileTable types.List `tfsdk:"file_table"`
-
+	// Specification for a Unity Catalog volume path that contains files.
 	Files types.List `tfsdk:"files"`
-
+	// The ID of the knowledge source. It is the last segment of `name`.
 	Id types.String `tfsdk:"id"`
-
+	// Specification for a Vector Search index source.
 	Index types.List `tfsdk:"index"`
-	// Timestamp representing the cutoff before which content in this knowledge
-	// source is being ingested.
+	// The ingestion cutoff: the timestamp through which content in this
+	// knowledge source has been ingested. The server sets this field as
+	// ingestion progresses; it is not the time the source was created.
 	KnowledgeCutoffTime timetypes.RFC3339 `tfsdk:"knowledge_cutoff_time"`
 	// Full resource name:
 	// knowledge-assistants/{knowledge_assistant_id}/knowledge-sources/{knowledge_source_id}
 	Name types.String `tfsdk:"name"`
-	// The type of the source: "index", "files", or "file_table". Required when
-	// creating a Knowledge Source. When updating a Knowledge Source, this field
-	// is ignored.
+	// The type of the source: "index", "files", or "file_table". It must match
+	// the spec field that is set in the same request. Required when creating a
+	// Knowledge Source. When updating a Knowledge Source, this field is
+	// ignored.
 	SourceType types.String `tfsdk:"source_type"`
-
+	// The ingestion state of the knowledge source. The server sets this field
+	// as it ingests the source's content.
 	State types.String `tfsdk:"state"`
 }
 
@@ -1935,9 +1944,9 @@ func (m KnowledgeSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m KnowledgeSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_table": reflect.TypeOf(FileTableSpec_SdkV2{}),
-		"files":      reflect.TypeOf(FilesSpec_SdkV2{}),
-		"index":      reflect.TypeOf(IndexSpec_SdkV2{}),
+		"file_table": reflect.TypeFor[FileTableSpec_SdkV2](),
+		"files":      reflect.TypeFor[FilesSpec_SdkV2](),
+		"index":      reflect.TypeFor[IndexSpec_SdkV2](),
 	}
 }
 
@@ -2010,6 +2019,7 @@ func (m *KnowledgeSource_SdkV2) GetFileTable(ctx context.Context) (FileTableSpec
 func (m *KnowledgeSource_SdkV2) SetFileTable(ctx context.Context, v FileTableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileTable = types.ListValueMust(t, vs)
 }
 
@@ -2036,6 +2046,7 @@ func (m *KnowledgeSource_SdkV2) GetFiles(ctx context.Context) (FilesSpec_SdkV2, 
 func (m *KnowledgeSource_SdkV2) SetFiles(ctx context.Context, v FilesSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["files"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Files = types.ListValueMust(t, vs)
 }
 
@@ -2062,6 +2073,7 @@ func (m *KnowledgeSource_SdkV2) GetIndex(ctx context.Context) (IndexSpec_SdkV2, 
 func (m *KnowledgeSource_SdkV2) SetIndex(ctx context.Context, v IndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["index"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Index = types.ListValueMust(t, vs)
 }
 
@@ -2194,7 +2206,7 @@ func (m ListExamplesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListExamplesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"examples": reflect.TypeOf(Example_SdkV2{}),
+		"examples": reflect.TypeFor[Example_SdkV2](),
 	}
 }
 
@@ -2372,7 +2384,7 @@ func (m ListKnowledgeAssistantsResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListKnowledgeAssistantsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistants": reflect.TypeOf(KnowledgeAssistant_SdkV2{}),
+		"knowledge_assistants": reflect.TypeFor[KnowledgeAssistant_SdkV2](),
 	}
 }
 
@@ -2427,8 +2439,13 @@ func (m *ListKnowledgeAssistantsResponse_SdkV2) SetKnowledgeAssistants(ctx conte
 }
 
 type ListKnowledgeSourcesRequest_SdkV2 struct {
+	// The maximum number of knowledge sources to return. If unspecified, at
+	// most 100 knowledge sources will be returned. The maximum value is 100;
+	// values above 100 will be coerced to 100.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// A page token, received from a previous `ListKnowledgeSources` call.
+	// Provide this to retrieve the subsequent page. If unspecified, the first
+	// page will be returned.
 	PageToken types.String `tfsdk:"-"`
 	// Parent resource to list from. Format:
 	// knowledge-assistants/{knowledge_assistant_id}
@@ -2486,7 +2503,8 @@ func (m ListKnowledgeSourcesRequest_SdkV2) Type(ctx context.Context) attr.Type {
 
 type ListKnowledgeSourcesResponse_SdkV2 struct {
 	KnowledgeSources types.List `tfsdk:"knowledge_sources"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -2549,7 +2567,7 @@ func (m ListKnowledgeSourcesResponse_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListKnowledgeSourcesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_sources": reflect.TypeOf(KnowledgeSource_SdkV2{}),
+		"knowledge_sources": reflect.TypeFor[KnowledgeSource_SdkV2](),
 	}
 }
 
@@ -2703,7 +2721,7 @@ func (m UpdateExampleRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateExampleRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example_SdkV2{}),
+		"example": reflect.TypeFor[Example_SdkV2](),
 	}
 }
 
@@ -2756,6 +2774,7 @@ func (m *UpdateExampleRequest_SdkV2) GetExample(ctx context.Context) (Example_Sd
 func (m *UpdateExampleRequest_SdkV2) SetExample(ctx context.Context, v Example_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["example"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Example = types.ListValueMust(t, vs)
 }
 
@@ -2815,7 +2834,7 @@ func (m UpdateKnowledgeAssistantRequest_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateKnowledgeAssistantRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant_SdkV2{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant_SdkV2](),
 	}
 }
 
@@ -2868,6 +2887,7 @@ func (m *UpdateKnowledgeAssistantRequest_SdkV2) GetKnowledgeAssistant(ctx contex
 func (m *UpdateKnowledgeAssistantRequest_SdkV2) SetKnowledgeAssistant(ctx context.Context, v KnowledgeAssistant_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_assistant"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeAssistant = types.ListValueMust(t, vs)
 }
 
@@ -2927,7 +2947,7 @@ func (m UpdateKnowledgeSourceRequest_SdkV2) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateKnowledgeSourceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource_SdkV2{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource_SdkV2](),
 	}
 }
 
@@ -2980,5 +3000,6 @@ func (m *UpdateKnowledgeSourceRequest_SdkV2) GetKnowledgeSource(ctx context.Cont
 func (m *UpdateKnowledgeSourceRequest_SdkV2) SetKnowledgeSource(ctx context.Context, v KnowledgeSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["knowledge_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.KnowledgeSource = types.ListValueMust(t, vs)
 }

@@ -19,6 +19,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
@@ -26,7 +28,22 @@ import (
 // Anomaly Detection Configurations.
 type AnomalyDetectionConfig_SdkV2 struct {
 	// List of fully qualified table names to exclude from anomaly detection.
+	// Format: `catalog.schema.table_name`.
 	ExcludedTableFullNames types.List `tfsdk:"excluded_table_full_names"`
+	// Who to alert when anomaly detection finds unhealthy tables in this
+	// schema. Applicable to `schema` monitors only. This is the same schema
+	// alert you manage from **Manage alerts** in the Data Quality Monitoring
+	// UI, so a change made in either place shows in both.
+	//
+	// Set the recipients in `on_unhealthy_table`; `on_failure` is not supported
+	// here. Only `destination_ids` and `destination_user_ids` are supported.
+	//
+	// On update, an update mask of `*`, `anomaly_detection_config`, or
+	// `anomaly_detection_config.notification_settings` replaces the alert's
+	// recipients with the ones in the request; omitting the field, or leaving
+	// both recipient lists empty, removes the alert. Other masks leave the
+	// alert unchanged.
+	NotificationSettings types.List `tfsdk:"notification_settings"`
 }
 
 func (to *AnomalyDetectionConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AnomalyDetectionConfig_SdkV2) {
@@ -35,6 +52,15 @@ func (to *AnomalyDetectionConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx conte
 		// If a user specified a non-Null, empty list for ExcludedTableFullNames, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.ExcludedTableFullNames = from.ExcludedTableFullNames
+	}
+	if !from.NotificationSettings.IsNull() && !from.NotificationSettings.IsUnknown() {
+		if toNotificationSettings, ok := to.GetNotificationSettings(ctx); ok {
+			if fromNotificationSettings, ok := from.GetNotificationSettings(ctx); ok {
+				// Recursively sync the fields of NotificationSettings
+				toNotificationSettings.SyncFieldsDuringCreateOrUpdate(ctx, fromNotificationSettings)
+				to.SetNotificationSettings(ctx, toNotificationSettings)
+			}
+		}
 	}
 }
 
@@ -45,10 +71,20 @@ func (to *AnomalyDetectionConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context
 		// set the resulting resource state to the empty list to match the planned value.
 		to.ExcludedTableFullNames = from.ExcludedTableFullNames
 	}
+	if !from.NotificationSettings.IsNull() && !from.NotificationSettings.IsUnknown() {
+		if toNotificationSettings, ok := to.GetNotificationSettings(ctx); ok {
+			if fromNotificationSettings, ok := from.GetNotificationSettings(ctx); ok {
+				toNotificationSettings.SyncFieldsDuringRead(ctx, fromNotificationSettings)
+				to.SetNotificationSettings(ctx, toNotificationSettings)
+			}
+		}
+	}
 }
 
 func (m AnomalyDetectionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["excluded_table_full_names"] = attrs["excluded_table_full_names"].SetOptional()
+	attrs["notification_settings"] = attrs["notification_settings"].SetOptional()
+	attrs["notification_settings"] = attrs["notification_settings"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -62,7 +98,8 @@ func (m AnomalyDetectionConfig_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AnomalyDetectionConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_table_full_names": reflect.TypeOf(types.String{}),
+		"excluded_table_full_names": reflect.TypeFor[types.String](),
+		"notification_settings":     reflect.TypeFor[NotificationSettings_SdkV2](),
 	}
 }
 
@@ -74,6 +111,7 @@ func (m AnomalyDetectionConfig_SdkV2) ToObjectValue(ctx context.Context) basetyp
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"excluded_table_full_names": m.ExcludedTableFullNames,
+			"notification_settings":     m.NotificationSettings,
 		})
 }
 
@@ -83,6 +121,9 @@ func (m AnomalyDetectionConfig_SdkV2) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"excluded_table_full_names": basetypes.ListType{
 				ElemType: types.StringType,
+			},
+			"notification_settings": basetypes.ListType{
+				ElemType: NotificationSettings_SdkV2{}.Type(ctx),
 			},
 		},
 	}
@@ -112,6 +153,33 @@ func (m *AnomalyDetectionConfig_SdkV2) SetExcludedTableFullNames(ctx context.Con
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["excluded_table_full_names"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExcludedTableFullNames = types.ListValueMust(t, vs)
+}
+
+// GetNotificationSettings returns the value of the NotificationSettings field in AnomalyDetectionConfig_SdkV2 as
+// a NotificationSettings_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AnomalyDetectionConfig_SdkV2) GetNotificationSettings(ctx context.Context) (NotificationSettings_SdkV2, bool) {
+	var e NotificationSettings_SdkV2
+	if m.NotificationSettings.IsNull() || m.NotificationSettings.IsUnknown() {
+		return e, false
+	}
+	var v []NotificationSettings_SdkV2
+	d := m.NotificationSettings.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetNotificationSettings sets the value of the NotificationSettings field in AnomalyDetectionConfig_SdkV2.
+func (m *AnomalyDetectionConfig_SdkV2) SetNotificationSettings(ctx context.Context, v NotificationSettings_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
 // Request to cancel a refresh.
@@ -232,7 +300,7 @@ func (m CancelRefreshResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CancelRefreshResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -281,6 +349,7 @@ func (m *CancelRefreshResponse_SdkV2) GetRefresh(ctx context.Context) (Refresh_S
 func (m *CancelRefreshResponse_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }
 
@@ -328,7 +397,7 @@ func (m CreateMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitor": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -377,6 +446,7 @@ func (m *CreateMonitorRequest_SdkV2) GetMonitor(ctx context.Context) (Monitor_Sd
 func (m *CreateMonitorRequest_SdkV2) SetMonitor(ctx context.Context, v Monitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Monitor = types.ListValueMust(t, vs)
 }
 
@@ -444,7 +514,7 @@ func (m CreateRefreshRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateRefreshRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -497,6 +567,7 @@ func (m *CreateRefreshRequest_SdkV2) GetRefresh(ctx context.Context) (Refresh_Sd
 func (m *CreateRefreshRequest_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }
 
@@ -508,11 +579,10 @@ type CronSchedule_SdkV2 struct {
 	//
 	// [examples]: https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html
 	QuartzCronExpression types.String `tfsdk:"quartz_cron_expression"`
-	// A Java timezone id. The schedule for a job will be resolved with respect
-	// to this timezone. See `Java TimeZone
-	// <http://docs.oracle.com/javase/7/docs/api/java/util/TimeZone.html>`_ for
-	// details. The timezone id (e.g., ``America/Los_Angeles``) in which to
-	// evaluate the quartz expression.
+	// The Java timezone ID in which the cron expression is evaluated. See [Java
+	// TimeZone] for the supported IDs.
+	//
+	// [Java TimeZone]: https://docs.oracle.com/javase/8/docs/api/java/util/TimeZone.html
 	TimezoneId types.String `tfsdk:"timezone_id"`
 }
 
@@ -567,25 +637,32 @@ func (m CronSchedule_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Data Profiling Configurations.
 type DataProfilingConfig_SdkV2 struct {
-	// Field for specifying the absolute path to a custom directory to store
-	// data-monitoring assets. Normally prepopulated to a default user location
-	// via UI and Python APIs.
+	// The absolute workspace path of the directory where the monitor's assets,
+	// such as the dashboard, are stored. The UI and the Python APIs normally
+	// prepopulate a default user location.
 	AssetsDir types.String `tfsdk:"assets_dir"`
-	// Baseline table name. Baseline data is used to compute drift from the data
-	// in the monitored `table_name`. The baseline table and the monitored table
-	// shall have the same schema.
+	// The fully qualified name of a baseline table. Format:
+	// `catalog.schema.table_name`. Drift metrics compare the monitored table
+	// against the baseline data, so the two tables must have the same schema.
 	BaselineTableName types.String `tfsdk:"baseline_table_name"`
-	// Custom metrics.
+	// Custom metrics to compute in addition to the built-in ones. See [custom
+	// metrics].
+	//
+	// [custom metrics]: https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-quality-monitoring/data-profiling/custom-metrics
 	CustomMetrics types.List `tfsdk:"custom_metrics"`
-	// Id of dashboard that visualizes the computed metrics. This can be empty
-	// if the monitor is in PENDING state.
+	// The ID of the dashboard that visualizes the computed metrics. It is empty
+	// while the monitor is pending, when the dashboard was skipped with
+	// `skip_builtin_dashboard`, or when the caller is in a different workspace
+	// from the one where the monitor was created.
 	DashboardId types.String `tfsdk:"dashboard_id"`
 	// Table that stores drift metrics data. Format:
 	// `catalog.schema.table_name`.
 	DriftMetricsTableName types.String `tfsdk:"drift_metrics_table_name"`
 	// The warehouse for dashboard creation
 	EffectiveWarehouseId types.String `tfsdk:"effective_warehouse_id"`
-	// `Analysis Configuration` for monitoring inference log tables.
+	// Profiles an inference log table, which stores the requests and
+	// predictions of a model. Metrics are computed per time window and include
+	// model quality metrics.
 	InferenceLog types.List `tfsdk:"inference_log"`
 	// The latest error message for a monitor failure.
 	LatestMonitorFailureMessage types.String `tfsdk:"latest_monitor_failure_message"`
@@ -594,16 +671,20 @@ type DataProfilingConfig_SdkV2 struct {
 	// flexibility to take on negative values, which can indicate corrupted
 	// monitor_version numbers.
 	MonitorVersion types.Int64 `tfsdk:"monitor_version"`
-	// Unity Catalog table to monitor. Format: `catalog.schema.table_name`
+	// The fully qualified name of the monitored table. Format:
+	// `catalog.schema.table_name`.
 	MonitoredTableName types.String `tfsdk:"monitored_table_name"`
-	// Field for specifying notification settings.
+	// Who to notify about this monitor's refreshes. Only `on_failure` with
+	// `email_addresses` is supported here.
 	NotificationSettings types.List `tfsdk:"notification_settings"`
-	// ID of the schema where output tables are created.
+	// The UUID of the Unity Catalog schema where the profile and drift metrics
+	// tables are created.
 	OutputSchemaId types.String `tfsdk:"output_schema_id"`
 	// Table that stores profile metrics data. Format:
 	// `catalog.schema.table_name`.
 	ProfileMetricsTableName types.String `tfsdk:"profile_metrics_table_name"`
-	// The cron schedule.
+	// The schedule on which the monitor refreshes its metrics. Refreshes can
+	// also be triggered on demand through the Refresh resource.
 	Schedule types.List `tfsdk:"schedule"`
 	// Whether to skip creating a default dashboard summarizing data quality
 	// metrics.
@@ -611,19 +692,28 @@ type DataProfilingConfig_SdkV2 struct {
 	// List of column expressions to slice data with for targeted analysis. The
 	// data is grouped by each expression independently, resulting in a separate
 	// slice for each predicate and its complements. For example
-	// `slicing_exprs=[“col_1”, “col_2 > 10”]` will generate the
-	// following slices: two slices for `col_2 > 10` (True and False), and one
-	// slice per unique value in `col1`. For high-cardinality columns, only the
-	// top 100 unique values by frequency will generate slices.
+	// `slicing_exprs=["col_1", "col_2 > 10"]` will generate the following
+	// slices: two slices for `col_2 > 10` (True and False), and one slice per
+	// unique value in `col_1`. For high-cardinality columns, only the top 100
+	// unique values by frequency will generate slices.
 	SlicingExprs types.List `tfsdk:"slicing_exprs"`
-	// `Analysis Configuration` for monitoring snapshot tables.
+	// Profiles the full contents of the table. Metrics are computed over all
+	// rows at each refresh.
 	Snapshot types.List `tfsdk:"snapshot"`
-	// The data profiling monitor status.
+	// The status of the monitor. `DATA_PROFILING_STATUS_PENDING` means the
+	// monitor's assets are being created or updated.
+	// `DATA_PROFILING_STATUS_ACTIVE` means the monitor is ready and can be
+	// refreshed. `DATA_PROFILING_STATUS_FAILED` and
+	// `DATA_PROFILING_STATUS_ERROR` mean the monitor is not operational, and
+	// `latest_monitor_failure_message` describes the cause when one was
+	// recorded. `DATA_PROFILING_STATUS_DELETE_PENDING` means the monitor is
+	// being deleted.
 	Status types.String `tfsdk:"status"`
-	// `Analysis Configuration` for monitoring time series tables.
+	// Profiles a time series table. Metrics are computed per time window, as
+	// defined by `timestamp_column` and `granularities`.
 	TimeSeries types.List `tfsdk:"time_series"`
-	// Optional argument to specify the warehouse for dashboard creation. If not
-	// specified, the first running warehouse will be used.
+	// The ID of the SQL warehouse used to create the dashboard. If not
+	// specified, the first running warehouse the caller can access is used.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -674,6 +764,10 @@ func (to *DataProfilingConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.
 			}
 		}
 	}
+	if !from.SkipBuiltinDashboard.IsUnknown() && !from.SkipBuiltinDashboard.IsNull() {
+		// SkipBuiltinDashboard is an input only field and not returned by the service, so we keep the value from the prior state.
+		to.SkipBuiltinDashboard = from.SkipBuiltinDashboard
+	}
 	if !from.SlicingExprs.IsNull() && !from.SlicingExprs.IsUnknown() && to.SlicingExprs.IsNull() && len(from.SlicingExprs.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for SlicingExprs, and the deserialized field value is Null,
@@ -697,6 +791,10 @@ func (to *DataProfilingConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.
 				to.SetTimeSeries(ctx, toTimeSeries)
 			}
 		}
+	}
+	if !from.WarehouseId.IsUnknown() && !from.WarehouseId.IsNull() {
+		// WarehouseId is an input only field and not returned by the service, so we keep the value from the prior state.
+		to.WarehouseId = from.WarehouseId
 	}
 }
 
@@ -743,6 +841,10 @@ func (to *DataProfilingConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, f
 			}
 		}
 	}
+	if !from.SkipBuiltinDashboard.IsUnknown() && !from.SkipBuiltinDashboard.IsNull() {
+		// SkipBuiltinDashboard is an input only field and not returned by the service, so we keep the value from the prior state.
+		to.SkipBuiltinDashboard = from.SkipBuiltinDashboard
+	}
 	if !from.SlicingExprs.IsNull() && !from.SlicingExprs.IsUnknown() && to.SlicingExprs.IsNull() && len(from.SlicingExprs.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for SlicingExprs, and the deserialized field value is Null,
@@ -765,10 +867,15 @@ func (to *DataProfilingConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, f
 			}
 		}
 	}
+	if !from.WarehouseId.IsUnknown() && !from.WarehouseId.IsNull() {
+		// WarehouseId is an input only field and not returned by the service, so we keep the value from the prior state.
+		to.WarehouseId = from.WarehouseId
+	}
 }
 
 func (m DataProfilingConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["assets_dir"] = attrs["assets_dir"].SetOptional()
+	attrs["assets_dir"] = attrs["assets_dir"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["baseline_table_name"] = attrs["baseline_table_name"].SetOptional()
 	attrs["custom_metrics"] = attrs["custom_metrics"].SetOptional()
 	attrs["dashboard_id"] = attrs["dashboard_id"].SetComputed()
@@ -786,6 +893,8 @@ func (m DataProfilingConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 	attrs["schedule"] = attrs["schedule"].SetOptional()
 	attrs["schedule"] = attrs["schedule"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["skip_builtin_dashboard"] = attrs["skip_builtin_dashboard"].SetOptional()
+	attrs["skip_builtin_dashboard"] = attrs["skip_builtin_dashboard"].SetComputed()
+	attrs["skip_builtin_dashboard"] = attrs["skip_builtin_dashboard"].(tfschema.BoolAttributeBuilder).AddPlanModifier(boolplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["slicing_exprs"] = attrs["slicing_exprs"].SetOptional()
 	attrs["snapshot"] = attrs["snapshot"].SetOptional()
 	attrs["snapshot"] = attrs["snapshot"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
@@ -793,6 +902,8 @@ func (m DataProfilingConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 	attrs["time_series"] = attrs["time_series"].SetOptional()
 	attrs["time_series"] = attrs["time_series"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["warehouse_id"] = attrs["warehouse_id"].SetOptional()
+	attrs["warehouse_id"] = attrs["warehouse_id"].SetComputed()
+	attrs["warehouse_id"] = attrs["warehouse_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -806,13 +917,13 @@ func (m DataProfilingConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m DataProfilingConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":        reflect.TypeOf(DataProfilingCustomMetric_SdkV2{}),
-		"inference_log":         reflect.TypeOf(InferenceLogConfig_SdkV2{}),
-		"notification_settings": reflect.TypeOf(NotificationSettings_SdkV2{}),
-		"schedule":              reflect.TypeOf(CronSchedule_SdkV2{}),
-		"slicing_exprs":         reflect.TypeOf(types.String{}),
-		"snapshot":              reflect.TypeOf(SnapshotConfig_SdkV2{}),
-		"time_series":           reflect.TypeOf(TimeSeriesConfig_SdkV2{}),
+		"custom_metrics":        reflect.TypeFor[DataProfilingCustomMetric_SdkV2](),
+		"inference_log":         reflect.TypeFor[InferenceLogConfig_SdkV2](),
+		"notification_settings": reflect.TypeFor[NotificationSettings_SdkV2](),
+		"schedule":              reflect.TypeFor[CronSchedule_SdkV2](),
+		"slicing_exprs":         reflect.TypeFor[types.String](),
+		"snapshot":              reflect.TypeFor[SnapshotConfig_SdkV2](),
+		"time_series":           reflect.TypeFor[TimeSeriesConfig_SdkV2](),
 	}
 }
 
@@ -937,6 +1048,7 @@ func (m *DataProfilingConfig_SdkV2) GetInferenceLog(ctx context.Context) (Infere
 func (m *DataProfilingConfig_SdkV2) SetInferenceLog(ctx context.Context, v InferenceLogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceLog = types.ListValueMust(t, vs)
 }
 
@@ -963,6 +1075,7 @@ func (m *DataProfilingConfig_SdkV2) GetNotificationSettings(ctx context.Context)
 func (m *DataProfilingConfig_SdkV2) SetNotificationSettings(ctx context.Context, v NotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -989,6 +1102,7 @@ func (m *DataProfilingConfig_SdkV2) GetSchedule(ctx context.Context) (CronSchedu
 func (m *DataProfilingConfig_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -1041,6 +1155,7 @@ func (m *DataProfilingConfig_SdkV2) GetSnapshot(ctx context.Context) (SnapshotCo
 func (m *DataProfilingConfig_SdkV2) SetSnapshot(ctx context.Context, v SnapshotConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Snapshot = types.ListValueMust(t, vs)
 }
 
@@ -1067,6 +1182,7 @@ func (m *DataProfilingConfig_SdkV2) GetTimeSeries(ctx context.Context) (TimeSeri
 func (m *DataProfilingConfig_SdkV2) SetTimeSeries(ctx context.Context, v TimeSeriesConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["time_series"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TimeSeries = types.ListValueMust(t, vs)
 }
 
@@ -1078,14 +1194,20 @@ type DataProfilingCustomMetric_SdkV2 struct {
 	// [create metric definition]: https://docs.databricks.com/en/lakehouse-monitoring/custom-metrics.html#create-definition
 	Definition types.String `tfsdk:"definition"`
 	// A list of column names in the input table the metric should be computed
-	// for. Can use ``":table"`` to indicate that the metric needs information
+	// for. Can use `":table"` to indicate that the metric needs information
 	// from multiple columns.
 	InputColumns types.List `tfsdk:"input_columns"`
 	// Name of the metric in the output tables.
 	Name types.String `tfsdk:"name"`
-	// The output type of the custom metric.
+	// Specifies the Spark SQL data type of the metric value, either as a plain
+	// type name or as a JSON-encoded StructField.
 	OutputDataType types.String `tfsdk:"output_data_type"`
 	// The type of the custom metric.
+	// `DATA_PROFILING_CUSTOM_METRIC_TYPE_AGGREGATE` metrics depend only on the
+	// columns of the input table, `DATA_PROFILING_CUSTOM_METRIC_TYPE_DERIVED`
+	// metrics depend only on previously computed aggregate metrics, and
+	// `DATA_PROFILING_CUSTOM_METRIC_TYPE_DRIFT` metrics depend on previously
+	// computed aggregate or derived metrics.
 	Type_ types.String `tfsdk:"type"`
 }
 
@@ -1114,7 +1236,7 @@ func (m DataProfilingCustomMetric_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m DataProfilingCustomMetric_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_columns": reflect.TypeOf(types.String{}),
+		"input_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1457,15 +1579,18 @@ type InferenceLogConfig_SdkV2 struct {
 	// List of granularities to use when aggregating data into time windows
 	// based on their timestamp.
 	Granularities types.List `tfsdk:"granularities"`
-	// Column for the label.
+	// Column containing the ground truth for the model's predictions.
 	LabelColumn types.String `tfsdk:"label_column"`
-	// Column for the model identifier.
+	// Column containing the ID of the model that produced each prediction. A
+	// slice is created automatically for each distinct model ID.
 	ModelIdColumn types.String `tfsdk:"model_id_column"`
-	// Column for the prediction.
+	// Column containing the model's predicted values.
 	PredictionColumn types.String `tfsdk:"prediction_column"`
-	// Problem type the model aims to solve.
+	// The type of problem the model solves. It determines which model quality
+	// metrics are computed.
 	ProblemType types.String `tfsdk:"problem_type"`
-	// Column for the timestamp.
+	// Column containing the timestamp of each inference request. Its type must
+	// be TIMESTAMP or convertible to a timestamp.
 	TimestampColumn types.String `tfsdk:"timestamp_column"`
 }
 
@@ -1495,7 +1620,7 @@ func (m InferenceLogConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m InferenceLogConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1558,8 +1683,9 @@ func (m *InferenceLogConfig_SdkV2) SetGranularities(ctx context.Context, v []typ
 }
 
 type ListMonitorRequest_SdkV2 struct {
+	// The maximum number of monitors to return in one page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Pagination token from a previous response, used to fetch the next page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -1611,8 +1737,9 @@ func (m ListMonitorRequest_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Response for listing Monitors.
 type ListMonitorResponse_SdkV2 struct {
+	// The monitors on this page.
 	Monitors types.List `tfsdk:"monitors"`
-
+	// Pagination token to pass as `page_token` to fetch the next page.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -1675,7 +1802,7 @@ func (m ListMonitorResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListMonitorResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitors": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitors": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -1872,7 +1999,7 @@ func (m ListRefreshResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListRefreshResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refreshes": reflect.TypeOf(Refresh_SdkV2{}),
+		"refreshes": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -1926,13 +2053,17 @@ func (m *ListRefreshResponse_SdkV2) SetRefreshes(ctx context.Context, v []Refres
 	m.Refreshes = types.ListValueMust(t, vs)
 }
 
-// Monitor for the data quality of unity catalog entities such as schema or
-// table.
+// A data quality monitor on a Unity Catalog object. A `schema` monitor runs
+// anomaly detection on the tables in the schema and is configured through
+// `anomaly_detection_config`. A `table` monitor profiles a single table and is
+// configured through `data_profiling_config`.
 type Monitor_SdkV2 struct {
-	// Anomaly Detection Configuration, applicable to `schema` object types.
+	// Anomaly detection settings. Required when `object_type` is `schema`. When
+	// reading a `table` monitor, this holds the settings of the parent schema's
+	// monitor if the schema has one.
 	AnomalyDetectionConfig types.List `tfsdk:"anomaly_detection_config"`
-	// Data Profiling Configuration, applicable to `table` object types. Exactly
-	// one `Analysis Configuration` must be present.
+	// Data profiling settings. Required when `object_type` is `table`. Exactly
+	// one of `inference_log`, `time_series` or `snapshot` must be set.
 	DataProfilingConfig types.List `tfsdk:"data_profiling_config"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -2014,8 +2145,8 @@ func (m Monitor_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Monitor_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(AnomalyDetectionConfig_SdkV2{}),
-		"data_profiling_config":    reflect.TypeOf(DataProfilingConfig_SdkV2{}),
+		"anomaly_detection_config": reflect.TypeFor[AnomalyDetectionConfig_SdkV2](),
+		"data_profiling_config":    reflect.TypeFor[DataProfilingConfig_SdkV2](),
 	}
 }
 
@@ -2072,6 +2203,7 @@ func (m *Monitor_SdkV2) GetAnomalyDetectionConfig(ctx context.Context) (AnomalyD
 func (m *Monitor_SdkV2) SetAnomalyDetectionConfig(ctx context.Context, v AnomalyDetectionConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["anomaly_detection_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AnomalyDetectionConfig = types.ListValueMust(t, vs)
 }
 
@@ -2098,17 +2230,42 @@ func (m *Monitor_SdkV2) GetDataProfilingConfig(ctx context.Context) (DataProfili
 func (m *Monitor_SdkV2) SetDataProfilingConfig(ctx context.Context, v DataProfilingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_profiling_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataProfilingConfig = types.ListValueMust(t, vs)
 }
 
 // Destination of the data quality monitoring notification.
 type NotificationDestination_SdkV2 struct {
+	// The notification-destination IDs (Slack / Teams / webhook / Asana /
+	// ServiceNow / AWS EventBridge) to send the notification to. The
+	// destinations must already exist in the workspace; a workspace admin
+	// creates them. A maximum of 25 destination IDs is supported. Only
+	// supported on schema monitors, via `anomaly_detection_config`; rejected on
+	// table monitors.
+	DestinationIds types.List `tfsdk:"destination_ids"`
+	// The IDs of the workspace users to notify by email. A maximum of 25 user
+	// IDs is supported. Only supported on schema monitors, via
+	// `anomaly_detection_config`; rejected on table monitors.
+	DestinationUserIds types.List `tfsdk:"destination_user_ids"`
 	// The list of email addresses to send the notification to. A maximum of 5
-	// email addresses is supported.
+	// email addresses is supported. Only supported on table monitors, via
+	// `data_profiling_config`; rejected on schema monitors.
 	EmailAddresses types.List `tfsdk:"email_addresses"`
 }
 
 func (to *NotificationDestination_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from NotificationDestination_SdkV2) {
+	if !from.DestinationIds.IsNull() && !from.DestinationIds.IsUnknown() && to.DestinationIds.IsNull() && len(from.DestinationIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationIds = from.DestinationIds
+	}
+	if !from.DestinationUserIds.IsNull() && !from.DestinationUserIds.IsUnknown() && to.DestinationUserIds.IsNull() && len(from.DestinationUserIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationUserIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationUserIds = from.DestinationUserIds
+	}
 	if !from.EmailAddresses.IsNull() && !from.EmailAddresses.IsUnknown() && to.EmailAddresses.IsNull() && len(from.EmailAddresses.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for EmailAddresses, and the deserialized field value is Null,
@@ -2118,6 +2275,18 @@ func (to *NotificationDestination_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx cont
 }
 
 func (to *NotificationDestination_SdkV2) SyncFieldsDuringRead(ctx context.Context, from NotificationDestination_SdkV2) {
+	if !from.DestinationIds.IsNull() && !from.DestinationIds.IsUnknown() && to.DestinationIds.IsNull() && len(from.DestinationIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationIds = from.DestinationIds
+	}
+	if !from.DestinationUserIds.IsNull() && !from.DestinationUserIds.IsUnknown() && to.DestinationUserIds.IsNull() && len(from.DestinationUserIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DestinationUserIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DestinationUserIds = from.DestinationUserIds
+	}
 	if !from.EmailAddresses.IsNull() && !from.EmailAddresses.IsUnknown() && to.EmailAddresses.IsNull() && len(from.EmailAddresses.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for EmailAddresses, and the deserialized field value is Null,
@@ -2127,6 +2296,8 @@ func (to *NotificationDestination_SdkV2) SyncFieldsDuringRead(ctx context.Contex
 }
 
 func (m NotificationDestination_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["destination_ids"] = attrs["destination_ids"].SetOptional()
+	attrs["destination_user_ids"] = attrs["destination_user_ids"].SetOptional()
 	attrs["email_addresses"] = attrs["email_addresses"].SetOptional()
 
 	return attrs
@@ -2141,7 +2312,9 @@ func (m NotificationDestination_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m NotificationDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"email_addresses": reflect.TypeOf(types.String{}),
+		"destination_ids":      reflect.TypeFor[types.String](),
+		"destination_user_ids": reflect.TypeFor[types.Int64](),
+		"email_addresses":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2152,7 +2325,9 @@ func (m NotificationDestination_SdkV2) ToObjectValue(ctx context.Context) basety
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"email_addresses": m.EmailAddresses,
+			"destination_ids":      m.DestinationIds,
+			"destination_user_ids": m.DestinationUserIds,
+			"email_addresses":      m.EmailAddresses,
 		})
 }
 
@@ -2160,11 +2335,69 @@ func (m NotificationDestination_SdkV2) ToObjectValue(ctx context.Context) basety
 func (m NotificationDestination_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"destination_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"destination_user_ids": basetypes.ListType{
+				ElemType: types.Int64Type,
+			},
 			"email_addresses": basetypes.ListType{
 				ElemType: types.StringType,
 			},
 		},
 	}
+}
+
+// GetDestinationIds returns the value of the DestinationIds field in NotificationDestination_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *NotificationDestination_SdkV2) GetDestinationIds(ctx context.Context) ([]types.String, bool) {
+	if m.DestinationIds.IsNull() || m.DestinationIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.DestinationIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDestinationIds sets the value of the DestinationIds field in NotificationDestination_SdkV2.
+func (m *NotificationDestination_SdkV2) SetDestinationIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DestinationIds = types.ListValueMust(t, vs)
+}
+
+// GetDestinationUserIds returns the value of the DestinationUserIds field in NotificationDestination_SdkV2 as
+// a slice of types.Int64 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *NotificationDestination_SdkV2) GetDestinationUserIds(ctx context.Context) ([]types.Int64, bool) {
+	if m.DestinationUserIds.IsNull() || m.DestinationUserIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.Int64
+	d := m.DestinationUserIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDestinationUserIds sets the value of the DestinationUserIds field in NotificationDestination_SdkV2.
+func (m *NotificationDestination_SdkV2) SetDestinationUserIds(ctx context.Context, v []types.Int64) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_user_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DestinationUserIds = types.ListValueMust(t, vs)
 }
 
 // GetEmailAddresses returns the value of the EmailAddresses field in NotificationDestination_SdkV2 as
@@ -2195,8 +2428,14 @@ func (m *NotificationDestination_SdkV2) SetEmailAddresses(ctx context.Context, v
 
 // Settings for sending notifications on the data quality monitoring.
 type NotificationSettings_SdkV2 struct {
-	// Destinations to send notifications on failure/timeout.
+	// Recipients to notify when a refresh of the monitor fails or times out.
+	// Only supported on table monitors, via `data_profiling_config`, and only
+	// `email_addresses` is accepted there.
 	OnFailure types.List `tfsdk:"on_failure"`
+	// Recipients to notify when anomaly detection finds unhealthy tables in the
+	// schema. Each recipient gets one notification per important unhealthy
+	// table. Only supported on schema monitors, via `anomaly_detection_config`.
+	OnUnhealthyTable types.List `tfsdk:"on_unhealthy_table"`
 }
 
 func (to *NotificationSettings_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from NotificationSettings_SdkV2) {
@@ -2206,6 +2445,15 @@ func (to *NotificationSettings_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context
 				// Recursively sync the fields of OnFailure
 				toOnFailure.SyncFieldsDuringCreateOrUpdate(ctx, fromOnFailure)
 				to.SetOnFailure(ctx, toOnFailure)
+			}
+		}
+	}
+	if !from.OnUnhealthyTable.IsNull() && !from.OnUnhealthyTable.IsUnknown() {
+		if toOnUnhealthyTable, ok := to.GetOnUnhealthyTable(ctx); ok {
+			if fromOnUnhealthyTable, ok := from.GetOnUnhealthyTable(ctx); ok {
+				// Recursively sync the fields of OnUnhealthyTable
+				toOnUnhealthyTable.SyncFieldsDuringCreateOrUpdate(ctx, fromOnUnhealthyTable)
+				to.SetOnUnhealthyTable(ctx, toOnUnhealthyTable)
 			}
 		}
 	}
@@ -2220,11 +2468,21 @@ func (to *NotificationSettings_SdkV2) SyncFieldsDuringRead(ctx context.Context, 
 			}
 		}
 	}
+	if !from.OnUnhealthyTable.IsNull() && !from.OnUnhealthyTable.IsUnknown() {
+		if toOnUnhealthyTable, ok := to.GetOnUnhealthyTable(ctx); ok {
+			if fromOnUnhealthyTable, ok := from.GetOnUnhealthyTable(ctx); ok {
+				toOnUnhealthyTable.SyncFieldsDuringRead(ctx, fromOnUnhealthyTable)
+				to.SetOnUnhealthyTable(ctx, toOnUnhealthyTable)
+			}
+		}
+	}
 }
 
 func (m NotificationSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["on_failure"] = attrs["on_failure"].SetOptional()
 	attrs["on_failure"] = attrs["on_failure"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["on_unhealthy_table"] = attrs["on_unhealthy_table"].SetOptional()
+	attrs["on_unhealthy_table"] = attrs["on_unhealthy_table"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -2238,7 +2496,8 @@ func (m NotificationSettings_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m NotificationSettings_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure": reflect.TypeOf(NotificationDestination_SdkV2{}),
+		"on_failure":         reflect.TypeFor[NotificationDestination_SdkV2](),
+		"on_unhealthy_table": reflect.TypeFor[NotificationDestination_SdkV2](),
 	}
 }
 
@@ -2249,7 +2508,8 @@ func (m NotificationSettings_SdkV2) ToObjectValue(ctx context.Context) basetypes
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"on_failure": m.OnFailure,
+			"on_failure":         m.OnFailure,
+			"on_unhealthy_table": m.OnUnhealthyTable,
 		})
 }
 
@@ -2258,6 +2518,9 @@ func (m NotificationSettings_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"on_failure": basetypes.ListType{
+				ElemType: NotificationDestination_SdkV2{}.Type(ctx),
+			},
+			"on_unhealthy_table": basetypes.ListType{
 				ElemType: NotificationDestination_SdkV2{}.Type(ctx),
 			},
 		},
@@ -2287,7 +2550,35 @@ func (m *NotificationSettings_SdkV2) GetOnFailure(ctx context.Context) (Notifica
 func (m *NotificationSettings_SdkV2) SetOnFailure(ctx context.Context, v NotificationDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
+}
+
+// GetOnUnhealthyTable returns the value of the OnUnhealthyTable field in NotificationSettings_SdkV2 as
+// a NotificationDestination_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *NotificationSettings_SdkV2) GetOnUnhealthyTable(ctx context.Context) (NotificationDestination_SdkV2, bool) {
+	var e NotificationDestination_SdkV2
+	if m.OnUnhealthyTable.IsNull() || m.OnUnhealthyTable.IsUnknown() {
+		return e, false
+	}
+	var v []NotificationDestination_SdkV2
+	d := m.OnUnhealthyTable.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetOnUnhealthyTable sets the value of the OnUnhealthyTable field in NotificationSettings_SdkV2.
+func (m *NotificationSettings_SdkV2) SetOnUnhealthyTable(ctx context.Context, v NotificationDestination_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_unhealthy_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.OnUnhealthyTable = types.ListValueMust(t, vs)
 }
 
 // The Refresh object gives information on a refresh of the data quality
@@ -2437,7 +2728,8 @@ type TimeSeriesConfig_SdkV2 struct {
 	// List of granularities to use when aggregating data into time windows
 	// based on their timestamp.
 	Granularities types.List `tfsdk:"granularities"`
-	// Column for the timestamp.
+	// Column containing the timestamp of each row. Its type must be TIMESTAMP
+	// or convertible to a timestamp.
 	TimestampColumn types.String `tfsdk:"timestamp_column"`
 }
 
@@ -2463,7 +2755,7 @@ func (m TimeSeriesConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m TimeSeriesConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2518,7 +2810,8 @@ func (m *TimeSeriesConfig_SdkV2) SetGranularities(ctx context.Context, v []types
 }
 
 type UpdateMonitorRequest_SdkV2 struct {
-	// The monitor to update.
+	// The new values for the monitor. Only the fields named in `update_mask`
+	// are applied.
 	Monitor types.List `tfsdk:"monitor"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -2586,7 +2879,7 @@ func (m UpdateMonitorRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateMonitorRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor_SdkV2{}),
+		"monitor": reflect.TypeFor[Monitor_SdkV2](),
 	}
 }
 
@@ -2641,6 +2934,7 @@ func (m *UpdateMonitorRequest_SdkV2) GetMonitor(ctx context.Context) (Monitor_Sd
 func (m *UpdateMonitorRequest_SdkV2) SetMonitor(ctx context.Context, v Monitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Monitor = types.ListValueMust(t, vs)
 }
 
@@ -2714,7 +3008,7 @@ func (m UpdateRefreshRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateRefreshRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh_SdkV2{}),
+		"refresh": reflect.TypeFor[Refresh_SdkV2](),
 	}
 }
 
@@ -2771,5 +3065,6 @@ func (m *UpdateRefreshRequest_SdkV2) GetRefresh(ctx context.Context) (Refresh_Sd
 func (m *UpdateRefreshRequest_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }

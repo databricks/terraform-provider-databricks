@@ -25,6 +25,7 @@ No arguments are supported for this resource.
 ## Attributes
 This data source exports a single attribute, `items`. It is a list of resources, each with the following attributes:
 * `account_id` (string) - The associated account ID for this Network Policy object
+* `cross_workspace_policy` (CrossWorkspacePolicy) - Access between workspaces, controlled independently from internet access
 * `egress` (NetworkPolicyEgress) - The network policies applying for egress traffic
 * `ingress` (CustomerFacingIngressNetworkPolicy) - The network policies applying for ingress traffic
 * `ingress_dry_run` (CustomerFacingIngressNetworkPolicy) - The ingress policy for dry run mode. Dry run will always run even if the request
@@ -32,8 +33,34 @@ This data source exports a single attribute, `items`. It is a list of resources,
   and emit logs only without blocking requests
 * `network_policy_id` (string) - The unique identifier for the network policy
 
+### CrossWorkspacePolicy
+* `allow_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule) - Evaluated in restricted mode; compatibility permits only its backfilled egress rule
+* `deny_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule) - Evaluated at ingress only, before allow rules
+* `restriction_mode` (string) - One mode for ingress and egress. Absent or unspecified means compatibility mode. Possible values are: `COMPATIBILITY_MODE`, `FULL_ACCESS`, `RESTRICTED_ACCESS`
+
+### CrossWorkspacePolicyCrossWorkspaceRule
+* `authentication` (CustomerFacingIngressNetworkPolicyAuthentication) - Principal constraint, evaluated only at ingress
+* `destination_scope` (CustomerFacingIngressNetworkPolicyRequestDestination) - API constraint, evaluated only at ingress
+* `destination_workspaces` (CrossWorkspacePolicyDestinationWorkspaces) - Destination workspaces to which the rule applies
+* `label` (string) - Optional label identifying the rule in policy logs
+* `source_workspaces` (CrossWorkspacePolicySourceWorkspaces) - Source workspaces to which the rule applies
+
+### CrossWorkspacePolicyDestinationWorkspaces
+* `all_workspaces` (boolean) - Match all destination workspaces. Must be true when selected
+* `attached_workspaces` (boolean) - Match workspaces currently bound to this policy. Must be true when selected
+* `selected_workspaces` (CrossWorkspacePolicyWorkspaceIdList) - Match an explicit list of destination workspaces
+
+### CrossWorkspacePolicySourceWorkspaces
+* `all_workspaces` (boolean) - Match all source workspaces. Must be true when selected
+* `attached_workspaces` (boolean) - Match workspaces currently bound to this policy. Must be true when selected
+* `selected_workspaces` (CrossWorkspacePolicyWorkspaceIdList) - Match an explicit list of source workspaces
+
+### CrossWorkspacePolicyWorkspaceIdList
+* `workspace_ids` (list of integer) - Workspace IDs selected by this rule
+
 ### CustomerFacingIngressNetworkPolicy
-* `cross_workspace_access` (CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess)
+* `cross_workspace_access` (CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess) - The network policy restrictions for cross-workspace access: which other workspaces may
+  access this workspace
 * `private_access` (CustomerFacingIngressNetworkPolicyPrivateAccess) - The network policy restrictions for private access.
   Configures how requests arriving over private connectivity are governed
 * `public_access` (CustomerFacingIngressNetworkPolicyPublicAccess) - The network policy restrictions for public access to the workspace.
@@ -91,6 +118,14 @@ This data source exports a single attribute, `items`. It is a list of resources,
 ### CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination
 * `all_destinations` (boolean) - Must be set to true
 
+### CustomerFacingIngressNetworkPolicyManagedClientApplication
+* `name` (string) - Name of the partner platform. Examples include "databricks-slack-app" and "powerbi"
+* `regions` (list of string) - Partner regions to allow, e.g., ["EastUS", "WestEurope"]. Only supported for partners that
+  connect from published IP ranges; must be empty for partners that connect through a
+  Databricks-hosted integration, such as Slack and Microsoft Teams. Each region must belong
+  to the partner named in `name`. Region casing matches the partner's source, so values are
+  stored verbatim, not lowercased
+
 ### CustomerFacingIngressNetworkPolicyPrivateAccess
 * `allow_rules` (list of CustomerFacingIngressNetworkPolicyPrivateIngressRule) - Allow rules are evaluated after deny rules. A request matching any allow rule is
   allowed; a request matching no rule is denied by default. Only applies when
@@ -101,10 +136,7 @@ This data source exports a single attribute, `items`. It is a list of resources,
 
 ### CustomerFacingIngressNetworkPolicyPrivateIngressRule
 * `authentication` (CustomerFacingIngressNetworkPolicyAuthentication) - The authenticated identity the request must match. When unset, the rule matches
-  all users and service principals.
-  On the account-level network policy, scoping to specific identities is not
-  currently supported, so this field must be unset (the rule matches all users
-  and service principals)
+  all users and service principals
 * `destination` (CustomerFacingIngressNetworkPolicyRequestDestination) - The destination the request must match — the resource being accessed, for example
   the workspace UI, workspace APIs, or account-level APIs. See RequestDestination
 * `label` (string) - The label for this ingress rule
@@ -139,6 +171,11 @@ This data source exports a single attribute, `items`. It is a list of resources,
 * `all_ip_ranges` (boolean) - Matches all IPv4 and IPv6 ranges (both public and private)
 * `excluded_ip_ranges` (CustomerFacingIngressNetworkPolicyIpRanges) - Excluded means: all public IP ranges except this one
 * `included_ip_ranges` (CustomerFacingIngressNetworkPolicyIpRanges) - Will not allow IP ranges with private IPs
+* `managed_client_application` (CustomerFacingIngressNetworkPolicyManagedClientApplication) - A Databricks-managed partner platform (e.g., Slack, Power BI), identified by name.
+  OAuth-based partners (e.g., Slack, Microsoft Teams) are matched by their OAuth application
+  and are supported in workspace-attached policies only. IP-based partners are matched by
+  their published ranges and are supported in both workspace-attached policies and the
+  account-policy. Supported in allow rules only
 
 ### CustomerFacingIngressNetworkPolicyRequestDestination
 * `account_api` (CustomerFacingIngressNetworkPolicyAccountApiDestination) - Matches requests to account-level APIs.

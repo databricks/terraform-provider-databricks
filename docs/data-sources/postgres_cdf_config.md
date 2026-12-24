@@ -45,3 +45,10 @@ The following attributes are exported:
   parent database. Set at creation; the CdfConfig is immutable
 * `schema` (string) - The Unity Catalog schema that replicated tables are written into.
   Set at creation; the CdfConfig is immutable
+* `service_principal` (string) - The service principal (application id) whose identity authorizes this
+  change data feed's ongoing writes to Unity Catalog. When unset, writes are
+  authorized as the creating identity. Changing it requires a new CdfConfig,
+  which writes to new Delta tables. Create rejects this field unless run-as
+  is enabled for Lakebase CDF in the workspace, and rejects the caller's own
+  identity. The caller also needs the Service Principal User role on the
+  service principal

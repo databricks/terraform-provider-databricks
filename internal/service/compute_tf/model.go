@@ -195,6 +195,149 @@ func (m Adlsgen2Info) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Compute products allowed by a policy and their product-specific constraints.
+// At least one product must be set.
+type AllowedComputeProducts struct {
+	// Constraints for serverless automated compute. Absence disallows automated
+	// compute.
+	Automated types.Object `tfsdk:"automated"`
+	// Constraints for Lakebase instances. Absence disallows Lakebase.
+	Lakebase types.Object `tfsdk:"lakebase"`
+}
+
+func (to *AllowedComputeProducts) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AllowedComputeProducts) {
+	if !from.Automated.IsNull() && !from.Automated.IsUnknown() {
+		if toAutomated, ok := to.GetAutomated(ctx); ok {
+			if fromAutomated, ok := from.GetAutomated(ctx); ok {
+				// Recursively sync the fields of Automated
+				toAutomated.SyncFieldsDuringCreateOrUpdate(ctx, fromAutomated)
+				to.SetAutomated(ctx, toAutomated)
+			}
+		}
+	}
+	if !from.Lakebase.IsNull() && !from.Lakebase.IsUnknown() {
+		if toLakebase, ok := to.GetLakebase(ctx); ok {
+			if fromLakebase, ok := from.GetLakebase(ctx); ok {
+				// Recursively sync the fields of Lakebase
+				toLakebase.SyncFieldsDuringCreateOrUpdate(ctx, fromLakebase)
+				to.SetLakebase(ctx, toLakebase)
+			}
+		}
+	}
+}
+
+func (to *AllowedComputeProducts) SyncFieldsDuringRead(ctx context.Context, from AllowedComputeProducts) {
+	if !from.Automated.IsNull() && !from.Automated.IsUnknown() {
+		if toAutomated, ok := to.GetAutomated(ctx); ok {
+			if fromAutomated, ok := from.GetAutomated(ctx); ok {
+				toAutomated.SyncFieldsDuringRead(ctx, fromAutomated)
+				to.SetAutomated(ctx, toAutomated)
+			}
+		}
+	}
+	if !from.Lakebase.IsNull() && !from.Lakebase.IsUnknown() {
+		if toLakebase, ok := to.GetLakebase(ctx); ok {
+			if fromLakebase, ok := from.GetLakebase(ctx); ok {
+				toLakebase.SyncFieldsDuringRead(ctx, fromLakebase)
+				to.SetLakebase(ctx, toLakebase)
+			}
+		}
+	}
+}
+
+func (m AllowedComputeProducts) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["automated"] = attrs["automated"].SetOptional()
+	attrs["lakebase"] = attrs["lakebase"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AllowedComputeProducts.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AllowedComputeProducts) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"automated": reflect.TypeFor[AutomatedConstraints](),
+		"lakebase":  reflect.TypeFor[LakebaseConstraints](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AllowedComputeProducts
+// only implements ToObjectValue() and Type().
+func (m AllowedComputeProducts) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"automated": m.Automated,
+			"lakebase":  m.Lakebase,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AllowedComputeProducts) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"automated": AutomatedConstraints{}.Type(ctx),
+			"lakebase":  LakebaseConstraints{}.Type(ctx),
+		},
+	}
+}
+
+// GetAutomated returns the value of the Automated field in AllowedComputeProducts as
+// a AutomatedConstraints value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AllowedComputeProducts) GetAutomated(ctx context.Context) (AutomatedConstraints, bool) {
+	var e AutomatedConstraints
+	if m.Automated.IsNull() || m.Automated.IsUnknown() {
+		return e, false
+	}
+	var v AutomatedConstraints
+	d := m.Automated.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAutomated sets the value of the Automated field in AllowedComputeProducts.
+func (m *AllowedComputeProducts) SetAutomated(ctx context.Context, v AutomatedConstraints) {
+	vs := v.ToObjectValue(ctx)
+	m.Automated = vs
+}
+
+// GetLakebase returns the value of the Lakebase field in AllowedComputeProducts as
+// a LakebaseConstraints value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AllowedComputeProducts) GetLakebase(ctx context.Context) (LakebaseConstraints, bool) {
+	var e LakebaseConstraints
+	if m.Lakebase.IsNull() || m.Lakebase.IsUnknown() {
+		return e, false
+	}
+	var v LakebaseConstraints
+	d := m.Lakebase.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLakebase sets the value of the Lakebase field in AllowedComputeProducts.
+func (m *AllowedComputeProducts) SetLakebase(ctx context.Context, v LakebaseConstraints) {
+	vs := v.ToObjectValue(ctx)
+	m.Lakebase = vs
+}
+
 type AutoScale struct {
 	// The maximum number of workers to which the cluster can scale up when
 	// overloaded. Note that `max_workers` must be strictly greater than
@@ -252,9 +395,107 @@ func (m AutoScale) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Constraints applied to serverless automated workloads by a compute policy.
+type AutomatedConstraints struct {
+	// Maximum per-workload Spark executor allocation. Absence imposes no limit.
+	PerWorkloadMax types.Object `tfsdk:"per_workload_max"`
+}
+
+func (to *AutomatedConstraints) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AutomatedConstraints) {
+	if !from.PerWorkloadMax.IsNull() && !from.PerWorkloadMax.IsUnknown() {
+		if toPerWorkloadMax, ok := to.GetPerWorkloadMax(ctx); ok {
+			if fromPerWorkloadMax, ok := from.GetPerWorkloadMax(ctx); ok {
+				// Recursively sync the fields of PerWorkloadMax
+				toPerWorkloadMax.SyncFieldsDuringCreateOrUpdate(ctx, fromPerWorkloadMax)
+				to.SetPerWorkloadMax(ctx, toPerWorkloadMax)
+			}
+		}
+	}
+}
+
+func (to *AutomatedConstraints) SyncFieldsDuringRead(ctx context.Context, from AutomatedConstraints) {
+	if !from.PerWorkloadMax.IsNull() && !from.PerWorkloadMax.IsUnknown() {
+		if toPerWorkloadMax, ok := to.GetPerWorkloadMax(ctx); ok {
+			if fromPerWorkloadMax, ok := from.GetPerWorkloadMax(ctx); ok {
+				toPerWorkloadMax.SyncFieldsDuringRead(ctx, fromPerWorkloadMax)
+				to.SetPerWorkloadMax(ctx, toPerWorkloadMax)
+			}
+		}
+	}
+}
+
+func (m AutomatedConstraints) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["per_workload_max"] = attrs["per_workload_max"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AutomatedConstraints.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AutomatedConstraints) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"per_workload_max": reflect.TypeFor[RateLimitConfig](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AutomatedConstraints
+// only implements ToObjectValue() and Type().
+func (m AutomatedConstraints) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"per_workload_max": m.PerWorkloadMax,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AutomatedConstraints) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"per_workload_max": RateLimitConfig{}.Type(ctx),
+		},
+	}
+}
+
+// GetPerWorkloadMax returns the value of the PerWorkloadMax field in AutomatedConstraints as
+// a RateLimitConfig value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AutomatedConstraints) GetPerWorkloadMax(ctx context.Context) (RateLimitConfig, bool) {
+	var e RateLimitConfig
+	if m.PerWorkloadMax.IsNull() || m.PerWorkloadMax.IsUnknown() {
+		return e, false
+	}
+	var v RateLimitConfig
+	d := m.PerWorkloadMax.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPerWorkloadMax sets the value of the PerWorkloadMax field in AutomatedConstraints.
+func (m *AutomatedConstraints) SetPerWorkloadMax(ctx context.Context, v RateLimitConfig) {
+	vs := v.ToObjectValue(ctx)
+	m.PerWorkloadMax = vs
+}
+
 // Attributes set during cluster creation which are related to Amazon Web
 // Services.
 type AwsAttributes struct {
+	// Availability type used for all subsequent nodes past the
+	// `first_on_demand` ones.
+	//
+	// Note: If `first_on_demand` is zero, this availability type will be used
+	// for the entire cluster.
 	Availability types.String `tfsdk:"availability"`
 	// The number of volumes launched for each instance. Users can choose up to
 	// 10 volumes. This feature is only enabled for supported node types. Legacy
@@ -432,7 +673,9 @@ type AzureAttributes struct {
 	// Note that this value does not affect cluster size and cannot currently be
 	// mutated over the lifetime of a cluster.
 	FirstOnDemand types.Int64 `tfsdk:"first_on_demand"`
-	// Defines values necessary to configure and run Azure Log Analytics agent
+	// Defines values necessary to configure and run Azure Log Analytics agent.
+	// Both `log_analytics_workspace_id` and `log_analytics_primary_key` must be
+	// set, or neither.
 	LogAnalyticsInfo types.Object `tfsdk:"log_analytics_info"`
 	// The max bid price to be used for Azure spot instances. The Max price for
 	// the bid cannot be higher than the on-demand price of the instance. If not
@@ -484,7 +727,7 @@ func (m AzureAttributes) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AzureAttributes) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_analytics_info": reflect.TypeOf(LogAnalyticsInfo{}),
+		"log_analytics_info": reflect.TypeFor[LogAnalyticsInfo](),
 	}
 }
 
@@ -542,10 +785,11 @@ func (m *AzureAttributes) SetLogAnalyticsInfo(ctx context.Context, v LogAnalytic
 }
 
 type CancelCommand struct {
+	// ID of the cluster that hosts the execution context.
 	ClusterId types.String `tfsdk:"cluster_id"`
-
+	// ID of the command to cancel, as returned by __execute__.
 	CommandId types.String `tfsdk:"command_id"`
-
+	// ID of the execution context the command runs in.
 	ContextId types.String `tfsdk:"context_id"`
 }
 
@@ -739,6 +983,7 @@ func (m CancelResponse) Type(ctx context.Context) attr.Type {
 }
 
 type ChangeClusterOwner struct {
+	// The ID of the cluster whose owner is changed.
 	ClusterId types.String `tfsdk:"cluster_id"`
 	// New owner of the cluster_id after this RPC.
 	OwnerUsername types.String `tfsdk:"owner_username"`
@@ -970,7 +1215,7 @@ func (m CloudProviderNodeInfo) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CloudProviderNodeInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"status": reflect.TypeOf(types.String{}),
+		"status": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1160,7 +1405,7 @@ func (m ClusterAccessControlResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ClusterAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ClusterPermission{}),
+		"all_permissions": reflect.TypeFor[ClusterPermission](),
 	}
 }
 
@@ -1225,9 +1470,9 @@ func (m *ClusterAccessControlResponse) SetAllPermissions(ctx context.Context, v 
 type ClusterAttributes struct {
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -1257,11 +1502,43 @@ type ClusterAttributes struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -1272,11 +1549,6 @@ type ClusterAttributes struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -1299,7 +1571,21 @@ type ClusterAttributes struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -1366,7 +1652,8 @@ type ClusterAttributes struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -1397,6 +1684,12 @@ func (to *ClusterAttributes) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 				to.SetClusterLogConf(ctx, toClusterLogConf)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -1443,6 +1736,18 @@ func (to *ClusterAttributes) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -1495,6 +1800,12 @@ func (to *ClusterAttributes) SyncFieldsDuringRead(ctx context.Context, from Clus
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -1536,6 +1847,18 @@ func (to *ClusterAttributes) SyncFieldsDuringRead(ctx context.Context, from Clus
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -1607,19 +1930,19 @@ func (m ClusterAttributes) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterAttributes) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -2071,6 +2394,12 @@ func (to *ClusterCompliance) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 			}
 		}
 	}
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (to *ClusterCompliance) SyncFieldsDuringRead(ctx context.Context, from ClusterCompliance) {
@@ -2081,6 +2410,12 @@ func (to *ClusterCompliance) SyncFieldsDuringRead(ctx context.Context, from Clus
 				to.SetPendingEnforcement(ctx, toPendingEnforcement)
 			}
 		}
+	}
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
 	}
 }
 
@@ -2102,8 +2437,8 @@ func (m ClusterCompliance) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterCompliance) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_enforcement": reflect.TypeOf(PendingEnforcement{}),
-		"violations":          reflect.TypeOf(types.String{}),
+		"pending_enforcement": reflect.TypeFor[PendingEnforcement](),
+		"violations":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2194,9 +2529,9 @@ type ClusterDetails struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -2243,7 +2578,36 @@ type ClusterDetails struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Tags that are added by Databricks regardless of any `custom_tags`,
 	// including:
@@ -2260,7 +2624,10 @@ type ClusterDetails struct {
 	DefaultTags types.Map `tfsdk:"default_tags"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// Node on which the Spark driver resides. The driver node contains the
 	// Spark master and the Databricks application that manages the per-notebook
@@ -2275,11 +2642,6 @@ type ClusterDetails struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -2304,12 +2666,27 @@ type ClusterDetails struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-	// Port on which Spark JDBC server is listening, in the driver nod. No
-	// service will be listeningon on this port in executor nodes.
+	// Port on which Spark JDBC server is listening in the driver node. No
+	// service will be listening on this port in executor nodes.
 	JdbcPort types.Int64 `tfsdk:"jdbc_port"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
-	// the timestamp that the cluster was started/restarted
+	// Time (in epoch milliseconds) when the cluster was last started or
+	// restarted.
 	LastRestartedTime types.Int64 `tfsdk:"last_restarted_time"`
 	// Time when the cluster driver last lost its state (due to a restart or
 	// driver failure).
@@ -2412,7 +2789,8 @@ type ClusterDetails struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -2461,6 +2839,18 @@ func (to *ClusterDetails) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 				to.SetClusterLogStatus(ctx, toClusterLogStatus)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -2535,6 +2925,18 @@ func (to *ClusterDetails) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.Spec.IsNull() && !from.Spec.IsUnknown() {
 		if toSpec, ok := to.GetSpec(ctx); ok {
@@ -2621,6 +3023,18 @@ func (to *ClusterDetails) SyncFieldsDuringRead(ctx context.Context, from Cluster
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -2688,6 +3102,18 @@ func (to *ClusterDetails) SyncFieldsDuringRead(ctx context.Context, from Cluster
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.Spec.IsNull() && !from.Spec.IsUnknown() {
 		if toSpec, ok := to.GetSpec(ctx); ok {
@@ -2796,26 +3222,26 @@ func (m ClusterDetails) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ClusterDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"cluster_log_status":           reflect.TypeOf(LogSyncStatus{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"default_tags":                 reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver":                       reflect.TypeOf(SparkNode{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"executors":                    reflect.TypeOf(SparkNode{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"spec":                         reflect.TypeOf(ClusterSpec{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"termination_reason":           reflect.TypeOf(TerminationReason{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"cluster_log_status":           reflect.TypeFor[LogSyncStatus](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"default_tags":                 reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver":                       reflect.TypeFor[SparkNode](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"executors":                    reflect.TypeFor[SparkNode](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"spec":                         reflect.TypeFor[ClusterSpec](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"termination_reason":           reflect.TypeFor[TerminationReason](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -3465,16 +3891,18 @@ func (m *ClusterDetails) SetWorkloadType(ctx context.Context, v WorkloadType) {
 }
 
 type ClusterEvent struct {
+	// The ID of the cluster the event belongs to.
 	ClusterId types.String `tfsdk:"cluster_id"`
 
 	DataPlaneEventDetails types.Object `tfsdk:"data_plane_event_details"`
-
+	// Details about the event. Which fields are populated depends on the event
+	// `type`.
 	Details types.Object `tfsdk:"details"`
 	// The timestamp when the event occurred, stored as the number of
 	// milliseconds since the Unix epoch. If not provided, this will be assigned
 	// by the Timeline service.
 	Timestamp types.Int64 `tfsdk:"timestamp"`
-
+	// The type of event, which determines which `details` fields are populated.
 	Type_ types.String `tfsdk:"type"`
 }
 
@@ -3537,8 +3965,8 @@ func (m ClusterEvent) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ClusterEvent) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_plane_event_details": reflect.TypeOf(DataPlaneEventDetails{}),
-		"details":                  reflect.TypeOf(EventDetails{}),
+		"data_plane_event_details": reflect.TypeFor[DataPlaneEventDetails](),
+		"details":                  reflect.TypeFor[EventDetails](),
 	}
 }
 
@@ -3686,7 +4114,7 @@ func (m ClusterLibraryStatuses) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ClusterLibraryStatuses) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library_statuses": reflect.TypeOf(LibraryFullStatus{}),
+		"library_statuses": reflect.TypeFor[LibraryFullStatus](),
 	}
 }
 
@@ -3830,9 +4258,9 @@ func (m ClusterLogConf) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ClusterLogConf) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dbfs":    reflect.TypeOf(DbfsStorageInfo{}),
-		"s3":      reflect.TypeOf(S3StorageInfo{}),
-		"volumes": reflect.TypeOf(VolumesStorageInfo{}),
+		"dbfs":    reflect.TypeFor[DbfsStorageInfo](),
+		"s3":      reflect.TypeFor[S3StorageInfo](),
+		"volumes": reflect.TypeFor[VolumesStorageInfo](),
 	}
 }
 
@@ -3978,7 +4406,7 @@ func (m ClusterPermission) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ClusterPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4102,7 +4530,7 @@ func (m ClusterPermissions) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ClusterPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ClusterAccessControlResponse](),
 	}
 }
 
@@ -4275,7 +4703,7 @@ func (m ClusterPermissionsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ClusterPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ClusterAccessControlRequest](),
 	}
 }
 
@@ -4467,7 +4895,7 @@ func (m ClusterPolicyAccessControlResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ClusterPolicyAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(ClusterPolicyPermission{}),
+		"all_permissions": reflect.TypeFor[ClusterPolicyPermission](),
 	}
 }
 
@@ -4570,7 +4998,7 @@ func (m ClusterPolicyPermission) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ClusterPolicyPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4694,7 +5122,7 @@ func (m ClusterPolicyPermissions) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ClusterPolicyPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterPolicyAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[ClusterPolicyAccessControlResponse](),
 	}
 }
 
@@ -4867,7 +5295,7 @@ func (m ClusterPolicyPermissionsRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ClusterPolicyPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(ClusterPolicyAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[ClusterPolicyAccessControlRequest](),
 	}
 }
 
@@ -5044,7 +5472,7 @@ func (m ClusterSize) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ClusterSize) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale": reflect.TypeOf(AutoScale{}),
+		"autoscale": reflect.TypeFor[AutoScale](),
 	}
 }
 
@@ -5108,9 +5536,9 @@ type ClusterSpec struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -5140,11 +5568,43 @@ type ClusterSpec struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -5155,11 +5615,6 @@ type ClusterSpec struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -5182,7 +5637,21 @@ type ClusterSpec struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -5260,7 +5729,8 @@ type ClusterSpec struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -5300,6 +5770,12 @@ func (to *ClusterSpec) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 				to.SetClusterLogConf(ctx, toClusterLogConf)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -5346,6 +5822,18 @@ func (to *ClusterSpec) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -5406,6 +5894,12 @@ func (to *ClusterSpec) SyncFieldsDuringRead(ctx context.Context, from ClusterSpe
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -5447,6 +5941,18 @@ func (to *ClusterSpec) SyncFieldsDuringRead(ctx context.Context, from ClusterSpe
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -5521,20 +6027,20 @@ func (m ClusterSpec) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m ClusterSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -6040,13 +6546,14 @@ func (m ClusterStatus) Type(ctx context.Context) attr.Type {
 }
 
 type Command struct {
-	// Running cluster id
+	// ID of the cluster that hosts the execution context.
 	ClusterId types.String `tfsdk:"cluster_id"`
-	// Executable code
+	// Code to run, written in the specified language.
 	Command types.String `tfsdk:"command"`
-	// Running context id
+	// ID of the execution context to run the command in, as returned by
+	// __Create__.
 	ContextId types.String `tfsdk:"context_id"`
-
+	// Language the command is written in.
 	Language types.String `tfsdk:"language"`
 }
 
@@ -6103,10 +6610,11 @@ func (m Command) Type(ctx context.Context) attr.Type {
 }
 
 type CommandStatusRequest struct {
+	// ID of the cluster that hosts the execution context.
 	ClusterId types.String `tfsdk:"-"`
-
+	// ID of the command, as returned by __execute__.
 	CommandId types.String `tfsdk:"-"`
-
+	// ID of the execution context the command runs in.
 	ContextId types.String `tfsdk:"-"`
 }
 
@@ -6160,10 +6668,19 @@ func (m CommandStatusRequest) Type(ctx context.Context) attr.Type {
 }
 
 type CommandStatusResponse struct {
+	// ID of the command.
 	Id types.String `tfsdk:"id"`
-
+	// Output of the command. It is populated only once the command has reached
+	// a terminal status, and its `resultType` tells which of its other fields
+	// are set.
 	Results types.Object `tfsdk:"results"`
-
+	// Current status of the command. `Queued` and `Running` mean the command
+	// has not completed yet, and `Cancelling` means a cancellation is in
+	// progress. `Finished`, `Error` and `Cancelled` are terminal: `Finished`
+	// means the command ran to completion, including when the code itself
+	// raised an error (reported in `results` with the `error` result type),
+	// while `Error` means the execution environment failed, for example because
+	// the driver or the context stopped.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -6207,7 +6724,7 @@ func (m CommandStatusResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CommandStatusResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Results{}),
+		"results": reflect.TypeFor[Results](),
 	}
 }
 
@@ -6260,9 +6777,187 @@ func (m *CommandStatusResponse) SetResults(ctx context.Context, v Results) {
 	m.Results = vs
 }
 
-type ContextStatusRequest struct {
-	ClusterId types.String `tfsdk:"-"`
+// A compute policy resource. A workspace-scoped policy that allows one or more
+// compute products, each with product-specific constraints.
+type ComputePolicy struct {
+	// The compute products allowed by this policy and their constraints. At
+	// least one product must be set.
+	AllowedComputeProducts types.Object `tfsdk:"allowed_compute_products"`
+	// Whether the calling user has manage permission on this compute policy.
+	// Manage includes use, so can_use is also true whenever this is true.
+	CanManage types.Bool `tfsdk:"can_manage"`
+	// Whether the calling user has use permission on this compute policy.
+	CanUse types.Bool `tfsdk:"can_use"`
+	// The unique identifier of the compute policy (UUID). Server-assigned on
+	// create.
+	ComputePolicyId types.String `tfsdk:"compute_policy_id"`
+	// The creation timestamp.
+	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
+	// The display name of the compute policy.
+	DisplayName types.String `tfsdk:"display_name"`
+	// Whether this is the workspace default policy for its single allowed
+	// compute product. Default policies are system-provisioned and cannot be
+	// deleted or renamed.
+	IsDefault types.Bool `tfsdk:"is_default"`
+	// User-defined key/value tags on the compute policy, provided at creation
+	// and validated. unified-tagging is the system of record for tag
+	// assignments.
+	Tags types.Map `tfsdk:"tags"`
+}
 
+func (to *ComputePolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ComputePolicy) {
+	if !from.AllowedComputeProducts.IsNull() && !from.AllowedComputeProducts.IsUnknown() {
+		if toAllowedComputeProducts, ok := to.GetAllowedComputeProducts(ctx); ok {
+			if fromAllowedComputeProducts, ok := from.GetAllowedComputeProducts(ctx); ok {
+				// Recursively sync the fields of AllowedComputeProducts
+				toAllowedComputeProducts.SyncFieldsDuringCreateOrUpdate(ctx, fromAllowedComputeProducts)
+				to.SetAllowedComputeProducts(ctx, toAllowedComputeProducts)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+}
+
+func (to *ComputePolicy) SyncFieldsDuringRead(ctx context.Context, from ComputePolicy) {
+	if !from.AllowedComputeProducts.IsNull() && !from.AllowedComputeProducts.IsUnknown() {
+		if toAllowedComputeProducts, ok := to.GetAllowedComputeProducts(ctx); ok {
+			if fromAllowedComputeProducts, ok := from.GetAllowedComputeProducts(ctx); ok {
+				toAllowedComputeProducts.SyncFieldsDuringRead(ctx, fromAllowedComputeProducts)
+				to.SetAllowedComputeProducts(ctx, toAllowedComputeProducts)
+			}
+		}
+	}
+	if !from.Tags.IsNull() && !from.Tags.IsUnknown() && to.Tags.IsNull() && len(from.Tags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Tags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Tags = from.Tags
+	}
+}
+
+func (m ComputePolicy) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["allowed_compute_products"] = attrs["allowed_compute_products"].SetOptional()
+	attrs["can_manage"] = attrs["can_manage"].SetComputed()
+	attrs["can_use"] = attrs["can_use"].SetComputed()
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetOptional()
+	attrs["create_time"] = attrs["create_time"].SetComputed()
+	attrs["display_name"] = attrs["display_name"].SetOptional()
+	attrs["is_default"] = attrs["is_default"].SetComputed()
+	attrs["tags"] = attrs["tags"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ComputePolicy.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ComputePolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"allowed_compute_products": reflect.TypeFor[AllowedComputeProducts](),
+		"tags":                     reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ComputePolicy
+// only implements ToObjectValue() and Type().
+func (m ComputePolicy) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"allowed_compute_products": m.AllowedComputeProducts,
+			"can_manage":               m.CanManage,
+			"can_use":                  m.CanUse,
+			"compute_policy_id":        m.ComputePolicyId,
+			"create_time":              m.CreateTime,
+			"display_name":             m.DisplayName,
+			"is_default":               m.IsDefault,
+			"tags":                     m.Tags,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ComputePolicy) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"allowed_compute_products": AllowedComputeProducts{}.Type(ctx),
+			"can_manage":               types.BoolType,
+			"can_use":                  types.BoolType,
+			"compute_policy_id":        types.StringType,
+			"create_time":              timetypes.RFC3339{}.Type(ctx),
+			"display_name":             types.StringType,
+			"is_default":               types.BoolType,
+			"tags": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetAllowedComputeProducts returns the value of the AllowedComputeProducts field in ComputePolicy as
+// a AllowedComputeProducts value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ComputePolicy) GetAllowedComputeProducts(ctx context.Context) (AllowedComputeProducts, bool) {
+	var e AllowedComputeProducts
+	if m.AllowedComputeProducts.IsNull() || m.AllowedComputeProducts.IsUnknown() {
+		return e, false
+	}
+	var v AllowedComputeProducts
+	d := m.AllowedComputeProducts.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowedComputeProducts sets the value of the AllowedComputeProducts field in ComputePolicy.
+func (m *ComputePolicy) SetAllowedComputeProducts(ctx context.Context, v AllowedComputeProducts) {
+	vs := v.ToObjectValue(ctx)
+	m.AllowedComputeProducts = vs
+}
+
+// GetTags returns the value of the Tags field in ComputePolicy as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ComputePolicy) GetTags(ctx context.Context) (map[string]types.String, bool) {
+	if m.Tags.IsNull() || m.Tags.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.Tags.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetTags sets the value of the Tags field in ComputePolicy.
+func (m *ComputePolicy) SetTags(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Tags = types.MapValueMust(t, vs)
+}
+
+type ContextStatusRequest struct {
+	// ID of the cluster that hosts the execution context.
+	ClusterId types.String `tfsdk:"-"`
+	// ID of the execution context, as returned by __Create__.
 	ContextId types.String `tfsdk:"-"`
 }
 
@@ -6313,8 +7008,12 @@ func (m ContextStatusRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ContextStatusResponse struct {
+	// ID of the execution context.
 	Id types.String `tfsdk:"id"`
-
+	// Current status of the execution context. `Pending` means the context is
+	// still initializing and does not accept commands yet, `Running` means it
+	// is ready, and `Error` means it failed: running commands may not complete
+	// and new commands may be rejected, so create a new context.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -6375,9 +7074,9 @@ type CreateCluster struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -6410,11 +7109,43 @@ type CreateCluster struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -6425,11 +7156,6 @@ type CreateCluster struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -6452,7 +7178,21 @@ type CreateCluster struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -6530,7 +7270,8 @@ type CreateCluster struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -6580,6 +7321,12 @@ func (to *CreateCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -6625,6 +7372,18 @@ func (to *CreateCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -6693,6 +7452,12 @@ func (to *CreateCluster) SyncFieldsDuringRead(ctx context.Context, from CreateCl
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -6734,6 +7499,18 @@ func (to *CreateCluster) SyncFieldsDuringRead(ctx context.Context, from CreateCl
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -6809,21 +7586,21 @@ func (m CreateCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CreateCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"clone_from":                   reflect.TypeOf(CloneCluster{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"clone_from":                   reflect.TypeFor[CloneCluster](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -7354,10 +8131,103 @@ func (m CreateClusterResponse) Type(ctx context.Context) attr.Type {
 	}
 }
 
-type CreateContext struct {
-	// Running cluster id
-	ClusterId types.String `tfsdk:"cluster_id"`
+type CreateComputePolicyRequest struct {
+	// The compute policy to create.
+	ComputePolicy types.Object `tfsdk:"compute_policy"`
+}
 
+func (to *CreateComputePolicyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CreateComputePolicyRequest) {
+	if !from.ComputePolicy.IsNull() && !from.ComputePolicy.IsUnknown() {
+		if toComputePolicy, ok := to.GetComputePolicy(ctx); ok {
+			if fromComputePolicy, ok := from.GetComputePolicy(ctx); ok {
+				// Recursively sync the fields of ComputePolicy
+				toComputePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromComputePolicy)
+				to.SetComputePolicy(ctx, toComputePolicy)
+			}
+		}
+	}
+}
+
+func (to *CreateComputePolicyRequest) SyncFieldsDuringRead(ctx context.Context, from CreateComputePolicyRequest) {
+	if !from.ComputePolicy.IsNull() && !from.ComputePolicy.IsUnknown() {
+		if toComputePolicy, ok := to.GetComputePolicy(ctx); ok {
+			if fromComputePolicy, ok := from.GetComputePolicy(ctx); ok {
+				toComputePolicy.SyncFieldsDuringRead(ctx, fromComputePolicy)
+				to.SetComputePolicy(ctx, toComputePolicy)
+			}
+		}
+	}
+}
+
+func (m CreateComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["compute_policy"] = attrs["compute_policy"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CreateComputePolicyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CreateComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"compute_policy": reflect.TypeFor[ComputePolicy](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CreateComputePolicyRequest
+// only implements ToObjectValue() and Type().
+func (m CreateComputePolicyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"compute_policy": m.ComputePolicy,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CreateComputePolicyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"compute_policy": ComputePolicy{}.Type(ctx),
+		},
+	}
+}
+
+// GetComputePolicy returns the value of the ComputePolicy field in CreateComputePolicyRequest as
+// a ComputePolicy value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateComputePolicyRequest) GetComputePolicy(ctx context.Context) (ComputePolicy, bool) {
+	var e ComputePolicy
+	if m.ComputePolicy.IsNull() || m.ComputePolicy.IsUnknown() {
+		return e, false
+	}
+	var v ComputePolicy
+	d := m.ComputePolicy.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetComputePolicy sets the value of the ComputePolicy field in CreateComputePolicyRequest.
+func (m *CreateComputePolicyRequest) SetComputePolicy(ctx context.Context, v ComputePolicy) {
+	vs := v.ToObjectValue(ctx)
+	m.ComputePolicy = vs
+}
+
+type CreateContext struct {
+	// ID of the cluster to create the execution context on. The cluster must be
+	// running.
+	ClusterId types.String `tfsdk:"cluster_id"`
+	// Programming language of the execution context.
 	Language types.String `tfsdk:"language"`
 }
 
@@ -7416,18 +8286,22 @@ type CreateInstancePool struct {
 	AzureAttributes types.Object `tfsdk:"azure_attributes"`
 	// Additional tags for pool resources. Databricks will tag all pool
 	// resources (e.g., AWS instances and EBS volumes) with these tags in
-	// addition to `default_tags`. Notes:
+	// addition to `default_tags`, and clusters backed by the pool inherit them.
+	// When editing a pool, omitting this field or passing an empty map keeps
+	// the existing tags, and a non-empty map replaces them. Notes:
 	//
 	// - Currently, Databricks allows at most 45 custom tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
 	// Defines the specification of the disks that will be attached to all spark
-	// containers.
+	// containers. The disk specification cannot be changed after the pool is
+	// created.
 	DiskSpec types.Object `tfsdk:"disk_spec"`
-	// Autoscaling Local Storage: when enabled, this instances in this pool will
-	// dynamically acquire additional disk space when its Spark workers are
+	// Autoscaling Local Storage: when enabled, the instances in this pool will
+	// dynamically acquire additional disk space when their Spark workers are
 	// running low on disk space. In AWS, this feature requires specific AWS
-	// permissions to function correctly - refer to the User Guide for more
-	// details.
+	// permissions to function correctly; see
+	// https://docs.databricks.com/aws/en/compute/pools#autoscaling-local-storage
+	// for details. This setting cannot be changed after the pool is created.
 	EnableElasticDisk types.Bool `tfsdk:"enable_elastic_disk"`
 	// Attributes related to instance pools running on Google Cloud Platform. If
 	// not specified at pool creation, a set of default values will be used.
@@ -7445,26 +8319,35 @@ type CreateInstancePool struct {
 	InstancePoolName types.String `tfsdk:"instance_pool_name"`
 	// Maximum number of outstanding instances to keep in the pool, including
 	// both instances used by clusters and idle instances. Clusters that require
-	// further instance provisioning will fail during upsize requests.
+	// further instance provisioning will fail during upsize requests. If unset,
+	// the pool size is not capped.
 	MaxCapacity types.Int64 `tfsdk:"max_capacity"`
-	// Minimum number of idle instances to keep in the instance pool
+	// Minimum number of idle instances to keep in the instance pool. These
+	// instances do not terminate regardless of
+	// `idle_instance_autotermination_minutes`, and the pool provisions
+	// replacements when clusters consume them. Defaults to 0.
 	MinIdleInstances types.Int64 `tfsdk:"min_idle_instances"`
 	// Flexible node type configuration for the pool.
 	NodeTypeFlexibility types.Object `tfsdk:"node_type_flexibility"`
 	// This field encodes, through a single value, the resources available to
-	// each of the Spark nodes in this cluster. For example, the Spark nodes can
-	// be provisioned and optimized for memory or compute intensive workloads. A
-	// list of available node types can be retrieved by using the
-	// [clusters/listNodeTypes] API call.
+	// each of the Spark nodes in clusters that use this pool. For example, the
+	// Spark nodes can be provisioned and optimized for memory or compute
+	// intensive workloads. A list of available node types can be retrieved by
+	// using the [clusters/listNodeTypes] API call. The node type cannot be
+	// changed after the pool is created.
 	//
 	// [clusters/listNodeTypes]: https://docs.databricks.com/api/workspace/clusters/listnodetypes
 	NodeTypeId types.String `tfsdk:"node_type_id"`
-	// Custom Docker Image BYOC
+	// A list containing at most one custom Docker image to preload on the
+	// pool's idle instances. Clusters that use Databricks Container Services
+	// with the preloaded image start faster. The list cannot be changed after
+	// the pool is created.
 	PreloadedDockerImages types.List `tfsdk:"preloaded_docker_images"`
 	// A list containing at most one preloaded Spark image version for the pool.
 	// Pool-backed clusters started with the preloaded Spark version will start
 	// faster. A list of available Spark versions can be retrieved by using the
-	// [clusters/sparkVersions] API call.
+	// [clusters/sparkVersions] API call. The list cannot be changed after the
+	// pool is created.
 	//
 	// [clusters/sparkVersions]: https://docs.databricks.com/api/workspace/clusters/sparkversions
 	PreloadedSparkVersions types.List `tfsdk:"preloaded_spark_versions"`
@@ -7494,6 +8377,12 @@ func (to *CreateInstancePool) SyncFieldsDuringCreateOrUpdate(ctx context.Context
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -7565,6 +8454,12 @@ func (to *CreateInstancePool) SyncFieldsDuringRead(ctx context.Context, from Cre
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -7646,14 +8541,14 @@ func (m CreateInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8064,7 +8959,7 @@ func (m CreatePolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m CreatePolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -8225,6 +9120,9 @@ func (m CreateResponse) Type(ctx context.Context) attr.Type {
 }
 
 type Created struct {
+	// ID of the new execution context when returned by __Create__, or of the
+	// submitted command when returned by __execute__. Pass it to the other
+	// methods of this API as `contextId` or `commandId`.
 	Id types.String `tfsdk:"id"`
 }
 
@@ -8526,6 +9424,54 @@ func (m DeleteClusterResponse) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type DeleteComputePolicyRequest struct {
+	// The ID of the compute policy to delete.
+	ComputePolicyId types.String `tfsdk:"-"`
+}
+
+func (to *DeleteComputePolicyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from DeleteComputePolicyRequest) {
+}
+
+func (to *DeleteComputePolicyRequest) SyncFieldsDuringRead(ctx context.Context, from DeleteComputePolicyRequest) {
+}
+
+func (m DeleteComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in DeleteComputePolicyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m DeleteComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, DeleteComputePolicyRequest
+// only implements ToObjectValue() and Type().
+func (m DeleteComputePolicyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"compute_policy_id": m.ComputePolicyId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m DeleteComputePolicyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"compute_policy_id": types.StringType,
+		},
+	}
+}
+
 type DeleteGlobalInitScriptRequest struct {
 	// The ID of the global init script.
 	ScriptId types.String `tfsdk:"-"`
@@ -8794,8 +9740,9 @@ func (m DeleteResponse) Type(ctx context.Context) attr.Type {
 }
 
 type DestroyContext struct {
+	// ID of the cluster that hosts the execution context.
 	ClusterId types.String `tfsdk:"cluster_id"`
-
+	// ID of the execution context to delete, as returned by __Create__.
 	ContextId types.String `tfsdk:"context_id"`
 }
 
@@ -8967,7 +9914,7 @@ func (m DiskSpec) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m DiskSpec) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"disk_type": reflect.TypeOf(DiskType{}),
+		"disk_type": reflect.TypeFor[DiskType](),
 	}
 }
 
@@ -9078,9 +10025,9 @@ func (m DiskType) Type(ctx context.Context) attr.Type {
 }
 
 type DockerBasicAuth struct {
-	// Password of the user
+	// Password for authenticating to the Docker registry that hosts the image.
 	Password types.String `tfsdk:"password"`
-	// Name of the user
+	// User name for authenticating to the Docker registry that hosts the image.
 	Username types.String `tfsdk:"username"`
 }
 
@@ -9176,7 +10123,7 @@ func (m DockerImage) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m DockerImage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"basic_auth": reflect.TypeOf(DockerBasicAuth{}),
+		"basic_auth": reflect.TypeFor[DockerBasicAuth](),
 	}
 }
 
@@ -9238,9 +10185,9 @@ type EditCluster struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -9272,11 +10219,43 @@ type EditCluster struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -9287,11 +10266,6 @@ type EditCluster struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -9314,7 +10288,21 @@ type EditCluster struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -9392,7 +10380,8 @@ type EditCluster struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -9432,6 +10421,12 @@ func (to *EditCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 				to.SetClusterLogConf(ctx, toClusterLogConf)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -9478,6 +10473,18 @@ func (to *EditCluster) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from 
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -9538,6 +10545,12 @@ func (to *EditCluster) SyncFieldsDuringRead(ctx context.Context, from EditCluste
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -9579,6 +10592,18 @@ func (to *EditCluster) SyncFieldsDuringRead(ctx context.Context, from EditCluste
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -9654,20 +10679,20 @@ func (m EditCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m EditCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -10170,7 +11195,9 @@ func (m EditClusterResponse) Type(ctx context.Context) attr.Type {
 type EditInstancePool struct {
 	// Additional tags for pool resources. Databricks will tag all pool
 	// resources (e.g., AWS instances and EBS volumes) with these tags in
-	// addition to `default_tags`. Notes:
+	// addition to `default_tags`, and clusters backed by the pool inherit them.
+	// When editing a pool, omitting this field or passing an empty map keeps
+	// the existing tags, and a non-empty map replaces them. Notes:
 	//
 	// - Currently, Databricks allows at most 45 custom tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
@@ -10182,22 +11209,27 @@ type EditInstancePool struct {
 	// value to 0 to instantly remove idle instances from the cache if min cache
 	// size could still hold.
 	IdleInstanceAutoterminationMinutes types.Int64 `tfsdk:"idle_instance_autotermination_minutes"`
-	// Instance pool ID
+	// Identifier of the instance pool to edit.
 	InstancePoolId types.String `tfsdk:"instance_pool_id"`
 	// Pool name requested by the user. Pool name must be unique. Length must be
 	// between 1 and 100 characters.
 	InstancePoolName types.String `tfsdk:"instance_pool_name"`
 	// Maximum number of outstanding instances to keep in the pool, including
 	// both instances used by clusters and idle instances. Clusters that require
-	// further instance provisioning will fail during upsize requests.
+	// further instance provisioning will fail during upsize requests. If unset,
+	// the pool size is not capped.
 	MaxCapacity types.Int64 `tfsdk:"max_capacity"`
-	// Minimum number of idle instances to keep in the instance pool
+	// Minimum number of idle instances to keep in the instance pool. These
+	// instances do not terminate regardless of
+	// `idle_instance_autotermination_minutes`, and the pool provisions
+	// replacements when clusters consume them. Defaults to 0.
 	MinIdleInstances types.Int64 `tfsdk:"min_idle_instances"`
 	// This field encodes, through a single value, the resources available to
-	// each of the Spark nodes in this cluster. For example, the Spark nodes can
-	// be provisioned and optimized for memory or compute intensive workloads. A
-	// list of available node types can be retrieved by using the
-	// [clusters/listNodeTypes] API call.
+	// each of the Spark nodes in clusters that use this pool. For example, the
+	// Spark nodes can be provisioned and optimized for memory or compute
+	// intensive workloads. A list of available node types can be retrieved by
+	// using the [clusters/listNodeTypes] API call. The node type cannot be
+	// changed after the pool is created.
 	//
 	// [clusters/listNodeTypes]: https://docs.databricks.com/api/workspace/clusters/listnodetypes
 	NodeTypeId types.String `tfsdk:"node_type_id"`
@@ -10210,9 +11242,21 @@ type EditInstancePool struct {
 }
 
 func (to *EditInstancePool) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EditInstancePool) {
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 }
 
 func (to *EditInstancePool) SyncFieldsDuringRead(ctx context.Context, from EditInstancePool) {
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 }
 
 func (m EditInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -10238,7 +11282,7 @@ func (m EditInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m EditInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(types.String{}),
+		"custom_tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -10450,7 +11494,7 @@ func (m EditPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m EditPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -10740,7 +11784,7 @@ func (m EnforceClusterComplianceResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m EnforceClusterComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(ClusterSettingsChange{}),
+		"changes": reflect.TypeFor[ClusterSettingsChange](),
 	}
 }
 
@@ -10803,9 +11847,9 @@ type EnforcePolicyComplianceForClusterResponseClusterSettings struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -10835,11 +11879,43 @@ type EnforcePolicyComplianceForClusterResponseClusterSettings struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -10850,11 +11926,6 @@ type EnforcePolicyComplianceForClusterResponseClusterSettings struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -10877,7 +11948,21 @@ type EnforcePolicyComplianceForClusterResponseClusterSettings struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -10955,7 +12040,8 @@ type EnforcePolicyComplianceForClusterResponseClusterSettings struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -10995,6 +12081,12 @@ func (to *EnforcePolicyComplianceForClusterResponseClusterSettings) SyncFieldsDu
 				to.SetClusterLogConf(ctx, toClusterLogConf)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -11041,6 +12133,18 @@ func (to *EnforcePolicyComplianceForClusterResponseClusterSettings) SyncFieldsDu
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -11101,6 +12205,12 @@ func (to *EnforcePolicyComplianceForClusterResponseClusterSettings) SyncFieldsDu
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -11142,6 +12252,18 @@ func (to *EnforcePolicyComplianceForClusterResponseClusterSettings) SyncFieldsDu
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -11215,20 +12337,20 @@ func (m EnforcePolicyComplianceForClusterResponseClusterSettings) ApplySchemaCus
 // SDK values.
 func (m EnforcePolicyComplianceForClusterResponseClusterSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -11691,34 +12813,49 @@ type Environment struct {
 	// The base environment this environment is built on top of. A base
 	// environment defines the environment version and a list of dependencies
 	// for serverless compute. The value can be a file path to a custom
-	// `env.yaml` file (e.g., `/Workspace/path/to/env.yaml`). Support for a
-	// Databricks-provided base environment ID (e.g.,
+	// `env.yaml` file (e.g., `/Workspace/path/to/env.yaml`).
+	//
+	// Support for a Databricks-provided base environment ID (e.g.,
 	// `workspace-base-environments/databricks_ai_v4`) and workspace base
 	// environment ID (e.g.,
 	// `workspace-base-environments/dbe_b849b66e-b31a-4cb5-b161-1f2b10877fb7`)
-	// is in Beta. Either `environment_version` or `base_environment` can be
-	// provided. For more information about Databricks-provided base
-	// environments, see the [list workspace base
+	// is in Beta.
+	//
+	// Either `environment_version` or `base_environment` can be provided.
+	//
+	// For more information about Databricks-provided base environments, see the
+	// [list workspace base
 	// environments](:method:Environments/ListWorkspaceBaseEnvironments) API.
-	// For more information, see
 	BaseEnvironment types.String `tfsdk:"base_environment"`
 	// Use `environment_version` instead.
 	Client types.String `tfsdk:"client"`
 	// List of pip dependencies, as supported by the version of pip in this
-	// environment. Each dependency is a valid pip requirements file line per
-	// https://pip.pypa.io/en/stable/reference/requirements-file-format/.
+	// environment. Each dependency is a valid [pip requirements file line].
 	// Allowed dependencies include a requirement specifier, an archive URL, a
 	// local project path (such as WSFS or UC Volumes in Databricks), or a VCS
 	// project URL.
+	//
+	// [pip requirements file line]: https://pip.pypa.io/en/stable/reference/requirements-file-format/
 	Dependencies types.List `tfsdk:"dependencies"`
-	// Either `environment_version` or `base_environment` needs to be provided.
-	// Environment version used by the environment. Each version comes with a
-	// specific Python version and a set of Python packages. The version is a
-	// string, consisting of an integer.
+	// The environment version used by this environment. Either
+	// `environment_version` or `base_environment` must be provided. Each
+	// version comes with a specific Python version and a set of Python
+	// packages. The version is a string, consisting of an integer.
 	EnvironmentVersion types.String `tfsdk:"environment_version"`
-	// List of java dependencies. Each dependency is a string representing a
-	// java library path. For example: `/Volumes/path/to/test.jar`.
+	// Customer-provided container image to use as the whole environment for
+	// this workload, stored in Databricks Artifact Registry and named by its
+	// Unity Catalog name and tag, as `catalog.schema.artifact:tag`. Cannot be
+	// combined with `environment_version` or `base_environment`.
+	ImageUri types.String `tfsdk:"image_uri"`
+	// List of Java dependencies. Each dependency is a string representing a
+	// Java library path. For example: `/Volumes/path/to/test.jar`.
 	JavaDependencies types.List `tfsdk:"java_dependencies"`
+	// Path to the `pyproject.toml` file that defines the project environment.
+	// This field cannot be combined with `environment_version`,
+	// `base_environment`, dependency fields, or any other environment-source
+	// fields. Set the environment version and dependencies in `pyproject.toml`
+	// instead.
+	ProjectEnvironment types.String `tfsdk:"project_environment"`
 }
 
 func (to *Environment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Environment) {
@@ -11756,7 +12893,9 @@ func (m Environment) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 	attrs["client"] = attrs["client"].SetOptional()
 	attrs["dependencies"] = attrs["dependencies"].SetOptional()
 	attrs["environment_version"] = attrs["environment_version"].SetOptional()
+	attrs["image_uri"] = attrs["image_uri"].SetOptional()
 	attrs["java_dependencies"] = attrs["java_dependencies"].SetOptional()
+	attrs["project_environment"] = attrs["project_environment"].SetOptional()
 
 	return attrs
 }
@@ -11770,8 +12909,8 @@ func (m Environment) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Environment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies":      reflect.TypeOf(types.String{}),
-		"java_dependencies": reflect.TypeOf(types.String{}),
+		"dependencies":      reflect.TypeFor[types.String](),
+		"java_dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11786,7 +12925,9 @@ func (m Environment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"client":              m.Client,
 			"dependencies":        m.Dependencies,
 			"environment_version": m.EnvironmentVersion,
+			"image_uri":           m.ImageUri,
 			"java_dependencies":   m.JavaDependencies,
+			"project_environment": m.ProjectEnvironment,
 		})
 }
 
@@ -11800,9 +12941,11 @@ func (m Environment) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"environment_version": types.StringType,
+			"image_uri":           types.StringType,
 			"java_dependencies": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"project_environment": types.StringType,
 		},
 	}
 }
@@ -11871,7 +13014,8 @@ type EventDetails struct {
 	CurrentNumVcpus types.Int64 `tfsdk:"current_num_vcpus"`
 	// The current number of nodes in the cluster.
 	CurrentNumWorkers types.Int64 `tfsdk:"current_num_workers"`
-
+	// The reason the disk was not expanded. Included in `DID_NOT_EXPAND_DISK`
+	// and `FAILED_TO_EXPAND_DISK` events.
 	DidNotExpandReason types.String `tfsdk:"did_not_expand_reason"`
 	// Current disk size in bytes
 	DiskSize types.Int64 `tfsdk:"disk_size"`
@@ -11880,7 +13024,8 @@ type EventDetails struct {
 	// Whether or not a blocklisted node should be terminated. For
 	// ClusterEventType NODE_BLACKLISTED.
 	EnableTerminationForNodeBlocklisted types.Bool `tfsdk:"enable_termination_for_node_blocklisted"`
-
+	// Free disk space in bytes. Included in disk expansion events such as
+	// `EXPANDED_DISK` and `DID_NOT_EXPAND_DISK`.
 	FreeSpace types.Int64 `tfsdk:"free_space"`
 	// List of global and cluster init scripts associated with this cluster
 	// event.
@@ -11899,7 +13044,8 @@ type EventDetails struct {
 	PreviousDiskSize types.Int64 `tfsdk:"previous_disk_size"`
 	// A termination reason: * On a TERMINATED event, this is the reason of the
 	// termination. * On a RESIZE_COMPLETE event, this indicates the reason that
-	// we failed to acquire some nodes.
+	// we failed to acquire some nodes. * On a RESTARTING event, this is the
+	// reason of a restart initiated by Databricks, if any.
 	Reason types.Object `tfsdk:"reason"`
 	// The targeted number of vCPUs in the cluster.
 	TargetNumVcpus types.Int64 `tfsdk:"target_num_vcpus"`
@@ -12052,12 +13198,12 @@ func (m EventDetails) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m EventDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attributes":            reflect.TypeOf(ClusterAttributes{}),
-		"cluster_size":          reflect.TypeOf(ClusterSize{}),
-		"init_scripts":          reflect.TypeOf(InitScriptEventDetails{}),
-		"previous_attributes":   reflect.TypeOf(ClusterAttributes{}),
-		"previous_cluster_size": reflect.TypeOf(ClusterSize{}),
-		"reason":                reflect.TypeOf(TerminationReason{}),
+		"attributes":            reflect.TypeFor[ClusterAttributes](),
+		"cluster_size":          reflect.TypeFor[ClusterSize](),
+		"init_scripts":          reflect.TypeFor[InitScriptEventDetails](),
+		"previous_attributes":   reflect.TypeFor[ClusterAttributes](),
+		"previous_cluster_size": reflect.TypeFor[ClusterSize](),
+		"reason":                reflect.TypeFor[TerminationReason](),
 	}
 }
 
@@ -12504,6 +13650,12 @@ func (to *GetClusterComplianceResponse) SyncFieldsDuringCreateOrUpdate(ctx conte
 			}
 		}
 	}
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
+	}
 }
 
 func (to *GetClusterComplianceResponse) SyncFieldsDuringRead(ctx context.Context, from GetClusterComplianceResponse) {
@@ -12514,6 +13666,12 @@ func (to *GetClusterComplianceResponse) SyncFieldsDuringRead(ctx context.Context
 				to.SetPendingEnforcement(ctx, toPendingEnforcement)
 			}
 		}
+	}
+	if !from.Violations.IsNull() && !from.Violations.IsUnknown() && to.Violations.IsNull() && len(from.Violations.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Violations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Violations = from.Violations
 	}
 }
 
@@ -12534,8 +13692,8 @@ func (m GetClusterComplianceResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GetClusterComplianceResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_enforcement": reflect.TypeOf(PendingEnforcement{}),
-		"violations":          reflect.TypeOf(types.String{}),
+		"pending_enforcement": reflect.TypeFor[PendingEnforcement](),
+		"violations":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12727,7 +13885,7 @@ func (m GetClusterPermissionLevelsResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GetClusterPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ClusterPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ClusterPermissionsDescription](),
 	}
 }
 
@@ -12938,7 +14096,7 @@ func (m GetClusterPolicyPermissionLevelsResponse) ApplySchemaCustomizations(attr
 // SDK values.
 func (m GetClusterPolicyPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(ClusterPolicyPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[ClusterPolicyPermissionsDescription](),
 	}
 }
 
@@ -13134,6 +14292,54 @@ func (m GetClusterRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type GetComputePolicyRequest struct {
+	// The ID of the compute policy to retrieve.
+	ComputePolicyId types.String `tfsdk:"-"`
+}
+
+func (to *GetComputePolicyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetComputePolicyRequest) {
+}
+
+func (to *GetComputePolicyRequest) SyncFieldsDuringRead(ctx context.Context, from GetComputePolicyRequest) {
+}
+
+func (m GetComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetComputePolicyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetComputePolicyRequest
+// only implements ToObjectValue() and Type().
+func (m GetComputePolicyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"compute_policy_id": m.ComputePolicyId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetComputePolicyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"compute_policy_id": types.StringType,
+		},
+	}
+}
+
 type GetEvents struct {
 	// The ID of the cluster to retrieve events about.
 	ClusterId types.String `tfsdk:"cluster_id"`
@@ -13212,7 +14418,7 @@ func (m GetEvents) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m GetEvents) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"event_types": reflect.TypeOf(types.String{}),
+		"event_types": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13281,6 +14487,7 @@ func (m *GetEvents) SetEventTypes(ctx context.Context, v []types.String) {
 }
 
 type GetEventsResponse struct {
+	// The events matching the request, in the requested `order`.
 	Events types.List `tfsdk:"events"`
 	// Deprecated: use next_page_token or prev_page_token instead.
 	//
@@ -13381,8 +14588,8 @@ func (m GetEventsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GetEventsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"events":    reflect.TypeOf(ClusterEvent{}),
-		"next_page": reflect.TypeOf(GetEvents{}),
+		"events":    reflect.TypeFor[ClusterEvent](),
+		"next_page": reflect.TypeFor[GetEvents](),
 	}
 }
 
@@ -13524,29 +14731,31 @@ type GetInstancePool struct {
 	AzureAttributes types.Object `tfsdk:"azure_attributes"`
 	// Additional tags for pool resources. Databricks will tag all pool
 	// resources (e.g., AWS instances and EBS volumes) with these tags in
-	// addition to `default_tags`. Notes:
+	// addition to `default_tags`, and clusters backed by the pool inherit them.
+	// When editing a pool, omitting this field or passing an empty map keeps
+	// the existing tags, and a non-empty map replaces them. Notes:
 	//
 	// - Currently, Databricks allows at most 45 custom tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-	// Tags that are added by Databricks regardless of any ``custom_tags``,
-	// including:
+	// Tags that Databricks adds to every pool resource in addition to any
+	// `custom_tags`:
 	//
 	// - Vendor: Databricks
 	//
-	// - InstancePoolCreator: <user_id_of_creator>
+	// - DatabricksInstancePoolCreatorId: <user_id_of_creator>
 	//
-	// - InstancePoolName: <name_of_pool>
-	//
-	// - InstancePoolId: <id_of_pool>
+	// - DatabricksInstancePoolId: <id_of_pool>
 	DefaultTags types.Map `tfsdk:"default_tags"`
 	// Defines the specification of the disks that will be attached to all spark
-	// containers.
+	// containers. The disk specification cannot be changed after the pool is
+	// created.
 	DiskSpec types.Object `tfsdk:"disk_spec"`
-	// Autoscaling Local Storage: when enabled, this instances in this pool will
-	// dynamically acquire additional disk space when its Spark workers are
+	// Autoscaling Local Storage: when enabled, the instances in this pool will
+	// dynamically acquire additional disk space when their Spark workers are
 	// running low on disk space. In AWS, this feature requires specific AWS
-	// permissions to function correctly - refer to the User Guide for more
-	// details.
+	// permissions to function correctly; see
+	// https://docs.databricks.com/aws/en/compute/pools#autoscaling-local-storage
+	// for details. This setting cannot be changed after the pool is created.
 	EnableElasticDisk types.Bool `tfsdk:"enable_elastic_disk"`
 	// Attributes related to instance pools running on Google Cloud Platform. If
 	// not specified at pool creation, a set of default values will be used.
@@ -13566,26 +14775,35 @@ type GetInstancePool struct {
 	InstancePoolName types.String `tfsdk:"instance_pool_name"`
 	// Maximum number of outstanding instances to keep in the pool, including
 	// both instances used by clusters and idle instances. Clusters that require
-	// further instance provisioning will fail during upsize requests.
+	// further instance provisioning will fail during upsize requests. If unset,
+	// the pool size is not capped.
 	MaxCapacity types.Int64 `tfsdk:"max_capacity"`
-	// Minimum number of idle instances to keep in the instance pool
+	// Minimum number of idle instances to keep in the instance pool. These
+	// instances do not terminate regardless of
+	// `idle_instance_autotermination_minutes`, and the pool provisions
+	// replacements when clusters consume them. Defaults to 0.
 	MinIdleInstances types.Int64 `tfsdk:"min_idle_instances"`
 	// Flexible node type configuration for the pool.
 	NodeTypeFlexibility types.Object `tfsdk:"node_type_flexibility"`
 	// This field encodes, through a single value, the resources available to
-	// each of the Spark nodes in this cluster. For example, the Spark nodes can
-	// be provisioned and optimized for memory or compute intensive workloads. A
-	// list of available node types can be retrieved by using the
-	// [clusters/listNodeTypes] API call.
+	// each of the Spark nodes in clusters that use this pool. For example, the
+	// Spark nodes can be provisioned and optimized for memory or compute
+	// intensive workloads. A list of available node types can be retrieved by
+	// using the [clusters/listNodeTypes] API call. The node type cannot be
+	// changed after the pool is created.
 	//
 	// [clusters/listNodeTypes]: https://docs.databricks.com/api/workspace/clusters/listnodetypes
 	NodeTypeId types.String `tfsdk:"node_type_id"`
-	// Custom Docker Image BYOC
+	// A list containing at most one custom Docker image to preload on the
+	// pool's idle instances. Clusters that use Databricks Container Services
+	// with the preloaded image start faster. The list cannot be changed after
+	// the pool is created.
 	PreloadedDockerImages types.List `tfsdk:"preloaded_docker_images"`
 	// A list containing at most one preloaded Spark image version for the pool.
 	// Pool-backed clusters started with the preloaded Spark version will start
 	// faster. A list of available Spark versions can be retrieved by using the
-	// [clusters/sparkVersions] API call.
+	// [clusters/sparkVersions] API call. The list cannot be changed after the
+	// pool is created.
 	//
 	// [clusters/sparkVersions]: https://docs.databricks.com/api/workspace/clusters/sparkversions
 	PreloadedSparkVersions types.List `tfsdk:"preloaded_spark_versions"`
@@ -13621,6 +14839,18 @@ func (to *GetInstancePool) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -13710,6 +14940,18 @@ func (to *GetInstancePool) SyncFieldsDuringRead(ctx context.Context, from GetIns
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -13812,17 +15054,17 @@ func (m GetInstancePool) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GetInstancePool) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"default_tags":             reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
-		"stats":                    reflect.TypeOf(InstancePoolStats{}),
-		"status":                   reflect.TypeOf(InstancePoolStatus{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"default_tags":             reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
+		"stats":                    reflect.TypeFor[InstancePoolStats](),
+		"status":                   reflect.TypeFor[InstancePoolStatus](),
 	}
 }
 
@@ -14284,7 +15526,7 @@ func (m GetInstancePoolPermissionLevelsResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GetInstancePoolPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(InstancePoolPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[InstancePoolPermissionsDescription](),
 	}
 }
 
@@ -14549,7 +15791,7 @@ func (m GetSparkVersionsResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m GetSparkVersionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"versions": reflect.TypeOf(SparkVersion{}),
+		"versions": reflect.TypeFor[SparkVersion](),
 	}
 }
 
@@ -14604,7 +15846,7 @@ func (m *GetSparkVersionsResponse) SetVersions(ctx context.Context, v []SparkVer
 type GlobalInitScriptCreateRequest struct {
 	// Specifies whether the script is enabled. The script runs only if enabled.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// The name of the script
+	// The name of the script. The name must be unique within the workspace.
 	Name types.String `tfsdk:"name"`
 	// The position of a global init script, where 0 represents the first script
 	// to run, 1 is the second script to run, in ascending order.
@@ -14618,7 +15860,8 @@ type GlobalInitScriptCreateRequest struct {
 	// value, your request succeeds, but the original script at that position
 	// and all later scripts have their positions incremented by 1.
 	Position types.Int64 `tfsdk:"position"`
-	// The Base64-encoded content of the script.
+	// The Base64-encoded content of the script. The decoded content must not be
+	// empty and cannot exceed 64 KB.
 	Script types.String `tfsdk:"script"`
 }
 
@@ -14674,6 +15917,8 @@ func (m GlobalInitScriptCreateRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A global init script in the workspace. Only workspace admins can view and
+// manage global init scripts.
 type GlobalInitScriptDetails struct {
 	// Time when the script was created, represented as a Unix timestamp in
 	// milliseconds.
@@ -14682,7 +15927,7 @@ type GlobalInitScriptDetails struct {
 	CreatedBy types.String `tfsdk:"created_by"`
 	// Specifies whether the script is enabled. The script runs only if enabled.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// The name of the script
+	// The name of the script. The name must be unique within the workspace.
 	Name types.String `tfsdk:"name"`
 	// The position of a script, where 0 represents the first script to run, 1
 	// is the second script to run, in ascending order.
@@ -14692,7 +15937,7 @@ type GlobalInitScriptDetails struct {
 	// Time when the script was updated, represented as a Unix timestamp in
 	// milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
-	// The username of the user who last updated the script
+	// The username of the user who last updated the script.
 	UpdatedBy types.String `tfsdk:"updated_by"`
 }
 
@@ -14760,6 +16005,8 @@ func (m GlobalInitScriptDetails) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A global init script in the workspace. Only workspace admins can view and
+// manage global init scripts.
 type GlobalInitScriptDetailsWithContent struct {
 	// Time when the script was created, represented as a Unix timestamp in
 	// milliseconds.
@@ -14768,7 +16015,7 @@ type GlobalInitScriptDetailsWithContent struct {
 	CreatedBy types.String `tfsdk:"created_by"`
 	// Specifies whether the script is enabled. The script runs only if enabled.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// The name of the script
+	// The name of the script. The name must be unique within the workspace.
 	Name types.String `tfsdk:"name"`
 	// The position of a script, where 0 represents the first script to run, 1
 	// is the second script to run, in ascending order.
@@ -14780,7 +16027,7 @@ type GlobalInitScriptDetailsWithContent struct {
 	// Time when the script was updated, represented as a Unix timestamp in
 	// milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
-	// The username of the user who last updated the script
+	// The username of the user who last updated the script.
 	UpdatedBy types.String `tfsdk:"updated_by"`
 }
 
@@ -14854,7 +16101,7 @@ func (m GlobalInitScriptDetailsWithContent) Type(ctx context.Context) attr.Type 
 type GlobalInitScriptUpdateRequest struct {
 	// Specifies whether the script is enabled. The script runs only if enabled.
 	Enabled types.Bool `tfsdk:"enabled"`
-	// The name of the script
+	// The name of the script. The name must be unique within the workspace.
 	Name types.String `tfsdk:"name"`
 	// The position of a script, where 0 represents the first script to run, 1
 	// is the second script to run, in ascending order. To move the script to
@@ -14869,7 +16116,8 @@ type GlobalInitScriptUpdateRequest struct {
 	// request succeeds, but the original script at that position and all later
 	// scripts have their positions incremented by 1.
 	Position types.Int64 `tfsdk:"position"`
-	// The Base64-encoded content of the script.
+	// The Base64-encoded content of the script. The decoded content must not be
+	// empty and cannot exceed 64 KB.
 	Script types.String `tfsdk:"script"`
 	// The ID of the global init script.
 	ScriptId types.String `tfsdk:"-"`
@@ -15041,8 +16289,8 @@ func (m InitScriptEventDetails) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m InitScriptEventDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster": reflect.TypeOf(InitScriptInfoAndExecutionDetails{}),
-		"global":  reflect.TypeOf(InitScriptInfoAndExecutionDetails{}),
+		"cluster": reflect.TypeFor[InitScriptInfoAndExecutionDetails](),
+		"global":  reflect.TypeFor[InitScriptInfoAndExecutionDetails](),
 	}
 }
 
@@ -15300,13 +16548,13 @@ func (m InitScriptInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m InitScriptInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"abfss":     reflect.TypeOf(Adlsgen2Info{}),
-		"dbfs":      reflect.TypeOf(DbfsStorageInfo{}),
-		"file":      reflect.TypeOf(LocalFileInfo{}),
-		"gcs":       reflect.TypeOf(GcsStorageInfo{}),
-		"s3":        reflect.TypeOf(S3StorageInfo{}),
-		"volumes":   reflect.TypeOf(VolumesStorageInfo{}),
-		"workspace": reflect.TypeOf(WorkspaceStorageInfo{}),
+		"abfss":     reflect.TypeFor[Adlsgen2Info](),
+		"dbfs":      reflect.TypeFor[DbfsStorageInfo](),
+		"file":      reflect.TypeFor[LocalFileInfo](),
+		"gcs":       reflect.TypeFor[GcsStorageInfo](),
+		"s3":        reflect.TypeFor[S3StorageInfo](),
+		"volumes":   reflect.TypeFor[VolumesStorageInfo](),
+		"workspace": reflect.TypeFor[WorkspaceStorageInfo](),
 	}
 }
 
@@ -15705,13 +16953,13 @@ func (m InitScriptInfoAndExecutionDetails) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m InitScriptInfoAndExecutionDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"abfss":     reflect.TypeOf(Adlsgen2Info{}),
-		"dbfs":      reflect.TypeOf(DbfsStorageInfo{}),
-		"file":      reflect.TypeOf(LocalFileInfo{}),
-		"gcs":       reflect.TypeOf(GcsStorageInfo{}),
-		"s3":        reflect.TypeOf(S3StorageInfo{}),
-		"volumes":   reflect.TypeOf(VolumesStorageInfo{}),
-		"workspace": reflect.TypeOf(WorkspaceStorageInfo{}),
+		"abfss":     reflect.TypeFor[Adlsgen2Info](),
+		"dbfs":      reflect.TypeFor[DbfsStorageInfo](),
+		"file":      reflect.TypeFor[LocalFileInfo](),
+		"gcs":       reflect.TypeFor[GcsStorageInfo](),
+		"s3":        reflect.TypeFor[S3StorageInfo](),
+		"volumes":   reflect.TypeFor[VolumesStorageInfo](),
+		"workspace": reflect.TypeFor[WorkspaceStorageInfo](),
 	}
 }
 
@@ -15984,7 +17232,7 @@ func (m InstallLibraries) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m InstallLibraries) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -16217,7 +17465,7 @@ func (m InstancePoolAccessControlResponse) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m InstancePoolAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(InstancePoolPermission{}),
+		"all_permissions": reflect.TypeFor[InstancePoolPermission](),
 	}
 }
 
@@ -16286,29 +17534,31 @@ type InstancePoolAndStats struct {
 	AzureAttributes types.Object `tfsdk:"azure_attributes"`
 	// Additional tags for pool resources. Databricks will tag all pool
 	// resources (e.g., AWS instances and EBS volumes) with these tags in
-	// addition to `default_tags`. Notes:
+	// addition to `default_tags`, and clusters backed by the pool inherit them.
+	// When editing a pool, omitting this field or passing an empty map keeps
+	// the existing tags, and a non-empty map replaces them. Notes:
 	//
 	// - Currently, Databricks allows at most 45 custom tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-	// Tags that are added by Databricks regardless of any ``custom_tags``,
-	// including:
+	// Tags that Databricks adds to every pool resource in addition to any
+	// `custom_tags`:
 	//
 	// - Vendor: Databricks
 	//
-	// - InstancePoolCreator: <user_id_of_creator>
+	// - DatabricksInstancePoolCreatorId: <user_id_of_creator>
 	//
-	// - InstancePoolName: <name_of_pool>
-	//
-	// - InstancePoolId: <id_of_pool>
+	// - DatabricksInstancePoolId: <id_of_pool>
 	DefaultTags types.Map `tfsdk:"default_tags"`
 	// Defines the specification of the disks that will be attached to all spark
-	// containers.
+	// containers. The disk specification cannot be changed after the pool is
+	// created.
 	DiskSpec types.Object `tfsdk:"disk_spec"`
-	// Autoscaling Local Storage: when enabled, this instances in this pool will
-	// dynamically acquire additional disk space when its Spark workers are
+	// Autoscaling Local Storage: when enabled, the instances in this pool will
+	// dynamically acquire additional disk space when their Spark workers are
 	// running low on disk space. In AWS, this feature requires specific AWS
-	// permissions to function correctly - refer to the User Guide for more
-	// details.
+	// permissions to function correctly; see
+	// https://docs.databricks.com/aws/en/compute/pools#autoscaling-local-storage
+	// for details. This setting cannot be changed after the pool is created.
 	EnableElasticDisk types.Bool `tfsdk:"enable_elastic_disk"`
 	// Attributes related to instance pools running on Google Cloud Platform. If
 	// not specified at pool creation, a set of default values will be used.
@@ -16328,26 +17578,35 @@ type InstancePoolAndStats struct {
 	InstancePoolName types.String `tfsdk:"instance_pool_name"`
 	// Maximum number of outstanding instances to keep in the pool, including
 	// both instances used by clusters and idle instances. Clusters that require
-	// further instance provisioning will fail during upsize requests.
+	// further instance provisioning will fail during upsize requests. If unset,
+	// the pool size is not capped.
 	MaxCapacity types.Int64 `tfsdk:"max_capacity"`
-	// Minimum number of idle instances to keep in the instance pool
+	// Minimum number of idle instances to keep in the instance pool. These
+	// instances do not terminate regardless of
+	// `idle_instance_autotermination_minutes`, and the pool provisions
+	// replacements when clusters consume them. Defaults to 0.
 	MinIdleInstances types.Int64 `tfsdk:"min_idle_instances"`
 	// Flexible node type configuration for the pool.
 	NodeTypeFlexibility types.Object `tfsdk:"node_type_flexibility"`
 	// This field encodes, through a single value, the resources available to
-	// each of the Spark nodes in this cluster. For example, the Spark nodes can
-	// be provisioned and optimized for memory or compute intensive workloads. A
-	// list of available node types can be retrieved by using the
-	// [clusters/listNodeTypes] API call.
+	// each of the Spark nodes in clusters that use this pool. For example, the
+	// Spark nodes can be provisioned and optimized for memory or compute
+	// intensive workloads. A list of available node types can be retrieved by
+	// using the [clusters/listNodeTypes] API call. The node type cannot be
+	// changed after the pool is created.
 	//
 	// [clusters/listNodeTypes]: https://docs.databricks.com/api/workspace/clusters/listnodetypes
 	NodeTypeId types.String `tfsdk:"node_type_id"`
-	// Custom Docker Image BYOC
+	// A list containing at most one custom Docker image to preload on the
+	// pool's idle instances. Clusters that use Databricks Container Services
+	// with the preloaded image start faster. The list cannot be changed after
+	// the pool is created.
 	PreloadedDockerImages types.List `tfsdk:"preloaded_docker_images"`
 	// A list containing at most one preloaded Spark image version for the pool.
 	// Pool-backed clusters started with the preloaded Spark version will start
 	// faster. A list of available Spark versions can be retrieved by using the
-	// [clusters/sparkVersions] API call.
+	// [clusters/sparkVersions] API call. The list cannot be changed after the
+	// pool is created.
 	//
 	// [clusters/sparkVersions]: https://docs.databricks.com/api/workspace/clusters/sparkversions
 	PreloadedSparkVersions types.List `tfsdk:"preloaded_spark_versions"`
@@ -16383,6 +17642,18 @@ func (to *InstancePoolAndStats) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -16472,6 +17743,18 @@ func (to *InstancePoolAndStats) SyncFieldsDuringRead(ctx context.Context, from I
 				to.SetAzureAttributes(ctx, toAzureAttributes)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
+	if !from.DefaultTags.IsNull() && !from.DefaultTags.IsUnknown() && to.DefaultTags.IsNull() && len(from.DefaultTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for DefaultTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.DefaultTags = from.DefaultTags
 	}
 	if !from.DiskSpec.IsNull() && !from.DiskSpec.IsUnknown() {
 		if toDiskSpec, ok := to.GetDiskSpec(ctx); ok {
@@ -16574,17 +17857,17 @@ func (m InstancePoolAndStats) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m InstancePoolAndStats) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_attributes":           reflect.TypeOf(InstancePoolAwsAttributes{}),
-		"azure_attributes":         reflect.TypeOf(InstancePoolAzureAttributes{}),
-		"custom_tags":              reflect.TypeOf(types.String{}),
-		"default_tags":             reflect.TypeOf(types.String{}),
-		"disk_spec":                reflect.TypeOf(DiskSpec{}),
-		"gcp_attributes":           reflect.TypeOf(InstancePoolGcpAttributes{}),
-		"node_type_flexibility":    reflect.TypeOf(NodeTypeFlexibility{}),
-		"preloaded_docker_images":  reflect.TypeOf(DockerImage{}),
-		"preloaded_spark_versions": reflect.TypeOf(types.String{}),
-		"stats":                    reflect.TypeOf(InstancePoolStats{}),
-		"status":                   reflect.TypeOf(InstancePoolStatus{}),
+		"aws_attributes":           reflect.TypeFor[InstancePoolAwsAttributes](),
+		"azure_attributes":         reflect.TypeFor[InstancePoolAzureAttributes](),
+		"custom_tags":              reflect.TypeFor[types.String](),
+		"default_tags":             reflect.TypeFor[types.String](),
+		"disk_spec":                reflect.TypeFor[DiskSpec](),
+		"gcp_attributes":           reflect.TypeFor[InstancePoolGcpAttributes](),
+		"node_type_flexibility":    reflect.TypeFor[NodeTypeFlexibility](),
+		"preloaded_docker_images":  reflect.TypeFor[DockerImage](),
+		"preloaded_spark_versions": reflect.TypeFor[types.String](),
+		"stats":                    reflect.TypeFor[InstancePoolStats](),
+		"status":                   reflect.TypeFor[InstancePoolStatus](),
 	}
 }
 
@@ -16938,7 +18221,13 @@ func (m *InstancePoolAndStats) SetStatus(ctx context.Context, v InstancePoolStat
 // Attributes set during instance pool creation which are related to Amazon Web
 // Services.
 type InstancePoolAwsAttributes struct {
-	// Availability type used for the spot nodes.
+	// Availability type used for the instances in the pool. Supports on-demand,
+	// spot, and spot-with-fallback (the pool acquires spot instances first, and
+	// falls back to on-demand instances when spot capacity is unavailable).
+	//
+	// You can change this value on an existing pool. New clusters use the
+	// updated availability, and existing clusters keep the availability they
+	// launched with.
 	Availability types.String `tfsdk:"availability"`
 	// All AWS instances belonging to the instance pool will have this instance
 	// profile. If omitted, instances will initially be launched with the
@@ -16961,15 +18250,29 @@ type InstancePoolAwsAttributes struct {
 	// instances whose bid price percentage matches this field will be
 	// considered. Note that, for safety, we enforce this field to be no more
 	// than 10000.
+	//
+	// You can change this value on an existing pool. New clusters use the
+	// updated bid price, and existing clusters keep the bid price they launched
+	// with.
 	SpotBidPricePercent types.Int64 `tfsdk:"spot_bid_price_percent"`
 	// Identifier for the availability zone/datacenter in which the cluster
 	// resides. This string will be of a form like "us-west-2a". The provided
 	// availability zone must be in the same region as the Databricks
 	// deployment. For example, "us-west-2a" is not a valid zone id if the
 	// Databricks deployment resides in the "us-east-1" region. This is an
-	// optional field at cluster creation, and if not specified, a default zone
+	// optional field at pool creation, and if not specified, a default zone
 	// will be used. The list of available zones as well as the default value
 	// can be found by using the `List Zones` method.
+	//
+	// Set this field to "auto" to enable Auto-AZ, in which case Databricks
+	// selects the availability zone for each cluster independently when the
+	// cluster launches, and retries another zone if the cluster can't be
+	// fulfilled because of insufficient capacity or quota. All nodes in a
+	// cluster land in the same zone, and different clusters backed by the pool
+	// can run in different zones.
+	//
+	// You can change the zone on an existing pool. New clusters use the updated
+	// zone, and existing clusters keep the zone they launched with.
 	ZoneId types.String `tfsdk:"zone_id"`
 }
 
@@ -17027,7 +18330,13 @@ func (m InstancePoolAwsAttributes) Type(ctx context.Context) attr.Type {
 
 // Attributes set during instance pool creation which are related to Azure.
 type InstancePoolAzureAttributes struct {
-	// Availability type used for the spot nodes.
+	// Availability type used for the instances in the pool. Supports on-demand,
+	// spot, and spot-with-fallback (the pool acquires spot instances first, and
+	// falls back to on-demand instances when spot capacity is unavailable).
+	//
+	// You can change this value on an existing pool. New clusters use the
+	// updated availability, and existing clusters keep the availability they
+	// launched with.
 	Availability types.String `tfsdk:"availability"`
 	// The Azure capacity reservation group resource ID to use for launching VMs
 	// in this pool. When specified, VMs will be launched using the provided
@@ -17054,6 +18363,10 @@ type InstancePoolAzureAttributes struct {
 	// price. The price for the VM will be the current price for spot or the
 	// price for a standard VM, which ever is less, as long as there is capacity
 	// and quota available.
+	//
+	// You can change this value on an existing pool. New clusters use the
+	// updated max price, and existing clusters keep the max price they launched
+	// with.
 	SpotBidMaxPrice types.Float64 `tfsdk:"spot_bid_max_price"`
 }
 
@@ -17108,6 +18421,13 @@ func (m InstancePoolAzureAttributes) Type(ctx context.Context) attr.Type {
 
 // Attributes set during instance pool creation which are related to GCP.
 type InstancePoolGcpAttributes struct {
+	// Availability type for the instances in the pool. One of:
+	//
+	// - `ON_DEMAND_GCP`: the pool uses on-demand instances only. -
+	// `PREEMPTIBLE_GCP`: the pool uses preemptible instances only. -
+	// `PREEMPTIBLE_WITH_FALLBACK_GCP`: the pool acquires preemptible instances
+	// first, and falls back to on-demand instances when preemptible capacity is
+	// unavailable.
 	GcpAvailability types.String `tfsdk:"gcp_availability"`
 	// If provided, each node in the instance pool will have this number of
 	// local SSDs attached. Each local SSD is 375GB in size. Refer to [GCP
@@ -17126,12 +18446,20 @@ type InstancePoolGcpAttributes struct {
 	//
 	// This field can be one of the following: - "HA" => High availability,
 	// spread nodes across availability zones for a Databricks deployment region
-	// - A GCP availability zone => Pick One of the available zones for (machine
-	// type + region) from https://cloud.google.com/compute/docs/regions-zones
-	// (e.g. "us-west1-a").
+	// - "auto" => Auto-AZ. Databricks selects the availability zone for each
+	// cluster independently when the cluster launches, and retries another zone
+	// if the cluster can't be fulfilled because of insufficient capacity or
+	// quota. All nodes in a cluster land in the same zone, and different
+	// clusters backed by the pool can run in different zones. - A GCP
+	// availability zone => Pick One of the available zones for (machine type +
+	// region) from https://cloud.google.com/compute/docs/regions-zones (e.g.
+	// "us-west1-a").
 	//
 	// If empty, Databricks picks an availability zone to schedule the cluster
 	// on.
+	//
+	// You can change the zone on an existing pool. New clusters use the updated
+	// zone, and existing clusters keep the zone they launched with.
 	ZoneId types.String `tfsdk:"zone_id"`
 }
 
@@ -17227,7 +18555,7 @@ func (m InstancePoolPermission) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m InstancePoolPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17351,7 +18679,7 @@ func (m InstancePoolPermissions) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m InstancePoolPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(InstancePoolAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[InstancePoolAccessControlResponse](),
 	}
 }
 
@@ -17524,7 +18852,7 @@ func (m InstancePoolPermissionsRequest) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m InstancePoolPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(InstancePoolAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[InstancePoolAccessControlRequest](),
 	}
 }
 
@@ -17642,10 +18970,10 @@ func (m InstancePoolStats) Type(ctx context.Context) attr.Type {
 }
 
 type InstancePoolStatus struct {
-	// List of error messages for the failed pending instances. The
-	// pending_instance_errors follows FIFO with maximum length of the min_idle
-	// of the pool. The pending_instance_errors is emptied once the number of
-	// exiting available instances reaches the min_idle of the pool.
+	// List of errors for pending instances that failed to launch, most recent
+	// first. The list holds at most `min_idle_instances` entries, and never
+	// more than 20, and is emptied once the pool has at least
+	// `min_idle_instances` available instances and no pending ones.
 	PendingInstanceErrors types.List `tfsdk:"pending_instance_errors"`
 }
 
@@ -17707,7 +19035,7 @@ func (m InstancePoolStatus) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m InstancePoolStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"pending_instance_errors": reflect.TypeOf(PendingInstanceError{}),
+		"pending_instance_errors": reflect.TypeFor[PendingInstanceError](),
 	}
 }
 
@@ -17829,12 +19157,69 @@ func (m InstanceProfile) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Constraints applied to Lakebase instances by a compute policy.
+type LakebaseConstraints struct {
+	// Maximum capacity units permitted per instance. Absence imposes no limit.
+	MaxCapacityUnitsPerInstance types.Int64 `tfsdk:"max_capacity_units_per_instance"`
+	// Maximum idle time in minutes before scale-to-zero. Absence imposes no
+	// requirement.
+	MaxIdleMinutesBeforeScaleToZero types.Int64 `tfsdk:"max_idle_minutes_before_scale_to_zero"`
+}
+
+func (to *LakebaseConstraints) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from LakebaseConstraints) {
+}
+
+func (to *LakebaseConstraints) SyncFieldsDuringRead(ctx context.Context, from LakebaseConstraints) {
+}
+
+func (m LakebaseConstraints) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["max_capacity_units_per_instance"] = attrs["max_capacity_units_per_instance"].SetOptional()
+	attrs["max_idle_minutes_before_scale_to_zero"] = attrs["max_idle_minutes_before_scale_to_zero"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in LakebaseConstraints.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m LakebaseConstraints) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, LakebaseConstraints
+// only implements ToObjectValue() and Type().
+func (m LakebaseConstraints) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"max_capacity_units_per_instance":       m.MaxCapacityUnitsPerInstance,
+			"max_idle_minutes_before_scale_to_zero": m.MaxIdleMinutesBeforeScaleToZero,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m LakebaseConstraints) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"max_capacity_units_per_instance":       types.Int64Type,
+			"max_idle_minutes_before_scale_to_zero": types.Int64Type,
+		},
+	}
+}
+
+// A library to install on a cluster. Exactly one of the library-type fields
+// must be set.
 type Library struct {
-	// Specification of a CRAN library to be installed as part of the library
+	// Specification of a CRAN library to be installed.
 	Cran types.Object `tfsdk:"cran"`
-	// Deprecated. URI of the egg library to install. Installing Python egg
-	// files is deprecated and is not supported in Databricks Runtime 14.0 and
-	// above.
+	// Deprecated: Installing Python egg files is not supported in Databricks
+	// Runtime 14.0 and above. Use a wheel (`whl`) or a PyPI package (`pypi`)
+	// instead. The value is the URI of the egg file to install.
 	Egg types.String `tfsdk:"egg"`
 	// URI of the JAR library to install. Supported URIs include Workspace
 	// paths, Unity Catalog Volumes paths, and S3 URIs. For example: `{ "jar":
@@ -17847,13 +19232,14 @@ type Library struct {
 	// Specification of a maven library to be installed. For example: `{
 	// "coordinates": "org.jsoup:jsoup:1.7.2" }`
 	Maven types.Object `tfsdk:"maven"`
-	// Specification of a PyPi library to be installed. For example: `{
+	// Specification of a PyPI library to be installed. For example: `{
 	// "package": "simplejson" }`
 	Pypi types.Object `tfsdk:"pypi"`
 	// URI of the requirements.txt file to install. Only Workspace paths and
 	// Unity Catalog Volumes paths are supported. For example: `{
 	// "requirements": "/Workspace/path/to/requirements.txt" }` or `{
-	// "requirements" : "/Volumes/path/to/requirements.txt" }`
+	// "requirements" : "/Volumes/path/to/requirements.txt" }`. Installing a
+	// requirements file requires Databricks Runtime 15.0 or above.
 	Requirements types.String `tfsdk:"requirements"`
 	// URI of the wheel library to install. Supported URIs include Workspace
 	// paths, Unity Catalog Volumes paths, and S3 URIs. For example: `{ "whl":
@@ -17943,9 +19329,9 @@ func (m Library) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Library) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cran":  reflect.TypeOf(RCranLibrary{}),
-		"maven": reflect.TypeOf(MavenLibrary{}),
-		"pypi":  reflect.TypeOf(PythonPyPiLibrary{}),
+		"cran":  reflect.TypeFor[RCranLibrary](),
+		"maven": reflect.TypeFor[MavenLibrary](),
+		"pypi":  reflect.TypeFor[PythonPyPiLibrary](),
 	}
 }
 
@@ -18061,12 +19447,17 @@ type LibraryFullStatus struct {
 	// Whether the library was set to be installed on all clusters via the
 	// libraries UI.
 	IsLibraryForAllClusters types.Bool `tfsdk:"is_library_for_all_clusters"`
-	// Unique identifier for the library.
+	// The library whose status is reported.
 	Library types.Object `tfsdk:"library"`
 	// All the info and warning messages that have occurred so far for this
 	// library.
 	Messages types.List `tfsdk:"messages"`
-	// Status of installing the library on the cluster.
+	// Status of installing the library on the cluster. The status starts at
+	// PENDING and ends at INSTALLED, FAILED or SKIPPED. Intermediate states are
+	// not always reported. A library stays UNINSTALL_ON_RESTART after an
+	// uninstall request until the cluster restarts. While the cluster is not
+	// running, libraries are reported as PENDING, and libraries marked for
+	// uninstall are omitted.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -18123,8 +19514,8 @@ func (m LibraryFullStatus) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LibraryFullStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"library":  reflect.TypeOf(Library{}),
-		"messages": reflect.TypeOf(types.String{}),
+		"library":  reflect.TypeFor[Library](),
+		"messages": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18311,7 +19702,7 @@ func (m ListAllClusterLibraryStatusesResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListAllClusterLibraryStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statuses": reflect.TypeOf(ClusterLibraryStatuses{}),
+		"statuses": reflect.TypeFor[ClusterLibraryStatuses](),
 	}
 }
 
@@ -18405,7 +19796,7 @@ func (m ListAvailableZonesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListAvailableZonesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"zones": reflect.TypeOf(types.String{}),
+		"zones": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18592,7 +19983,7 @@ func (m ListClusterCompliancesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListClusterCompliancesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters": reflect.TypeOf(ClusterCompliance{}),
+		"clusters": reflect.TypeFor[ClusterCompliance](),
 	}
 }
 
@@ -18763,8 +20154,8 @@ func (m ListClustersFilterBy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListClustersFilterBy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster_sources": reflect.TypeOf(types.String{}),
-		"cluster_states":  reflect.TypeOf(types.String{}),
+		"cluster_sources": reflect.TypeFor[types.String](),
+		"cluster_states":  reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18922,8 +20313,8 @@ func (m ListClustersRequest) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListClustersRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(ListClustersFilterBy{}),
-		"sort_by":   reflect.TypeOf(ListClustersSortBy{}),
+		"filter_by": reflect.TypeFor[ListClustersFilterBy](),
+		"sort_by":   reflect.TypeFor[ListClustersSortBy](),
 	}
 }
 
@@ -19074,7 +20465,7 @@ func (m ListClustersResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListClustersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clusters": reflect.TypeOf(ClusterDetails{}),
+		"clusters": reflect.TypeFor[ClusterDetails](),
 	}
 }
 
@@ -19185,6 +20576,181 @@ func (m ListClustersSortBy) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type ListComputePoliciesRequest struct {
+	// Maximum number of policies to return per response. Unset or zero defaults
+	// to 100. The server caps requests above 150.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Token for cursor-based pagination.
+	PageToken types.String `tfsdk:"-"`
+}
+
+func (to *ListComputePoliciesRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListComputePoliciesRequest) {
+}
+
+func (to *ListComputePoliciesRequest) SyncFieldsDuringRead(ctx context.Context, from ListComputePoliciesRequest) {
+}
+
+func (m ListComputePoliciesRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListComputePoliciesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListComputePoliciesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListComputePoliciesRequest
+// only implements ToObjectValue() and Type().
+func (m ListComputePoliciesRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListComputePoliciesRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+		},
+	}
+}
+
+// Response for listing compute policies.
+type ListComputePoliciesResponse struct {
+	// The list of compute policies.
+	ComputePolicies types.List `tfsdk:"compute_policies"`
+	// Token for the next page of results. Empty if no more results.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListComputePoliciesResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListComputePoliciesResponse) {
+	if !from.ComputePolicies.IsNull() && !from.ComputePolicies.IsUnknown() && to.ComputePolicies.IsNull() && len(from.ComputePolicies.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ComputePolicies, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ComputePolicies = from.ComputePolicies
+	}
+	if !from.ComputePolicies.IsNull() && !from.ComputePolicies.IsUnknown() {
+		if toComputePolicies, ok := to.GetComputePolicies(ctx); ok {
+			if fromComputePolicies, ok := from.GetComputePolicies(ctx); ok {
+				// Recursively sync the fields of each ComputePolicies element by position.
+				for i := range toComputePolicies {
+					if i < len(fromComputePolicies) {
+						toComputePolicies[i].SyncFieldsDuringCreateOrUpdate(ctx, fromComputePolicies[i])
+					}
+				}
+				to.SetComputePolicies(ctx, toComputePolicies)
+			}
+		}
+	}
+}
+
+func (to *ListComputePoliciesResponse) SyncFieldsDuringRead(ctx context.Context, from ListComputePoliciesResponse) {
+	if !from.ComputePolicies.IsNull() && !from.ComputePolicies.IsUnknown() && to.ComputePolicies.IsNull() && len(from.ComputePolicies.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ComputePolicies, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ComputePolicies = from.ComputePolicies
+	}
+	if !from.ComputePolicies.IsNull() && !from.ComputePolicies.IsUnknown() {
+		if toComputePolicies, ok := to.GetComputePolicies(ctx); ok {
+			if fromComputePolicies, ok := from.GetComputePolicies(ctx); ok {
+				for i := range toComputePolicies {
+					if i < len(fromComputePolicies) {
+						toComputePolicies[i].SyncFieldsDuringRead(ctx, fromComputePolicies[i])
+					}
+				}
+				to.SetComputePolicies(ctx, toComputePolicies)
+			}
+		}
+	}
+}
+
+func (m ListComputePoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["compute_policies"] = attrs["compute_policies"].SetOptional()
+	attrs["next_page_token"] = attrs["next_page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListComputePoliciesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListComputePoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"compute_policies": reflect.TypeFor[ComputePolicy](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListComputePoliciesResponse
+// only implements ToObjectValue() and Type().
+func (m ListComputePoliciesResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"compute_policies": m.ComputePolicies,
+			"next_page_token":  m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListComputePoliciesResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"compute_policies": basetypes.ListType{
+				ElemType: ComputePolicy{}.Type(ctx),
+			},
+			"next_page_token": types.StringType,
+		},
+	}
+}
+
+// GetComputePolicies returns the value of the ComputePolicies field in ListComputePoliciesResponse as
+// a slice of ComputePolicy values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListComputePoliciesResponse) GetComputePolicies(ctx context.Context) ([]ComputePolicy, bool) {
+	if m.ComputePolicies.IsNull() || m.ComputePolicies.IsUnknown() {
+		return nil, false
+	}
+	var v []ComputePolicy
+	d := m.ComputePolicies.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetComputePolicies sets the value of the ComputePolicies field in ListComputePoliciesResponse.
+func (m *ListComputePoliciesResponse) SetComputePolicies(ctx context.Context, v []ComputePolicy) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute_policies"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ComputePolicies = types.ListValueMust(t, vs)
+}
+
 type ListGlobalInitScriptsRequest struct {
 }
 
@@ -19288,7 +20854,7 @@ func (m ListGlobalInitScriptsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListGlobalInitScriptsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"scripts": reflect.TypeOf(GlobalInitScriptDetails{}),
+		"scripts": reflect.TypeFor[GlobalInitScriptDetails](),
 	}
 }
 
@@ -19341,6 +20907,8 @@ func (m *ListGlobalInitScriptsResponse) SetScripts(ctx context.Context, v []Glob
 }
 
 type ListInstancePools struct {
+	// Instance pools in the workspace, each with its usage statistics and
+	// status.
 	InstancePools types.List `tfsdk:"instance_pools"`
 }
 
@@ -19402,7 +20970,7 @@ func (m ListInstancePools) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListInstancePools) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"instance_pools": reflect.TypeOf(InstancePoolAndStats{}),
+		"instance_pools": reflect.TypeFor[InstancePoolAndStats](),
 	}
 }
 
@@ -19599,7 +21167,7 @@ func (m ListInstanceProfilesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListInstanceProfilesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"instance_profiles": reflect.TypeOf(InstanceProfile{}),
+		"instance_profiles": reflect.TypeFor[InstanceProfile](),
 	}
 }
 
@@ -19755,7 +21323,7 @@ func (m ListNodeTypesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListNodeTypesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_types": reflect.TypeOf(NodeType{}),
+		"node_types": reflect.TypeFor[NodeType](),
 	}
 }
 
@@ -19870,7 +21438,7 @@ func (m ListPoliciesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(Policy{}),
+		"policies": reflect.TypeFor[Policy](),
 	}
 }
 
@@ -20042,7 +21610,7 @@ func (m ListPolicyFamiliesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListPolicyFamiliesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy_families": reflect.TypeOf(PolicyFamily{}),
+		"policy_families": reflect.TypeFor[PolicyFamily](),
 	}
 }
 
@@ -20094,6 +21662,182 @@ func (m *ListPolicyFamiliesResponse) SetPolicyFamilies(ctx context.Context, v []
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy_families"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.PolicyFamilies = types.ListValueMust(t, vs)
+}
+
+type ListServerlessComputesRequest struct {
+	// Maximum number of computes to return per response. Unset or zero defaults
+	// to 100. The server caps requests above 150 to bound per-request RBAC
+	// fan-out.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Token for cursor-based pagination.
+	PageToken types.String `tfsdk:"-"`
+}
+
+func (to *ListServerlessComputesRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListServerlessComputesRequest) {
+}
+
+func (to *ListServerlessComputesRequest) SyncFieldsDuringRead(ctx context.Context, from ListServerlessComputesRequest) {
+}
+
+func (m ListServerlessComputesRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListServerlessComputesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListServerlessComputesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListServerlessComputesRequest
+// only implements ToObjectValue() and Type().
+func (m ListServerlessComputesRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListServerlessComputesRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+		},
+	}
+}
+
+// Response for listing serverless computes.
+type ListServerlessComputesResponse struct {
+	// Token for the next page of results. Empty if no more results.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+	// The list of serverless computes.
+	ServerlessComputes types.List `tfsdk:"serverless_computes"`
+}
+
+func (to *ListServerlessComputesResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListServerlessComputesResponse) {
+	if !from.ServerlessComputes.IsNull() && !from.ServerlessComputes.IsUnknown() && to.ServerlessComputes.IsNull() && len(from.ServerlessComputes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServerlessComputes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServerlessComputes = from.ServerlessComputes
+	}
+	if !from.ServerlessComputes.IsNull() && !from.ServerlessComputes.IsUnknown() {
+		if toServerlessComputes, ok := to.GetServerlessComputes(ctx); ok {
+			if fromServerlessComputes, ok := from.GetServerlessComputes(ctx); ok {
+				// Recursively sync the fields of each ServerlessComputes element by position.
+				for i := range toServerlessComputes {
+					if i < len(fromServerlessComputes) {
+						toServerlessComputes[i].SyncFieldsDuringCreateOrUpdate(ctx, fromServerlessComputes[i])
+					}
+				}
+				to.SetServerlessComputes(ctx, toServerlessComputes)
+			}
+		}
+	}
+}
+
+func (to *ListServerlessComputesResponse) SyncFieldsDuringRead(ctx context.Context, from ListServerlessComputesResponse) {
+	if !from.ServerlessComputes.IsNull() && !from.ServerlessComputes.IsUnknown() && to.ServerlessComputes.IsNull() && len(from.ServerlessComputes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServerlessComputes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServerlessComputes = from.ServerlessComputes
+	}
+	if !from.ServerlessComputes.IsNull() && !from.ServerlessComputes.IsUnknown() {
+		if toServerlessComputes, ok := to.GetServerlessComputes(ctx); ok {
+			if fromServerlessComputes, ok := from.GetServerlessComputes(ctx); ok {
+				for i := range toServerlessComputes {
+					if i < len(fromServerlessComputes) {
+						toServerlessComputes[i].SyncFieldsDuringRead(ctx, fromServerlessComputes[i])
+					}
+				}
+				to.SetServerlessComputes(ctx, toServerlessComputes)
+			}
+		}
+	}
+}
+
+func (m ListServerlessComputesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["next_page_token"] = attrs["next_page_token"].SetOptional()
+	attrs["serverless_computes"] = attrs["serverless_computes"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListServerlessComputesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListServerlessComputesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"serverless_computes": reflect.TypeFor[ServerlessCompute](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListServerlessComputesResponse
+// only implements ToObjectValue() and Type().
+func (m ListServerlessComputesResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"next_page_token":     m.NextPageToken,
+			"serverless_computes": m.ServerlessComputes,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListServerlessComputesResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"next_page_token": types.StringType,
+			"serverless_computes": basetypes.ListType{
+				ElemType: ServerlessCompute{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetServerlessComputes returns the value of the ServerlessComputes field in ListServerlessComputesResponse as
+// a slice of ServerlessCompute values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListServerlessComputesResponse) GetServerlessComputes(ctx context.Context) ([]ServerlessCompute, bool) {
+	if m.ServerlessComputes.IsNull() || m.ServerlessComputes.IsUnknown() {
+		return nil, false
+	}
+	var v []ServerlessCompute
+	d := m.ServerlessComputes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetServerlessComputes sets the value of the ServerlessComputes field in ListServerlessComputesResponse.
+func (m *ListServerlessComputesResponse) SetServerlessComputes(ctx context.Context, v []ServerlessCompute) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serverless_computes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ServerlessComputes = types.ListValueMust(t, vs)
 }
 
 type ListZonesRequest struct {
@@ -20186,8 +21930,11 @@ func (m LocalFileInfo) Type(ctx context.Context) attr.Type {
 }
 
 type LogAnalyticsInfo struct {
+	// Primary key of the Azure Log Analytics workspace. The agent uses it to
+	// authenticate when reporting to the workspace.
 	LogAnalyticsPrimaryKey types.String `tfsdk:"log_analytics_primary_key"`
-
+	// ID of the Azure Log Analytics workspace that the Log Analytics agent on
+	// the cluster's nodes reports to.
 	LogAnalyticsWorkspaceId types.String `tfsdk:"log_analytics_workspace_id"`
 }
 
@@ -20296,7 +22043,7 @@ func (m LogSyncStatus) Type(ctx context.Context) attr.Type {
 type MavenLibrary struct {
 	// Gradle-style maven coordinates. For example: "org.jsoup:jsoup:1.7.2".
 	Coordinates types.String `tfsdk:"coordinates"`
-	// List of dependences to exclude. For example: `["slf4j:slf4j",
+	// List of dependencies to exclude. For example: `["slf4j:slf4j",
 	// "*:hadoop-client"]`.
 	//
 	// Maven dependency exclusions:
@@ -20342,7 +22089,7 @@ func (m MavenLibrary) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m MavenLibrary) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exclusions": reflect.TypeOf(types.String{}),
+		"exclusions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -20488,8 +22235,9 @@ type NodeType struct {
 	// Whether the node type is deprecated. Non-deprecated node types offer
 	// greater performance.
 	IsDeprecated types.Bool `tfsdk:"is_deprecated"`
-	// AWS specific, whether this instance supports encryption in transit, used
-	// for hipaa and pci workloads.
+	// Whether this node type supports encryption in transit, which matters for
+	// workloads that need it, such as hipaa and pci. Always true on GCP; on AWS
+	// and Azure it depends on the node type.
 	IsEncryptedInTransit types.Bool `tfsdk:"is_encrypted_in_transit"`
 	// Whether this is an Arm-based instance.
 	IsGraviton types.Bool `tfsdk:"is_graviton"`
@@ -20599,8 +22347,8 @@ func (m NodeType) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m NodeType) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_info":          reflect.TypeOf(CloudProviderNodeInfo{}),
-		"node_instance_type": reflect.TypeOf(NodeInstanceType{}),
+		"node_info":          reflect.TypeFor[CloudProviderNodeInfo](),
+		"node_instance_type": reflect.TypeFor[NodeInstanceType](),
 	}
 }
 
@@ -20757,7 +22505,7 @@ func (m NodeTypeFlexibility) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m NodeTypeFlexibility) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alternate_node_type_ids": reflect.TypeOf(types.String{}),
+		"alternate_node_type_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -20910,8 +22658,8 @@ func (m PendingEnforcement) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m PendingEnforcement) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"target_changes": reflect.TypeOf(ClusterSettingsChange{}),
-		"target_spec":    reflect.TypeOf(EnforcePolicyComplianceForClusterResponseClusterSettings{}),
+		"target_changes": reflect.TypeFor[ClusterSettingsChange](),
+		"target_spec":    reflect.TypeFor[EnforcePolicyComplianceForClusterResponseClusterSettings](),
 	}
 }
 
@@ -20996,10 +22744,13 @@ func (m *PendingEnforcement) SetTargetSpec(ctx context.Context, v EnforcePolicyC
 	m.TargetSpec = vs
 }
 
-// Error message of a failed pending instances
+// Error for an instance that failed to launch while the pool was provisioning
+// it.
 type PendingInstanceError struct {
+	// Identifier of the pending instance that failed to launch.
 	InstanceId types.String `tfsdk:"instance_id"`
-
+	// Error message describing why the instance failed to launch. The message
+	// may be omitted, because not all pool status reads include it.
 	Message types.String `tfsdk:"message"`
 }
 
@@ -21343,7 +23094,7 @@ func (m Policy) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Policy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -21482,7 +23233,7 @@ func (m PolicyFamily) Type(ctx context.Context) attr.Type {
 }
 
 type PythonPyPiLibrary struct {
-	// The name of the pypi package to install. An optional exact version
+	// The name of the PyPI package to install. An optional exact version
 	// specification is also supported. Examples: "simplejson" and
 	// "simplejson==3.8.0".
 	Package types.String `tfsdk:"package"`
@@ -21587,6 +23338,61 @@ func (m RCranLibrary) Type(ctx context.Context) attr.Type {
 		AttrTypes: map[string]attr.Type{
 			"package": types.StringType,
 			"repo":    types.StringType,
+		},
+	}
+}
+
+// Rate-limit configuration for serverless compute workloads.
+type RateLimitConfig struct {
+	TShirtSize types.String `tfsdk:"t_shirt_size"`
+	// Proto enum name of t_shirt_size (e.g. T_SHIRT_SIZE_SMALL). Output-only;
+	// derived on read so a minting client that does not know a new enum value
+	// can still put the name on the cost-control token.
+	TShirtSizeName types.String `tfsdk:"t_shirt_size_name"`
+}
+
+func (to *RateLimitConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RateLimitConfig) {
+}
+
+func (to *RateLimitConfig) SyncFieldsDuringRead(ctx context.Context, from RateLimitConfig) {
+}
+
+func (m RateLimitConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["t_shirt_size"] = attrs["t_shirt_size"].SetOptional()
+	attrs["t_shirt_size_name"] = attrs["t_shirt_size_name"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RateLimitConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RateLimitConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RateLimitConfig
+// only implements ToObjectValue() and Type().
+func (m RateLimitConfig) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"t_shirt_size":      m.TShirtSize,
+			"t_shirt_size_name": m.TShirtSizeName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RateLimitConfig) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"t_shirt_size":      types.StringType,
+			"t_shirt_size_name": types.StringType,
 		},
 	}
 }
@@ -21740,7 +23546,7 @@ func (m ResizeCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m ResizeCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale": reflect.TypeOf(AutoScale{}),
+		"autoscale": reflect.TypeFor[AutoScale](),
 	}
 }
 
@@ -21837,7 +23643,9 @@ func (m ResizeClusterResponse) Type(ctx context.Context) attr.Type {
 type RestartCluster struct {
 	// The cluster to be started.
 	ClusterId types.String `tfsdk:"cluster_id"`
-
+	// User name recorded in the `RESTARTING` cluster event as the user who
+	// restarted the cluster. If omitted, the name of the user making the
+	// request is recorded.
 	RestartUser types.String `tfsdk:"restart_user"`
 }
 
@@ -21929,9 +23737,12 @@ func (m RestartClusterResponse) Type(ctx context.Context) attr.Type {
 }
 
 type Results struct {
-	// The cause of the error
+	// Details of an `error` result, usually the exception message or stack
+	// trace.
 	Cause types.String `tfsdk:"cause"`
-
+	// Output of a `text` result as a string, or the rows of a `table` result as
+	// an array of rows, each an array of column values in the order of
+	// `schema`.
 	Data types.Object `tfsdk:"data"`
 	// The image data in one of the following formats:
 	//
@@ -21950,13 +23761,19 @@ type Results struct {
 	IsJsonSchema types.Bool `tfsdk:"is_json_schema"`
 	// internal field used by SDK
 	Pos types.Int64 `tfsdk:"pos"`
-
+	// Type of the result, which determines which other fields are set: `text`
+	// puts the output in `data`, `table` fills `data`, `schema`, `truncated`
+	// and `isJsonSchema`, `image` and `images` fill `fileName` and `fileNames`
+	// respectively, and `error` fills `cause` and `summary`.
 	ResultType types.String `tfsdk:"result_type"`
-	// The table schema
+	// Columns of a `table` result, in the order of the values within each row
+	// of `data`. Each entry has a `name`, a `type` and a `metadata` key.
 	Schema types.List `tfsdk:"schema"`
-	// The summary of the error
+	// Short description of an `error` result, such as the exception type and
+	// message, when available.
 	Summary types.String `tfsdk:"summary"`
-	// true if partial results are returned.
+	// Whether a `table` result was cut off because the command output exceeded
+	// the row or byte limit.
 	Truncated types.Bool `tfsdk:"truncated"`
 }
 
@@ -22014,8 +23831,8 @@ func (m Results) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Results) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_names": reflect.TypeOf(types.String{}),
-		"schema":     reflect.TypeOf(types.Object{}),
+		"file_names": reflect.TypeFor[types.String](),
+		"schema":     reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -22210,6 +24027,83 @@ func (m S3StorageInfo) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A serverless compute resource.
+type ServerlessCompute struct {
+	// Whether the calling user has ManageServerlessComputePermission on this
+	// compute.
+	CanManage types.Bool `tfsdk:"can_manage"`
+	// Whether the calling user has UseServerlessComputePermission on this
+	// compute.
+	CanUse types.Bool `tfsdk:"can_use"`
+	// The creation timestamp.
+	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
+	// Whether this is the workspace default compute for its compute_type.
+	// Default computes are system-provisioned and cannot be deleted or renamed.
+	IsDefault types.Bool `tfsdk:"is_default"`
+	// The display name of the serverless compute.
+	Name types.String `tfsdk:"name"`
+	// The unique identifier of the serverless compute (UUID).
+	ServerlessComputeId types.String `tfsdk:"serverless_compute_id"`
+}
+
+func (to *ServerlessCompute) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ServerlessCompute) {
+}
+
+func (to *ServerlessCompute) SyncFieldsDuringRead(ctx context.Context, from ServerlessCompute) {
+}
+
+func (m ServerlessCompute) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["can_manage"] = attrs["can_manage"].SetComputed()
+	attrs["can_use"] = attrs["can_use"].SetComputed()
+	attrs["create_time"] = attrs["create_time"].SetComputed()
+	attrs["is_default"] = attrs["is_default"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
+	attrs["serverless_compute_id"] = attrs["serverless_compute_id"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ServerlessCompute.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ServerlessCompute) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ServerlessCompute
+// only implements ToObjectValue() and Type().
+func (m ServerlessCompute) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"can_manage":            m.CanManage,
+			"can_use":               m.CanUse,
+			"create_time":           m.CreateTime,
+			"is_default":            m.IsDefault,
+			"name":                  m.Name,
+			"serverless_compute_id": m.ServerlessComputeId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ServerlessCompute) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"can_manage":            types.BoolType,
+			"can_use":               types.BoolType,
+			"create_time":           timetypes.RFC3339{}.Type(ctx),
+			"is_default":            types.BoolType,
+			"name":                  types.StringType,
+			"serverless_compute_id": types.StringType,
+		},
+	}
+}
+
 // Describes a specific Spark driver or executor.
 type SparkNode struct {
 	// The private IP address of the host instance.
@@ -22276,7 +24170,7 @@ func (m SparkNode) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m SparkNode) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"node_aws_attributes": reflect.TypeOf(SparkNodeAwsAttributes{}),
+		"node_aws_attributes": reflect.TypeFor[SparkNodeAwsAttributes](),
 	}
 }
 
@@ -22584,9 +24478,21 @@ type TerminationReason struct {
 }
 
 func (to *TerminationReason) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TerminationReason) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (to *TerminationReason) SyncFieldsDuringRead(ctx context.Context, from TerminationReason) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (m TerminationReason) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -22606,7 +24512,7 @@ func (m TerminationReason) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m TerminationReason) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -22716,7 +24622,7 @@ func (m UninstallLibraries) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UninstallLibraries) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"libraries": reflect.TypeOf(Library{}),
+		"libraries": reflect.TypeFor[Library](),
 	}
 }
 
@@ -22961,7 +24867,7 @@ func (m UpdateCluster) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m UpdateCluster) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cluster": reflect.TypeOf(UpdateClusterResource{}),
+		"cluster": reflect.TypeFor[UpdateClusterResource](),
 	}
 }
 
@@ -23021,9 +24927,9 @@ type UpdateClusterResource struct {
 	Autoscale types.Object `tfsdk:"autoscale"`
 	// Automatically terminates the cluster after it is inactive for this time
 	// in minutes. If not set, this cluster will not be automatically
-	// terminated. If specified, the threshold must be between 10 and 10000
-	// minutes. Users can also set this value to 0 to explicitly disable
-	// automatic termination.
+	// terminated. If specified, the threshold must be between 10 and 43200
+	// minutes (30 days). Users can also set this value to 0 to explicitly
+	// disable automatic termination.
 	AutoterminationMinutes types.Int64 `tfsdk:"autotermination_minutes"`
 	// Attributes related to clusters running on Amazon Web Services. If not
 	// specified at cluster creation, a set of default values will be used.
@@ -23053,11 +24959,43 @@ type UpdateClusterResource struct {
 	// - Clusters can only reuse cloud resources if the resources' tags are a
 	// subset of the cluster tags
 	CustomTags types.Map `tfsdk:"custom_tags"`
-
+	// Data security mode decides what data governance model to use when
+	// accessing data from a cluster.
+	//
+	// * `DATA_SECURITY_MODE_AUTO`: Databricks will choose the most appropriate
+	// access mode depending on your compute configuration. *
+	// `DATA_SECURITY_MODE_STANDARD`: A secure cluster that can be shared by
+	// multiple users. Cluster users are fully isolated so that they cannot see
+	// each other's data and credentials. Most data governance features are
+	// supported in this mode. But programming languages and cluster features
+	// might be limited. * `DATA_SECURITY_MODE_DEDICATED`: A secure cluster that
+	// can only be exclusively used by a single user specified in
+	// `single_user_name`. Most programming languages, cluster features and data
+	// governance features are available in this mode. * `NONE`: No security
+	// isolation for multiple users sharing the cluster. Data governance
+	// features are not available in this mode.
+	//
+	// The following modes are legacy aliases for the above modes:
+	//
+	// * `USER_ISOLATION`: Legacy alias for `DATA_SECURITY_MODE_STANDARD`. *
+	// `SINGLE_USER`: Legacy alias for `DATA_SECURITY_MODE_DEDICATED`.
+	//
+	// The following modes are deprecated starting with Databricks Runtime 15.0
+	// and will be removed for future Databricks Runtime versions:
+	//
+	// * `LEGACY_TABLE_ACL`: This mode is for users migrating from legacy Table
+	// ACL clusters. * `LEGACY_PASSTHROUGH`: This mode is for users migrating
+	// from legacy Passthrough on high concurrency clusters. *
+	// `LEGACY_SINGLE_USER`: This mode is for users migrating from legacy
+	// Passthrough on standard clusters. * `LEGACY_SINGLE_USER_STANDARD`: This
+	// mode provides a way that doesn't have UC or passthrough enabled.
 	DataSecurityMode types.String `tfsdk:"data_security_mode"`
 	// Controls dependency configuration for the cluster.
 	DependencyMode types.String `tfsdk:"dependency_mode"`
-	// Custom docker image BYOC
+	// Custom Docker image for the cluster's nodes, used with [Databricks
+	// Container Services].
+	//
+	// [Databricks Container Services]: https://docs.databricks.com/compute/custom-containers.html
 	DockerImage types.Object `tfsdk:"docker_image"`
 	// The optional ID of the instance pool for the driver of the cluster
 	// belongs. The pool cluster uses the instance pool with id
@@ -23068,11 +25006,6 @@ type UpdateClusterResource struct {
 	// The node type of the Spark driver. Note that this field is optional; if
 	// unset, the driver node type will be set as the same value as
 	// `node_type_id` defined above.
-	//
-	// This field, along with node_type_id, should not be set if
-	// virtual_cluster_size is set. If both driver_node_type_id, node_type_id,
-	// and virtual_cluster_size are specified, driver_node_type_id and
-	// node_type_id take precedence.
 	DriverNodeTypeId types.String `tfsdk:"driver_node_type_id"`
 	// Autoscaling Local Storage: when enabled, this cluster will dynamically
 	// acquire additional disk space when its Spark workers are running low on
@@ -23095,7 +25028,21 @@ type UpdateClusterResource struct {
 	// When set to true, Databricks will automatically set single node related
 	// `custom_tags`, `spark_conf`, and `num_workers`
 	IsSingleNode types.Bool `tfsdk:"is_single_node"`
-
+	// The kind of compute described by this compute specification.
+	//
+	// Depending on `kind`, different validations and default values will be
+	// applied.
+	//
+	// Clusters with `kind = CLASSIC_PREVIEW` support the following fields,
+	// whereas clusters with no specified `kind` do not. * [is_single_node] *
+	// [use_ml_runtime]
+	//
+	// By using the [simple form], your clusters are automatically using `kind =
+	// CLASSIC_PREVIEW`.
+	//
+	// [is_single_node]: https://docs.databricks.com/api/workspace/clusters/create#is_single_node
+	// [simple form]: https://docs.databricks.com/compute/simple-form.html
+	// [use_ml_runtime]: https://docs.databricks.com/api/workspace/clusters/create#use_ml_runtime
 	Kind types.String `tfsdk:"kind"`
 	// This field encodes, through a single value, the resources available to
 	// each of the Spark nodes in this cluster. For example, the Spark nodes can
@@ -23173,7 +25120,8 @@ type UpdateClusterResource struct {
 	UseMlRuntime types.Bool `tfsdk:"use_ml_runtime"`
 	// Flexible node type configuration for worker nodes.
 	WorkerNodeTypeFlexibility types.Object `tfsdk:"worker_node_type_flexibility"`
-
+	// Types of workloads that can use the cluster, such as notebooks or jobs.
+	// If omitted, the cluster can be used for both notebooks and jobs.
 	WorkloadType types.Object `tfsdk:"workload_type"`
 }
 
@@ -23213,6 +25161,12 @@ func (to *UpdateClusterResource) SyncFieldsDuringCreateOrUpdate(ctx context.Cont
 				to.SetClusterLogConf(ctx, toClusterLogConf)
 			}
 		}
+	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
 	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
@@ -23259,6 +25213,18 @@ func (to *UpdateClusterResource) SyncFieldsDuringCreateOrUpdate(ctx context.Cont
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -23319,6 +25285,12 @@ func (to *UpdateClusterResource) SyncFieldsDuringRead(ctx context.Context, from 
 			}
 		}
 	}
+	if !from.CustomTags.IsNull() && !from.CustomTags.IsUnknown() && to.CustomTags.IsNull() && len(from.CustomTags.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for CustomTags, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.CustomTags = from.CustomTags
+	}
 	if !from.DockerImage.IsNull() && !from.DockerImage.IsUnknown() {
 		if toDockerImage, ok := to.GetDockerImage(ctx); ok {
 			if fromDockerImage, ok := from.GetDockerImage(ctx); ok {
@@ -23360,6 +25332,18 @@ func (to *UpdateClusterResource) SyncFieldsDuringRead(ctx context.Context, from 
 				to.SetInitScripts(ctx, toInitScripts)
 			}
 		}
+	}
+	if !from.SparkConf.IsNull() && !from.SparkConf.IsUnknown() && to.SparkConf.IsNull() && len(from.SparkConf.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkConf, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkConf = from.SparkConf
+	}
+	if !from.SparkEnvVars.IsNull() && !from.SparkEnvVars.IsUnknown() && to.SparkEnvVars.IsNull() && len(from.SparkEnvVars.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for SparkEnvVars, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.SparkEnvVars = from.SparkEnvVars
 	}
 	if !from.SshPublicKeys.IsNull() && !from.SshPublicKeys.IsUnknown() && to.SshPublicKeys.IsNull() && len(from.SshPublicKeys.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -23433,20 +25417,20 @@ func (m UpdateClusterResource) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateClusterResource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"autoscale":                    reflect.TypeOf(AutoScale{}),
-		"aws_attributes":               reflect.TypeOf(AwsAttributes{}),
-		"azure_attributes":             reflect.TypeOf(AzureAttributes{}),
-		"cluster_log_conf":             reflect.TypeOf(ClusterLogConf{}),
-		"custom_tags":                  reflect.TypeOf(types.String{}),
-		"docker_image":                 reflect.TypeOf(DockerImage{}),
-		"driver_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"gcp_attributes":               reflect.TypeOf(GcpAttributes{}),
-		"init_scripts":                 reflect.TypeOf(InitScriptInfo{}),
-		"spark_conf":                   reflect.TypeOf(types.String{}),
-		"spark_env_vars":               reflect.TypeOf(types.String{}),
-		"ssh_public_keys":              reflect.TypeOf(types.String{}),
-		"worker_node_type_flexibility": reflect.TypeOf(NodeTypeFlexibility{}),
-		"workload_type":                reflect.TypeOf(WorkloadType{}),
+		"autoscale":                    reflect.TypeFor[AutoScale](),
+		"aws_attributes":               reflect.TypeFor[AwsAttributes](),
+		"azure_attributes":             reflect.TypeFor[AzureAttributes](),
+		"cluster_log_conf":             reflect.TypeFor[ClusterLogConf](),
+		"custom_tags":                  reflect.TypeFor[types.String](),
+		"docker_image":                 reflect.TypeFor[DockerImage](),
+		"driver_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"gcp_attributes":               reflect.TypeFor[GcpAttributes](),
+		"init_scripts":                 reflect.TypeFor[InitScriptInfo](),
+		"spark_conf":                   reflect.TypeFor[types.String](),
+		"spark_env_vars":               reflect.TypeFor[types.String](),
+		"ssh_public_keys":              reflect.TypeFor[types.String](),
+		"worker_node_type_flexibility": reflect.TypeFor[NodeTypeFlexibility](),
+		"workload_type":                reflect.TypeFor[WorkloadType](),
 	}
 }
 
@@ -23942,6 +25926,120 @@ func (m UpdateClusterResponse) Type(ctx context.Context) attr.Type {
 	}
 }
 
+type UpdateComputePolicyRequest struct {
+	// The compute policy to update. `compute_policy.compute_policy_id`
+	// identifies which policy to update; only the fields named in `update_mask`
+	// are applied.
+	ComputePolicy types.Object `tfsdk:"compute_policy"`
+	// The unique identifier of the compute policy (UUID). Server-assigned on
+	// create.
+	ComputePolicyId types.String `tfsdk:"-"`
+	// Fields to update, relative to `compute_policy`. Must contain at least one
+	// path; the supported paths are `display_name` and
+	// `allowed_compute_products`. Updating `allowed_compute_products` replaces
+	// the complete product set and each supplied product's constraints. Omitted
+	// products are removed; with Unified Compute Policy enabled but product
+	// replacement disabled, they are preserved instead. An empty arm clears
+	// that product's limits; an absent or empty products object is invalid.
+	// Removed Automated compute follows its recovery period. Nested masks and
+	// wildcards are unsupported. `display_name` cannot be cleared: if it is in
+	// the mask it must be non-empty.
+	UpdateMask types.String `tfsdk:"-"`
+}
+
+func (to *UpdateComputePolicyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateComputePolicyRequest) {
+	if !from.ComputePolicy.IsNull() && !from.ComputePolicy.IsUnknown() {
+		if toComputePolicy, ok := to.GetComputePolicy(ctx); ok {
+			if fromComputePolicy, ok := from.GetComputePolicy(ctx); ok {
+				// Recursively sync the fields of ComputePolicy
+				toComputePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromComputePolicy)
+				to.SetComputePolicy(ctx, toComputePolicy)
+			}
+		}
+	}
+}
+
+func (to *UpdateComputePolicyRequest) SyncFieldsDuringRead(ctx context.Context, from UpdateComputePolicyRequest) {
+	if !from.ComputePolicy.IsNull() && !from.ComputePolicy.IsUnknown() {
+		if toComputePolicy, ok := to.GetComputePolicy(ctx); ok {
+			if fromComputePolicy, ok := from.GetComputePolicy(ctx); ok {
+				toComputePolicy.SyncFieldsDuringRead(ctx, fromComputePolicy)
+				to.SetComputePolicy(ctx, toComputePolicy)
+			}
+		}
+	}
+}
+
+func (m UpdateComputePolicyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["compute_policy"] = attrs["compute_policy"].SetRequired()
+	attrs["compute_policy_id"] = attrs["compute_policy_id"].SetRequired()
+	attrs["update_mask"] = attrs["update_mask"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in UpdateComputePolicyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m UpdateComputePolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"compute_policy": reflect.TypeFor[ComputePolicy](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, UpdateComputePolicyRequest
+// only implements ToObjectValue() and Type().
+func (m UpdateComputePolicyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"compute_policy":    m.ComputePolicy,
+			"compute_policy_id": m.ComputePolicyId,
+			"update_mask":       m.UpdateMask,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m UpdateComputePolicyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"compute_policy":    ComputePolicy{}.Type(ctx),
+			"compute_policy_id": types.StringType,
+			"update_mask":       types.StringType,
+		},
+	}
+}
+
+// GetComputePolicy returns the value of the ComputePolicy field in UpdateComputePolicyRequest as
+// a ComputePolicy value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateComputePolicyRequest) GetComputePolicy(ctx context.Context) (ComputePolicy, bool) {
+	var e ComputePolicy
+	if m.ComputePolicy.IsNull() || m.ComputePolicy.IsUnknown() {
+		return e, false
+	}
+	var v ComputePolicy
+	d := m.ComputePolicy.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetComputePolicy sets the value of the ComputePolicy field in UpdateComputePolicyRequest.
+func (m *UpdateComputePolicyRequest) SetComputePolicy(ctx context.Context, v ComputePolicy) {
+	vs := v.ToObjectValue(ctx)
+	m.ComputePolicy = vs
+}
+
 type UpdateResponse struct {
 }
 
@@ -24078,7 +26176,7 @@ func (m WorkloadType) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m WorkloadType) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"clients": reflect.TypeOf(ClientsTypes{}),
+		"clients": reflect.TypeFor[ClientsTypes](),
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -102,7 +103,8 @@ type AiClassifyRequest struct {
 	// The label set to classify as. Either a JSON array of label strings (e.g.
 	// ["spam", "not_spam"]), or a JSON object mapping each label to a
 	// description (e.g. {"spam": "unsolicited bulk message", "not_spam": "a
-	// legitimate message"}). Accepts 2 to 500 labels, each 1 to 100 characters.
+	// legitimate message"}). Accepts 2 to 5000 labels, each 1 to 100
+	// characters. When multilabel is true, a single label is also accepted.
 	Labels jsontypes.Normalized `tfsdk:"labels"`
 	// Function options. Omitted fields fall back to their documented defaults.
 	Options types.Object `tfsdk:"options"`
@@ -148,7 +150,7 @@ func (m AiClassifyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiClassifyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiClassifyOptions{}),
+		"options": reflect.TypeFor[AiClassifyOptions](),
 	}
 }
 
@@ -251,7 +253,7 @@ func (m AiClassifyResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m AiClassifyResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiClassifyResponseMetadata{}),
+		"metadata": reflect.TypeFor[AiClassifyResponseMetadata](),
 	}
 }
 
@@ -350,6 +352,400 @@ func (m AiClassifyResponseMetadata) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// ai_decide
+type AiDecideOptions struct {
+	// Set to `"2.0"`. If unset, the deprecated version 1.0 is used during the
+	// [migration period](/api/ai-functions/v1#aidecide).
+	Version types.String `tfsdk:"version"`
+}
+
+func (to *AiDecideOptions) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiDecideOptions) {
+}
+
+func (to *AiDecideOptions) SyncFieldsDuringRead(ctx context.Context, from AiDecideOptions) {
+}
+
+func (m AiDecideOptions) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["version"] = attrs["version"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiDecideOptions.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiDecideOptions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiDecideOptions
+// only implements ToObjectValue() and Type().
+func (m AiDecideOptions) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"version": m.Version,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiDecideOptions) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"version": types.StringType,
+		},
+	}
+}
+
+type AiDecideRequest struct {
+	// Function options. Omitted fields fall back to their documented defaults.
+	Options types.Object `tfsdk:"options"`
+	// A JSON object mapping up to 256 question IDs to their definitions. Each
+	// ID must be nonblank; its answer is returned with the same ID in
+	// `response.answers`.
+	//
+	// Each definition is an object with the required fields `type` and
+	// `instructions`. The `criteria` field is optional for the type `noul` but
+	// is required for the types `choice` and `score`.
+	//
+	// In AI Decide v2, `instructions` and each criteria description must be
+	// nonblank strings. Each question may contain at most 20,000 characters
+	// across its ID, instructions, and criteria.
+	//
+	// The `type` can be one of:
+	//
+	// - `choice`: Selects one option from a defined set. Requires `criteria` to
+	// be an object mapping 1 to 255 nonblank option names to nonblank string
+	// descriptions. For example:
+	//
+	// ```json { "team": { "type": "choice", "instructions": "Which team should
+	// handle this ticket?", "criteria": { "billing": "Payments, charges, and
+	// refunds", "technical_support": "Product errors and troubleshooting" } } }
+	// ```
+	//
+	// - `noul`: Estimates the probability that the answer to a true-or-false
+	// question is true. `criteria` can take the fields `true` or `false`, or
+	// both, with nonblank string descriptions. Omit `criteria` to use the
+	// question alone. For example, both of the following are valid:
+	//
+	// ```json { "escalate": { "type": "noul", "instructions": "Does this ticket
+	// need escalation?", "criteria": { "true": "Suspected fraud or an exception
+	// to standard policy", "false": "A routine issue frontline support can
+	// resolve" } } } ```
+	//
+	// or
+	//
+	// ```json { "escalate": { "type": "noul", "instructions": "Does this ticket
+	// need escalation?" } } ```
+	//
+	// - `score`: Rates the state on an ordered scale. Requires `criteria` to be
+	// an array of 2 to 10 unique, nonblank string descriptions, ordered from
+	// low to high. Array positions define levels starting at 0. For example:
+	//
+	// ```json { "urgency": { "type": "score", "instructions": "How urgent is
+	// this ticket?", "criteria": [ "Routine: can wait a few days",
+	// "Time-sensitive: needs attention today", "Critical: needs immediate
+	// action" ] } } ```
+	Questions jsontypes.Normalized `tfsdk:"questions"`
+	// A nonempty array of typed content objects shared by all questions. Set
+	// `options.version` to `"2.0"` to use this format. Each content object
+	// accepts only `type` and the content field listed below; other fields are
+	// rejected. Text and JSON content plus questions must fit within 32 KiB as
+	// compact UTF-8 JSON, excluding image parts.
+	//
+	// | type | Content field | Value | | --- | --- | --- | | `text` | `text` |
+	// A nonblank string. | | `json` | `data` | A JSON object or array. | |
+	// `image` | `image_url` | An inline base64 PNG or JPEG data URL:
+	// `data:image/png;base64,<base64-encoded image bytes>` or
+	// `data:image/jpeg;base64,<base64-encoded image bytes>`. HTTP URLs and file
+	// paths are not supported. Each image must be at most 4 MiB after base64
+	// decoding, with a resolution up to 1,568 × 1,568 pixels (or an equivalent
+	// pixel count). A request supports up to five images. Images are only
+	// supported in [select regions]. |
+	//
+	// [select regions]: https://docs.databricks.com/aws/en/resources/feature-region-support#ai-function-availability
+	State jsontypes.Normalized `tfsdk:"state"`
+}
+
+func (to *AiDecideRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiDecideRequest) {
+	if !from.Options.IsNull() && !from.Options.IsUnknown() {
+		if toOptions, ok := to.GetOptions(ctx); ok {
+			if fromOptions, ok := from.GetOptions(ctx); ok {
+				// Recursively sync the fields of Options
+				toOptions.SyncFieldsDuringCreateOrUpdate(ctx, fromOptions)
+				to.SetOptions(ctx, toOptions)
+			}
+		}
+	}
+}
+
+func (to *AiDecideRequest) SyncFieldsDuringRead(ctx context.Context, from AiDecideRequest) {
+	if !from.Options.IsNull() && !from.Options.IsUnknown() {
+		if toOptions, ok := to.GetOptions(ctx); ok {
+			if fromOptions, ok := from.GetOptions(ctx); ok {
+				toOptions.SyncFieldsDuringRead(ctx, fromOptions)
+				to.SetOptions(ctx, toOptions)
+			}
+		}
+	}
+}
+
+func (m AiDecideRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["options"] = attrs["options"].SetOptional()
+	attrs["questions"] = attrs["questions"].SetRequired()
+	attrs["state"] = attrs["state"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiDecideRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiDecideRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"options": reflect.TypeFor[AiDecideOptions](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiDecideRequest
+// only implements ToObjectValue() and Type().
+func (m AiDecideRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"options":   m.Options,
+			"questions": m.Questions,
+			"state":     m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiDecideRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"options":   AiDecideOptions{}.Type(ctx),
+			"questions": jsontypes.NormalizedType{},
+			"state":     jsontypes.NormalizedType{},
+		},
+	}
+}
+
+// GetOptions returns the value of the Options field in AiDecideRequest as
+// a AiDecideOptions value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiDecideRequest) GetOptions(ctx context.Context) (AiDecideOptions, bool) {
+	var e AiDecideOptions
+	if m.Options.IsNull() || m.Options.IsUnknown() {
+		return e, false
+	}
+	var v AiDecideOptions
+	d := m.Options.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOptions sets the value of the Options field in AiDecideRequest.
+func (m *AiDecideRequest) SetOptions(ctx context.Context, v AiDecideOptions) {
+	vs := v.ToObjectValue(ctx)
+	m.Options = vs
+}
+
+type AiDecideResponse struct {
+	// Metadata identifying the function API version used for this request.
+	Metadata types.Object `tfsdk:"metadata"`
+	// A JSON object containing an `answers` map with one answer for each
+	// question, keyed by the same IDs as `questions`.
+	//
+	// Each answer has a `type` matching its question and the following fields:
+	//
+	// - `choice`: choice is the highest-probability option from `criteria`.
+	// `probabilities` maps every option name to its probability. `confidence`
+	// is a number from 0 to 1 indicating how well the state supports the
+	// assessment. The `probabilities` values sum to 1. For example:
+	//
+	// ```json { "answers": { "team": { "type": "choice", "choice": "billing",
+	// "probabilities": { "billing": 0.85, "technical_support": 0.15 },
+	// "confidence": 0.9 } } } ```
+	//
+	// - `noul`: `probability` is a number from 0 to 1 estimating the
+	// probability that the answer is true. For example:
+	//
+	// ```json { "answers": { "escalate": { "type": "noul", "probability": 0.8 }
+	// } } ```
+	//
+	// - `score`: score is a numeric rating on the zero-based scale defined by
+	// `criteria`. It can fall between levels, from 0 to the number of levels
+	// minus 1. `probabilities` maps each level index to its probability, and
+	// `legend` maps each index to its original description. Both maps use
+	// string keys such as "0", "1", and "2". `confidence` is a number from 0 to
+	// 1 indicating how well the state supports the assessment. The
+	// `probabilities` values sum to 1. Depending on the model, `score` may be
+	// truncated and `probabilities` rounded to 2 decimal places while
+	// preserving a sum of 1, so the score can differ slightly from the
+	// probability-weighted mean computed from the returned probabilities. For
+	// example:
+	//
+	// ```json { "answers": { "urgency": { "type": "score", "score": 1.6,
+	// "probabilities": { "0": 0.1, "1": 0.2, "2": 0.7 }, "legend": { "0":
+	// "Routine: can wait a few days", "1": "Time-sensitive: needs attention
+	// today", "2": "Critical: needs immediate action" }, "confidence": 0.85 } }
+	// } ```
+	Response jsontypes.Normalized `tfsdk:"response"`
+}
+
+func (to *AiDecideResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiDecideResponse) {
+	if !from.Metadata.IsNull() && !from.Metadata.IsUnknown() {
+		if toMetadata, ok := to.GetMetadata(ctx); ok {
+			if fromMetadata, ok := from.GetMetadata(ctx); ok {
+				// Recursively sync the fields of Metadata
+				toMetadata.SyncFieldsDuringCreateOrUpdate(ctx, fromMetadata)
+				to.SetMetadata(ctx, toMetadata)
+			}
+		}
+	}
+}
+
+func (to *AiDecideResponse) SyncFieldsDuringRead(ctx context.Context, from AiDecideResponse) {
+	if !from.Metadata.IsNull() && !from.Metadata.IsUnknown() {
+		if toMetadata, ok := to.GetMetadata(ctx); ok {
+			if fromMetadata, ok := from.GetMetadata(ctx); ok {
+				toMetadata.SyncFieldsDuringRead(ctx, fromMetadata)
+				to.SetMetadata(ctx, toMetadata)
+			}
+		}
+	}
+}
+
+func (m AiDecideResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["metadata"] = attrs["metadata"].SetOptional()
+	attrs["response"] = attrs["response"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiDecideResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiDecideResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"metadata": reflect.TypeFor[AiDecideResponseMetadata](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiDecideResponse
+// only implements ToObjectValue() and Type().
+func (m AiDecideResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"metadata": m.Metadata,
+			"response": m.Response,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiDecideResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"metadata": AiDecideResponseMetadata{}.Type(ctx),
+			"response": jsontypes.NormalizedType{},
+		},
+	}
+}
+
+// GetMetadata returns the value of the Metadata field in AiDecideResponse as
+// a AiDecideResponseMetadata value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AiDecideResponse) GetMetadata(ctx context.Context) (AiDecideResponseMetadata, bool) {
+	var e AiDecideResponseMetadata
+	if m.Metadata.IsNull() || m.Metadata.IsUnknown() {
+		return e, false
+	}
+	var v AiDecideResponseMetadata
+	d := m.Metadata.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMetadata sets the value of the Metadata field in AiDecideResponse.
+func (m *AiDecideResponse) SetMetadata(ctx context.Context, v AiDecideResponseMetadata) {
+	vs := v.ToObjectValue(ctx)
+	m.Metadata = vs
+}
+
+type AiDecideResponseMetadata struct {
+	// The function API version used to evaluate the request.
+	Version types.String `tfsdk:"version"`
+}
+
+func (to *AiDecideResponseMetadata) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AiDecideResponseMetadata) {
+}
+
+func (to *AiDecideResponseMetadata) SyncFieldsDuringRead(ctx context.Context, from AiDecideResponseMetadata) {
+}
+
+func (m AiDecideResponseMetadata) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["version"] = attrs["version"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AiDecideResponseMetadata.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AiDecideResponseMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AiDecideResponseMetadata
+// only implements ToObjectValue() and Type().
+func (m AiDecideResponseMetadata) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"version": m.Version,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AiDecideResponseMetadata) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"version": types.StringType,
+		},
+	}
+}
+
 // A bounding box on a source page; used by bbox-input citations.
 type AiExtractBbox struct {
 	// Pixel coordinates on the page image as [x0, y0, x1, y1].
@@ -392,7 +788,7 @@ func (m AiExtractBbox) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AiExtractBbox) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"coord": reflect.TypeOf(types.Int64{}),
+		"coord": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -524,7 +920,7 @@ func (m AiExtractCitation) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiExtractCitation) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"bbox": reflect.TypeOf(AiExtractBbox{}),
+		"bbox": reflect.TypeFor[AiExtractBbox](),
 	}
 }
 
@@ -679,11 +1075,13 @@ type AiExtractRequest struct {
 	Options types.Object `tfsdk:"options"`
 	// The extraction schema defining the fields to extract. Either a JSON array
 	// of field names, assumed to be strings (e.g. ["company", "valuation"]), or
-	// a JSON object mapping each field to its type/description/nullability
-	// (e.g. {"company": {"type": "string", "description": "the company
-	// name"}}). Accepts up to 256 fields, 12 levels of nesting, and 500 enum
-	// values. Supported field types are string, integer, number, boolean, and
-	// enum.
+	// a JSON object mapping each field to its type/description (e.g.
+	// {"company": {"type": "string", "description": "the company name"}}). Enum
+	// fields list their values in "labels" (e.g. {"currency": {"type": "enum",
+	// "labels": ["USD", "EUR"]}}). Primitive and enum fields are nullable by
+	// default. Accepts up to 256 fields, 12 levels of nesting, and 500 enum
+	// values. Supported field types are string, integer, number, boolean, enum,
+	// object (fields in "properties"), and array (element schema in "items").
 	Schema jsontypes.Normalized `tfsdk:"schema"`
 }
 
@@ -727,7 +1125,7 @@ func (m AiExtractRequest) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AiExtractRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiExtractOptions{}),
+		"options": reflect.TypeFor[AiExtractOptions](),
 	}
 }
 
@@ -828,7 +1226,7 @@ func (m AiExtractResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AiExtractResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiExtractResponseMetadata{}),
+		"metadata": reflect.TypeFor[AiExtractResponseMetadata](),
 	}
 }
 
@@ -953,7 +1351,7 @@ func (m AiExtractResponseMetadata) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AiExtractResponseMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"citations": reflect.TypeOf(AiExtractCitation{}),
+		"citations": reflect.TypeFor[AiExtractCitation](),
 	}
 }
 
@@ -1200,10 +1598,12 @@ func (m AiParseDocumentPageError) Type(ctx context.Context) attr.Type {
 }
 
 type AiParseDocumentRequest struct {
-	// The document to parse, given as a Unity Catalog volume path to the source
-	// file (the REST API accepts only a UC volume path, not inline binary
-	// data). Supported formats: PDF, DOCX, DOC, PPTX, PPT, JPG, JPEG, PNG,
-	// TIFF. Accepts up to 100 pages and 100 MB per document.
+	// The document to parse. The REST API accepts a Unity Catalog volume path
+	// to the source file or a base64 data URL containing the file bytes (for
+	// example, data:application/pdf;base64,<encoded-file-bytes> or
+	// data:image/jpeg;base64,<encoded-file-bytes>). Supported formats: PDF,
+	// DOCX, DOC, PPTX, PPT, JPG, JPEG, PNG, TIFF. Accepts up to 100 pages and
+	// 100 MB per document.
 	Content types.String `tfsdk:"content"`
 	// Function options. Omitted fields fall back to their documented defaults.
 	Options types.Object `tfsdk:"options"`
@@ -1248,7 +1648,7 @@ func (m AiParseDocumentRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AiParseDocumentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiParseDocumentOptions{}),
+		"options": reflect.TypeFor[AiParseDocumentOptions](),
 	}
 }
 
@@ -1387,8 +1787,8 @@ func (m AiParseDocumentResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AiParseDocumentResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_status": reflect.TypeOf(AiParseDocumentPageError{}),
-		"metadata":     reflect.TypeOf(AiParseDocumentResponseMetadata{}),
+		"error_status": reflect.TypeFor[AiParseDocumentPageError](),
+		"metadata":     reflect.TypeFor[AiParseDocumentResponseMetadata](),
 	}
 }
 
@@ -1518,7 +1918,7 @@ func (m AiParseDocumentResponseMetadata) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AiParseDocumentResponseMetadata) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_metadata": reflect.TypeOf(AiParseDocumentFileMetadata{}),
+		"file_metadata": reflect.TypeFor[AiParseDocumentFileMetadata](),
 	}
 }
 
@@ -1569,4 +1969,691 @@ func (m *AiParseDocumentResponseMetadata) GetFileMetadata(ctx context.Context) (
 func (m *AiParseDocumentResponseMetadata) SetFileMetadata(ctx context.Context, v AiParseDocumentFileMetadata) {
 	vs := v.ToObjectValue(ctx)
 	m.FileMetadata = vs
+}
+
+// The AI Functions Asynchronous API lets you process large volumes of requests
+// as a batch in a single call.
+//
+// For examples, see
+// [`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),
+// [`ai_extract`](/agents/agent-bricks/info-extraction#asynchronous-api), and
+// [`ai_classify`](/agents/agent-bricks/classification#asynchronous-api).
+type Batch struct {
+	// Output only. The time when the batch was created.
+	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
+	// The AI function: `ai_classify`, `ai_decide`, `ai_extract`, or
+	// `ai_parse_document`.
+	Endpoint types.String `tfsdk:"endpoint"`
+	// Unity Catalog volume path of the JSONL input file (or a volume directory
+	// for `ai_parse_document`). Each line is one request in the form
+	// `{"custom_id": ..., "body": ...}`, up to 50,000 requests and 200 MiB.
+	//
+	// `body` holds per-request arguments under their SQL parameter names (see
+	// `params`). Inline binary and base64 media inputs are not supported; pass
+	// Unity Catalog volume paths for multimodal media (for example, documents
+	// for `ai_parse_document` and image files for `ai_decide`).
+	//
+	// For example, a line for `ai_classify` with per-row `labels`:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"content": "The mug arrived
+	// damaged.", "labels": ["refund", "support"]}} ```
+	//
+	// For example, a line for `ai_decide` with an image in a volume:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"state": [{"type": "text",
+	// "text": "The mug arrived damaged."}, {"type": "image", "file":
+	// "/Volumes/main/default/batch/ticket-1.png"}]}} ```
+	InputRef types.String `tfsdk:"input_ref"`
+	// Output only. Unique identifier of the batch, returned by create. Format:
+	// `batch_<id>`.
+	Name types.String `tfsdk:"name"`
+	// Unity Catalog volume path to write the JSONL output file to. If the path
+	// is a directory, the file is `<path>/<name>_output.jsonl`. Each line is
+	// the result of one request, in the form `{"custom_id": ..., "response":
+	// ...}`, or `{"custom_id": ..., "error": {"type": ..., "message": ...}}`
+	// for a request that failed or did not finish.
+	OutputRef types.String `tfsdk:"output_ref"`
+	// Parameters applied to every request in the batch, using each function's
+	// SQL parameter names. Put function options, such as `version`, in a nested
+	// `options` object.
+	//
+	// Argument placement follows each function's SQL signature:
+	//
+	// - **Constant literal parameters in SQL** (for example, `schema`,
+	// `questions`, or `options`): go in `params` only. - **SQL expression
+	// parameters** (for example, `content`, `state`, or `labels`): go in every
+	// request's `body`. Non-input expression parameters (such as `labels`) can
+	// alternatively go in `params` to share one value across the batch, never
+	// in both.
+	//
+	// For each function's parameters, see the SQL docs at [AI
+	// Functions](/large-language-models/ai-functions).
+	Params types.Map `tfsdk:"params"`
+	// Output only. The percentage of requests that are processed, from 0 to
+	// 100. Returned when you get a batch, not when you list batches.
+	PercentComplete types.Float64 `tfsdk:"percent_complete"`
+	// Output only. The number of requests in the batch, by result. Returned
+	// when you get a batch, not when you list batches.
+	RequestCounts types.Object `tfsdk:"request_counts"`
+	// Output only. The status of the batch. A batch starts as `PENDING`, runs
+	// as `IN_PROGRESS` until the output file is written, and ends as
+	// `COMPLETED`. A running batch that is cancelled is `CANCELLING`, then
+	// `CANCELLED`. A `COMPLETED` batch can include requests that failed, and a
+	// `FAILED` batch has no `output_ref`.
+	Status types.String `tfsdk:"status"`
+}
+
+func (to *Batch) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Batch) {
+	if !from.Params.IsNull() && !from.Params.IsUnknown() && to.Params.IsNull() && len(from.Params.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Params, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Params = from.Params
+	}
+	if !from.RequestCounts.IsNull() && !from.RequestCounts.IsUnknown() {
+		if toRequestCounts, ok := to.GetRequestCounts(ctx); ok {
+			if fromRequestCounts, ok := from.GetRequestCounts(ctx); ok {
+				// Recursively sync the fields of RequestCounts
+				toRequestCounts.SyncFieldsDuringCreateOrUpdate(ctx, fromRequestCounts)
+				to.SetRequestCounts(ctx, toRequestCounts)
+			}
+		}
+	}
+}
+
+func (to *Batch) SyncFieldsDuringRead(ctx context.Context, from Batch) {
+	if !from.Params.IsNull() && !from.Params.IsUnknown() && to.Params.IsNull() && len(from.Params.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Params, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Params = from.Params
+	}
+	if !from.RequestCounts.IsNull() && !from.RequestCounts.IsUnknown() {
+		if toRequestCounts, ok := to.GetRequestCounts(ctx); ok {
+			if fromRequestCounts, ok := from.GetRequestCounts(ctx); ok {
+				toRequestCounts.SyncFieldsDuringRead(ctx, fromRequestCounts)
+				to.SetRequestCounts(ctx, toRequestCounts)
+			}
+		}
+	}
+}
+
+func (m Batch) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["create_time"] = attrs["create_time"].SetComputed()
+	attrs["endpoint"] = attrs["endpoint"].SetRequired()
+	attrs["input_ref"] = attrs["input_ref"].SetRequired()
+	attrs["name"] = attrs["name"].SetComputed()
+	attrs["output_ref"] = attrs["output_ref"].SetRequired()
+	attrs["params"] = attrs["params"].SetOptional()
+	attrs["percent_complete"] = attrs["percent_complete"].SetComputed()
+	attrs["request_counts"] = attrs["request_counts"].SetComputed()
+	attrs["status"] = attrs["status"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Batch.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Batch) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"params":         reflect.TypeFor[types.Object](),
+		"request_counts": reflect.TypeFor[BatchRequestCounts](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Batch
+// only implements ToObjectValue() and Type().
+func (m Batch) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"create_time":      m.CreateTime,
+			"endpoint":         m.Endpoint,
+			"input_ref":        m.InputRef,
+			"name":             m.Name,
+			"output_ref":       m.OutputRef,
+			"params":           m.Params,
+			"percent_complete": m.PercentComplete,
+			"request_counts":   m.RequestCounts,
+			"status":           m.Status,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Batch) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"create_time": timetypes.RFC3339{}.Type(ctx),
+			"endpoint":    types.StringType,
+			"input_ref":   types.StringType,
+			"name":        types.StringType,
+			"output_ref":  types.StringType,
+			"params": basetypes.MapType{
+				ElemType: jsontypes.NormalizedType{},
+			},
+			"percent_complete": types.Float64Type,
+			"request_counts":   BatchRequestCounts{}.Type(ctx),
+			"status":           types.StringType,
+		},
+	}
+}
+
+// GetParams returns the value of the Params field in Batch as
+// a map of string to types.Object values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Batch) GetParams(ctx context.Context) (map[string]types.Object, bool) {
+	if m.Params.IsNull() || m.Params.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.Object
+	d := m.Params.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetParams sets the value of the Params field in Batch.
+func (m *Batch) SetParams(ctx context.Context, v map[string]types.Object) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["params"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Params = types.MapValueMust(t, vs)
+}
+
+// GetRequestCounts returns the value of the RequestCounts field in Batch as
+// a BatchRequestCounts value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Batch) GetRequestCounts(ctx context.Context) (BatchRequestCounts, bool) {
+	var e BatchRequestCounts
+	if m.RequestCounts.IsNull() || m.RequestCounts.IsUnknown() {
+		return e, false
+	}
+	var v BatchRequestCounts
+	d := m.RequestCounts.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRequestCounts sets the value of the RequestCounts field in Batch.
+func (m *Batch) SetRequestCounts(ctx context.Context, v BatchRequestCounts) {
+	vs := v.ToObjectValue(ctx)
+	m.RequestCounts = vs
+}
+
+// Counts of the requests in a batch.
+type BatchRequestCounts struct {
+	// Output only. The number of requests that failed. The service does not
+	// retry them.
+	Failed types.Int64 `tfsdk:"failed"`
+	// Output only. The number of requests that were processed successfully.
+	Succeeded types.Int64 `tfsdk:"succeeded"`
+	// Output only. The number of requests in the batch.
+	Total types.Int64 `tfsdk:"total"`
+}
+
+func (to *BatchRequestCounts) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from BatchRequestCounts) {
+}
+
+func (to *BatchRequestCounts) SyncFieldsDuringRead(ctx context.Context, from BatchRequestCounts) {
+}
+
+func (m BatchRequestCounts) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["failed"] = attrs["failed"].SetComputed()
+	attrs["succeeded"] = attrs["succeeded"].SetComputed()
+	attrs["total"] = attrs["total"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in BatchRequestCounts.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m BatchRequestCounts) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, BatchRequestCounts
+// only implements ToObjectValue() and Type().
+func (m BatchRequestCounts) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"failed":    m.Failed,
+			"succeeded": m.Succeeded,
+			"total":     m.Total,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m BatchRequestCounts) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"failed":    types.Int64Type,
+			"succeeded": types.Int64Type,
+			"total":     types.Int64Type,
+		},
+	}
+}
+
+type CancelBatchRequest struct {
+	// Unique identifier of the batch. Format: `batch_<id>`.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *CancelBatchRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CancelBatchRequest) {
+}
+
+func (to *CancelBatchRequest) SyncFieldsDuringRead(ctx context.Context, from CancelBatchRequest) {
+}
+
+func (m CancelBatchRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CancelBatchRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CancelBatchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CancelBatchRequest
+// only implements ToObjectValue() and Type().
+func (m CancelBatchRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CancelBatchRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type CancelBatchResponse struct {
+}
+
+func (to *CancelBatchResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CancelBatchResponse) {
+}
+
+func (to *CancelBatchResponse) SyncFieldsDuringRead(ctx context.Context, from CancelBatchResponse) {
+}
+
+func (m CancelBatchResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CancelBatchResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CancelBatchResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CancelBatchResponse
+// only implements ToObjectValue() and Type().
+func (m CancelBatchResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CancelBatchResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{},
+	}
+}
+
+type CreateBatchRequest struct {
+	// The batch to create.
+	Batch types.Object `tfsdk:"batch"`
+}
+
+func (to *CreateBatchRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CreateBatchRequest) {
+	if !from.Batch.IsNull() && !from.Batch.IsUnknown() {
+		if toBatch, ok := to.GetBatch(ctx); ok {
+			if fromBatch, ok := from.GetBatch(ctx); ok {
+				// Recursively sync the fields of Batch
+				toBatch.SyncFieldsDuringCreateOrUpdate(ctx, fromBatch)
+				to.SetBatch(ctx, toBatch)
+			}
+		}
+	}
+}
+
+func (to *CreateBatchRequest) SyncFieldsDuringRead(ctx context.Context, from CreateBatchRequest) {
+	if !from.Batch.IsNull() && !from.Batch.IsUnknown() {
+		if toBatch, ok := to.GetBatch(ctx); ok {
+			if fromBatch, ok := from.GetBatch(ctx); ok {
+				toBatch.SyncFieldsDuringRead(ctx, fromBatch)
+				to.SetBatch(ctx, toBatch)
+			}
+		}
+	}
+}
+
+func (m CreateBatchRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["batch"] = attrs["batch"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CreateBatchRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CreateBatchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"batch": reflect.TypeFor[Batch](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CreateBatchRequest
+// only implements ToObjectValue() and Type().
+func (m CreateBatchRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"batch": m.Batch,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CreateBatchRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"batch": Batch{}.Type(ctx),
+		},
+	}
+}
+
+// GetBatch returns the value of the Batch field in CreateBatchRequest as
+// a Batch value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateBatchRequest) GetBatch(ctx context.Context) (Batch, bool) {
+	var e Batch
+	if m.Batch.IsNull() || m.Batch.IsUnknown() {
+		return e, false
+	}
+	var v Batch
+	d := m.Batch.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetBatch sets the value of the Batch field in CreateBatchRequest.
+func (m *CreateBatchRequest) SetBatch(ctx context.Context, v Batch) {
+	vs := v.ToObjectValue(ctx)
+	m.Batch = vs
+}
+
+type GetBatchRequest struct {
+	// Unique identifier of the batch. Format: `batch_<id>`.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetBatchRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetBatchRequest) {
+}
+
+func (to *GetBatchRequest) SyncFieldsDuringRead(ctx context.Context, from GetBatchRequest) {
+}
+
+func (m GetBatchRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetBatchRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetBatchRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetBatchRequest
+// only implements ToObjectValue() and Type().
+func (m GetBatchRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetBatchRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type ListBatchesRequest struct {
+	// Maximum number of batches to return in one page.
+	PageSize types.Int64 `tfsdk:"-"`
+	// A page token from a previous call to list batches. Omit it to get the
+	// first page.
+	PageToken types.String `tfsdk:"-"`
+}
+
+func (to *ListBatchesRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListBatchesRequest) {
+}
+
+func (to *ListBatchesRequest) SyncFieldsDuringRead(ctx context.Context, from ListBatchesRequest) {
+}
+
+func (m ListBatchesRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListBatchesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListBatchesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListBatchesRequest
+// only implements ToObjectValue() and Type().
+func (m ListBatchesRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListBatchesRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+		},
+	}
+}
+
+type ListBatchesResponse struct {
+	// The batches in this page.
+	Batches types.List `tfsdk:"batches"`
+	// A token to get the next page. It is empty on the last page.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListBatchesResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListBatchesResponse) {
+	if !from.Batches.IsNull() && !from.Batches.IsUnknown() && to.Batches.IsNull() && len(from.Batches.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Batches, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Batches = from.Batches
+	}
+	if !from.Batches.IsNull() && !from.Batches.IsUnknown() {
+		if toBatches, ok := to.GetBatches(ctx); ok {
+			if fromBatches, ok := from.GetBatches(ctx); ok {
+				// Recursively sync the fields of each Batches element by position.
+				for i := range toBatches {
+					if i < len(fromBatches) {
+						toBatches[i].SyncFieldsDuringCreateOrUpdate(ctx, fromBatches[i])
+					}
+				}
+				to.SetBatches(ctx, toBatches)
+			}
+		}
+	}
+}
+
+func (to *ListBatchesResponse) SyncFieldsDuringRead(ctx context.Context, from ListBatchesResponse) {
+	if !from.Batches.IsNull() && !from.Batches.IsUnknown() && to.Batches.IsNull() && len(from.Batches.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Batches, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Batches = from.Batches
+	}
+	if !from.Batches.IsNull() && !from.Batches.IsUnknown() {
+		if toBatches, ok := to.GetBatches(ctx); ok {
+			if fromBatches, ok := from.GetBatches(ctx); ok {
+				for i := range toBatches {
+					if i < len(fromBatches) {
+						toBatches[i].SyncFieldsDuringRead(ctx, fromBatches[i])
+					}
+				}
+				to.SetBatches(ctx, toBatches)
+			}
+		}
+	}
+}
+
+func (m ListBatchesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["batches"] = attrs["batches"].SetOptional()
+	attrs["next_page_token"] = attrs["next_page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListBatchesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListBatchesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"batches": reflect.TypeFor[Batch](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListBatchesResponse
+// only implements ToObjectValue() and Type().
+func (m ListBatchesResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"batches":         m.Batches,
+			"next_page_token": m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListBatchesResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"batches": basetypes.ListType{
+				ElemType: Batch{}.Type(ctx),
+			},
+			"next_page_token": types.StringType,
+		},
+	}
+}
+
+// GetBatches returns the value of the Batches field in ListBatchesResponse as
+// a slice of Batch values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListBatchesResponse) GetBatches(ctx context.Context) ([]Batch, bool) {
+	if m.Batches.IsNull() || m.Batches.IsUnknown() {
+		return nil, false
+	}
+	var v []Batch
+	d := m.Batches.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetBatches sets the value of the Batches field in ListBatchesResponse.
+func (m *ListBatchesResponse) SetBatches(ctx context.Context, v []Batch) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["batches"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Batches = types.ListValueMust(t, vs)
 }

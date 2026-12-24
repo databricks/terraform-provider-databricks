@@ -18,11 +18,90 @@ import (
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
 	"github.com/databricks/terraform-provider-databricks/internal/service/catalog_tf" // .tmpl
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
+
+// Global distribution freshness of one shared asset in one region.
+type AssetGlobalDistributionStatus struct {
+	// Type of the shared asset, for example "TABLE" or "VIEW".
+	DataObjectType types.String `tfsdk:"data_object_type"`
+	// Completion time of the last successful copy to the region; unset if the
+	// asset has never been fully copied there. For a view, the oldest
+	// last_replicated_time among its base tables, and unset if any base table
+	// has never been copied or the view reads no tables. The view's base tables
+	// are copied independently, so this is a lower bound rather than a
+	// consistent snapshot.
+	LastReplicatedTime timetypes.RFC3339 `tfsdk:"last_replicated_time"`
+	// Delta version of the table copy in the region after the last successful
+	// copy. Set only for tables; unset for views and other assets without a
+	// Delta version.
+	ReplicaTableVersion types.Int64 `tfsdk:"replica_table_version"`
+	// The name the asset is shared as within the share, for example
+	// "schema.table".
+	SharedAs types.String `tfsdk:"shared_as"`
+	// Where the asset stands in Global Distribution for the region.
+	State types.String `tfsdk:"state"`
+}
+
+func (to *AssetGlobalDistributionStatus) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AssetGlobalDistributionStatus) {
+}
+
+func (to *AssetGlobalDistributionStatus) SyncFieldsDuringRead(ctx context.Context, from AssetGlobalDistributionStatus) {
+}
+
+func (m AssetGlobalDistributionStatus) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["data_object_type"] = attrs["data_object_type"].SetComputed()
+	attrs["last_replicated_time"] = attrs["last_replicated_time"].SetComputed()
+	attrs["replica_table_version"] = attrs["replica_table_version"].SetComputed()
+	attrs["shared_as"] = attrs["shared_as"].SetComputed()
+	attrs["state"] = attrs["state"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in AssetGlobalDistributionStatus.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m AssetGlobalDistributionStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, AssetGlobalDistributionStatus
+// only implements ToObjectValue() and Type().
+func (m AssetGlobalDistributionStatus) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"data_object_type":      m.DataObjectType,
+			"last_replicated_time":  m.LastReplicatedTime,
+			"replica_table_version": m.ReplicaTableVersion,
+			"shared_as":             m.SharedAs,
+			"state":                 m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m AssetGlobalDistributionStatus) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"data_object_type":      types.StringType,
+			"last_replicated_time":  timetypes.RFC3339{}.Type(ctx),
+			"replica_table_version": types.Int64Type,
+			"shared_as":             types.StringType,
+			"state":                 types.StringType,
+		},
+	}
+}
 
 type CreateFederationPolicyRequest struct {
 	// Name of the policy. This is the name of the policy to be created.
@@ -71,7 +150,7 @@ func (m CreateFederationPolicyRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateFederationPolicyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(FederationPolicy{}),
+		"policy": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -186,6 +265,20 @@ func (m CreateProvider) Type(ctx context.Context) attr.Type {
 }
 
 type CreateRecipient struct {
+	// Authentication types the invitee may choose from when activating. Each
+	// value must be **TOKEN** or **DATABRICKS**. Empty allows both. This field
+	// is only present when the __authentication_type__ is **EMAIL**.
+	AllowedAcceptanceTypes types.List `tfsdk:"allowed_acceptance_types"`
+	// Optional allowlist of the data recipient's global metastore IDs permitted
+	// to accept the invite with the DATABRICKS acceptance type. Each ID is of
+	// the form __cloud__:__region__:__metastore-uuid__. Empty means any
+	// metastore is allowed. It has no effect when __allowed_acceptance_types__
+	// doesn't allow **DATABRICKS**. This field is only present when the
+	// __authentication_type__ is **EMAIL**.
+	AllowedDataRecipientGlobalMetastoreIds types.List `tfsdk:"allowed_data_recipient_global_metastore_ids"`
+	// Authentication type that the recipient uses to access shared data. The
+	// type is set when the recipient is created and cannot be changed
+	// afterwards.
 	AuthenticationType types.String `tfsdk:"authentication_type"`
 	// Description about the recipient.
 	Comment types.String `tfsdk:"comment"`
@@ -194,27 +287,59 @@ type CreateRecipient struct {
 	// **DATABRICKS**. The identifier is of format
 	// __cloud__:__region__:__metastore-uuid__.
 	DataRecipientGlobalMetastoreId types.String `tfsdk:"data_recipient_global_metastore_id"`
+	// The invited email address. Required when the __authentication_type__ is
+	// **EMAIL**, and only present for those recipients.
+	Email types.String `tfsdk:"email"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime types.Int64 `tfsdk:"expiration_time"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id types.String `tfsdk:"id"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList types.Object `tfsdk:"ip_access_list"`
 	// Name of Recipient.
 	Name types.String `tfsdk:"name"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner types.String `tfsdk:"owner"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing
 	// properties. To add and remove properties, one would need to perform a
 	// read-modify-write.
 	PropertiesKvpairs types.Object `tfsdk:"properties_kvpairs"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement types.String `tfsdk:"secure_connect_enablement"`
 	// The one-time sharing code provided by the data recipient. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	SharingCode types.String `tfsdk:"sharing_code"`
 }
 
 func (to *CreateRecipient) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CreateRecipient) {
+	if !from.AllowedAcceptanceTypes.IsNull() && !from.AllowedAcceptanceTypes.IsUnknown() && to.AllowedAcceptanceTypes.IsNull() && len(from.AllowedAcceptanceTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedAcceptanceTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedAcceptanceTypes = from.AllowedAcceptanceTypes
+	}
+	if !from.AllowedDataRecipientGlobalMetastoreIds.IsNull() && !from.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() && to.AllowedDataRecipientGlobalMetastoreIds.IsNull() && len(from.AllowedDataRecipientGlobalMetastoreIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedDataRecipientGlobalMetastoreIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedDataRecipientGlobalMetastoreIds = from.AllowedDataRecipientGlobalMetastoreIds
+	}
 	if !from.IpAccessList.IsNull() && !from.IpAccessList.IsUnknown() {
 		if toIpAccessList, ok := to.GetIpAccessList(ctx); ok {
 			if fromIpAccessList, ok := from.GetIpAccessList(ctx); ok {
@@ -236,6 +361,18 @@ func (to *CreateRecipient) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 }
 
 func (to *CreateRecipient) SyncFieldsDuringRead(ctx context.Context, from CreateRecipient) {
+	if !from.AllowedAcceptanceTypes.IsNull() && !from.AllowedAcceptanceTypes.IsUnknown() && to.AllowedAcceptanceTypes.IsNull() && len(from.AllowedAcceptanceTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedAcceptanceTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedAcceptanceTypes = from.AllowedAcceptanceTypes
+	}
+	if !from.AllowedDataRecipientGlobalMetastoreIds.IsNull() && !from.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() && to.AllowedDataRecipientGlobalMetastoreIds.IsNull() && len(from.AllowedDataRecipientGlobalMetastoreIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedDataRecipientGlobalMetastoreIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedDataRecipientGlobalMetastoreIds = from.AllowedDataRecipientGlobalMetastoreIds
+	}
 	if !from.IpAccessList.IsNull() && !from.IpAccessList.IsUnknown() {
 		if toIpAccessList, ok := to.GetIpAccessList(ctx); ok {
 			if fromIpAccessList, ok := from.GetIpAccessList(ctx); ok {
@@ -255,15 +392,22 @@ func (to *CreateRecipient) SyncFieldsDuringRead(ctx context.Context, from Create
 }
 
 func (m CreateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["allowed_acceptance_types"] = attrs["allowed_acceptance_types"].SetOptional()
+	attrs["allowed_acceptance_types"] = attrs["allowed_acceptance_types"].(tfschema.ListAttributeBuilder).AddPlanModifier(listplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["allowed_data_recipient_global_metastore_ids"] = attrs["allowed_data_recipient_global_metastore_ids"].SetOptional()
+	attrs["allowed_data_recipient_global_metastore_ids"] = attrs["allowed_data_recipient_global_metastore_ids"].(tfschema.ListAttributeBuilder).AddPlanModifier(listplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["authentication_type"] = attrs["authentication_type"].SetRequired()
 	attrs["comment"] = attrs["comment"].SetOptional()
 	attrs["data_recipient_global_metastore_id"] = attrs["data_recipient_global_metastore_id"].SetOptional()
+	attrs["email"] = attrs["email"].SetOptional()
+	attrs["email"] = attrs["email"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["expiration_time"] = attrs["expiration_time"].SetOptional()
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["ip_access_list"] = attrs["ip_access_list"].SetOptional()
 	attrs["name"] = attrs["name"].SetRequired()
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties_kvpairs"] = attrs["properties_kvpairs"].SetOptional()
+	attrs["secure_connect_enablement"] = attrs["secure_connect_enablement"].SetOptional()
 	attrs["sharing_code"] = attrs["sharing_code"].SetOptional()
 
 	return attrs
@@ -278,8 +422,10 @@ func (m CreateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m CreateRecipient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
+		"allowed_acceptance_types":                    reflect.TypeFor[types.String](),
+		"allowed_data_recipient_global_metastore_ids": reflect.TypeFor[types.String](),
+		"ip_access_list":                              reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs":                          reflect.TypeFor[SecurablePropertiesKvPairs](),
 	}
 }
 
@@ -290,16 +436,20 @@ func (m CreateRecipient) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"authentication_type":                m.AuthenticationType,
-			"comment":                            m.Comment,
-			"data_recipient_global_metastore_id": m.DataRecipientGlobalMetastoreId,
-			"expiration_time":                    m.ExpirationTime,
-			"id":                                 m.Id,
-			"ip_access_list":                     m.IpAccessList,
-			"name":                               m.Name,
-			"owner":                              m.Owner,
-			"properties_kvpairs":                 m.PropertiesKvpairs,
-			"sharing_code":                       m.SharingCode,
+			"allowed_acceptance_types":                    m.AllowedAcceptanceTypes,
+			"allowed_data_recipient_global_metastore_ids": m.AllowedDataRecipientGlobalMetastoreIds,
+			"authentication_type":                         m.AuthenticationType,
+			"comment":                                     m.Comment,
+			"data_recipient_global_metastore_id":          m.DataRecipientGlobalMetastoreId,
+			"email":                                       m.Email,
+			"expiration_time":                             m.ExpirationTime,
+			"id":                                          m.Id,
+			"ip_access_list":                              m.IpAccessList,
+			"name":                                        m.Name,
+			"owner":                                       m.Owner,
+			"properties_kvpairs":                          m.PropertiesKvpairs,
+			"secure_connect_enablement":                   m.SecureConnectEnablement,
+			"sharing_code":                                m.SharingCode,
 		})
 }
 
@@ -307,18 +457,78 @@ func (m CreateRecipient) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 func (m CreateRecipient) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"allowed_acceptance_types": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"allowed_data_recipient_global_metastore_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"authentication_type":                types.StringType,
 			"comment":                            types.StringType,
 			"data_recipient_global_metastore_id": types.StringType,
+			"email":                              types.StringType,
 			"expiration_time":                    types.Int64Type,
 			"id":                                 types.StringType,
 			"ip_access_list":                     IpAccessList{}.Type(ctx),
 			"name":                               types.StringType,
 			"owner":                              types.StringType,
 			"properties_kvpairs":                 SecurablePropertiesKvPairs{}.Type(ctx),
+			"secure_connect_enablement":          types.StringType,
 			"sharing_code":                       types.StringType,
 		},
 	}
+}
+
+// GetAllowedAcceptanceTypes returns the value of the AllowedAcceptanceTypes field in CreateRecipient as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateRecipient) GetAllowedAcceptanceTypes(ctx context.Context) ([]types.String, bool) {
+	if m.AllowedAcceptanceTypes.IsNull() || m.AllowedAcceptanceTypes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.AllowedAcceptanceTypes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowedAcceptanceTypes sets the value of the AllowedAcceptanceTypes field in CreateRecipient.
+func (m *CreateRecipient) SetAllowedAcceptanceTypes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_acceptance_types"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowedAcceptanceTypes = types.ListValueMust(t, vs)
+}
+
+// GetAllowedDataRecipientGlobalMetastoreIds returns the value of the AllowedDataRecipientGlobalMetastoreIds field in CreateRecipient as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CreateRecipient) GetAllowedDataRecipientGlobalMetastoreIds(ctx context.Context) ([]types.String, bool) {
+	if m.AllowedDataRecipientGlobalMetastoreIds.IsNull() || m.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.AllowedDataRecipientGlobalMetastoreIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowedDataRecipientGlobalMetastoreIds sets the value of the AllowedDataRecipientGlobalMetastoreIds field in CreateRecipient.
+func (m *CreateRecipient) SetAllowedDataRecipientGlobalMetastoreIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_data_recipient_global_metastore_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowedDataRecipientGlobalMetastoreIds = types.ListValueMust(t, vs)
 }
 
 // GetIpAccessList returns the value of the IpAccessList field in CreateRecipient as
@@ -376,7 +586,9 @@ type CreateShare struct {
 	Comment types.String `tfsdk:"comment"`
 	// Name of the share.
 	Name types.String `tfsdk:"name"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
 }
 
@@ -690,8 +902,8 @@ func (m DeltaSharingDependency) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m DeltaSharingDependency) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"function": reflect.TypeOf(DeltaSharingFunctionDependency{}),
-		"table":    reflect.TypeOf(DeltaSharingTableDependency{}),
+		"function": reflect.TypeFor[DeltaSharingFunctionDependency](),
+		"table":    reflect.TypeFor[DeltaSharingTableDependency](),
 	}
 }
 
@@ -831,7 +1043,7 @@ func (m DeltaSharingDependencyList) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DeltaSharingDependencyList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(DeltaSharingDependency{}),
+		"dependencies": reflect.TypeFor[DeltaSharingDependency](),
 	}
 }
 
@@ -1062,10 +1274,10 @@ func (m DeltaSharingFunction) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DeltaSharingFunction) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aliases":         reflect.TypeOf(RegisteredModelAlias{}),
-		"dependency_list": reflect.TypeOf(DeltaSharingDependencyList{}),
-		"input_params":    reflect.TypeOf(FunctionParameterInfos{}),
-		"tags":            reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"aliases":         reflect.TypeFor[RegisteredModelAlias](),
+		"dependency_list": reflect.TypeFor[DeltaSharingDependencyList](),
+		"input_params":    reflect.TypeFor[FunctionParameterInfos](),
+		"tags":            reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -1394,7 +1606,7 @@ func (m FederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m FederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"oidc_policy": reflect.TypeOf(OidcFederationPolicy{}),
+		"oidc_policy": reflect.TypeFor[OidcFederationPolicy](),
 	}
 }
 
@@ -1621,7 +1833,7 @@ func (m FunctionParameterInfos) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m FunctionParameterInfos) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(FunctionParameterInfo{}),
+		"parameters": reflect.TypeFor[FunctionParameterInfo](),
 	}
 }
 
@@ -1980,7 +2192,7 @@ func (m GetRecipientSharePermissionsResponse) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetRecipientSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions_out": reflect.TypeOf(ShareToPrivilegeAssignment{}),
+		"permissions_out": reflect.TypeFor[ShareToPrivilegeAssignment](),
 	}
 }
 
@@ -2102,7 +2314,7 @@ func (m GetSharePermissionsResponse) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m GetSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -2157,7 +2369,8 @@ func (m *GetSharePermissionsResponse) SetPrivilegeAssignments(ctx context.Contex
 }
 
 type GetShareRequest struct {
-	// Query for data to include in the share.
+	// Whether to include the share's data objects in the response. When false
+	// or omitted, the response omits `objects`.
 	IncludeSharedData types.Bool `tfsdk:"-"`
 	// The name of the share.
 	Name types.String `tfsdk:"-"`
@@ -2247,7 +2460,7 @@ func (m IpAccessList) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m IpAccessList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_ip_addresses": reflect.TypeOf(types.String{}),
+		"allowed_ip_addresses": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2297,6 +2510,202 @@ func (m *IpAccessList) SetAllowedIpAddresses(ctx context.Context, v []types.Stri
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_ip_addresses"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.AllowedIpAddresses = types.ListValueMust(t, vs)
+}
+
+type ListAssetGlobalDistributionStatusesRequest struct {
+	// Cloud of the global distribution region: one of "aws", "azure", or "gcp".
+	// Case-insensitive.
+	Cloud types.String `tfsdk:"-"`
+	// Maximum number of statuses to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken types.String `tfsdk:"-"`
+	// Cloud region the share is distributed to, for example "us-west-2".
+	// Case-insensitive.
+	Region types.String `tfsdk:"-"`
+	// Name of the share.
+	ShareName types.String `tfsdk:"-"`
+}
+
+func (to *ListAssetGlobalDistributionStatusesRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListAssetGlobalDistributionStatusesRequest) {
+}
+
+func (to *ListAssetGlobalDistributionStatusesRequest) SyncFieldsDuringRead(ctx context.Context, from ListAssetGlobalDistributionStatusesRequest) {
+}
+
+func (m ListAssetGlobalDistributionStatusesRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["share_name"] = attrs["share_name"].SetRequired()
+	attrs["cloud"] = attrs["cloud"].SetRequired()
+	attrs["region"] = attrs["region"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListAssetGlobalDistributionStatusesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListAssetGlobalDistributionStatusesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListAssetGlobalDistributionStatusesRequest
+// only implements ToObjectValue() and Type().
+func (m ListAssetGlobalDistributionStatusesRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"cloud":      m.Cloud,
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+			"region":     m.Region,
+			"share_name": m.ShareName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListAssetGlobalDistributionStatusesRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"cloud":      types.StringType,
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"region":     types.StringType,
+			"share_name": types.StringType,
+		},
+	}
+}
+
+// One page of asset global distribution statuses.
+type ListAssetGlobalDistributionStatusesResponse struct {
+	// One status per asset in the share, ordered by shared_as then
+	// data_object_type. Assets not yet copied to the region have no
+	// last_replicated_time; a page may be short even with a token.
+	AssetGlobalDistributionStatuses types.List `tfsdk:"asset_global_distribution_statuses"`
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListAssetGlobalDistributionStatusesResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListAssetGlobalDistributionStatusesResponse) {
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() && to.AssetGlobalDistributionStatuses.IsNull() && len(from.AssetGlobalDistributionStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AssetGlobalDistributionStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AssetGlobalDistributionStatuses = from.AssetGlobalDistributionStatuses
+	}
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() {
+		if toAssetGlobalDistributionStatuses, ok := to.GetAssetGlobalDistributionStatuses(ctx); ok {
+			if fromAssetGlobalDistributionStatuses, ok := from.GetAssetGlobalDistributionStatuses(ctx); ok {
+				// Recursively sync the fields of each AssetGlobalDistributionStatuses element by position.
+				for i := range toAssetGlobalDistributionStatuses {
+					if i < len(fromAssetGlobalDistributionStatuses) {
+						toAssetGlobalDistributionStatuses[i].SyncFieldsDuringCreateOrUpdate(ctx, fromAssetGlobalDistributionStatuses[i])
+					}
+				}
+				to.SetAssetGlobalDistributionStatuses(ctx, toAssetGlobalDistributionStatuses)
+			}
+		}
+	}
+}
+
+func (to *ListAssetGlobalDistributionStatusesResponse) SyncFieldsDuringRead(ctx context.Context, from ListAssetGlobalDistributionStatusesResponse) {
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() && to.AssetGlobalDistributionStatuses.IsNull() && len(from.AssetGlobalDistributionStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AssetGlobalDistributionStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AssetGlobalDistributionStatuses = from.AssetGlobalDistributionStatuses
+	}
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() {
+		if toAssetGlobalDistributionStatuses, ok := to.GetAssetGlobalDistributionStatuses(ctx); ok {
+			if fromAssetGlobalDistributionStatuses, ok := from.GetAssetGlobalDistributionStatuses(ctx); ok {
+				for i := range toAssetGlobalDistributionStatuses {
+					if i < len(fromAssetGlobalDistributionStatuses) {
+						toAssetGlobalDistributionStatuses[i].SyncFieldsDuringRead(ctx, fromAssetGlobalDistributionStatuses[i])
+					}
+				}
+				to.SetAssetGlobalDistributionStatuses(ctx, toAssetGlobalDistributionStatuses)
+			}
+		}
+	}
+}
+
+func (m ListAssetGlobalDistributionStatusesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["asset_global_distribution_statuses"] = attrs["asset_global_distribution_statuses"].SetOptional()
+	attrs["next_page_token"] = attrs["next_page_token"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListAssetGlobalDistributionStatusesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListAssetGlobalDistributionStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"asset_global_distribution_statuses": reflect.TypeFor[AssetGlobalDistributionStatus](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListAssetGlobalDistributionStatusesResponse
+// only implements ToObjectValue() and Type().
+func (m ListAssetGlobalDistributionStatusesResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"asset_global_distribution_statuses": m.AssetGlobalDistributionStatuses,
+			"next_page_token":                    m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListAssetGlobalDistributionStatusesResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"asset_global_distribution_statuses": basetypes.ListType{
+				ElemType: AssetGlobalDistributionStatus{}.Type(ctx),
+			},
+			"next_page_token": types.StringType,
+		},
+	}
+}
+
+// GetAssetGlobalDistributionStatuses returns the value of the AssetGlobalDistributionStatuses field in ListAssetGlobalDistributionStatusesResponse as
+// a slice of AssetGlobalDistributionStatus values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListAssetGlobalDistributionStatusesResponse) GetAssetGlobalDistributionStatuses(ctx context.Context) ([]AssetGlobalDistributionStatus, bool) {
+	if m.AssetGlobalDistributionStatuses.IsNull() || m.AssetGlobalDistributionStatuses.IsUnknown() {
+		return nil, false
+	}
+	var v []AssetGlobalDistributionStatus
+	d := m.AssetGlobalDistributionStatuses.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAssetGlobalDistributionStatuses sets the value of the AssetGlobalDistributionStatuses field in ListAssetGlobalDistributionStatusesResponse.
+func (m *ListAssetGlobalDistributionStatusesResponse) SetAssetGlobalDistributionStatuses(ctx context.Context, v []AssetGlobalDistributionStatus) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asset_global_distribution_statuses"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AssetGlobalDistributionStatuses = types.ListValueMust(t, vs)
 }
 
 type ListFederationPoliciesRequest struct {
@@ -2422,7 +2831,7 @@ func (m ListFederationPoliciesResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListFederationPoliciesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(FederationPolicy{}),
+		"policies": reflect.TypeFor[FederationPolicy](),
 	}
 }
 
@@ -2476,6 +2885,209 @@ func (m *ListFederationPoliciesResponse) SetPolicies(ctx context.Context, v []Fe
 	m.Policies = types.ListValueMust(t, vs)
 }
 
+type ListProviderShareAssetGlobalDistributionStatusesRequest struct {
+	// Maximum number of statuses to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken types.String `tfsdk:"-"`
+	// Name of the provider that shares the share.
+	ProviderName types.String `tfsdk:"-"`
+	// Name of the share.
+	ShareName types.String `tfsdk:"-"`
+}
+
+func (to *ListProviderShareAssetGlobalDistributionStatusesRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListProviderShareAssetGlobalDistributionStatusesRequest) {
+}
+
+func (to *ListProviderShareAssetGlobalDistributionStatusesRequest) SyncFieldsDuringRead(ctx context.Context, from ListProviderShareAssetGlobalDistributionStatusesRequest) {
+}
+
+func (m ListProviderShareAssetGlobalDistributionStatusesRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["provider_name"] = attrs["provider_name"].SetRequired()
+	attrs["share_name"] = attrs["share_name"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListProviderShareAssetGlobalDistributionStatusesRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListProviderShareAssetGlobalDistributionStatusesRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListProviderShareAssetGlobalDistributionStatusesRequest
+// only implements ToObjectValue() and Type().
+func (m ListProviderShareAssetGlobalDistributionStatusesRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":     m.PageSize,
+			"page_token":    m.PageToken,
+			"provider_name": m.ProviderName,
+			"share_name":    m.ShareName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListProviderShareAssetGlobalDistributionStatusesRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":     types.Int64Type,
+			"page_token":    types.StringType,
+			"provider_name": types.StringType,
+			"share_name":    types.StringType,
+		},
+	}
+}
+
+// One page of asset global distribution statuses for a received share.
+type ListProviderShareAssetGlobalDistributionStatusesResponse struct {
+	// One status per table or view in the share that has been copied to the
+	// caller's region, has nothing to copy, or is a table whose first copy is
+	// pending, ordered by shared_as then data_object_type. Other assets are
+	// omitted, so a page may be short or empty even with a token. Empty when
+	// the share isn't globally distributed to the region.
+	AssetGlobalDistributionStatuses types.List `tfsdk:"asset_global_distribution_statuses"`
+	// Whether the share is globally distributed to the caller's region. True
+	// means every status on this page is conclusive, so assets missing from
+	// asset_global_distribution_statuses haven't been copied yet; false means
+	// the share isn't distributed there. Unset when nothing can be concluded:
+	// the provider couldn't say whether the share is distributed, its copy in
+	// the region is still being provisioned, an asset has no id to look up, or
+	// some view statuses couldn't be determined, so a missing asset may still
+	// be copied.
+	GlobalDistributionEnabled types.Bool `tfsdk:"global_distribution_enabled"`
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListProviderShareAssetGlobalDistributionStatusesResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListProviderShareAssetGlobalDistributionStatusesResponse) {
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() && to.AssetGlobalDistributionStatuses.IsNull() && len(from.AssetGlobalDistributionStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AssetGlobalDistributionStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AssetGlobalDistributionStatuses = from.AssetGlobalDistributionStatuses
+	}
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() {
+		if toAssetGlobalDistributionStatuses, ok := to.GetAssetGlobalDistributionStatuses(ctx); ok {
+			if fromAssetGlobalDistributionStatuses, ok := from.GetAssetGlobalDistributionStatuses(ctx); ok {
+				// Recursively sync the fields of each AssetGlobalDistributionStatuses element by position.
+				for i := range toAssetGlobalDistributionStatuses {
+					if i < len(fromAssetGlobalDistributionStatuses) {
+						toAssetGlobalDistributionStatuses[i].SyncFieldsDuringCreateOrUpdate(ctx, fromAssetGlobalDistributionStatuses[i])
+					}
+				}
+				to.SetAssetGlobalDistributionStatuses(ctx, toAssetGlobalDistributionStatuses)
+			}
+		}
+	}
+}
+
+func (to *ListProviderShareAssetGlobalDistributionStatusesResponse) SyncFieldsDuringRead(ctx context.Context, from ListProviderShareAssetGlobalDistributionStatusesResponse) {
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() && to.AssetGlobalDistributionStatuses.IsNull() && len(from.AssetGlobalDistributionStatuses.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AssetGlobalDistributionStatuses, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AssetGlobalDistributionStatuses = from.AssetGlobalDistributionStatuses
+	}
+	if !from.AssetGlobalDistributionStatuses.IsNull() && !from.AssetGlobalDistributionStatuses.IsUnknown() {
+		if toAssetGlobalDistributionStatuses, ok := to.GetAssetGlobalDistributionStatuses(ctx); ok {
+			if fromAssetGlobalDistributionStatuses, ok := from.GetAssetGlobalDistributionStatuses(ctx); ok {
+				for i := range toAssetGlobalDistributionStatuses {
+					if i < len(fromAssetGlobalDistributionStatuses) {
+						toAssetGlobalDistributionStatuses[i].SyncFieldsDuringRead(ctx, fromAssetGlobalDistributionStatuses[i])
+					}
+				}
+				to.SetAssetGlobalDistributionStatuses(ctx, toAssetGlobalDistributionStatuses)
+			}
+		}
+	}
+}
+
+func (m ListProviderShareAssetGlobalDistributionStatusesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["asset_global_distribution_statuses"] = attrs["asset_global_distribution_statuses"].SetOptional()
+	attrs["global_distribution_enabled"] = attrs["global_distribution_enabled"].SetComputed()
+	attrs["next_page_token"] = attrs["next_page_token"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListProviderShareAssetGlobalDistributionStatusesResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListProviderShareAssetGlobalDistributionStatusesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"asset_global_distribution_statuses": reflect.TypeFor[ProviderShareAssetGlobalDistributionStatus](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListProviderShareAssetGlobalDistributionStatusesResponse
+// only implements ToObjectValue() and Type().
+func (m ListProviderShareAssetGlobalDistributionStatusesResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"asset_global_distribution_statuses": m.AssetGlobalDistributionStatuses,
+			"global_distribution_enabled":        m.GlobalDistributionEnabled,
+			"next_page_token":                    m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListProviderShareAssetGlobalDistributionStatusesResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"asset_global_distribution_statuses": basetypes.ListType{
+				ElemType: ProviderShareAssetGlobalDistributionStatus{}.Type(ctx),
+			},
+			"global_distribution_enabled": types.BoolType,
+			"next_page_token":             types.StringType,
+		},
+	}
+}
+
+// GetAssetGlobalDistributionStatuses returns the value of the AssetGlobalDistributionStatuses field in ListProviderShareAssetGlobalDistributionStatusesResponse as
+// a slice of ProviderShareAssetGlobalDistributionStatus values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListProviderShareAssetGlobalDistributionStatusesResponse) GetAssetGlobalDistributionStatuses(ctx context.Context) ([]ProviderShareAssetGlobalDistributionStatus, bool) {
+	if m.AssetGlobalDistributionStatuses.IsNull() || m.AssetGlobalDistributionStatuses.IsUnknown() {
+		return nil, false
+	}
+	var v []ProviderShareAssetGlobalDistributionStatus
+	d := m.AssetGlobalDistributionStatuses.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAssetGlobalDistributionStatuses sets the value of the AssetGlobalDistributionStatuses field in ListProviderShareAssetGlobalDistributionStatusesResponse.
+func (m *ListProviderShareAssetGlobalDistributionStatusesResponse) SetAssetGlobalDistributionStatuses(ctx context.Context, v []ProviderShareAssetGlobalDistributionStatus) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asset_global_distribution_statuses"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AssetGlobalDistributionStatuses = types.ListValueMust(t, vs)
+}
+
 type ListProviderShareAssetsRequest struct {
 	// Maximum number of functions to return.
 	FunctionMaxResults types.Int64 `tfsdk:"-"`
@@ -2485,6 +3097,8 @@ type ListProviderShareAssetsRequest struct {
 	ProviderName types.String `tfsdk:"-"`
 	// The name of the share.
 	ShareName types.String `tfsdk:"-"`
+	// Maximum number of skills to return.
+	SkillMaxResults types.Int64 `tfsdk:"-"`
 	// Maximum number of tables to return.
 	TableMaxResults types.Int64 `tfsdk:"-"`
 	// Maximum number of volumes to return.
@@ -2504,6 +3118,7 @@ func (m ListProviderShareAssetsRequest) ApplySchemaCustomizations(attrs map[stri
 	attrs["function_max_results"] = attrs["function_max_results"].SetOptional()
 	attrs["volume_max_results"] = attrs["volume_max_results"].SetOptional()
 	attrs["notebook_max_results"] = attrs["notebook_max_results"].SetOptional()
+	attrs["skill_max_results"] = attrs["skill_max_results"].SetOptional()
 
 	return attrs
 }
@@ -2530,6 +3145,7 @@ func (m ListProviderShareAssetsRequest) ToObjectValue(ctx context.Context) baset
 			"notebook_max_results": m.NotebookMaxResults,
 			"provider_name":        m.ProviderName,
 			"share_name":           m.ShareName,
+			"skill_max_results":    m.SkillMaxResults,
 			"table_max_results":    m.TableMaxResults,
 			"volume_max_results":   m.VolumeMaxResults,
 		})
@@ -2543,6 +3159,7 @@ func (m ListProviderShareAssetsRequest) Type(ctx context.Context) attr.Type {
 			"notebook_max_results": types.Int64Type,
 			"provider_name":        types.StringType,
 			"share_name":           types.StringType,
+			"skill_max_results":    types.Int64Type,
 			"table_max_results":    types.Int64Type,
 			"volume_max_results":   types.Int64Type,
 		},
@@ -2558,6 +3175,8 @@ type ListProviderShareAssetsResponse struct {
 	Notebooks types.List `tfsdk:"notebooks"`
 	// The metadata of the share.
 	Share types.Object `tfsdk:"share"`
+	// The list of skills in the share.
+	Skills types.List `tfsdk:"skills"`
 	// The list of tables in the share.
 	Tables types.List `tfsdk:"tables"`
 	// The list of volumes in the share.
@@ -2609,6 +3228,25 @@ func (to *ListProviderShareAssetsResponse) SyncFieldsDuringCreateOrUpdate(ctx co
 				// Recursively sync the fields of Share
 				toShare.SyncFieldsDuringCreateOrUpdate(ctx, fromShare)
 				to.SetShare(ctx, toShare)
+			}
+		}
+	}
+	if !from.Skills.IsNull() && !from.Skills.IsUnknown() && to.Skills.IsNull() && len(from.Skills.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Skills, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Skills = from.Skills
+	}
+	if !from.Skills.IsNull() && !from.Skills.IsUnknown() {
+		if toSkills, ok := to.GetSkills(ctx); ok {
+			if fromSkills, ok := from.GetSkills(ctx); ok {
+				// Recursively sync the fields of each Skills element by position.
+				for i := range toSkills {
+					if i < len(fromSkills) {
+						toSkills[i].SyncFieldsDuringCreateOrUpdate(ctx, fromSkills[i])
+					}
+				}
+				to.SetSkills(ctx, toSkills)
 			}
 		}
 	}
@@ -2697,6 +3335,24 @@ func (to *ListProviderShareAssetsResponse) SyncFieldsDuringRead(ctx context.Cont
 			}
 		}
 	}
+	if !from.Skills.IsNull() && !from.Skills.IsUnknown() && to.Skills.IsNull() && len(from.Skills.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Skills, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Skills = from.Skills
+	}
+	if !from.Skills.IsNull() && !from.Skills.IsUnknown() {
+		if toSkills, ok := to.GetSkills(ctx); ok {
+			if fromSkills, ok := from.GetSkills(ctx); ok {
+				for i := range toSkills {
+					if i < len(fromSkills) {
+						toSkills[i].SyncFieldsDuringRead(ctx, fromSkills[i])
+					}
+				}
+				to.SetSkills(ctx, toSkills)
+			}
+		}
+	}
 	if !from.Tables.IsNull() && !from.Tables.IsUnknown() && to.Tables.IsNull() && len(from.Tables.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for Tables, and the deserialized field value is Null,
@@ -2739,6 +3395,7 @@ func (m ListProviderShareAssetsResponse) ApplySchemaCustomizations(attrs map[str
 	attrs["functions"] = attrs["functions"].SetOptional()
 	attrs["notebooks"] = attrs["notebooks"].SetOptional()
 	attrs["share"] = attrs["share"].SetOptional()
+	attrs["skills"] = attrs["skills"].SetOptional()
 	attrs["tables"] = attrs["tables"].SetOptional()
 	attrs["volumes"] = attrs["volumes"].SetOptional()
 
@@ -2754,11 +3411,12 @@ func (m ListProviderShareAssetsResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListProviderShareAssetsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"functions": reflect.TypeOf(DeltaSharingFunction{}),
-		"notebooks": reflect.TypeOf(NotebookFile{}),
-		"share":     reflect.TypeOf(Share{}),
-		"tables":    reflect.TypeOf(Table{}),
-		"volumes":   reflect.TypeOf(Volume{}),
+		"functions": reflect.TypeFor[DeltaSharingFunction](),
+		"notebooks": reflect.TypeFor[NotebookFile](),
+		"share":     reflect.TypeFor[Share](),
+		"skills":    reflect.TypeFor[Skill](),
+		"tables":    reflect.TypeFor[Table](),
+		"volumes":   reflect.TypeFor[Volume](),
 	}
 }
 
@@ -2772,6 +3430,7 @@ func (m ListProviderShareAssetsResponse) ToObjectValue(ctx context.Context) base
 			"functions": m.Functions,
 			"notebooks": m.Notebooks,
 			"share":     m.Share,
+			"skills":    m.Skills,
 			"tables":    m.Tables,
 			"volumes":   m.Volumes,
 		})
@@ -2788,6 +3447,9 @@ func (m ListProviderShareAssetsResponse) Type(ctx context.Context) attr.Type {
 				ElemType: NotebookFile{}.Type(ctx),
 			},
 			"share": Share{}.Type(ctx),
+			"skills": basetypes.ListType{
+				ElemType: Skill{}.Type(ctx),
+			},
 			"tables": basetypes.ListType{
 				ElemType: Table{}.Type(ctx),
 			},
@@ -2873,6 +3535,32 @@ func (m *ListProviderShareAssetsResponse) GetShare(ctx context.Context) (Share, 
 func (m *ListProviderShareAssetsResponse) SetShare(ctx context.Context, v Share) {
 	vs := v.ToObjectValue(ctx)
 	m.Share = vs
+}
+
+// GetSkills returns the value of the Skills field in ListProviderShareAssetsResponse as
+// a slice of Skill values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListProviderShareAssetsResponse) GetSkills(ctx context.Context) ([]Skill, bool) {
+	if m.Skills.IsNull() || m.Skills.IsUnknown() {
+		return nil, false
+	}
+	var v []Skill
+	d := m.Skills.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSkills sets the value of the Skills field in ListProviderShareAssetsResponse.
+func (m *ListProviderShareAssetsResponse) SetSkills(ctx context.Context, v []Skill) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["skills"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Skills = types.ListValueMust(t, vs)
 }
 
 // GetTables returns the value of the Tables field in ListProviderShareAssetsResponse as
@@ -2995,7 +3683,7 @@ func (m ListProviderSharesResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListProviderSharesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ProviderShare{}),
+		"shares": reflect.TypeFor[ProviderShare](),
 	}
 }
 
@@ -3184,7 +3872,7 @@ func (m ListProvidersResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListProvidersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"providers": reflect.TypeOf(ProviderInfo{}),
+		"providers": reflect.TypeFor[ProviderInfo](),
 	}
 }
 
@@ -3239,8 +3927,9 @@ func (m *ListProvidersResponse) SetProviders(ctx context.Context, v []ProviderIn
 }
 
 type ListRecipientsRequest struct {
-	// If not provided, all recipients will be returned. If no recipients exist
-	// with this ID, no results will be returned.
+	// Global Unity Catalog metastore ID of a **DATABRICKS** recipient to filter
+	// by. If not provided, all recipients will be returned. If no recipients
+	// exist with this ID, no results will be returned.
 	DataRecipientGlobalMetastoreId types.String `tfsdk:"-"`
 	// Maximum number of recipients to return. - when set to 0, the page length
 	// is set to a server configured value (recommended); - when set to a value
@@ -3254,6 +3943,11 @@ type ListRecipientsRequest struct {
 	MaxResults types.Int64 `tfsdk:"-"`
 	// Opaque pagination token to go to next page based on previous query.
 	PageToken types.String `tfsdk:"-"`
+	// If set, the response is scoped to the child recipients of the named
+	// parent recipient. Child recipients are otherwise hidden from the default
+	// list response. Only applicable to email recipient parents — non-email
+	// recipients have no children to scope to.
+	ParentRecipientName types.String `tfsdk:"-"`
 }
 
 func (to *ListRecipientsRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListRecipientsRequest) {
@@ -3266,6 +3960,7 @@ func (m ListRecipientsRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 	attrs["data_recipient_global_metastore_id"] = attrs["data_recipient_global_metastore_id"].SetOptional()
 	attrs["max_results"] = attrs["max_results"].SetOptional()
 	attrs["page_token"] = attrs["page_token"].SetOptional()
+	attrs["parent_recipient_name"] = attrs["parent_recipient_name"].SetOptional()
 
 	return attrs
 }
@@ -3291,6 +3986,7 @@ func (m ListRecipientsRequest) ToObjectValue(ctx context.Context) basetypes.Obje
 			"data_recipient_global_metastore_id": m.DataRecipientGlobalMetastoreId,
 			"max_results":                        m.MaxResults,
 			"page_token":                         m.PageToken,
+			"parent_recipient_name":              m.ParentRecipientName,
 		})
 }
 
@@ -3301,6 +3997,7 @@ func (m ListRecipientsRequest) Type(ctx context.Context) attr.Type {
 			"data_recipient_global_metastore_id": types.StringType,
 			"max_results":                        types.Int64Type,
 			"page_token":                         types.StringType,
+			"parent_recipient_name":              types.StringType,
 		},
 	}
 }
@@ -3373,7 +4070,7 @@ func (m ListRecipientsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListRecipientsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipients": reflect.TypeOf(RecipientInfo{}),
+		"recipients": reflect.TypeFor[RecipientInfo](),
 	}
 }
 
@@ -3425,6 +4122,189 @@ func (m *ListRecipientsResponse) SetRecipients(ctx context.Context, v []Recipien
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["recipients"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.Recipients = types.ListValueMust(t, vs)
+}
+
+type ListShareGlobalDistributionRegionsRequest struct {
+	// Maximum number of regions to return, at most 100. If unset or 0, the
+	// server uses 100.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Token from a previous response's next_page_token, used to fetch the next
+	// page.
+	PageToken types.String `tfsdk:"-"`
+	// Name of the share.
+	ShareName types.String `tfsdk:"-"`
+}
+
+func (to *ListShareGlobalDistributionRegionsRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListShareGlobalDistributionRegionsRequest) {
+}
+
+func (to *ListShareGlobalDistributionRegionsRequest) SyncFieldsDuringRead(ctx context.Context, from ListShareGlobalDistributionRegionsRequest) {
+}
+
+func (m ListShareGlobalDistributionRegionsRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["share_name"] = attrs["share_name"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListShareGlobalDistributionRegionsRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListShareGlobalDistributionRegionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListShareGlobalDistributionRegionsRequest
+// only implements ToObjectValue() and Type().
+func (m ListShareGlobalDistributionRegionsRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+			"share_name": m.ShareName,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListShareGlobalDistributionRegionsRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"share_name": types.StringType,
+		},
+	}
+}
+
+// One page of ready regions a share is distributed to.
+type ListShareGlobalDistributionRegionsResponse struct {
+	// Token to pass as page_token to fetch the next page. Absent if there are
+	// no more pages.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+	// Ready regions the share is distributed to, sorted by cloud then region. A
+	// region still being set up is not listed.
+	ShareGlobalDistributionRegions types.List `tfsdk:"share_global_distribution_regions"`
+}
+
+func (to *ListShareGlobalDistributionRegionsResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListShareGlobalDistributionRegionsResponse) {
+	if !from.ShareGlobalDistributionRegions.IsNull() && !from.ShareGlobalDistributionRegions.IsUnknown() && to.ShareGlobalDistributionRegions.IsNull() && len(from.ShareGlobalDistributionRegions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ShareGlobalDistributionRegions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ShareGlobalDistributionRegions = from.ShareGlobalDistributionRegions
+	}
+	if !from.ShareGlobalDistributionRegions.IsNull() && !from.ShareGlobalDistributionRegions.IsUnknown() {
+		if toShareGlobalDistributionRegions, ok := to.GetShareGlobalDistributionRegions(ctx); ok {
+			if fromShareGlobalDistributionRegions, ok := from.GetShareGlobalDistributionRegions(ctx); ok {
+				// Recursively sync the fields of each ShareGlobalDistributionRegions element by position.
+				for i := range toShareGlobalDistributionRegions {
+					if i < len(fromShareGlobalDistributionRegions) {
+						toShareGlobalDistributionRegions[i].SyncFieldsDuringCreateOrUpdate(ctx, fromShareGlobalDistributionRegions[i])
+					}
+				}
+				to.SetShareGlobalDistributionRegions(ctx, toShareGlobalDistributionRegions)
+			}
+		}
+	}
+}
+
+func (to *ListShareGlobalDistributionRegionsResponse) SyncFieldsDuringRead(ctx context.Context, from ListShareGlobalDistributionRegionsResponse) {
+	if !from.ShareGlobalDistributionRegions.IsNull() && !from.ShareGlobalDistributionRegions.IsUnknown() && to.ShareGlobalDistributionRegions.IsNull() && len(from.ShareGlobalDistributionRegions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ShareGlobalDistributionRegions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ShareGlobalDistributionRegions = from.ShareGlobalDistributionRegions
+	}
+	if !from.ShareGlobalDistributionRegions.IsNull() && !from.ShareGlobalDistributionRegions.IsUnknown() {
+		if toShareGlobalDistributionRegions, ok := to.GetShareGlobalDistributionRegions(ctx); ok {
+			if fromShareGlobalDistributionRegions, ok := from.GetShareGlobalDistributionRegions(ctx); ok {
+				for i := range toShareGlobalDistributionRegions {
+					if i < len(fromShareGlobalDistributionRegions) {
+						toShareGlobalDistributionRegions[i].SyncFieldsDuringRead(ctx, fromShareGlobalDistributionRegions[i])
+					}
+				}
+				to.SetShareGlobalDistributionRegions(ctx, toShareGlobalDistributionRegions)
+			}
+		}
+	}
+}
+
+func (m ListShareGlobalDistributionRegionsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["next_page_token"] = attrs["next_page_token"].SetComputed()
+	attrs["share_global_distribution_regions"] = attrs["share_global_distribution_regions"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListShareGlobalDistributionRegionsResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListShareGlobalDistributionRegionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"share_global_distribution_regions": reflect.TypeFor[ShareGlobalDistributionRegion](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListShareGlobalDistributionRegionsResponse
+// only implements ToObjectValue() and Type().
+func (m ListShareGlobalDistributionRegionsResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"next_page_token":                   m.NextPageToken,
+			"share_global_distribution_regions": m.ShareGlobalDistributionRegions,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListShareGlobalDistributionRegionsResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"next_page_token": types.StringType,
+			"share_global_distribution_regions": basetypes.ListType{
+				ElemType: ShareGlobalDistributionRegion{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetShareGlobalDistributionRegions returns the value of the ShareGlobalDistributionRegions field in ListShareGlobalDistributionRegionsResponse as
+// a slice of ShareGlobalDistributionRegion values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListShareGlobalDistributionRegionsResponse) GetShareGlobalDistributionRegions(ctx context.Context) ([]ShareGlobalDistributionRegion, bool) {
+	if m.ShareGlobalDistributionRegions.IsNull() || m.ShareGlobalDistributionRegions.IsUnknown() {
+		return nil, false
+	}
+	var v []ShareGlobalDistributionRegion
+	d := m.ShareGlobalDistributionRegions.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetShareGlobalDistributionRegions sets the value of the ShareGlobalDistributionRegions field in ListShareGlobalDistributionRegionsResponse.
+func (m *ListShareGlobalDistributionRegionsResponse) SetShareGlobalDistributionRegions(ctx context.Context, v []ShareGlobalDistributionRegion) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["share_global_distribution_regions"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ShareGlobalDistributionRegions = types.ListValueMust(t, vs)
 }
 
 type ListSharesRequest struct {
@@ -3561,7 +4441,7 @@ func (m ListSharesResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListSharesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"shares": reflect.TypeOf(ShareInfo{}),
+		"shares": reflect.TypeFor[ShareInfo](),
 	}
 }
 
@@ -3693,7 +4573,7 @@ func (m NotebookFile) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m NotebookFile) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -3825,7 +4705,7 @@ func (m OidcFederationPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m OidcFederationPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"audiences": reflect.TypeOf(types.String{}),
+		"audiences": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3884,7 +4764,9 @@ func (m *OidcFederationPolicy) SetAudiences(ctx context.Context, v []types.Strin
 }
 
 type Partition struct {
-	// An array of partition values.
+	// An array of partition values. A row belongs to the partition when it
+	// matches every value in the array, and each `name` must appear at most
+	// once in the array.
 	Values types.List `tfsdk:"value"`
 }
 
@@ -3946,7 +4828,7 @@ func (m Partition) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Partition) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(PartitionValue{}),
+		"value": reflect.TypeFor[PartitionValue](),
 	}
 }
 
@@ -4001,15 +4883,17 @@ func (m *Partition) SetValues(ctx context.Context, v []PartitionValue) {
 type PartitionValue struct {
 	// The name of the partition column.
 	Name types.String `tfsdk:"name"`
-	// The operator to apply for the value.
+	// The operator to apply for the value. **EQUAL** matches the partition
+	// value exactly; **LIKE** matches it against a SQL `LIKE` pattern; **IN**
+	// matches any of `in_values`.
 	Op types.String `tfsdk:"op"`
 	// The key of a Delta Sharing recipient's property. For example
-	// "databricks-account-id". When this field is set, field `value` can not be
-	// set.
+	// "databricks-account-id". When this field is set, fields `value` and
+	// `in_values` can not be set.
 	RecipientPropertyKey types.String `tfsdk:"recipient_property_key"`
-	// The value of the partition column. When this value is not set, it means
-	// `null` value. When this field is set, field `recipient_property_key` can
-	// not be set.
+	// The value of the partition column. For **EQUAL** and **LIKE**, an unset
+	// value means `null`. When this field is set, fields
+	// `recipient_property_key` and `in_values` can not be set.
 	Value types.String `tfsdk:"value"`
 }
 
@@ -4068,8 +4952,7 @@ func (m PartitionValue) Type(ctx context.Context) attr.Type {
 type PermissionsChange struct {
 	// The set of privileges to add.
 	Add types.List `tfsdk:"add"`
-	// The principal whose privileges we are changing. Only one of principal or
-	// principal_id should be specified, never both at the same time.
+	// The principal whose privileges we are changing.
 	Principal types.String `tfsdk:"principal"`
 	// The set of privileges to remove.
 	Remove types.List `tfsdk:"remove"`
@@ -4122,8 +5005,8 @@ func (m PermissionsChange) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PermissionsChange) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"add":    reflect.TypeOf(types.String{}),
-		"remove": reflect.TypeOf(types.String{}),
+		"add":    reflect.TypeFor[types.String](),
+		"remove": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4208,8 +5091,7 @@ func (m *PermissionsChange) SetRemove(ctx context.Context, v []types.String) {
 }
 
 type PrivilegeAssignment struct {
-	// The principal (user email address or group name). For deleted principals,
-	// `principal` is empty while `principal_id` is populated.
+	// The principal (user email address or group name).
 	Principal types.String `tfsdk:"principal"`
 	// The privileges assigned to the principal.
 	Privileges types.List `tfsdk:"privileges"`
@@ -4249,7 +5131,7 @@ func (m PrivilegeAssignment) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m PrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privileges": reflect.TypeOf(types.String{}),
+		"privileges": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4318,6 +5200,12 @@ type ProviderInfo struct {
 	// present when the __authentication_type__ is **DATABRICKS**. The
 	// identifier is of format __cloud__:__region__:__metastore-uuid__.
 	DataProviderGlobalMetastoreId types.String `tfsdk:"data_provider_global_metastore_id"`
+	// Provider-level SecureConnect status for this recipient, from the last
+	// asynchronous computation of the provider's settings. Share- and
+	// table-level settings are not reflected. May lag provider-side changes.
+	// Set only for Databricks-to-Databricks providers, and unset until first
+	// computed.
+	EffectiveSecureConnectEnablement types.String `tfsdk:"effective_secure_connect_enablement"`
 	// UUID of the provider's UC metastore. This field is only present when the
 	// __authentication_type__ is **DATABRICKS**.
 	MetastoreId types.String `tfsdk:"metastore_id"`
@@ -4370,6 +5258,7 @@ func (m ProviderInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["created_at"] = attrs["created_at"].SetComputed()
 	attrs["created_by"] = attrs["created_by"].SetComputed()
 	attrs["data_provider_global_metastore_id"] = attrs["data_provider_global_metastore_id"].SetOptional()
+	attrs["effective_secure_connect_enablement"] = attrs["effective_secure_connect_enablement"].SetComputed()
 	attrs["metastore_id"] = attrs["metastore_id"].SetComputed()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
@@ -4391,7 +5280,7 @@ func (m ProviderInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ProviderInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"recipient_profile": reflect.TypeOf(RecipientProfile{}),
+		"recipient_profile": reflect.TypeFor[RecipientProfile](),
 	}
 }
 
@@ -4402,20 +5291,21 @@ func (m ProviderInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"authentication_type":               m.AuthenticationType,
-			"cloud":                             m.Cloud,
-			"comment":                           m.Comment,
-			"created_at":                        m.CreatedAt,
-			"created_by":                        m.CreatedBy,
-			"data_provider_global_metastore_id": m.DataProviderGlobalMetastoreId,
-			"metastore_id":                      m.MetastoreId,
-			"name":                              m.Name,
-			"owner":                             m.Owner,
-			"recipient_profile":                 m.RecipientProfile,
-			"recipient_profile_str":             m.RecipientProfileStr,
-			"region":                            m.Region,
-			"updated_at":                        m.UpdatedAt,
-			"updated_by":                        m.UpdatedBy,
+			"authentication_type":                 m.AuthenticationType,
+			"cloud":                               m.Cloud,
+			"comment":                             m.Comment,
+			"created_at":                          m.CreatedAt,
+			"created_by":                          m.CreatedBy,
+			"data_provider_global_metastore_id":   m.DataProviderGlobalMetastoreId,
+			"effective_secure_connect_enablement": m.EffectiveSecureConnectEnablement,
+			"metastore_id":                        m.MetastoreId,
+			"name":                                m.Name,
+			"owner":                               m.Owner,
+			"recipient_profile":                   m.RecipientProfile,
+			"recipient_profile_str":               m.RecipientProfileStr,
+			"region":                              m.Region,
+			"updated_at":                          m.UpdatedAt,
+			"updated_by":                          m.UpdatedBy,
 		})
 }
 
@@ -4423,20 +5313,21 @@ func (m ProviderInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m ProviderInfo) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"authentication_type":               types.StringType,
-			"cloud":                             types.StringType,
-			"comment":                           types.StringType,
-			"created_at":                        types.Int64Type,
-			"created_by":                        types.StringType,
-			"data_provider_global_metastore_id": types.StringType,
-			"metastore_id":                      types.StringType,
-			"name":                              types.StringType,
-			"owner":                             types.StringType,
-			"recipient_profile":                 RecipientProfile{}.Type(ctx),
-			"recipient_profile_str":             types.StringType,
-			"region":                            types.StringType,
-			"updated_at":                        types.Int64Type,
-			"updated_by":                        types.StringType,
+			"authentication_type":                 types.StringType,
+			"cloud":                               types.StringType,
+			"comment":                             types.StringType,
+			"created_at":                          types.Int64Type,
+			"created_by":                          types.StringType,
+			"data_provider_global_metastore_id":   types.StringType,
+			"effective_secure_connect_enablement": types.StringType,
+			"metastore_id":                        types.StringType,
+			"name":                                types.StringType,
+			"owner":                               types.StringType,
+			"recipient_profile":                   RecipientProfile{}.Type(ctx),
+			"recipient_profile_str":               types.StringType,
+			"region":                              types.StringType,
+			"updated_at":                          types.Int64Type,
+			"updated_by":                          types.StringType,
 		},
 	}
 }
@@ -4514,6 +5405,84 @@ func (m ProviderShare) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Global distribution freshness of one received asset in the caller's metastore
+// region.
+type ProviderShareAssetGlobalDistributionStatus struct {
+	// Type of the shared asset, for example "TABLE" or "VIEW".
+	DataObjectType types.String `tfsdk:"data_object_type"`
+	// Completion time of the last successful copy to the region; unset for a
+	// view that reads no tables. For a view, the oldest last_replicated_time
+	// among its base tables, which are copied independently, so this is a lower
+	// bound rather than a consistent snapshot.
+	LastReplicatedTime timetypes.RFC3339 `tfsdk:"last_replicated_time"`
+	// The name the asset is shared as within the share, for example
+	// "schema.table".
+	SharedAs types.String `tfsdk:"shared_as"`
+	// Where the asset stands in Global Distribution for the caller's region.
+	State types.String `tfsdk:"state"`
+}
+
+func (to *ProviderShareAssetGlobalDistributionStatus) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ProviderShareAssetGlobalDistributionStatus) {
+}
+
+func (to *ProviderShareAssetGlobalDistributionStatus) SyncFieldsDuringRead(ctx context.Context, from ProviderShareAssetGlobalDistributionStatus) {
+}
+
+func (m ProviderShareAssetGlobalDistributionStatus) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["data_object_type"] = attrs["data_object_type"].SetComputed()
+	attrs["last_replicated_time"] = attrs["last_replicated_time"].SetComputed()
+	attrs["shared_as"] = attrs["shared_as"].SetComputed()
+	attrs["state"] = attrs["state"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ProviderShareAssetGlobalDistributionStatus.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ProviderShareAssetGlobalDistributionStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ProviderShareAssetGlobalDistributionStatus
+// only implements ToObjectValue() and Type().
+func (m ProviderShareAssetGlobalDistributionStatus) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"data_object_type":     m.DataObjectType,
+			"last_replicated_time": m.LastReplicatedTime,
+			"shared_as":            m.SharedAs,
+			"state":                m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ProviderShareAssetGlobalDistributionStatus) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"data_object_type":     types.StringType,
+			"last_replicated_time": timetypes.RFC3339{}.Type(ctx),
+			"shared_as":            types.StringType,
+			"state":                types.StringType,
+		},
+	}
+}
+
+// A recipient is the party that a provider shares data with through Delta
+// Sharing. A recipient with the **DATABRICKS** authentication type is
+// identified by the global metastore ID of its Unity Catalog metastore
+// (Databricks-to-Databricks sharing). A recipient with the **TOKEN**
+// authentication type receives an activation link to download a credential file
+// with a bearer token (open sharing). A recipient with the **OIDC_FEDERATION**
+// authentication type authenticates with short-lived OIDC tokens from its own
+// identity provider, validated by the recipient's federation policies (open
+// sharing).
 type RecipientInfo struct {
 	// A boolean status field showing whether the Recipient's activation URL has
 	// been exercised or not.
@@ -4521,7 +5490,20 @@ type RecipientInfo struct {
 	// Full activation url to retrieve the access token. It will be empty if the
 	// token is already retrieved.
 	ActivationUrl types.String `tfsdk:"activation_url"`
-
+	// Authentication types the invitee may choose from when activating. Each
+	// value must be **TOKEN** or **DATABRICKS**. Empty allows both. This field
+	// is only present when the __authentication_type__ is **EMAIL**.
+	AllowedAcceptanceTypes types.List `tfsdk:"allowed_acceptance_types"`
+	// Optional allowlist of the data recipient's global metastore IDs permitted
+	// to accept the invite with the DATABRICKS acceptance type. Each ID is of
+	// the form __cloud__:__region__:__metastore-uuid__. Empty means any
+	// metastore is allowed. It has no effect when __allowed_acceptance_types__
+	// doesn't allow **DATABRICKS**. This field is only present when the
+	// __authentication_type__ is **EMAIL**.
+	AllowedDataRecipientGlobalMetastoreIds types.List `tfsdk:"allowed_data_recipient_global_metastore_ids"`
+	// Authentication type that the recipient uses to access shared data. The
+	// type is set when the recipient is created and cannot be changed
+	// afterwards.
 	AuthenticationType types.String `tfsdk:"authentication_type"`
 	// Cloud vendor of the recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
@@ -4537,18 +5519,28 @@ type RecipientInfo struct {
 	// **DATABRICKS**. The identifier is of format
 	// __cloud__:__region__:__metastore-uuid__.
 	DataRecipientGlobalMetastoreId types.String `tfsdk:"data_recipient_global_metastore_id"`
+	// The invited email address. Required when the __authentication_type__ is
+	// **EMAIL**, and only present for those recipients.
+	Email types.String `tfsdk:"email"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime types.Int64 `tfsdk:"expiration_time"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id types.String `tfsdk:"id"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList types.Object `tfsdk:"ip_access_list"`
 	// Unique identifier of recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	MetastoreId types.String `tfsdk:"metastore_id"`
 	// Name of Recipient.
 	Name types.String `tfsdk:"name"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner types.String `tfsdk:"owner"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing
@@ -4558,10 +5550,21 @@ type RecipientInfo struct {
 	// Cloud region of the recipient's Unity Catalog Metastore. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	Region types.String `tfsdk:"region"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement types.String `tfsdk:"secure_connect_enablement"`
 	// The one-time sharing code provided by the data recipient. This field is
 	// only present when the __authentication_type__ is **DATABRICKS**.
 	SharingCode types.String `tfsdk:"sharing_code"`
-	// This field is only present when the __authentication_type__ is **TOKEN**.
+	// Bearer tokens issued to the recipient. This field is only present when
+	// the __authentication_type__ is **TOKEN**.
 	Tokens types.List `tfsdk:"tokens"`
 	// Time at which the recipient was updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
@@ -4570,6 +5573,18 @@ type RecipientInfo struct {
 }
 
 func (to *RecipientInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RecipientInfo) {
+	if !from.AllowedAcceptanceTypes.IsNull() && !from.AllowedAcceptanceTypes.IsUnknown() && to.AllowedAcceptanceTypes.IsNull() && len(from.AllowedAcceptanceTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedAcceptanceTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedAcceptanceTypes = from.AllowedAcceptanceTypes
+	}
+	if !from.AllowedDataRecipientGlobalMetastoreIds.IsNull() && !from.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() && to.AllowedDataRecipientGlobalMetastoreIds.IsNull() && len(from.AllowedDataRecipientGlobalMetastoreIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedDataRecipientGlobalMetastoreIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedDataRecipientGlobalMetastoreIds = from.AllowedDataRecipientGlobalMetastoreIds
+	}
 	if !from.IpAccessList.IsNull() && !from.IpAccessList.IsUnknown() {
 		if toIpAccessList, ok := to.GetIpAccessList(ctx); ok {
 			if fromIpAccessList, ok := from.GetIpAccessList(ctx); ok {
@@ -4610,6 +5625,18 @@ func (to *RecipientInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 }
 
 func (to *RecipientInfo) SyncFieldsDuringRead(ctx context.Context, from RecipientInfo) {
+	if !from.AllowedAcceptanceTypes.IsNull() && !from.AllowedAcceptanceTypes.IsUnknown() && to.AllowedAcceptanceTypes.IsNull() && len(from.AllowedAcceptanceTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedAcceptanceTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedAcceptanceTypes = from.AllowedAcceptanceTypes
+	}
+	if !from.AllowedDataRecipientGlobalMetastoreIds.IsNull() && !from.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() && to.AllowedDataRecipientGlobalMetastoreIds.IsNull() && len(from.AllowedDataRecipientGlobalMetastoreIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowedDataRecipientGlobalMetastoreIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowedDataRecipientGlobalMetastoreIds = from.AllowedDataRecipientGlobalMetastoreIds
+	}
 	if !from.IpAccessList.IsNull() && !from.IpAccessList.IsUnknown() {
 		if toIpAccessList, ok := to.GetIpAccessList(ctx); ok {
 			if fromIpAccessList, ok := from.GetIpAccessList(ctx); ok {
@@ -4649,12 +5676,18 @@ func (to *RecipientInfo) SyncFieldsDuringRead(ctx context.Context, from Recipien
 func (m RecipientInfo) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["activated"] = attrs["activated"].SetComputed()
 	attrs["activation_url"] = attrs["activation_url"].SetComputed()
+	attrs["allowed_acceptance_types"] = attrs["allowed_acceptance_types"].SetOptional()
+	attrs["allowed_acceptance_types"] = attrs["allowed_acceptance_types"].(tfschema.ListAttributeBuilder).AddPlanModifier(listplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["allowed_data_recipient_global_metastore_ids"] = attrs["allowed_data_recipient_global_metastore_ids"].SetOptional()
+	attrs["allowed_data_recipient_global_metastore_ids"] = attrs["allowed_data_recipient_global_metastore_ids"].(tfschema.ListAttributeBuilder).AddPlanModifier(listplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["authentication_type"] = attrs["authentication_type"].SetOptional()
 	attrs["cloud"] = attrs["cloud"].SetComputed()
 	attrs["comment"] = attrs["comment"].SetOptional()
 	attrs["created_at"] = attrs["created_at"].SetComputed()
 	attrs["created_by"] = attrs["created_by"].SetComputed()
 	attrs["data_recipient_global_metastore_id"] = attrs["data_recipient_global_metastore_id"].SetOptional()
+	attrs["email"] = attrs["email"].SetOptional()
+	attrs["email"] = attrs["email"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["expiration_time"] = attrs["expiration_time"].SetOptional()
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["ip_access_list"] = attrs["ip_access_list"].SetOptional()
@@ -4663,6 +5696,7 @@ func (m RecipientInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties_kvpairs"] = attrs["properties_kvpairs"].SetOptional()
 	attrs["region"] = attrs["region"].SetComputed()
+	attrs["secure_connect_enablement"] = attrs["secure_connect_enablement"].SetOptional()
 	attrs["sharing_code"] = attrs["sharing_code"].SetOptional()
 	attrs["tokens"] = attrs["tokens"].SetComputed()
 	attrs["updated_at"] = attrs["updated_at"].SetComputed()
@@ -4680,9 +5714,11 @@ func (m RecipientInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m RecipientInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
-		"tokens":             reflect.TypeOf(RecipientTokenInfo{}),
+		"allowed_acceptance_types":                    reflect.TypeFor[types.String](),
+		"allowed_data_recipient_global_metastore_ids": reflect.TypeFor[types.String](),
+		"ip_access_list":                              reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs":                          reflect.TypeFor[SecurablePropertiesKvPairs](),
+		"tokens":                                      reflect.TypeFor[RecipientTokenInfo](),
 	}
 }
 
@@ -4693,26 +5729,30 @@ func (m RecipientInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"activated":                          m.Activated,
-			"activation_url":                     m.ActivationUrl,
-			"authentication_type":                m.AuthenticationType,
-			"cloud":                              m.Cloud,
-			"comment":                            m.Comment,
-			"created_at":                         m.CreatedAt,
-			"created_by":                         m.CreatedBy,
-			"data_recipient_global_metastore_id": m.DataRecipientGlobalMetastoreId,
-			"expiration_time":                    m.ExpirationTime,
-			"id":                                 m.Id,
-			"ip_access_list":                     m.IpAccessList,
-			"metastore_id":                       m.MetastoreId,
-			"name":                               m.Name,
-			"owner":                              m.Owner,
-			"properties_kvpairs":                 m.PropertiesKvpairs,
-			"region":                             m.Region,
-			"sharing_code":                       m.SharingCode,
-			"tokens":                             m.Tokens,
-			"updated_at":                         m.UpdatedAt,
-			"updated_by":                         m.UpdatedBy,
+			"activated":                m.Activated,
+			"activation_url":           m.ActivationUrl,
+			"allowed_acceptance_types": m.AllowedAcceptanceTypes,
+			"allowed_data_recipient_global_metastore_ids": m.AllowedDataRecipientGlobalMetastoreIds,
+			"authentication_type":                         m.AuthenticationType,
+			"cloud":                                       m.Cloud,
+			"comment":                                     m.Comment,
+			"created_at":                                  m.CreatedAt,
+			"created_by":                                  m.CreatedBy,
+			"data_recipient_global_metastore_id":          m.DataRecipientGlobalMetastoreId,
+			"email":                                       m.Email,
+			"expiration_time":                             m.ExpirationTime,
+			"id":                                          m.Id,
+			"ip_access_list":                              m.IpAccessList,
+			"metastore_id":                                m.MetastoreId,
+			"name":                                        m.Name,
+			"owner":                                       m.Owner,
+			"properties_kvpairs":                          m.PropertiesKvpairs,
+			"region":                                      m.Region,
+			"secure_connect_enablement":                   m.SecureConnectEnablement,
+			"sharing_code":                                m.SharingCode,
+			"tokens":                                      m.Tokens,
+			"updated_at":                                  m.UpdatedAt,
+			"updated_by":                                  m.UpdatedBy,
 		})
 }
 
@@ -4720,14 +5760,21 @@ func (m RecipientInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 func (m RecipientInfo) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"activated":                          types.BoolType,
-			"activation_url":                     types.StringType,
+			"activated":      types.BoolType,
+			"activation_url": types.StringType,
+			"allowed_acceptance_types": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"allowed_data_recipient_global_metastore_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 			"authentication_type":                types.StringType,
 			"cloud":                              types.StringType,
 			"comment":                            types.StringType,
 			"created_at":                         types.Int64Type,
 			"created_by":                         types.StringType,
 			"data_recipient_global_metastore_id": types.StringType,
+			"email":                              types.StringType,
 			"expiration_time":                    types.Int64Type,
 			"id":                                 types.StringType,
 			"ip_access_list":                     IpAccessList{}.Type(ctx),
@@ -4736,6 +5783,7 @@ func (m RecipientInfo) Type(ctx context.Context) attr.Type {
 			"owner":                              types.StringType,
 			"properties_kvpairs":                 SecurablePropertiesKvPairs{}.Type(ctx),
 			"region":                             types.StringType,
+			"secure_connect_enablement":          types.StringType,
 			"sharing_code":                       types.StringType,
 			"tokens": basetypes.ListType{
 				ElemType: RecipientTokenInfo{}.Type(ctx),
@@ -4744,6 +5792,58 @@ func (m RecipientInfo) Type(ctx context.Context) attr.Type {
 			"updated_by": types.StringType,
 		},
 	}
+}
+
+// GetAllowedAcceptanceTypes returns the value of the AllowedAcceptanceTypes field in RecipientInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RecipientInfo) GetAllowedAcceptanceTypes(ctx context.Context) ([]types.String, bool) {
+	if m.AllowedAcceptanceTypes.IsNull() || m.AllowedAcceptanceTypes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.AllowedAcceptanceTypes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowedAcceptanceTypes sets the value of the AllowedAcceptanceTypes field in RecipientInfo.
+func (m *RecipientInfo) SetAllowedAcceptanceTypes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_acceptance_types"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowedAcceptanceTypes = types.ListValueMust(t, vs)
+}
+
+// GetAllowedDataRecipientGlobalMetastoreIds returns the value of the AllowedDataRecipientGlobalMetastoreIds field in RecipientInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RecipientInfo) GetAllowedDataRecipientGlobalMetastoreIds(ctx context.Context) ([]types.String, bool) {
+	if m.AllowedDataRecipientGlobalMetastoreIds.IsNull() || m.AllowedDataRecipientGlobalMetastoreIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.AllowedDataRecipientGlobalMetastoreIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowedDataRecipientGlobalMetastoreIds sets the value of the AllowedDataRecipientGlobalMetastoreIds field in RecipientInfo.
+func (m *RecipientInfo) SetAllowedDataRecipientGlobalMetastoreIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_data_recipient_global_metastore_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowedDataRecipientGlobalMetastoreIds = types.ListValueMust(t, vs)
 }
 
 // GetIpAccessList returns the value of the IpAccessList field in RecipientInfo as
@@ -4959,6 +6059,107 @@ func (m RecipientTokenInfo) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Requests an on-demand Global Distribution refresh for a share the caller can
+// update. Returns after acceptance without waiting for the refresh to finish.
+// Rate limited per share.
+type RefreshShareGlobalDistributionRequest struct {
+	// The resource name of the share, in the format shares/{share_name}.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *RefreshShareGlobalDistributionRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshShareGlobalDistributionRequest) {
+}
+
+func (to *RefreshShareGlobalDistributionRequest) SyncFieldsDuringRead(ctx context.Context, from RefreshShareGlobalDistributionRequest) {
+}
+
+func (m RefreshShareGlobalDistributionRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshShareGlobalDistributionRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshShareGlobalDistributionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshShareGlobalDistributionRequest
+// only implements ToObjectValue() and Type().
+func (m RefreshShareGlobalDistributionRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshShareGlobalDistributionRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+// Acknowledges submission of an asynchronous Global Distribution refresh.
+type RefreshShareGlobalDistributionResponse struct {
+	// Whether the refresh was accepted. The refresh runs asynchronously in the
+	// background; this response carries no per-region or per-table result.
+	Accepted types.Bool `tfsdk:"accepted"`
+}
+
+func (to *RefreshShareGlobalDistributionResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshShareGlobalDistributionResponse) {
+}
+
+func (to *RefreshShareGlobalDistributionResponse) SyncFieldsDuringRead(ctx context.Context, from RefreshShareGlobalDistributionResponse) {
+}
+
+func (m RefreshShareGlobalDistributionResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["accepted"] = attrs["accepted"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshShareGlobalDistributionResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshShareGlobalDistributionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshShareGlobalDistributionResponse
+// only implements ToObjectValue() and Type().
+func (m RefreshShareGlobalDistributionResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"accepted": m.Accepted,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshShareGlobalDistributionResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"accepted": types.BoolType,
+		},
+	}
+}
+
 type RegisteredModelAlias struct {
 	// Name of the alias.
 	AliasName types.String `tfsdk:"alias_name"`
@@ -5124,10 +6325,11 @@ func (m RetrieveTokenResponse) Type(ctx context.Context) attr.Type {
 }
 
 type RotateRecipientToken struct {
-	// The expiration time of the bearer token in ISO 8601 format. This will set
-	// the expiration_time of existing token only to a smaller timestamp, it
-	// cannot extend the expiration_time. Use 0 to expire the existing token
-	// immediately, negative number will return an error.
+	// Number of seconds from now after which the existing bearer token expires.
+	// The rotation can only move the expiration_time of the existing token
+	// earlier, and a value that would extend it returns an error. Use 0 to
+	// expire the existing token immediately. A negative number returns an
+	// error.
 	ExistingTokenExpireInSeconds types.Int64 `tfsdk:"existing_token_expire_in_seconds"`
 	// The name of the Recipient.
 	Name types.String `tfsdk:"-"`
@@ -5207,7 +6409,7 @@ func (m SecurablePropertiesKvPairs) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m SecurablePropertiesKvPairs) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"properties": reflect.TypeOf(types.String{}),
+		"properties": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -5311,6 +6513,65 @@ func (m Share) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// One cloud region the share is distributed to.
+type ShareGlobalDistributionRegion struct {
+	// Cloud of the region, for example "aws".
+	Cloud types.String `tfsdk:"cloud"`
+	// Cloud region, for example "us-west-2".
+	Region types.String `tfsdk:"region"`
+}
+
+func (to *ShareGlobalDistributionRegion) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ShareGlobalDistributionRegion) {
+}
+
+func (to *ShareGlobalDistributionRegion) SyncFieldsDuringRead(ctx context.Context, from ShareGlobalDistributionRegion) {
+}
+
+func (m ShareGlobalDistributionRegion) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["cloud"] = attrs["cloud"].SetComputed()
+	attrs["region"] = attrs["region"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ShareGlobalDistributionRegion.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ShareGlobalDistributionRegion) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ShareGlobalDistributionRegion
+// only implements ToObjectValue() and Type().
+func (m ShareGlobalDistributionRegion) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"cloud":  m.Cloud,
+			"region": m.Region,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ShareGlobalDistributionRegion) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"cloud":  types.StringType,
+			"region": types.StringType,
+		},
+	}
+}
+
+// A share is a named collection of data and AI assets from a single Unity
+// Catalog metastore that a provider makes available to recipients through Delta
+// Sharing. A share is created empty; tables, views, volumes, models, notebook
+// files, or whole schemas are added to it with **update**, and recipients are
+// granted access to it through share permissions.
 type ShareInfo struct {
 	// User-provided free-form text description.
 	Comment types.String `tfsdk:"comment"`
@@ -5325,9 +6586,12 @@ type ShareInfo struct {
 	// Username of current owner of share.
 	Owner          types.String `tfsdk:"owner"`
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
-	// Storage Location URL (full path) for the share.
+	// Full storage path, derived from `storage_root`, where the share's
+	// notebook files are stored.
 	StorageLocation types.String `tfsdk:"storage_location"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
 	// Time at which this share was updated, in epoch milliseconds.
 	UpdatedAt types.Int64 `tfsdk:"updated_at"`
@@ -5409,7 +6673,7 @@ func (m ShareInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m ShareInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object": reflect.TypeOf(SharedDataObject{}),
+		"object": reflect.TypeFor[SharedDataObject](),
 	}
 }
 
@@ -5612,7 +6876,7 @@ func (m ShareToPrivilegeAssignment) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ShareToPrivilegeAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -5672,7 +6936,9 @@ type SharedDataObject struct {
 	AddedAt types.Int64 `tfsdk:"added_at"`
 	// Username of the sharer.
 	AddedBy types.String `tfsdk:"added_by"`
-	// Whether to enable cdf or indicate if cdf is enabled on the shared object.
+	// Whether to share the table's change data feed (CDF) with recipients.
+	// Requires change data feed to be enabled on the source table, and
+	// implicitly enables history sharing. Only applies to tables.
 	CdfEnabled          types.Bool `tfsdk:"cdf_enabled"`
 	EffectiveCdfEnabled types.Bool `tfsdk:"effective_cdf_enabled"`
 	// A user-provided comment when adding the data object to the share.
@@ -5681,17 +6947,25 @@ type SharedDataObject struct {
 	// NOTEBOOK_FILE. This should be base64 encoded. Required for adding a
 	// NOTEBOOK_FILE, optional for updating, ignored for other types.
 	Content types.String `tfsdk:"content"`
-	// The type of the data object.
+	// The type of the data object. One of **TABLE**, **VIEW**,
+	// **MATERIALIZED_VIEW**, **STREAMING_TABLE**, **FOREIGN_TABLE**,
+	// **SCHEMA**, **VOLUME**, **MODEL**, **FUNCTION**, **FEATURE_SPEC**, or
+	// **NOTEBOOK_FILE**. Defaults to **TABLE** when omitted.
 	DataObjectType types.String `tfsdk:"data_object_type"`
-	// Whether to enable or disable sharing of data history. If not specified,
-	// the default is **DISABLED**.
+	// Whether to share the table's history, which lets recipients run time
+	// travel queries and streaming reads against it. When a **TABLE** is added
+	// without this field or `cdf_enabled`, history sharing is **ENABLED** by
+	// default; otherwise the default is **DISABLED**.
 	HistoryDataSharingStatus          types.String `tfsdk:"history_data_sharing_status"`
 	EffectiveHistoryDataSharingStatus types.String `tfsdk:"effective_history_data_sharing_status"`
 	// A fully qualified name that uniquely identifies a data object. For
 	// example, a table's fully qualified name is in the format of
-	// `<catalog>.<schema>.<table>`,
+	// `<catalog>.<schema>.<table>`, a schema's is `<catalog>.<schema>`, a
+	// volume's, model's, or function's is `<catalog>.<schema>.<object_name>`,
+	// and a notebook file's is its workspace path.
 	Name types.String `tfsdk:"name"`
-	// Array of partitions for the shared data.
+	// Array of partitions for the shared data. Only rows that belong to at
+	// least one of the listed partitions are shared. Only applies to tables.
 	Partitions types.List `tfsdk:"partition"`
 	// A user-provided alias name for table-like data objects within the share.
 	//
@@ -5728,14 +7002,18 @@ type SharedDataObject struct {
 	// NOTE: The start_version should be <= the `current` version of the object.
 	StartVersion          types.Int64 `tfsdk:"start_version"`
 	EffectiveStartVersion types.Int64 `tfsdk:"effective_start_version"`
-	// One of: **ACTIVE**, **PERMISSION_DENIED**.
+	// Sharing status of the data object. **ACTIVE** means the object is being
+	// shared with recipients without issues; **PERMISSION_DENIED** means the
+	// share owner has lost access to the object, so it is not being shared with
+	// recipients.
 	Status types.String `tfsdk:"status"`
 	// A user-provided alias name for non-table data objects within the share.
 	//
 	// Use this field for non-table objects (for example: VOLUME, MODEL,
-	// NOTEBOOK_FILE, FUNCTION). For table-like objects (for example: TABLE,
-	// VIEW, MATERIALIZED_VIEW, STREAMING_TABLE, FOREIGN_TABLE), use `shared_as`
-	// instead.
+	// NOTEBOOK_FILE, FUNCTION).
+	//
+	// For table-like objects (for example: TABLE, VIEW, MATERIALIZED_VIEW,
+	// STREAMING_TABLE, FOREIGN_TABLE), use `shared_as` instead.
 	//
 	// Important: For table-like objects, this field must be omitted entirely.
 	//
@@ -5744,9 +7022,11 @@ type SharedDataObject struct {
 	// `<schema_name>.<function_name>` (e.g., "udf_schema.calculate_tax") - For
 	// MODEL: Must be a 2-part name `<schema_name>.<model_name>` (e.g.,
 	// "models.prediction_model") - For NOTEBOOK_FILE: Should be the notebook
-	// file name (e.g., "analysis_notebook.py") - All names must contain only
-	// alphanumeric characters and underscores - No periods, spaces, forward
-	// slashes, or control characters are allowed within each part
+	// file name (e.g., "analysis_notebook.py")
+	//
+	// - All names must contain only alphanumeric characters and underscores -
+	// No periods, spaces, forward slashes, or control characters are allowed
+	// within each part
 	//
 	// Behavior: - If not provided, the service automatically generates the
 	// alias from the object's original name - If you don't want to specify this
@@ -5755,9 +7035,10 @@ type SharedDataObject struct {
 	// within the share
 	//
 	// Examples: - Valid for VOLUME: "data_schema.training_data" - Valid for
-	// FUNCTION: "analytics.calculate_revenue" - Invalid:
-	// "catalog.data_schema.training_data" (3 parts not allowed for volumes) -
-	// Invalid: "data-schema.training-data" (hyphens not allowed)
+	// FUNCTION: "analytics.calculate_revenue"
+	//
+	// - Invalid: "catalog.data_schema.training_data" (3 parts not allowed for
+	// volumes) - Invalid: "data-schema.training-data" (hyphens not allowed)
 	StringSharedAs          types.String `tfsdk:"string_shared_as"`
 	EffectiveStringSharedAs types.String `tfsdk:"effective_string_shared_as"`
 }
@@ -5867,7 +7148,7 @@ func (m SharedDataObject) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SharedDataObject) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"partition": reflect.TypeOf(Partition{}),
+		"partition": reflect.TypeFor[Partition](),
 	}
 }
 
@@ -5949,10 +7230,11 @@ func (m *SharedDataObject) SetPartitions(ctx context.Context, v []Partition) {
 }
 
 type SharedDataObjectUpdate struct {
-	// One of: **ADD**, **REMOVE**, **UPDATE**.
+	// One of: **ADD**, **REMOVE**, **UPDATE**. **ADD** adds the data object to
+	// the share, **REMOVE** removes it, and **UPDATE** changes the properties
+	// of a data object that is already in the share.
 	Action types.String `tfsdk:"action"`
-	// The data object that is being added, removed, or updated. The maximum
-	// number update data objects allowed is a 100.
+	// The data object that is being added, removed, or updated.
 	DataObject types.Object `tfsdk:"data_object"`
 }
 
@@ -5995,7 +7277,7 @@ func (m SharedDataObjectUpdate) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SharedDataObjectUpdate) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_object": reflect.TypeOf(SharedDataObject{}),
+		"data_object": reflect.TypeFor[SharedDataObject](),
 	}
 }
 
@@ -6107,6 +7389,95 @@ func (m SharesListRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// An agent skill shared through a Delta Sharing share, as served to a
+// recipient.
+type Skill struct {
+	// The name from the skill bundle frontmatter, which may differ from the
+	// resource name.
+	BundleName types.String `tfsdk:"bundle_name"`
+	// The comment of the skill.
+	Comment types.String `tfsdk:"comment"`
+	// The bundle description parsed from the skill bundle's SKILL.md
+	// frontmatter.
+	Description types.String `tfsdk:"description"`
+	// The shared-object ID that recipients match replicas on. For a skill
+	// shared through its schema, which has no shared-object row, this is
+	// derived from the shared schema and the skill.
+	Id types.String `tfsdk:"id"`
+	// The name of the skill.
+	Name types.String `tfsdk:"name"`
+	// The name of the schema that the skill belongs to.
+	Schema types.String `tfsdk:"schema"`
+	// The name of the share that the skill belongs to.
+	Share types.String `tfsdk:"share"`
+	// The id of the share that the skill belongs to.
+	ShareId types.String `tfsdk:"share_id"`
+}
+
+func (to *Skill) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Skill) {
+}
+
+func (to *Skill) SyncFieldsDuringRead(ctx context.Context, from Skill) {
+}
+
+func (m Skill) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["bundle_name"] = attrs["bundle_name"].SetOptional()
+	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["description"] = attrs["description"].SetOptional()
+	attrs["id"] = attrs["id"].SetOptional()
+	attrs["name"] = attrs["name"].SetOptional()
+	attrs["schema"] = attrs["schema"].SetOptional()
+	attrs["share"] = attrs["share"].SetOptional()
+	attrs["share_id"] = attrs["share_id"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Skill.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Skill) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Skill
+// only implements ToObjectValue() and Type().
+func (m Skill) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"bundle_name": m.BundleName,
+			"comment":     m.Comment,
+			"description": m.Description,
+			"id":          m.Id,
+			"name":        m.Name,
+			"schema":      m.Schema,
+			"share":       m.Share,
+			"share_id":    m.ShareId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Skill) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"bundle_name": types.StringType,
+			"comment":     types.StringType,
+			"description": types.StringType,
+			"id":          types.StringType,
+			"name":        types.StringType,
+			"schema":      types.StringType,
+			"share":       types.StringType,
+			"share_id":    types.StringType,
+		},
+	}
+}
+
 type Table struct {
 	// The comment of the table.
 	Comment types.String `tfsdk:"comment"`
@@ -6194,7 +7565,7 @@ func (m Table) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuil
 // SDK values.
 func (m Table) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 
@@ -6336,21 +7707,38 @@ type UpdateRecipient struct {
 	Comment types.String `tfsdk:"comment"`
 	// Expiration timestamp of the token, in epoch milliseconds.
 	ExpirationTime types.Int64 `tfsdk:"expiration_time"`
-	// [Create,Update:IGN] common - id of the recipient
+	// Unique identifier of the recipient.
 	Id types.String `tfsdk:"id"`
-	// IP Access List
+	// IP addresses from which a recipient with the **TOKEN** or
+	// **OIDC_FEDERATION** authentication type can access shared data. For a
+	// **TOKEN** recipient, the list also restricts where the token can be
+	// activated. Access is allowed from any IP address when the list is not
+	// set. On update, the provided list replaces the existing one, and an empty
+	// list removes the restriction. The list cannot be set when the
+	// __authentication_type__ is **DATABRICKS**.
 	IpAccessList types.Object `tfsdk:"ip_access_list"`
 	// Name of the recipient.
 	Name types.String `tfsdk:"-"`
 	// New name for the recipient. .
 	NewName types.String `tfsdk:"new_name"`
-	// Username of the recipient owner.
+	// Username of the recipient owner. When omitted on create, the caller
+	// becomes the owner.
 	Owner types.String `tfsdk:"owner"`
 	// Recipient properties as map of string key-value pairs. When provided in
 	// update request, the specified properties will override the existing
 	// properties. To add and remove properties, one would need to perform a
 	// read-modify-write.
 	PropertiesKvpairs types.Object `tfsdk:"properties_kvpairs"`
+	// The recipient-level SecureConnect setting. Share-level settings can
+	// override it. If unset at creation and the metastore's
+	// `delta_sharing_secure_connect_enablement` is `NEW_RECIPIENTS_ENABLED`, it
+	// is set to `ENABLED`; otherwise it stays unset, which means disabled.
+	// Clean room recipients are created without it and follow the metastore's
+	// `clean_room_secure_connect_enablement`; setting `ENABLED` later opts a
+	// clean room recipient in, but `DISABLED` does not opt it out. Has no
+	// effect, and is returned unset, for accounts where this setting is not
+	// supported.
+	SecureConnectEnablement types.String `tfsdk:"secure_connect_enablement"`
 }
 
 func (to *UpdateRecipient) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateRecipient) {
@@ -6401,6 +7789,7 @@ func (m UpdateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 	attrs["new_name"] = attrs["new_name"].SetOptional()
 	attrs["owner"] = attrs["owner"].SetOptional()
 	attrs["properties_kvpairs"] = attrs["properties_kvpairs"].SetOptional()
+	attrs["secure_connect_enablement"] = attrs["secure_connect_enablement"].SetOptional()
 	attrs["name"] = attrs["name"].SetRequired()
 
 	return attrs
@@ -6415,8 +7804,8 @@ func (m UpdateRecipient) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m UpdateRecipient) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"ip_access_list":     reflect.TypeOf(IpAccessList{}),
-		"properties_kvpairs": reflect.TypeOf(SecurablePropertiesKvPairs{}),
+		"ip_access_list":     reflect.TypeFor[IpAccessList](),
+		"properties_kvpairs": reflect.TypeFor[SecurablePropertiesKvPairs](),
 	}
 }
 
@@ -6427,14 +7816,15 @@ func (m UpdateRecipient) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"comment":            m.Comment,
-			"expiration_time":    m.ExpirationTime,
-			"id":                 m.Id,
-			"ip_access_list":     m.IpAccessList,
-			"name":               m.Name,
-			"new_name":           m.NewName,
-			"owner":              m.Owner,
-			"properties_kvpairs": m.PropertiesKvpairs,
+			"comment":                   m.Comment,
+			"expiration_time":           m.ExpirationTime,
+			"id":                        m.Id,
+			"ip_access_list":            m.IpAccessList,
+			"name":                      m.Name,
+			"new_name":                  m.NewName,
+			"owner":                     m.Owner,
+			"properties_kvpairs":        m.PropertiesKvpairs,
+			"secure_connect_enablement": m.SecureConnectEnablement,
 		})
 }
 
@@ -6442,14 +7832,15 @@ func (m UpdateRecipient) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 func (m UpdateRecipient) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"comment":            types.StringType,
-			"expiration_time":    types.Int64Type,
-			"id":                 types.StringType,
-			"ip_access_list":     IpAccessList{}.Type(ctx),
-			"name":               types.StringType,
-			"new_name":           types.StringType,
-			"owner":              types.StringType,
-			"properties_kvpairs": SecurablePropertiesKvPairs{}.Type(ctx),
+			"comment":                   types.StringType,
+			"expiration_time":           types.Int64Type,
+			"id":                        types.StringType,
+			"ip_access_list":            IpAccessList{}.Type(ctx),
+			"name":                      types.StringType,
+			"new_name":                  types.StringType,
+			"owner":                     types.StringType,
+			"properties_kvpairs":        SecurablePropertiesKvPairs{}.Type(ctx),
+			"secure_connect_enablement": types.StringType,
 		},
 	}
 }
@@ -6514,9 +7905,12 @@ type UpdateShare struct {
 	// Username of current owner of share.
 	Owner          types.String `tfsdk:"owner"`
 	EffectiveOwner types.String `tfsdk:"effective_owner"`
-	// Storage root URL for the share.
+	// Cloud storage path, within an external location, under which the share
+	// stores the notebook files added to it. When unset, notebook files are
+	// stored under the metastore root storage location.
 	StorageRoot types.String `tfsdk:"storage_root"`
-	// Array of shared data object updates.
+	// Array of shared data object updates. The server limits how many updates a
+	// single request can contain.
 	Updates types.List `tfsdk:"updates"`
 }
 
@@ -6590,7 +7984,7 @@ func (m UpdateShare) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m UpdateShare) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"updates": reflect.TypeOf(SharedDataObjectUpdate{}),
+		"updates": reflect.TypeFor[SharedDataObjectUpdate](),
 	}
 }
 
@@ -6723,7 +8117,7 @@ func (m UpdateSharePermissions) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateSharePermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"changes": reflect.TypeOf(PermissionsChange{}),
+		"changes": reflect.TypeFor[PermissionsChange](),
 	}
 }
 
@@ -6842,7 +8236,7 @@ func (m UpdateSharePermissionsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m UpdateSharePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"privilege_assignments": reflect.TypeOf(PrivilegeAssignment{}),
+		"privilege_assignments": reflect.TypeFor[PrivilegeAssignment](),
 	}
 }
 
@@ -6977,7 +8371,7 @@ func (m Volume) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Volume) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(catalog_tf.TagKeyValue{}),
+		"tags": reflect.TypeFor[catalog_tf.TagKeyValue](),
 	}
 }
 

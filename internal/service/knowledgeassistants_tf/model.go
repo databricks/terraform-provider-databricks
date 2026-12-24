@@ -70,7 +70,7 @@ func (m CreateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -164,7 +164,7 @@ func (m CreateKnowledgeAssistantRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateKnowledgeAssistantRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -259,7 +259,7 @@ func (m CreateKnowledgeSourceRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateKnowledgeSourceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 
@@ -457,21 +457,23 @@ func (m DeleteKnowledgeSourceRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// An example associated with a Knowledge Assistant. Contains a question and
-// guidelines for how the assistant should respond.
+// An example associated with a Knowledge Assistant. An example is a sample
+// question with guidelines for answering it. The assistant uses its examples to
+// steer how it answers matching questions.
 type Example struct {
 	// Timestamp when this example was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId types.String `tfsdk:"example_id"`
-	// Guidelines for answering the question. Optional — examples may be
-	// created with just a question; the front-end form does not require
-	// guidelines.
+	// Guidelines for answering the question. Guidelines are optional: an
+	// example can be created with just a question.
 	Guidelines types.List `tfsdk:"guidelines"`
-	// Full resource name:
-	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// knowledge-assistants/{knowledge_assistant_id}/examples/{example_id} The
+	// server assigns the name when the example is created.
 	Name types.String `tfsdk:"name"`
-	// The example question.
+	// The sample question the example teaches the assistant to answer.
 	Question types.String `tfsdk:"question"`
 	// Timestamp when this example was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
@@ -515,7 +517,7 @@ func (m Example) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Example) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"guidelines": reflect.TypeOf(types.String{}),
+		"guidelines": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -841,7 +843,7 @@ func (m GetKnowledgeAssistantPermissionLevelsResponse) ApplySchemaCustomizations
 // SDK values.
 func (m GetKnowledgeAssistantPermissionLevelsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(KnowledgeAssistantPermissionsDescription{}),
+		"permission_levels": reflect.TypeFor[KnowledgeAssistantPermissionsDescription](),
 	}
 }
 
@@ -1346,7 +1348,7 @@ func (m KnowledgeAssistantAccessControlResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m KnowledgeAssistantAccessControlResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(KnowledgeAssistantPermission{}),
+		"all_permissions": reflect.TypeFor[KnowledgeAssistantPermission](),
 	}
 }
 
@@ -1449,7 +1451,7 @@ func (m KnowledgeAssistantPermission) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m KnowledgeAssistantPermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1573,7 +1575,7 @@ func (m KnowledgeAssistantPermissions) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m KnowledgeAssistantPermissions) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlResponse{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlResponse](),
 	}
 }
 
@@ -1746,7 +1748,7 @@ func (m KnowledgeAssistantPermissionsRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m KnowledgeAssistantPermissionsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(KnowledgeAssistantAccessControlRequest{}),
+		"access_control_list": reflect.TypeFor[KnowledgeAssistantAccessControlRequest](),
 	}
 }
 
@@ -1800,10 +1802,11 @@ func (m *KnowledgeAssistantPermissionsRequest) SetAccessControlList(ctx context.
 	m.AccessControlList = types.ListValueMust(t, vs)
 }
 
-// KnowledgeSource represents a source of knowledge for the KnowledgeAssistant.
-// Used in create/update requests and returned in Get/List responses. Note:
-// REQUIRED annotations below represent create-time requirements. For updates,
-// required fields are determined by the update mask.
+// A source of knowledge that a Knowledge Assistant uses to answer questions.
+// The supported source types are a Vector Search index, a Unity Catalog volume
+// path containing files, and a Unity Catalog table containing file content. The
+// REQUIRED annotations on the fields describe create-time requirements; for
+// updates, the fields listed in update_mask determine what changes.
 type KnowledgeSource struct {
 	// Timestamp when this knowledge source was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
@@ -1815,25 +1818,28 @@ type KnowledgeSource struct {
 	// creating a Knowledge Source. When updating a Knowledge Source, optional
 	// unless included in update_mask.
 	DisplayName types.String `tfsdk:"display_name"`
-
+	// Specification for a Unity Catalog table that contains file content.
 	FileTable types.Object `tfsdk:"file_table"`
-
+	// Specification for a Unity Catalog volume path that contains files.
 	Files types.Object `tfsdk:"files"`
-
+	// The ID of the knowledge source. It is the last segment of `name`.
 	Id types.String `tfsdk:"id"`
-
+	// Specification for a Vector Search index source.
 	Index types.Object `tfsdk:"index"`
-	// Timestamp representing the cutoff before which content in this knowledge
-	// source is being ingested.
+	// The ingestion cutoff: the timestamp through which content in this
+	// knowledge source has been ingested. The server sets this field as
+	// ingestion progresses; it is not the time the source was created.
 	KnowledgeCutoffTime timetypes.RFC3339 `tfsdk:"knowledge_cutoff_time"`
 	// Full resource name:
 	// knowledge-assistants/{knowledge_assistant_id}/knowledge-sources/{knowledge_source_id}
 	Name types.String `tfsdk:"name"`
-	// The type of the source: "index", "files", or "file_table". Required when
-	// creating a Knowledge Source. When updating a Knowledge Source, this field
-	// is ignored.
+	// The type of the source: "index", "files", or "file_table". It must match
+	// the spec field that is set in the same request. Required when creating a
+	// Knowledge Source. When updating a Knowledge Source, this field is
+	// ignored.
 	SourceType types.String `tfsdk:"source_type"`
-
+	// The ingestion state of the knowledge source. The server sets this field
+	// as it ingests the source's content.
 	State types.String `tfsdk:"state"`
 }
 
@@ -1919,9 +1925,9 @@ func (m KnowledgeSource) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m KnowledgeSource) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_table": reflect.TypeOf(FileTableSpec{}),
-		"files":      reflect.TypeOf(FilesSpec{}),
-		"index":      reflect.TypeOf(IndexSpec{}),
+		"file_table": reflect.TypeFor[FileTableSpec](),
+		"files":      reflect.TypeFor[FilesSpec](),
+		"index":      reflect.TypeFor[IndexSpec](),
 	}
 }
 
@@ -2169,7 +2175,7 @@ func (m ListExamplesResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListExamplesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"examples": reflect.TypeOf(Example{}),
+		"examples": reflect.TypeFor[Example](),
 	}
 }
 
@@ -2347,7 +2353,7 @@ func (m ListKnowledgeAssistantsResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListKnowledgeAssistantsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistants": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistants": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -2402,8 +2408,13 @@ func (m *ListKnowledgeAssistantsResponse) SetKnowledgeAssistants(ctx context.Con
 }
 
 type ListKnowledgeSourcesRequest struct {
+	// The maximum number of knowledge sources to return. If unspecified, at
+	// most 100 knowledge sources will be returned. The maximum value is 100;
+	// values above 100 will be coerced to 100.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// A page token, received from a previous `ListKnowledgeSources` call.
+	// Provide this to retrieve the subsequent page. If unspecified, the first
+	// page will be returned.
 	PageToken types.String `tfsdk:"-"`
 	// Parent resource to list from. Format:
 	// knowledge-assistants/{knowledge_assistant_id}
@@ -2461,7 +2472,8 @@ func (m ListKnowledgeSourcesRequest) Type(ctx context.Context) attr.Type {
 
 type ListKnowledgeSourcesResponse struct {
 	KnowledgeSources types.List `tfsdk:"knowledge_sources"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -2524,7 +2536,7 @@ func (m ListKnowledgeSourcesResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListKnowledgeSourcesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_sources": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_sources": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 
@@ -2677,7 +2689,7 @@ func (m UpdateExampleRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateExampleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"example": reflect.TypeOf(Example{}),
+		"example": reflect.TypeFor[Example](),
 	}
 }
 
@@ -2785,7 +2797,7 @@ func (m UpdateKnowledgeAssistantRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateKnowledgeAssistantRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_assistant": reflect.TypeOf(KnowledgeAssistant{}),
+		"knowledge_assistant": reflect.TypeFor[KnowledgeAssistant](),
 	}
 }
 
@@ -2893,7 +2905,7 @@ func (m UpdateKnowledgeSourceRequest) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateKnowledgeSourceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"knowledge_source": reflect.TypeOf(KnowledgeSource{}),
+		"knowledge_source": reflect.TypeFor[KnowledgeSource](),
 	}
 }
 

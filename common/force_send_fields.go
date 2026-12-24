@@ -3,10 +3,10 @@ package common
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/databricks/terraform-provider-databricks/internal/tfreflect"
-	"golang.org/x/exp/slices"
 )
 
 // SetForceSendFields adds any fields specified in the `fields` parameter to the ForceSendFields field of the

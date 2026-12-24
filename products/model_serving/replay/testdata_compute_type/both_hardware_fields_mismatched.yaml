@@ -1,0 +1,58 @@
+# Pins that a config whose two hardware fields select different compute fails with the API's
+# error, rather than the provider dropping workload_type and the plan showing drift.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+  - https://example.databricks.com/oidc/v1/token
+  workspace_id: '12345'
+steps:
+- name: create
+  config: |
+    resource "databricks_model_serving" "endpoint" {
+      name = "tf-replay-hardware-mismatch"
+      config {
+        served_entities {
+          name                  = "a"
+          entity_name           = "main.default.replay_a"
+          entity_version        = "1"
+          workload_size         = "Small"
+          scale_to_zero_enabled = true
+          workload_type         = "GPU_LARGE"
+          compute_type          = "GPU_1xA10"
+        }
+      }
+    }
+  expect_error: Served entity 'a' sets workload_type 'GPU_LARGE' and compute_type 'GPU_1xA10'
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/serving-endpoints
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          name: tf-replay-hardware-mismatch
+          config:
+            served_entities:
+            - entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              workload_type: GPU_LARGE
+              compute_type: GPU_1xA10
+    response:
+      status: 400
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          error_code: INVALID_PARAMETER_VALUE
+          message: Served entity 'a' sets workload_type 'GPU_LARGE' and compute_type 'GPU_1xA10', which select different compute
+            on AWS. Set one of them, or set both to matching values.
+destroy:
+  calls: []

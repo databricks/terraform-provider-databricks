@@ -118,6 +118,9 @@ func TestLoadLiveDefinitionRejectsFixtureFeatures(t *testing.T) {
 		{name: "ordered calls", extra: "enforce_call_order: true\n", want: "enforce_call_order"},
 		{name: "host metadata", extra: "host_metadata:\n  workspace_id: \"1\"\n", want: "host_metadata"},
 		{name: "recording setup", extra: "recording:\n  environment_template: 'provider \"databricks\" {}'\n", want: "recording"},
+		{name: "named hosts", extra: "hosts:\n  account: {url: https://accounts.cloud.databricks.com}\n", want: "hosts"},
+		{name: "auth", extra: "auth: {type: basic, username: u, password: p}\n", want: "auth"},
+		{name: "environment", extra: "environment: {}\n", want: "environment"},
 		{name: "several", extra: "enforce_call_order: true\ndestroy:\n" + call, want: "enforce_call_order, destroy calls"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

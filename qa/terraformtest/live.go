@@ -59,7 +59,8 @@ type LiveTarget struct {
 // After an unexpected failure, the testing framework's own cleanup destroys with
 // the failed step's configuration instead, as in replay. HTTP
 // calls are not checked, so a journey that lists calls, an initial state,
-// host metadata, recording setup or ordered calls fails before any request.
+// host metadata, named hosts, auth, an environment, recording setup or ordered
+// calls fails before any request.
 // Each run passes a fresh execution ID as the tf_test_execution_id variable.
 // A released provider also rejects input files and implementation selection,
 // and a step's own required_providers that names another build, before init.

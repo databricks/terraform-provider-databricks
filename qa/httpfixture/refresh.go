@@ -13,7 +13,7 @@ import (
 // Unmatched annotations fail refresh instead of being silently lost.
 // It also carries absence checks, as preserveAbsenceChecks describes.
 func PreserveMatchers(calls, previous []Call) error {
-	compiled, err := compileCalls(previous)
+	compiled, err := compileCalls(previous, hostNames{})
 	if err != nil {
 		return err
 	}
@@ -61,7 +61,8 @@ func refreshedAnnotation(req *http.Request, body requestBody, previous []exchang
 		for key := range old.call.Request.Headers {
 			keep[http.CanonicalHeaderKey(key)] = true
 		}
-		if hasMatchers(old.call.Request.Matchers) && old.matches(req, body) &&
+		// Recording rejects named hosts, so every refreshed call is on the unnamed host.
+		if hasMatchers(old.call.Request.Matchers) && old.matches(req, "", body) &&
 			(selected == -1 || retained[selected] && !retained[j]) {
 			selected = j
 		}
@@ -190,7 +191,7 @@ func (e *exchange) matchesCaptured(c capturedCall, relaxed bool) bool {
 		}
 		req = &copied
 	}
-	return e.matches(req, c.body)
+	return e.matches(req, "", c.body)
 }
 
 // sharedAbsence keeps the absence checks of every old call with the request's
@@ -218,7 +219,7 @@ func (e *exchange) absentHeaders() []string {
 	var keys []string
 	for key, value := range e.call.Request.Headers {
 		key = http.CanonicalHeaderKey(key)
-		if _, overridden := e.matchers.Headers[key]; value == "" && !overridden {
+		if _, overridden := e.matchers.headers[key]; value == "" && !overridden {
 			keys = append(keys, key)
 		}
 	}

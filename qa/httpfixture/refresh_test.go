@@ -9,7 +9,7 @@ import (
 func TestRefreshPreservesMatchersAcrossInterleavingAndRepeatedCalls(t *testing.T) {
 	old := Call{Request: Request{Method: "POST", Path: "/items", Query: map[string][]string{"request_id": {"old"}},
 		Body: &Body{JSON: map[string]any{"name": "old"}}, Matchers: Matchers{
-			Query: map[string]Matcher{"request_id": AnyString}, Headers: map[string]Matcher{"X-Request-ID": AnyString},
+			Query: map[string]Matcher{"request_id": {Type: AnyString}}, Headers: map[string]Matcher{"X-Request-ID": {Type: AnyString}},
 			JSON: []JSONMatcher{{Path: []any{"name"}, Type: AnyString}},
 		}}, Response: Response{Status: 200}}
 	newCall := func() Call {
@@ -34,7 +34,7 @@ func TestRefreshPreservesAbsentHeaders(t *testing.T) {
 		return Call{Request: Request{Method: "GET", Path: "/items", Query: map[string][]string{"name": {name}},
 			Headers: headers, Matchers: matchers}, Response: Response{Status: 200}}
 	}
-	anyRequestID := Matchers{Headers: map[string]Matcher{"X-Request-Id": AnyString}}
+	anyRequestID := Matchers{Headers: map[string]Matcher{"X-Request-Id": {Type: AnyString}}}
 	cases := []struct {
 		name     string
 		previous []Call
@@ -93,25 +93,25 @@ func TestRefreshPreservesAbsentHeaders(t *testing.T) {
 		{
 			name: "an annotated call doesn't take a capture another old call matches as sent",
 			previous: []Call{
-				get("a", map[string]string{"X-Mode": ""}, Matchers{Query: map[string]Matcher{"name": AnyString}}),
+				get("a", map[string]string{"X-Mode": ""}, Matchers{Query: map[string]Matcher{"name": {Type: AnyString}}}),
 				get("a", map[string]string{"X-Mode": "full"}, Matchers{}),
 			},
 			captured: []Call{get("a", map[string]string{"X-Mode": "full"}, Matchers{}), get("a", nil, Matchers{})},
 			want: []Call{
 				get("a", map[string]string{"X-Mode": "full"}, Matchers{}),
-				get("a", map[string]string{"X-Mode": ""}, Matchers{Query: map[string]Matcher{"name": AnyString}}),
+				get("a", map[string]string{"X-Mode": ""}, Matchers{Query: map[string]Matcher{"name": {Type: AnyString}}}),
 			},
 		},
 		{
 			name: "matchers and absence checks come from the same old call",
 			previous: []Call{
 				get("a", map[string]string{"X-A": ""}, Matchers{}),
-				get("any", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": AnyString}}),
+				get("any", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": {Type: AnyString}}}),
 			},
 			captured: []Call{get("a", nil, Matchers{}), get("b", nil, Matchers{})},
 			want: []Call{
-				get("a", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": AnyString}}),
-				get("b", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": AnyString}}),
+				get("a", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": {Type: AnyString}}}),
+				get("b", map[string]string{"X-B": ""}, Matchers{Query: map[string]Matcher{"name": {Type: AnyString}}}),
 			},
 		},
 		{

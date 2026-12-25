@@ -84,7 +84,7 @@ func TestEmptyHeaderExpectationRequiresAbsentHeader(t *testing.T) {
 			// A lowercase key checks that absence is looked up case-insensitively.
 			c.Request.Headers = map[string]string{"x-databricks-workspace-id": tc.expected}
 			if tc.matcher {
-				c.Request.Matchers.Headers = map[string]Matcher{"X-Databricks-Workspace-Id": AnyString}
+				c.Request.Matchers.Headers = map[string]Matcher{"X-Databricks-Workspace-Id": {Type: AnyString}}
 			}
 			h := NewHandler()
 			require.NoError(t, h.StartStep("read", []Call{c}))
@@ -177,7 +177,7 @@ func TestRejectInvalidFixtures(t *testing.T) {
 		{Request: Request{Method: "GET", Path: "/groups", Headers: map[string]string{"host": ""}}, Response: Response{Status: 200}},
 		{Request: Request{Method: "PUT", Path: "/groups", Headers: map[string]string{"Transfer-Encoding": ""}}, Response: Response{Status: 200}},
 		{Request: Request{Method: "PUT", Path: "/groups", Headers: map[string]string{"Trailer": ""}}, Response: Response{Status: 200}},
-		{Request: Request{Method: "GET", Path: "/groups", Matchers: Matchers{Headers: map[string]Matcher{"Host": AnyString}}}, Response: Response{Status: 200}},
+		{Request: Request{Method: "GET", Path: "/groups", Matchers: Matchers{Headers: map[string]Matcher{"Host": {Type: AnyString}}}}, Response: Response{Status: 200}},
 	} {
 		h := NewHandler()
 		require.Error(t, h.SetReusableFixtures([]Call{c}))

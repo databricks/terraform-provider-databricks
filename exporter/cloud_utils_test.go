@@ -121,7 +121,7 @@ func TestIsCompatibleAttribute(t *testing.T) {
 		attrName    string
 		sourceCloud string
 		targetCloud string
-		attrValue   interface{}
+		attrValue   any
 		expected    bool
 	}{
 		{
@@ -185,7 +185,7 @@ func TestIsCompatibleAttribute(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// For ebs_volume_count test, we need to pass additional context
-			additionalData := map[string]interface{}{}
+			additionalData := map[string]any{}
 			if tt.attrName == "ebs_volume_count" {
 				additionalData["ebs_volume_type"] = "GENERAL_PURPOSE_SSD"
 			}
@@ -200,7 +200,7 @@ func TestConvertCloudAttributesBlock(t *testing.T) {
 		name         string
 		sourceCloud  string
 		targetCloud  string
-		sourceAttrs  map[string]interface{}
+		sourceAttrs  map[string]any
 		expectedType string
 		expectedLen  int
 	}{
@@ -208,7 +208,7 @@ func TestConvertCloudAttributesBlock(t *testing.T) {
 			name:        "AWS to Azure conversion",
 			sourceCloud: "aws",
 			targetCloud: "azure",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"availability":         "SPOT",
 				"first_on_demand":      1,
 				"zone_id":              "us-west-2a",                             // not compatible
@@ -221,7 +221,7 @@ func TestConvertCloudAttributesBlock(t *testing.T) {
 			name:        "AWS to GCP with auto zone",
 			sourceCloud: "aws",
 			targetCloud: "gcp",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"availability":     "ON_DEMAND",
 				"first_on_demand":  1,
 				"zone_id":          "auto",
@@ -235,7 +235,7 @@ func TestConvertCloudAttributesBlock(t *testing.T) {
 			name:        "Same cloud returns nil",
 			sourceCloud: "aws",
 			targetCloud: "aws",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"availability": "SPOT",
 			},
 			expectedType: "",
@@ -337,7 +337,7 @@ func TestConvertTopLevelNodeTypes(t *testing.T) {
 			}
 
 			// Create a mock wrapper
-			data := map[string]interface{}{
+			data := map[string]any{
 				"node_type_id":        tt.nodeType,
 				"driver_node_type_id": tt.driverType,
 			}
@@ -359,20 +359,20 @@ func TestConvertTopLevelNodeTypes(t *testing.T) {
 
 // mockWrapper is a simple mock implementation for testing
 type mockWrapper struct {
-	data map[string]interface{}
+	data map[string]any
 	id   string
 }
 
-func (m *mockWrapper) GetOk(key string) (interface{}, bool) {
+func (m *mockWrapper) GetOk(key string) (any, bool) {
 	val, ok := m.data[key]
 	return val, ok
 }
 
-func (m *mockWrapper) Get(key string) interface{} {
+func (m *mockWrapper) Get(key string) any {
 	return m.data[key]
 }
 
-func (m *mockWrapper) Set(key string, value interface{}) error {
+func (m *mockWrapper) Set(key string, value any) error {
 	m.data[key] = value
 	return nil
 }
@@ -400,23 +400,23 @@ func (m *mockWrapper) IsPluginFramework() bool {
 	return false
 }
 
-func (m *mockWrapper) GetTypedStruct(ctx context.Context, target interface{}) error {
+func (m *mockWrapper) GetTypedStruct(ctx context.Context, target any) error {
 	return fmt.Errorf("not implemented for mock")
 }
 
 func TestConvertCloudAttributesInWrapper(t *testing.T) {
 	tests := []struct {
 		name                string
-		sourceAttrs         map[string]interface{}
+		sourceAttrs         map[string]any
 		sourceCloud         string
 		targetCloud         string
 		expectConverted     bool
 		expectSourceCleared bool
-		validateTarget      func(t *testing.T, result map[string]interface{})
+		validateTarget      func(t *testing.T, result map[string]any)
 	}{
 		{
 			name: "AWS to Azure with compatible attrs",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"availability":    "SPOT",
 				"first_on_demand": 1,
 				"zone_id":         "auto",
@@ -425,7 +425,7 @@ func TestConvertCloudAttributesInWrapper(t *testing.T) {
 			targetCloud:         "azure",
 			expectConverted:     true,
 			expectSourceCleared: true,
-			validateTarget: func(t *testing.T, result map[string]interface{}) {
+			validateTarget: func(t *testing.T, result map[string]any) {
 				assert.Equal(t, "SPOT_AZURE", result["availability"])
 				assert.Equal(t, 1, result["first_on_demand"])
 				// zone_id not compatible between AWS and Azure
@@ -434,7 +434,7 @@ func TestConvertCloudAttributesInWrapper(t *testing.T) {
 		},
 		{
 			name: "AWS to Azure with no compatible attrs",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"instance_profile_arn": "arn:aws:iam::123:instance-profile/test",
 				"zone_id":              "us-west-2a",
 			},
@@ -442,13 +442,13 @@ func TestConvertCloudAttributesInWrapper(t *testing.T) {
 			targetCloud:         "azure",
 			expectConverted:     false,
 			expectSourceCleared: true, // Clear even if nothing converts
-			validateTarget: func(t *testing.T, result map[string]interface{}) {
+			validateTarget: func(t *testing.T, result map[string]any) {
 				assert.Nil(t, result, "Should be nil when no compatible attributes")
 			},
 		},
 		{
 			name: "AWS to GCP with ebs_volume conversion",
-			sourceAttrs: map[string]interface{}{
+			sourceAttrs: map[string]any{
 				"availability":     "ON_DEMAND",
 				"first_on_demand":  1,
 				"zone_id":          "auto",
@@ -459,7 +459,7 @@ func TestConvertCloudAttributesInWrapper(t *testing.T) {
 			targetCloud:         "gcp",
 			expectConverted:     true,
 			expectSourceCleared: true,
-			validateTarget: func(t *testing.T, result map[string]interface{}) {
+			validateTarget: func(t *testing.T, result map[string]any) {
 				assert.Equal(t, "ON_DEMAND_GCP", result["availability"])
 				assert.Equal(t, "auto", result["zone_id"])
 				assert.Equal(t, 2, result["local_ssd_count"])
@@ -488,7 +488,7 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 		name         string
 		sourceCloud  string
 		targetCloud  string
-		diskSpec     []interface{}
+		diskSpec     []any
 		expectChange bool
 		validate     func(t *testing.T, wrapper *mockWrapper)
 	}{
@@ -496,12 +496,12 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "AWS to Azure - GENERAL_PURPOSE_SSD to PREMIUM_LRS",
 			sourceCloud: "aws",
 			targetCloud: "azure",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 2,
 					"disk_size":  100,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"ebs_volume_type": "GENERAL_PURPOSE_SSD",
 						},
 					},
@@ -509,13 +509,13 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
 				assert.Len(t, diskSpec, 1)
-				diskSpecMap := diskSpec[0].(map[string]interface{})
+				diskSpecMap := diskSpec[0].(map[string]any)
 
-				diskType := diskSpecMap["disk_type"].([]interface{})
+				diskType := diskSpecMap["disk_type"].([]any)
 				assert.Len(t, diskType, 1)
-				diskTypeMap := diskType[0].(map[string]interface{})
+				diskTypeMap := diskType[0].(map[string]any)
 
 				assert.Equal(t, "PREMIUM_LRS", diskTypeMap["azure_disk_volume_type"])
 				assert.NotContains(t, diskTypeMap, "ebs_volume_type")
@@ -525,11 +525,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "AWS to Azure - THROUGHPUT_OPTIMIZED_HDD to STANDARD_LRS",
 			sourceCloud: "aws",
 			targetCloud: "azure",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 1,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"ebs_volume_type": "THROUGHPUT_OPTIMIZED_HDD",
 						},
 					},
@@ -537,10 +537,10 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
-				diskType := diskSpecMap["disk_type"].([]interface{})
-				diskTypeMap := diskType[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
+				diskType := diskSpecMap["disk_type"].([]any)
+				diskTypeMap := diskType[0].(map[string]any)
 
 				assert.Equal(t, "STANDARD_LRS", diskTypeMap["azure_disk_volume_type"])
 				assert.NotContains(t, diskTypeMap, "ebs_volume_type")
@@ -550,11 +550,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "Azure to AWS - PREMIUM_LRS to GENERAL_PURPOSE_SSD",
 			sourceCloud: "azure",
 			targetCloud: "aws",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 2,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"azure_disk_volume_type": "PREMIUM_LRS",
 						},
 					},
@@ -562,10 +562,10 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
-				diskType := diskSpecMap["disk_type"].([]interface{})
-				diskTypeMap := diskType[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
+				diskType := diskSpecMap["disk_type"].([]any)
+				diskTypeMap := diskType[0].(map[string]any)
 
 				assert.Equal(t, "GENERAL_PURPOSE_SSD", diskTypeMap["ebs_volume_type"])
 				assert.NotContains(t, diskTypeMap, "azure_disk_volume_type")
@@ -575,11 +575,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "Azure to AWS - STANDARD_LRS to THROUGHPUT_OPTIMIZED_HDD",
 			sourceCloud: "azure",
 			targetCloud: "aws",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 1,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"azure_disk_volume_type": "STANDARD_LRS",
 						},
 					},
@@ -587,10 +587,10 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
-				diskType := diskSpecMap["disk_type"].([]interface{})
-				diskTypeMap := diskType[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
+				diskType := diskSpecMap["disk_type"].([]any)
+				diskTypeMap := diskType[0].(map[string]any)
 
 				assert.Equal(t, "THROUGHPUT_OPTIMIZED_HDD", diskTypeMap["ebs_volume_type"])
 				assert.NotContains(t, diskTypeMap, "azure_disk_volume_type")
@@ -600,11 +600,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "AWS to GCP - disk_type removed",
 			sourceCloud: "aws",
 			targetCloud: "gcp",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 2,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"ebs_volume_type": "GENERAL_PURPOSE_SSD",
 						},
 					},
@@ -612,8 +612,8 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
 
 				// disk_type should be removed for GCP
 				assert.NotContains(t, diskSpecMap, "disk_type")
@@ -625,11 +625,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "Azure to GCP - disk_type removed",
 			sourceCloud: "azure",
 			targetCloud: "gcp",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 1,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"azure_disk_volume_type": "PREMIUM_LRS",
 						},
 					},
@@ -637,8 +637,8 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: true,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
 
 				assert.NotContains(t, diskSpecMap, "disk_type")
 				assert.Equal(t, 1, diskSpecMap["disk_count"])
@@ -648,16 +648,16 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "GCP to AWS - no disk_type to convert",
 			sourceCloud: "gcp",
 			targetCloud: "aws",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 2,
 					// No disk_type on GCP
 				},
 			},
 			expectChange: false,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
 
 				// Should remain unchanged
 				assert.Equal(t, 2, diskSpecMap["disk_count"])
@@ -668,11 +668,11 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			name:        "Same cloud - no conversion",
 			sourceCloud: "aws",
 			targetCloud: "aws",
-			diskSpec: []interface{}{
-				map[string]interface{}{
+			diskSpec: []any{
+				map[string]any{
 					"disk_count": 2,
-					"disk_type": []interface{}{
-						map[string]interface{}{
+					"disk_type": []any{
+						map[string]any{
 							"ebs_volume_type": "GENERAL_PURPOSE_SSD",
 						},
 					},
@@ -680,10 +680,10 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 			},
 			expectChange: false,
 			validate: func(t *testing.T, wrapper *mockWrapper) {
-				diskSpec := wrapper.data["disk_spec"].([]interface{})
-				diskSpecMap := diskSpec[0].(map[string]interface{})
-				diskType := diskSpecMap["disk_type"].([]interface{})
-				diskTypeMap := diskType[0].(map[string]interface{})
+				diskSpec := wrapper.data["disk_spec"].([]any)
+				diskSpecMap := diskSpec[0].(map[string]any)
+				diskType := diskSpecMap["disk_type"].([]any)
+				diskTypeMap := diskType[0].(map[string]any)
 
 				// Should remain unchanged
 				assert.Equal(t, "GENERAL_PURPOSE_SSD", diskTypeMap["ebs_volume_type"])
@@ -704,7 +704,7 @@ func TestConvertInstancePoolDiskSpec(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			wrapper := &mockWrapper{
-				data: make(map[string]interface{}),
+				data: make(map[string]any),
 				id:   "test-pool-123",
 			}
 

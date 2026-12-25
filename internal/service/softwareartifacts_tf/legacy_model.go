@@ -408,7 +408,7 @@ func (m ListSoftwareArtifactVersionsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m ListSoftwareArtifactVersionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_versions": reflect.TypeOf(SoftwareArtifactVersion_SdkV2{}),
+		"software_artifact_versions": reflect.TypeFor[SoftwareArtifactVersion_SdkV2](),
 	}
 }
 
@@ -592,7 +592,7 @@ func (m ListSoftwareArtifactsResponse_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListSoftwareArtifactsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifacts": reflect.TypeOf(SoftwareArtifact_SdkV2{}),
+		"software_artifacts": reflect.TypeFor[SoftwareArtifact_SdkV2](),
 	}
 }
 
@@ -749,7 +749,7 @@ func (m ResolveSoftwareArtifactVersionResponse_SdkV2) ApplySchemaCustomizations(
 // SDK values.
 func (m ResolveSoftwareArtifactVersionResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact_version": reflect.TypeOf(SoftwareArtifactVersion_SdkV2{}),
+		"software_artifact_version": reflect.TypeFor[SoftwareArtifactVersion_SdkV2](),
 	}
 }
 
@@ -798,6 +798,7 @@ func (m *ResolveSoftwareArtifactVersionResponse_SdkV2) GetSoftwareArtifactVersio
 func (m *ResolveSoftwareArtifactVersionResponse_SdkV2) SetSoftwareArtifactVersion(ctx context.Context, v SoftwareArtifactVersion_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["software_artifact_version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SoftwareArtifactVersion = types.ListValueMust(t, vs)
 }
 
@@ -970,8 +971,8 @@ func (m SoftwareArtifactVersion_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m SoftwareArtifactVersion_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"image_acceleration_details": reflect.TypeOf(ImageAccelerationDetail_SdkV2{}),
-		"tags":                       reflect.TypeOf(types.String{}),
+		"image_acceleration_details": reflect.TypeFor[ImageAccelerationDetail_SdkV2](),
+		"tags":                       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1036,6 +1037,7 @@ func (m *SoftwareArtifactVersion_SdkV2) GetImageAccelerationDetails(ctx context.
 func (m *SoftwareArtifactVersion_SdkV2) SetImageAccelerationDetails(ctx context.Context, v ImageAccelerationDetail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["image_acceleration_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ImageAccelerationDetails = types.ListValueMust(t, vs)
 }
 
@@ -1119,7 +1121,7 @@ func (m UpdateSoftwareArtifactRequest_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m UpdateSoftwareArtifactRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"software_artifact": reflect.TypeOf(SoftwareArtifact_SdkV2{}),
+		"software_artifact": reflect.TypeFor[SoftwareArtifact_SdkV2](),
 	}
 }
 
@@ -1172,5 +1174,6 @@ func (m *UpdateSoftwareArtifactRequest_SdkV2) GetSoftwareArtifact(ctx context.Co
 func (m *UpdateSoftwareArtifactRequest_SdkV2) SetSoftwareArtifact(ctx context.Context, v SoftwareArtifact_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["software_artifact"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SoftwareArtifact = types.ListValueMust(t, vs)
 }

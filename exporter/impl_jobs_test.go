@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	sdk_jobs "github.com/databricks/databricks-sdk-go/service/jobs"
-	tf_jobs "github.com/databricks/terraform-provider-databricks/jobs"
+	"github.com/databricks/terraform-provider-databricks/products/job"
 )
 
 func TestJobsIgnore(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_jobs.ResourceJob().ToResource().TestResourceData()
+	d := job.ResourceJob().ToResource().TestResourceData()
 	d.SetId("12345")
 	r := &resource{ID: "12345", Data: d}
 	// job without tasks
@@ -24,7 +24,7 @@ func TestJobsIgnore(t *testing.T) {
 
 func TestJobsIgnoreManagedDeployment(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_jobs.ResourceJob().ToResource().TestResourceData()
+	d := job.ResourceJob().ToResource().TestResourceData()
 	d.SetId("12345")
 	assert.NoError(t, d.Set("name", "system job"))
 	assert.NoError(t, d.Set("task", []any{
@@ -46,7 +46,7 @@ func TestJobsIgnoreManagedDeployment(t *testing.T) {
 
 func TestJobName(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_jobs.ResourceJob().ToResource().TestResourceData()
+	d := job.ResourceJob().ToResource().TestResourceData()
 	d.SetId("12345")
 	// job without name
 	assert.Equal(t, "job_12345", resourcesMap["databricks_job"].Name(ic, d))
@@ -183,7 +183,7 @@ func TestJobDependenciesIncludeNewTaskReferences(t *testing.T) {
 
 func TestShouldOmitDeprecatedDbtCloudTask(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_jobs.ResourceJob().ToResource().TestResourceData()
+	d := job.ResourceJob().ToResource().TestResourceData()
 	assert.NoError(t, d.Set("task", []any{
 		map[string]any{
 			"task_key": "t1",
@@ -202,7 +202,7 @@ func TestShouldOmitDeprecatedDbtCloudTask(t *testing.T) {
 
 func TestShouldNotOmitStandaloneDbtCloudTask(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_jobs.ResourceJob().ToResource().TestResourceData()
+	d := job.ResourceJob().ToResource().TestResourceData()
 	assert.NoError(t, d.Set("task", []any{
 		map[string]any{
 			"task_key": "t1",

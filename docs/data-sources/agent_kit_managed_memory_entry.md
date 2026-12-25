@@ -30,11 +30,11 @@ The following attributes are exported:
 * `name` (string) - Resource name in the form
   `memory-stores/{managed_memory_store_id}/entries/{managed_memory_entry_id}`.
   Required for updates; assigned by the service on creation
-* `path` (string) - Absolute, case-sensitive path identifying the entry within its actor and, until the
-  deprecated `session_id` is ignored, its optional session.
+* `path` (string) - Absolute, case-sensitive path identifying the entry within its actor and, where the deprecated
+  `session_id` is not ignored, its optional session.
   Paths must begin with `/` and must not contain empty, `.` or `..` segments
-* `session_id` (string, deprecated) - Deprecated: memory entries will be identified by `(actor_id, path)`, and the service will
-  ignore this field on writes and omit it from responses. Until then, an omitted value means the
+* `session_id` (string, deprecated) - Deprecated: memory entries are identified by `(actor_id, path)`. Where the service ignores this
+  field, writes store no session and responses omit it. Otherwise, an omitted value means the
   entry applies across the actor's sessions
 * `source_type` (string) - Which writer created this entry. Caller sets this on Create; immutable after creation.
   The server may store an omitted or UNSPECIFIED value as AGENT. Possible values are: `MANAGED_MEMORY_ENTRY_SOURCE_TYPE_AGENT`, `MANAGED_MEMORY_ENTRY_SOURCE_TYPE_DREAMER`

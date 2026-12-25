@@ -8,7 +8,7 @@ subcategory: "Settings"
 
 The `databricks_disable_legacy_dbfs_setting` resource allows you to disable legacy DBFS.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 Disabling legacy DBFS has the following implications:
 

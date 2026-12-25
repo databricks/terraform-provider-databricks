@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -177,11 +179,8 @@ func (h *Handler) StartStep(label string, calls []Call) error {
 func compileCalls(calls []Call, hosts hostNames) ([]exchange, error) {
 	result := make([]exchange, len(calls))
 	for i, call := range calls {
-		if call.Request.Method == "" || !strings.HasPrefix(call.Request.Path, "/") {
-			return nil, fmt.Errorf("call %d requires a method and absolute path", i+1)
-		}
-		if strings.ContainsAny(call.Request.Path, "?#") {
-			return nil, fmt.Errorf("call %d: query parameters must use query", i+1)
+		if err := validateRequest(call.Request); err != nil {
+			return nil, fmt.Errorf("call %d: %w", i+1, err)
 		}
 		if call.Response.writesStatus() && (call.Response.Status < 100 || call.Response.Status > 599) {
 			return nil, fmt.Errorf("call %d: invalid response status %d", i+1, call.Response.Status)
@@ -218,6 +217,25 @@ func compileCalls(calls []Call, hosts hostNames) ([]exchange, error) {
 		result[i] = e
 	}
 	return result, nil
+}
+
+// validateRequest rejects signatures that no served request can match.
+func validateRequest(r Request) error {
+	if r.Method == "" || !strings.HasPrefix(r.Path, "/") {
+		return errors.New("requires a method and absolute path")
+	}
+	if strings.ContainsAny(r.Path, "?#") {
+		return errors.New("query parameters must use query")
+	}
+	for _, key := range slices.Concat(slices.Collect(maps.Keys(r.Headers)), slices.Collect(maps.Keys(r.Matchers.Headers))) {
+		// net/http moves these out of Request.Header, so the handler never sees
+		// them and an empty expectation would pass even when they are sent.
+		switch http.CanonicalHeaderKey(key) {
+		case "Host", "Transfer-Encoding", "Trailer":
+			return fmt.Errorf("request header %q cannot be matched", key)
+		}
+	}
+	return nil
 }
 
 // normalizedValue gives YAML fixture values the same representation as HTTP JSON.
@@ -270,10 +288,8 @@ func (e *exchange) matches(req *http.Request, host string, body requestBody) boo
 		expected.Path != req.URL.EscapedPath() {
 		return false
 	}
-	if !matchesQuery(expected.Query, e.matchers.query, req.URL.Query()) {
-		return false
-	}
-	if !matchesHeaders(expected.Headers, e.matchers.headers, req.Header) {
+	if !matchesQuery(expected.Query, e.matchers.query, req.URL.Query()) ||
+		!matchesHeaders(expected.Headers, e.matchers.headers, req.Header) {
 		return false
 	}
 	if expected.Body == nil {

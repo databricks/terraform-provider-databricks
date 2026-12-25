@@ -33,9 +33,14 @@ type AuthorizationDetails struct {
 	ResourceLegacyAclPath types.String `tfsdk:"resource_legacy_acl_path"`
 	// The resource name to which the authorization rule applies. This field is
 	// specific to the `workspace_rule_set` constraint. Format:
-	// `workspaces/{workspace_id}` for a workspace-level rule, or
-	// `workspaces/{workspace_id}/dashboards/{dashboard_id}` for a rule on a
-	// dashboard.
+	// `workspaces/{workspace_id}` for a workspace-level rule,
+	// `workspaces/{workspace_id}/dashboards/{dashboard_id}` or
+	// `workspaces/{workspace_id}/dashboards/{tree_node_id}` for a rule on a
+	// dashboard, or
+	// `workspaces/{workspace_id}/inference-endpoints/{endpoint_id}` for a rule
+	// on a serving endpoint. The dashboard's access check uses the
+	// `{tree_node_id}` form. Pass the entries returned by
+	// `GetPublishedDashboardTokenInfo` rather than building them.
 	ResourceName types.String `tfsdk:"resource_name"`
 	// The type of authorization downscoping policy. A `workspace_rule_set`
 	// policy defines access rules for a specific workspace resource.
@@ -103,7 +108,7 @@ func (m AuthorizationDetails) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AuthorizationDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"grant_rules": reflect.TypeOf(AuthorizationDetailsGrantRule{}),
+		"grant_rules": reflect.TypeFor[AuthorizationDetailsGrantRule](),
 	}
 }
 
@@ -263,7 +268,7 @@ func (m CreateDashboardRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateDashboardRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -362,7 +367,7 @@ func (m CreateScheduleRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CreateScheduleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(Schedule{}),
+		"schedule": reflect.TypeFor[Schedule](),
 	}
 }
 
@@ -462,7 +467,7 @@ func (m CreateSubscriptionRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateSubscriptionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscription": reflect.TypeOf(Subscription{}),
+		"subscription": reflect.TypeFor[Subscription](),
 	}
 }
 
@@ -1017,10 +1022,10 @@ func (m GenieAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GenieAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query":               reflect.TypeOf(GenieQueryAttachment{}),
-		"suggested_questions": reflect.TypeOf(GenieSuggestedQuestionsAttachment{}),
-		"text":                reflect.TypeOf(TextAttachment{}),
-		"viz":                 reflect.TypeOf(GenieVizAttachment{}),
+		"query":               reflect.TypeFor[GenieQueryAttachment](),
+		"suggested_questions": reflect.TypeFor[GenieSuggestedQuestionsAttachment](),
+		"text":                reflect.TypeFor[TextAttachment](),
+		"viz":                 reflect.TypeFor[GenieVizAttachment](),
 	}
 }
 
@@ -1471,7 +1476,7 @@ func (m GenieCreateEvalRunRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieCreateEvalRunRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"benchmark_question_ids": reflect.TypeOf(types.String{}),
+		"benchmark_question_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1593,10 +1598,12 @@ type GenieCreateSpaceRequest struct {
 	Description types.String `tfsdk:"description"`
 	// Path of the workspace folder in which to create the space.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// Configuration of the new space as a JSON string. To copy an existing
-	// space, use the value that [Get Genie Space](:method:genie/getspace)
-	// returns when `include_serialized_space` is true. For the JSON format and
-	// its validation rules, see
+	// Configuration of the new space as a JSON string. The configuration must
+	// include at least one table, metric view, volume, MCP connection, or
+	// sub-agent data source. To copy an existing space, use the value that [Get
+	// Genie Space](:method:genie/getspace) returns when
+	// `include_serialized_space` is true. For the JSON format and its
+	// validation rules, see
 	// https://docs.databricks.com/aws/en/genie-agents/conversation-api.
 	SerializedSpace types.String `tfsdk:"serialized_space"`
 	// Display name of the new space. A default name is assigned when omitted.
@@ -1825,7 +1832,7 @@ func (m GenieEvalResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GenieEvalResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sql_execution_result": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"sql_execution_result": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -2163,9 +2170,9 @@ func (m GenieEvalResultDetails) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m GenieEvalResultDetails) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"actual_response":    reflect.TypeOf(GenieEvalResponse{}),
-		"assessment_reasons": reflect.TypeOf(types.String{}),
-		"expected_response":  reflect.TypeOf(GenieEvalResponse{}),
+		"actual_response":    reflect.TypeFor[GenieEvalResponse](),
+		"assessment_reasons": reflect.TypeFor[types.String](),
+		"expected_response":  reflect.TypeFor[GenieEvalResponse](),
 	}
 }
 
@@ -2867,7 +2874,7 @@ func (m GenieGetDownloadFullQueryResultResponse) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m GenieGetDownloadFullQueryResultResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statement_response": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"statement_response": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -3194,7 +3201,7 @@ func (m GenieGetMessageQueryResultResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GenieGetMessageQueryResultResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"statement_response": reflect.TypeOf(sql_tf.StatementResponse{}),
+		"statement_response": reflect.TypeFor[sql_tf.StatementResponse](),
 	}
 }
 
@@ -3490,7 +3497,7 @@ func (m GenieListConversationCommentsResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GenieListConversationCommentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comments": reflect.TypeOf(GenieMessageComment{}),
+		"comments": reflect.TypeFor[GenieMessageComment](),
 	}
 }
 
@@ -3673,7 +3680,7 @@ func (m GenieListConversationMessagesResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m GenieListConversationMessagesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"messages": reflect.TypeOf(GenieMessage{}),
+		"messages": reflect.TypeFor[GenieMessage](),
 	}
 }
 
@@ -3857,7 +3864,7 @@ func (m GenieListConversationsResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GenieListConversationsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"conversations": reflect.TypeOf(GenieConversationSummary{}),
+		"conversations": reflect.TypeFor[GenieConversationSummary](),
 	}
 }
 
@@ -4041,7 +4048,7 @@ func (m GenieListEvalResultsResponse) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m GenieListEvalResultsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"eval_results": reflect.TypeOf(GenieEvalResult{}),
+		"eval_results": reflect.TypeFor[GenieEvalResult](),
 	}
 }
 
@@ -4220,7 +4227,7 @@ func (m GenieListEvalRunsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m GenieListEvalRunsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"eval_runs": reflect.TypeOf(GenieEvalRunResponse{}),
+		"eval_runs": reflect.TypeFor[GenieEvalRunResponse](),
 	}
 }
 
@@ -4408,7 +4415,7 @@ func (m GenieListMessageCommentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m GenieListMessageCommentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"comments": reflect.TypeOf(GenieMessageComment{}),
+		"comments": reflect.TypeFor[GenieMessageComment](),
 	}
 }
 
@@ -4581,7 +4588,7 @@ func (m GenieListSpacesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m GenieListSpacesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spaces": reflect.TypeOf(GenieSpace{}),
+		"spaces": reflect.TypeFor[GenieSpace](),
 	}
 }
 
@@ -4789,10 +4796,10 @@ func (m GenieMessage) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m GenieMessage) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"attachments":  reflect.TypeOf(GenieAttachment{}),
-		"error":        reflect.TypeOf(MessageError{}),
-		"feedback":     reflect.TypeOf(GenieFeedback{}),
-		"query_result": reflect.TypeOf(Result{}),
+		"attachments":  reflect.TypeFor[GenieAttachment](),
+		"error":        reflect.TypeFor[MessageError](),
+		"feedback":     reflect.TypeFor[GenieFeedback](),
+		"query_result": reflect.TypeFor[Result](),
 	}
 }
 
@@ -5165,9 +5172,9 @@ func (m GenieQueryAttachment) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m GenieQueryAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters":            reflect.TypeOf(QueryAttachmentParameter{}),
-		"query_result_metadata": reflect.TypeOf(GenieResultMetadata{}),
-		"thoughts":              reflect.TypeOf(Thought{}),
+		"parameters":            reflect.TypeFor[QueryAttachmentParameter](),
+		"query_result_metadata": reflect.TypeFor[GenieResultMetadata](),
+		"thoughts":              reflect.TypeFor[Thought](),
 	}
 }
 
@@ -5637,8 +5644,8 @@ func (m GenieStartConversationResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m GenieStartConversationResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"conversation": reflect.TypeOf(GenieConversation{}),
-		"message":      reflect.TypeOf(GenieMessage{}),
+		"conversation": reflect.TypeFor[GenieConversation](),
+		"message":      reflect.TypeFor[GenieMessage](),
 	}
 }
 
@@ -5757,7 +5764,7 @@ func (m GenieSuggestedQuestionsAttachment) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GenieSuggestedQuestionsAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"questions": reflect.TypeOf(types.String{}),
+		"questions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6106,18 +6113,48 @@ type GetPublishedDashboardTokenInfoRequest struct {
 	// dashboard audit logs, so it should be unique per viewer and must not
 	// contain personally identifiable information.
 	ExternalViewerId types.String `tfsdk:"-"`
+	// IDs of the serving endpoints that the dashboard's datasets query, such as
+	// through `ai_query`. For each ID, the response's `authorization_details`
+	// include a grant that lets the minted token query that endpoint. Only
+	// dashboards published with individual data permissions need this field.
+	// Dashboards published with shared data permissions query endpoints with
+	// the publisher's credentials, so omit this field for those dashboards.
+	//
+	// Each ID is the 32-character `id` field returned by `GET
+	// /api/2.0/serving-endpoints/{name}`. Foundation Model API endpoints don't
+	// have an ID and don't need to be listed. Repeat the query parameter once
+	// per ID. Duplicate IDs count once, and at most 10 distinct IDs are
+	// allowed.
+	//
+	// The service principal that mints the token must have `CAN_QUERY` on every
+	// listed endpoint, or the OAuth token request fails. Set this field from
+	// your server's configuration, not from viewer input.
+	ServingEndpointIds types.List `tfsdk:"-"`
 }
 
 func (to *GetPublishedDashboardTokenInfoRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetPublishedDashboardTokenInfoRequest) {
+	if !from.ServingEndpointIds.IsNull() && !from.ServingEndpointIds.IsUnknown() && to.ServingEndpointIds.IsNull() && len(from.ServingEndpointIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServingEndpointIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServingEndpointIds = from.ServingEndpointIds
+	}
 }
 
 func (to *GetPublishedDashboardTokenInfoRequest) SyncFieldsDuringRead(ctx context.Context, from GetPublishedDashboardTokenInfoRequest) {
+	if !from.ServingEndpointIds.IsNull() && !from.ServingEndpointIds.IsUnknown() && to.ServingEndpointIds.IsNull() && len(from.ServingEndpointIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ServingEndpointIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ServingEndpointIds = from.ServingEndpointIds
+	}
 }
 
 func (m GetPublishedDashboardTokenInfoRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["dashboard_id"] = attrs["dashboard_id"].SetRequired()
 	attrs["external_value"] = attrs["external_value"].SetOptional()
 	attrs["external_viewer_id"] = attrs["external_viewer_id"].SetOptional()
+	attrs["serving_endpoint_ids"] = attrs["serving_endpoint_ids"].SetOptional()
 
 	return attrs
 }
@@ -6130,7 +6167,9 @@ func (m GetPublishedDashboardTokenInfoRequest) ApplySchemaCustomizations(attrs m
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m GetPublishedDashboardTokenInfoRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"serving_endpoint_ids": reflect.TypeFor[types.String](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -6140,9 +6179,10 @@ func (m GetPublishedDashboardTokenInfoRequest) ToObjectValue(ctx context.Context
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"dashboard_id":       m.DashboardId,
-			"external_value":     m.ExternalValue,
-			"external_viewer_id": m.ExternalViewerId,
+			"dashboard_id":         m.DashboardId,
+			"external_value":       m.ExternalValue,
+			"external_viewer_id":   m.ExternalViewerId,
+			"serving_endpoint_ids": m.ServingEndpointIds,
 		})
 }
 
@@ -6153,14 +6193,44 @@ func (m GetPublishedDashboardTokenInfoRequest) Type(ctx context.Context) attr.Ty
 			"dashboard_id":       types.StringType,
 			"external_value":     types.StringType,
 			"external_viewer_id": types.StringType,
+			"serving_endpoint_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
 		},
 	}
 }
 
+// GetServingEndpointIds returns the value of the ServingEndpointIds field in GetPublishedDashboardTokenInfoRequest as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *GetPublishedDashboardTokenInfoRequest) GetServingEndpointIds(ctx context.Context) ([]types.String, bool) {
+	if m.ServingEndpointIds.IsNull() || m.ServingEndpointIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.ServingEndpointIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetServingEndpointIds sets the value of the ServingEndpointIds field in GetPublishedDashboardTokenInfoRequest.
+func (m *GetPublishedDashboardTokenInfoRequest) SetServingEndpointIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serving_endpoint_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ServingEndpointIds = types.ListValueMust(t, vs)
+}
+
 type GetPublishedDashboardTokenInfoResponse struct {
 	// Authorization constraints that restrict the minted token to viewing the
-	// published dashboard. Pass them to the OAuth token endpoint serialized as
-	// a JSON array.
+	// published dashboard and querying the serving endpoints listed in
+	// `serving_endpoint_ids`. Pass them to the OAuth token endpoint serialized
+	// as a JSON array.
 	AuthorizationDetails types.List `tfsdk:"authorization_details"`
 	// Custom claim that carries `external_value` and `external_viewer_id` into
 	// the minted token. It is only present when at least one of those query
@@ -6231,7 +6301,7 @@ func (m GetPublishedDashboardTokenInfoResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m GetPublishedDashboardTokenInfoResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"authorization_details": reflect.TypeOf(AuthorizationDetails{}),
+		"authorization_details": reflect.TypeFor[AuthorizationDetails](),
 	}
 }
 
@@ -6529,7 +6599,7 @@ func (m ListDashboardsResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListDashboardsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboards": reflect.TypeOf(Dashboard{}),
+		"dashboards": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -6710,7 +6780,7 @@ func (m ListSchedulesResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m ListSchedulesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedules": reflect.TypeOf(Schedule{}),
+		"schedules": reflect.TypeFor[Schedule](),
 	}
 }
 
@@ -6896,7 +6966,7 @@ func (m ListSubscriptionsResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListSubscriptionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(Subscription{}),
+		"subscriptions": reflect.TypeFor[Subscription](),
 	}
 }
 
@@ -7422,7 +7492,7 @@ func (m RevertDashboardResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RevertDashboardResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -7478,10 +7548,19 @@ func (m *RevertDashboardResponse) SetDashboard(ctx context.Context, v Dashboard)
 //
 // [Manage scheduled dashboard updates and subscriptions]: https://docs.databricks.com/dashboards/share/schedule-subscribe
 type Schedule struct {
+	// The configuration for the files attached to the dashboard snapshot
+	// notification. It controls the underlying data of dashboard widgets that
+	// are attached as data files and which pages are included in the attached
+	// PDF. If not specified, only the first dashboard page is included in the
+	// attached PDF, and no tabular data files are attached.
+	Attachment types.Object `tfsdk:"attachment"`
 	// A timestamp indicating when the schedule was created.
 	CreateTime types.String `tfsdk:"create_time"`
 	// The cron expression and time zone that define when the schedule runs.
 	CronSchedule types.Object `tfsdk:"cron_schedule"`
+	// Allows users to specify a custom subject line on the email sent to
+	// subscribers.
+	CustomSubject types.String `tfsdk:"custom_subject"`
 	// UUID identifying the dashboard to which the schedule belongs.
 	DashboardId types.String `tfsdk:"dashboard_id"`
 	// The name of the schedule, as shown in the dashboard's list of schedules.
@@ -7490,6 +7569,10 @@ type Schedule struct {
 	// on updates to ensure that the schedule has not been modified since the
 	// last read, and can be optionally provided on delete.
 	Etag types.String `tfsdk:"etag"`
+	// Dashboard filter values applied during schedule execution. Each entry
+	// targets a filter widget by `page_id` and `widget_id`. The limit is
+	// server-configured.
+	Filters types.List `tfsdk:"filters"`
 	// Whether the schedule is paused. A paused schedule keeps its configuration
 	// and subscribers, but the dashboard is not refreshed and no notifications
 	// are sent until the schedule is unpaused.
@@ -7505,6 +7588,15 @@ type Schedule struct {
 }
 
 func (to *Schedule) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Schedule) {
+	if !from.Attachment.IsNull() && !from.Attachment.IsUnknown() {
+		if toAttachment, ok := to.GetAttachment(ctx); ok {
+			if fromAttachment, ok := from.GetAttachment(ctx); ok {
+				// Recursively sync the fields of Attachment
+				toAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromAttachment)
+				to.SetAttachment(ctx, toAttachment)
+			}
+		}
+	}
 	if !from.CronSchedule.IsNull() && !from.CronSchedule.IsUnknown() {
 		if toCronSchedule, ok := to.GetCronSchedule(ctx); ok {
 			if fromCronSchedule, ok := from.GetCronSchedule(ctx); ok {
@@ -7514,9 +7606,36 @@ func (to *Schedule) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Sch
 			}
 		}
 	}
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() && to.Filters.IsNull() && len(from.Filters.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Filters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Filters = from.Filters
+	}
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() {
+		if toFilters, ok := to.GetFilters(ctx); ok {
+			if fromFilters, ok := from.GetFilters(ctx); ok {
+				// Recursively sync the fields of each Filters element by position.
+				for i := range toFilters {
+					if i < len(fromFilters) {
+						toFilters[i].SyncFieldsDuringCreateOrUpdate(ctx, fromFilters[i])
+					}
+				}
+				to.SetFilters(ctx, toFilters)
+			}
+		}
+	}
 }
 
 func (to *Schedule) SyncFieldsDuringRead(ctx context.Context, from Schedule) {
+	if !from.Attachment.IsNull() && !from.Attachment.IsUnknown() {
+		if toAttachment, ok := to.GetAttachment(ctx); ok {
+			if fromAttachment, ok := from.GetAttachment(ctx); ok {
+				toAttachment.SyncFieldsDuringRead(ctx, fromAttachment)
+				to.SetAttachment(ctx, toAttachment)
+			}
+		}
+	}
 	if !from.CronSchedule.IsNull() && !from.CronSchedule.IsUnknown() {
 		if toCronSchedule, ok := to.GetCronSchedule(ctx); ok {
 			if fromCronSchedule, ok := from.GetCronSchedule(ctx); ok {
@@ -7525,14 +7644,35 @@ func (to *Schedule) SyncFieldsDuringRead(ctx context.Context, from Schedule) {
 			}
 		}
 	}
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() && to.Filters.IsNull() && len(from.Filters.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Filters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Filters = from.Filters
+	}
+	if !from.Filters.IsNull() && !from.Filters.IsUnknown() {
+		if toFilters, ok := to.GetFilters(ctx); ok {
+			if fromFilters, ok := from.GetFilters(ctx); ok {
+				for i := range toFilters {
+					if i < len(fromFilters) {
+						toFilters[i].SyncFieldsDuringRead(ctx, fromFilters[i])
+					}
+				}
+				to.SetFilters(ctx, toFilters)
+			}
+		}
+	}
 }
 
 func (m Schedule) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["attachment"] = attrs["attachment"].SetOptional()
 	attrs["create_time"] = attrs["create_time"].SetComputed()
 	attrs["cron_schedule"] = attrs["cron_schedule"].SetRequired()
+	attrs["custom_subject"] = attrs["custom_subject"].SetOptional()
 	attrs["dashboard_id"] = attrs["dashboard_id"].SetComputed()
 	attrs["display_name"] = attrs["display_name"].SetOptional()
 	attrs["etag"] = attrs["etag"].SetComputed()
+	attrs["filters"] = attrs["filters"].SetOptional()
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["schedule_id"] = attrs["schedule_id"].SetComputed()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -7550,7 +7690,9 @@ func (m Schedule) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeB
 // SDK values.
 func (m Schedule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cron_schedule": reflect.TypeOf(CronSchedule{}),
+		"attachment":    reflect.TypeFor[ScheduleAttachment](),
+		"cron_schedule": reflect.TypeFor[CronSchedule](),
+		"filters":       reflect.TypeFor[ScheduleFilter](),
 	}
 }
 
@@ -7561,15 +7703,18 @@ func (m Schedule) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"create_time":   m.CreateTime,
-			"cron_schedule": m.CronSchedule,
-			"dashboard_id":  m.DashboardId,
-			"display_name":  m.DisplayName,
-			"etag":          m.Etag,
-			"pause_status":  m.PauseStatus,
-			"schedule_id":   m.ScheduleId,
-			"update_time":   m.UpdateTime,
-			"warehouse_id":  m.WarehouseId,
+			"attachment":     m.Attachment,
+			"create_time":    m.CreateTime,
+			"cron_schedule":  m.CronSchedule,
+			"custom_subject": m.CustomSubject,
+			"dashboard_id":   m.DashboardId,
+			"display_name":   m.DisplayName,
+			"etag":           m.Etag,
+			"filters":        m.Filters,
+			"pause_status":   m.PauseStatus,
+			"schedule_id":    m.ScheduleId,
+			"update_time":    m.UpdateTime,
+			"warehouse_id":   m.WarehouseId,
 		})
 }
 
@@ -7577,17 +7722,47 @@ func (m Schedule) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m Schedule) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"create_time":   types.StringType,
-			"cron_schedule": CronSchedule{}.Type(ctx),
-			"dashboard_id":  types.StringType,
-			"display_name":  types.StringType,
-			"etag":          types.StringType,
-			"pause_status":  types.StringType,
-			"schedule_id":   types.StringType,
-			"update_time":   types.StringType,
-			"warehouse_id":  types.StringType,
+			"attachment":     ScheduleAttachment{}.Type(ctx),
+			"create_time":    types.StringType,
+			"cron_schedule":  CronSchedule{}.Type(ctx),
+			"custom_subject": types.StringType,
+			"dashboard_id":   types.StringType,
+			"display_name":   types.StringType,
+			"etag":           types.StringType,
+			"filters": basetypes.ListType{
+				ElemType: ScheduleFilter{}.Type(ctx),
+			},
+			"pause_status": types.StringType,
+			"schedule_id":  types.StringType,
+			"update_time":  types.StringType,
+			"warehouse_id": types.StringType,
 		},
 	}
+}
+
+// GetAttachment returns the value of the Attachment field in Schedule as
+// a ScheduleAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Schedule) GetAttachment(ctx context.Context) (ScheduleAttachment, bool) {
+	var e ScheduleAttachment
+	if m.Attachment.IsNull() || m.Attachment.IsUnknown() {
+		return e, false
+	}
+	var v ScheduleAttachment
+	d := m.Attachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAttachment sets the value of the Attachment field in Schedule.
+func (m *Schedule) SetAttachment(ctx context.Context, v ScheduleAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.Attachment = vs
 }
 
 // GetCronSchedule returns the value of the CronSchedule field in Schedule as
@@ -7613,6 +7788,552 @@ func (m *Schedule) GetCronSchedule(ctx context.Context) (CronSchedule, bool) {
 func (m *Schedule) SetCronSchedule(ctx context.Context, v CronSchedule) {
 	vs := v.ToObjectValue(ctx)
 	m.CronSchedule = vs
+}
+
+// GetFilters returns the value of the Filters field in Schedule as
+// a slice of ScheduleFilter values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Schedule) GetFilters(ctx context.Context) ([]ScheduleFilter, bool) {
+	if m.Filters.IsNull() || m.Filters.IsUnknown() {
+		return nil, false
+	}
+	var v []ScheduleFilter
+	d := m.Filters.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFilters sets the value of the Filters field in Schedule.
+func (m *Schedule) SetFilters(ctx context.Context, v []ScheduleFilter) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filters"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Filters = types.ListValueMust(t, vs)
+}
+
+// The configuration for the files attached to the dashboard snapshot
+// notification sent to subscribers. `data_attachment` describes the underlying
+// data of dashboard widgets attached as data files, and `page_attachment`
+// describes which dashboard pages are included in the attached PDF.
+type ScheduleAttachment struct {
+	// The configuration for the underlying data of dashboard widgets attached
+	// as tabular data files. If not specified, no tabular data is attached.
+	DataAttachment types.Object `tfsdk:"data_attachment"`
+	// The selection of dashboard pages included in the attached PDF. If not
+	// specified, only the first page is included.
+	PageAttachment types.Object `tfsdk:"page_attachment"`
+}
+
+func (to *ScheduleAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ScheduleAttachment) {
+	if !from.DataAttachment.IsNull() && !from.DataAttachment.IsUnknown() {
+		if toDataAttachment, ok := to.GetDataAttachment(ctx); ok {
+			if fromDataAttachment, ok := from.GetDataAttachment(ctx); ok {
+				// Recursively sync the fields of DataAttachment
+				toDataAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromDataAttachment)
+				to.SetDataAttachment(ctx, toDataAttachment)
+			}
+		}
+	}
+	if !from.PageAttachment.IsNull() && !from.PageAttachment.IsUnknown() {
+		if toPageAttachment, ok := to.GetPageAttachment(ctx); ok {
+			if fromPageAttachment, ok := from.GetPageAttachment(ctx); ok {
+				// Recursively sync the fields of PageAttachment
+				toPageAttachment.SyncFieldsDuringCreateOrUpdate(ctx, fromPageAttachment)
+				to.SetPageAttachment(ctx, toPageAttachment)
+			}
+		}
+	}
+}
+
+func (to *ScheduleAttachment) SyncFieldsDuringRead(ctx context.Context, from ScheduleAttachment) {
+	if !from.DataAttachment.IsNull() && !from.DataAttachment.IsUnknown() {
+		if toDataAttachment, ok := to.GetDataAttachment(ctx); ok {
+			if fromDataAttachment, ok := from.GetDataAttachment(ctx); ok {
+				toDataAttachment.SyncFieldsDuringRead(ctx, fromDataAttachment)
+				to.SetDataAttachment(ctx, toDataAttachment)
+			}
+		}
+	}
+	if !from.PageAttachment.IsNull() && !from.PageAttachment.IsUnknown() {
+		if toPageAttachment, ok := to.GetPageAttachment(ctx); ok {
+			if fromPageAttachment, ok := from.GetPageAttachment(ctx); ok {
+				toPageAttachment.SyncFieldsDuringRead(ctx, fromPageAttachment)
+				to.SetPageAttachment(ctx, toPageAttachment)
+			}
+		}
+	}
+}
+
+func (m ScheduleAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["data_attachment"] = attrs["data_attachment"].SetOptional()
+	attrs["page_attachment"] = attrs["page_attachment"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ScheduleAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ScheduleAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"data_attachment": reflect.TypeFor[ScheduleAttachmentDataAttachment](),
+		"page_attachment": reflect.TypeFor[ScheduleAttachmentPageAttachment](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ScheduleAttachment
+// only implements ToObjectValue() and Type().
+func (m ScheduleAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"data_attachment": m.DataAttachment,
+			"page_attachment": m.PageAttachment,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ScheduleAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"data_attachment": ScheduleAttachmentDataAttachment{}.Type(ctx),
+			"page_attachment": ScheduleAttachmentPageAttachment{}.Type(ctx),
+		},
+	}
+}
+
+// GetDataAttachment returns the value of the DataAttachment field in ScheduleAttachment as
+// a ScheduleAttachmentDataAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ScheduleAttachment) GetDataAttachment(ctx context.Context) (ScheduleAttachmentDataAttachment, bool) {
+	var e ScheduleAttachmentDataAttachment
+	if m.DataAttachment.IsNull() || m.DataAttachment.IsUnknown() {
+		return e, false
+	}
+	var v ScheduleAttachmentDataAttachment
+	d := m.DataAttachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDataAttachment sets the value of the DataAttachment field in ScheduleAttachment.
+func (m *ScheduleAttachment) SetDataAttachment(ctx context.Context, v ScheduleAttachmentDataAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.DataAttachment = vs
+}
+
+// GetPageAttachment returns the value of the PageAttachment field in ScheduleAttachment as
+// a ScheduleAttachmentPageAttachment value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ScheduleAttachment) GetPageAttachment(ctx context.Context) (ScheduleAttachmentPageAttachment, bool) {
+	var e ScheduleAttachmentPageAttachment
+	if m.PageAttachment.IsNull() || m.PageAttachment.IsUnknown() {
+		return e, false
+	}
+	var v ScheduleAttachmentPageAttachment
+	d := m.PageAttachment.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPageAttachment sets the value of the PageAttachment field in ScheduleAttachment.
+func (m *ScheduleAttachment) SetPageAttachment(ctx context.Context, v ScheduleAttachmentPageAttachment) {
+	vs := v.ToObjectValue(ctx)
+	m.PageAttachment = vs
+}
+
+// The configuration for the tabular data files attached to the dashboard
+// snapshot. `widgets` lists the widgets whose data is exported and
+// `file_format` is the output format.
+type ScheduleAttachmentDataAttachment struct {
+	// The file format of the exported tabular data files. Required: one of
+	// `FILE_FORMAT_CSV`, `FILE_FORMAT_TSV`, or `FILE_FORMAT_EXCEL`.
+	FileFormat types.String `tfsdk:"file_format"`
+	// When true, the dashboard filter values applied when the schedule runs are
+	// included alongside the tabular data as an additional attached file.
+	IncludeAppliedFilters types.Bool `tfsdk:"include_applied_filters"`
+	// The widgets whose underlying data is exported. At least one widget must
+	// be referenced unless `include_applied_filters` is true. The number of
+	// widgets per schedule is limited to 5 by default, across all pages. This
+	// limit is configurable on the server. Requests that exceed the configured
+	// limit are rejected.
+	Widgets types.List `tfsdk:"widgets"`
+}
+
+func (to *ScheduleAttachmentDataAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ScheduleAttachmentDataAttachment) {
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() && to.Widgets.IsNull() && len(from.Widgets.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Widgets, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Widgets = from.Widgets
+	}
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() {
+		if toWidgets, ok := to.GetWidgets(ctx); ok {
+			if fromWidgets, ok := from.GetWidgets(ctx); ok {
+				// Recursively sync the fields of each Widgets element by position.
+				for i := range toWidgets {
+					if i < len(fromWidgets) {
+						toWidgets[i].SyncFieldsDuringCreateOrUpdate(ctx, fromWidgets[i])
+					}
+				}
+				to.SetWidgets(ctx, toWidgets)
+			}
+		}
+	}
+}
+
+func (to *ScheduleAttachmentDataAttachment) SyncFieldsDuringRead(ctx context.Context, from ScheduleAttachmentDataAttachment) {
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() && to.Widgets.IsNull() && len(from.Widgets.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Widgets, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Widgets = from.Widgets
+	}
+	if !from.Widgets.IsNull() && !from.Widgets.IsUnknown() {
+		if toWidgets, ok := to.GetWidgets(ctx); ok {
+			if fromWidgets, ok := from.GetWidgets(ctx); ok {
+				for i := range toWidgets {
+					if i < len(fromWidgets) {
+						toWidgets[i].SyncFieldsDuringRead(ctx, fromWidgets[i])
+					}
+				}
+				to.SetWidgets(ctx, toWidgets)
+			}
+		}
+	}
+}
+
+func (m ScheduleAttachmentDataAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["file_format"] = attrs["file_format"].SetRequired()
+	attrs["include_applied_filters"] = attrs["include_applied_filters"].SetOptional()
+	attrs["widgets"] = attrs["widgets"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ScheduleAttachmentDataAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ScheduleAttachmentDataAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"widgets": reflect.TypeFor[ScheduleAttachmentDataAttachmentWidget](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ScheduleAttachmentDataAttachment
+// only implements ToObjectValue() and Type().
+func (m ScheduleAttachmentDataAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"file_format":             m.FileFormat,
+			"include_applied_filters": m.IncludeAppliedFilters,
+			"widgets":                 m.Widgets,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ScheduleAttachmentDataAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"file_format":             types.StringType,
+			"include_applied_filters": types.BoolType,
+			"widgets": basetypes.ListType{
+				ElemType: ScheduleAttachmentDataAttachmentWidget{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetWidgets returns the value of the Widgets field in ScheduleAttachmentDataAttachment as
+// a slice of ScheduleAttachmentDataAttachmentWidget values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ScheduleAttachmentDataAttachment) GetWidgets(ctx context.Context) ([]ScheduleAttachmentDataAttachmentWidget, bool) {
+	if m.Widgets.IsNull() || m.Widgets.IsUnknown() {
+		return nil, false
+	}
+	var v []ScheduleAttachmentDataAttachmentWidget
+	d := m.Widgets.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWidgets sets the value of the Widgets field in ScheduleAttachmentDataAttachment.
+func (m *ScheduleAttachmentDataAttachment) SetWidgets(ctx context.Context, v []ScheduleAttachmentDataAttachmentWidget) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widgets"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Widgets = types.ListValueMust(t, vs)
+}
+
+// Identifies the dashboard widget whose data is attached.
+type ScheduleAttachmentDataAttachmentWidget struct {
+	// The URL identifier of the page containing the widget. This is the value
+	// of the `name` field of the corresponding entry under `pages` in the
+	// serialized dashboard definition.
+	PageId types.String `tfsdk:"page_id"`
+	// The URL identifier of the widget. This is the value of the `name` field
+	// of the corresponding widget under that page's `layout` in the serialized
+	// dashboard definition.
+	WidgetId types.String `tfsdk:"widget_id"`
+}
+
+func (to *ScheduleAttachmentDataAttachmentWidget) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ScheduleAttachmentDataAttachmentWidget) {
+}
+
+func (to *ScheduleAttachmentDataAttachmentWidget) SyncFieldsDuringRead(ctx context.Context, from ScheduleAttachmentDataAttachmentWidget) {
+}
+
+func (m ScheduleAttachmentDataAttachmentWidget) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_id"] = attrs["page_id"].SetRequired()
+	attrs["widget_id"] = attrs["widget_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ScheduleAttachmentDataAttachmentWidget.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ScheduleAttachmentDataAttachmentWidget) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ScheduleAttachmentDataAttachmentWidget
+// only implements ToObjectValue() and Type().
+func (m ScheduleAttachmentDataAttachmentWidget) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_id":   m.PageId,
+			"widget_id": m.WidgetId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ScheduleAttachmentDataAttachmentWidget) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_id":   types.StringType,
+			"widget_id": types.StringType,
+		},
+	}
+}
+
+// The selection of dashboard pages included in the attached PDF.
+// `page_selection` chooses between all pages, the first page only, or an
+// explicit subset listed in `page_ids`.
+type ScheduleAttachmentPageAttachment struct {
+	// The identifiers of the pages to include in the PDF. Required and
+	// non-empty when `page_selection` is `PAGE_SELECTION_SUBSET`, and must be
+	// empty otherwise. Each value is the identifier of a page in the
+	// dashboard's serialized definition returned by the Get dashboard API
+	// (`serialized_dashboard`): the value of the `name` field of an entry under
+	// `pages`. At most 15 IDs, the same limit as the dashboard UI. Create and
+	// Update reject a longer list, including one returned by Get for a schedule
+	// saved outside this API.
+	PageIds types.List `tfsdk:"page_ids"`
+	// How the attached pages are selected. When set to `PAGE_SELECTION_SUBSET`,
+	// the pages to include are listed in `page_ids`. If not set, only the first
+	// page is attached.
+	PageSelection types.String `tfsdk:"page_selection"`
+}
+
+func (to *ScheduleAttachmentPageAttachment) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ScheduleAttachmentPageAttachment) {
+	if !from.PageIds.IsNull() && !from.PageIds.IsUnknown() && to.PageIds.IsNull() && len(from.PageIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PageIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PageIds = from.PageIds
+	}
+}
+
+func (to *ScheduleAttachmentPageAttachment) SyncFieldsDuringRead(ctx context.Context, from ScheduleAttachmentPageAttachment) {
+	if !from.PageIds.IsNull() && !from.PageIds.IsUnknown() && to.PageIds.IsNull() && len(from.PageIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for PageIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.PageIds = from.PageIds
+	}
+}
+
+func (m ScheduleAttachmentPageAttachment) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["page_ids"] = attrs["page_ids"].SetOptional()
+	attrs["page_selection"] = attrs["page_selection"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ScheduleAttachmentPageAttachment.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ScheduleAttachmentPageAttachment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"page_ids": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ScheduleAttachmentPageAttachment
+// only implements ToObjectValue() and Type().
+func (m ScheduleAttachmentPageAttachment) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_ids":       m.PageIds,
+			"page_selection": m.PageSelection,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ScheduleAttachmentPageAttachment) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_ids": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"page_selection": types.StringType,
+		},
+	}
+}
+
+// GetPageIds returns the value of the PageIds field in ScheduleAttachmentPageAttachment as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ScheduleAttachmentPageAttachment) GetPageIds(ctx context.Context) ([]types.String, bool) {
+	if m.PageIds.IsNull() || m.PageIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.PageIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPageIds sets the value of the PageIds field in ScheduleAttachmentPageAttachment.
+func (m *ScheduleAttachmentPageAttachment) SetPageIds(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["page_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.PageIds = types.ListValueMust(t, vs)
+}
+
+// A value applied to one filter widget on the dashboard when the schedule runs.
+type ScheduleFilter struct {
+	// When true, the filter excludes the given values instead of including
+	// them.
+	IsExclude types.Bool `tfsdk:"is_exclude"`
+	// The URL identifier of the page containing the filter widget. This is the
+	// value of the `name` field of the corresponding entry under `pages` in the
+	// serialized dashboard definition.
+	PageId types.String `tfsdk:"page_id"`
+	// The filter value. The format depends on the filter type: - For text and
+	// single-select filters, provide a single value (e.g. `"value"`). - For
+	// date and datetime filters, provide the value in ISO 8601 format (e.g.
+	// `"2000-01-01T00:00:00"`). - For multi-select filters, provide a JSON
+	// array of values (e.g. `"[\"value1\",\"value2\"]"`). - For range and date
+	// range filters, provide a JSON object with `start` and `end` (e.g.
+	// `"{\"start\":\"1\",\"end\":\"10\"}"`).
+	Value types.String `tfsdk:"value"`
+	// The URL identifier of the filter widget. This is the value of the `name`
+	// field of the corresponding widget under that page's `layout` in the
+	// serialized dashboard definition.
+	WidgetId types.String `tfsdk:"widget_id"`
+}
+
+func (to *ScheduleFilter) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ScheduleFilter) {
+}
+
+func (to *ScheduleFilter) SyncFieldsDuringRead(ctx context.Context, from ScheduleFilter) {
+}
+
+func (m ScheduleFilter) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["is_exclude"] = attrs["is_exclude"].SetOptional()
+	attrs["page_id"] = attrs["page_id"].SetRequired()
+	attrs["value"] = attrs["value"].SetOptional()
+	attrs["widget_id"] = attrs["widget_id"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ScheduleFilter.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ScheduleFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ScheduleFilter
+// only implements ToObjectValue() and Type().
+func (m ScheduleFilter) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"is_exclude": m.IsExclude,
+			"page_id":    m.PageId,
+			"value":      m.Value,
+			"widget_id":  m.WidgetId,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ScheduleFilter) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"is_exclude": types.BoolType,
+			"page_id":    types.StringType,
+			"value":      types.StringType,
+			"widget_id":  types.StringType,
+		},
+	}
 }
 
 type Subscriber struct {
@@ -7680,8 +8401,8 @@ func (m Subscriber) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Subscriber) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_subscriber": reflect.TypeOf(SubscriptionSubscriberDestination{}),
-		"user_subscriber":        reflect.TypeOf(SubscriptionSubscriberUser{}),
+		"destination_subscriber": reflect.TypeFor[SubscriptionSubscriberDestination](),
+		"user_subscriber":        reflect.TypeFor[SubscriptionSubscriberUser](),
 	}
 }
 
@@ -7838,7 +8559,7 @@ func (m Subscription) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Subscription) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriber": reflect.TypeOf(Subscriber{}),
+		"subscriber": reflect.TypeFor[Subscriber](),
 	}
 }
 
@@ -8366,7 +9087,7 @@ func (m UpdateDashboardRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateDashboardRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard": reflect.TypeOf(Dashboard{}),
+		"dashboard": reflect.TypeFor[Dashboard](),
 	}
 }
 
@@ -8470,7 +9191,7 @@ func (m UpdateScheduleRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m UpdateScheduleRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"schedule": reflect.TypeOf(Schedule{}),
+		"schedule": reflect.TypeFor[Schedule](),
 	}
 }
 

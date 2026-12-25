@@ -83,18 +83,6 @@ func TestWaitForLibrariesInstalledSdk(t *testing.T) {
 				},
 			},
 		},
-		{
-			Method:   "POST",
-			Resource: "/api/2.0/libraries/uninstall",
-			ExpectedRequest: compute.UninstallLibraries{
-				ClusterId: "failed-wheel",
-				Libraries: []compute.Library{
-					{
-						Whl: "b.whl",
-					},
-				},
-			},
-		},
 	}, func(ctx context.Context, client *common.DatabricksClient) {
 		w, err := client.WorkspaceClient()
 		if err != nil {
@@ -127,19 +115,20 @@ func TestWaitForLibrariesInstalledSdk(t *testing.T) {
 		}, 50*time.Millisecond)
 		assert.EqualError(t, err, "whl:b.whl failed: does not compute")
 
-		// uninstall b.whl and continue executing
+		// A refresh ignores the failed b.whl without uninstalling it. The server
+		// has no uninstall fixture, so an uninstall request fails the test.
 		_, err = WaitForLibrariesInstalledSdk(ctx, w, compute.Wait{
 			ClusterID: "failed-wheel", Libraries: []compute.Library{}, IsRunning: true, IsRefresh: true,
 		}, 50*time.Millisecond)
-		assert.NoError(t, err, "library should have been uninstalled and work proceeded")
+		assert.NoError(t, err)
 
 		// Cluster not available or doesn't exist
 		_, err = WaitForLibrariesInstalledSdk(ctx, w, compute.Wait{
 			ClusterID: "1005-abcd", Libraries: []compute.Library{}, IsRunning: false, IsRefresh: false,
 		}, 50*time.Millisecond)
 
-		var ae *apierr.APIError
-		assert.True(t, errors.As(err, &ae))
+		ae, ok := errors.AsType[*apierr.APIError](err)
+		assert.True(t, ok)
 		assert.Equal(t, 404, ae.StatusCode)
 		assert.Equal(t, "Cluster 1005-abcd does not exist", ae.Message)
 	})

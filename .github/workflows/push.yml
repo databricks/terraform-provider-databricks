@@ -41,8 +41,8 @@ jobs:
           - suite: replay
             shard: 8
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
 
     permissions:
       # Required for JFrog OIDC auth on same-repo runs. GitHub never issues
@@ -93,7 +93,6 @@ jobs:
           # the network. go run pkg@version needs module lookups even when
           # cached; file:// satisfies these from disk without network access.
           echo "GOPROXY=file://$(go env GOMODCACHE)/cache/download" >> $GITHUB_ENV
-          echo "GONOSUMCHECK=*" >> $GITHUB_ENV
           echo "GONOSUMDB=*" >> $GITHUB_ENV
 
       - name: Setup Terraform
@@ -134,24 +133,29 @@ jobs:
             go test -v -json -short -coverprofile=coverage.txt "${packages[@]}"
 
       - name: Publish test coverage
-        # No CODECOV_TOKEN on fork/Dependabot runs; skip the upload.
+        # GitHub issues no OIDC token to fork and Dependabot runs; skip the upload.
         if: matrix.suite != 'lint' && steps.proxy-check.outputs.use_cache != 'true'
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
         with:
           files: coverage.txt
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
 
   tests:
     if: always()
     needs: [test-suites]
-    runs-on: ubuntu-latest
+    runs-on:
+      group: databricks-ghec-untrusted-runner-group
+      labels: linux-ubuntu-latest-untrusted-2core-8gb
     steps:
       - name: Check test suite results
         env:
           SUITES_RESULT: ${{ needs.test-suites.result }}
         run: test "$SUITES_RESULT" = success
 
+  # Go formatting is not checked here: the published source is formatted where
+  # it is generated and maintained, with that toolchain's gofmt. Rechecking with
+  # the go.mod version fails when the two gofmt versions align code differently.
+  # The job keeps its name so existing references to the check stay valid.
   fmt:
     runs-on: ubuntu-latest
 
@@ -161,20 +165,6 @@ jobs:
 
       - name: Test CI package selection
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
-
-      - name: Setup Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version-file: go.mod
-
-          # No need to download cached dependencies when running gofmt.
-          cache: false
-
-      - name: Run gofmt
-        run: |
-          # -l: list files that were reformatted
-          # -w: write back formatted files to disk
-          gofmt -l -w ./
 
       - name: Run whitespace validation
         run: make ws

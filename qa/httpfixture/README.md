@@ -24,9 +24,35 @@ the previous step.
 
 `SetHosts(hosts, defaultHost)` names hosts by the authority (`host` or `host:port`) that requests carry in their `Host` header. A call's `Request.Host` (`host` in YAML) names the host it must match; a call without one matches `defaultHost`, or requests to unnamed authorities when `defaultHost` is empty. Without hosts, every request is on the unnamed host, as before. Calls naming an unknown host fail when installed, so set hosts first. Unexpected and unused calls name their host in errors. The handler only reads the `Host` header; the client's transport decides which hosts reach the server.
 
-Matching includes the method, escaped path, query parameters, JSON body, and
+Matching includes the host, method, escaped path, query parameters, JSON body, and
 listed request headers. JSON object key order and whitespace are ignored;
 array order and values matter. An absent body differs from JSON `null`.
+
+A listed header with an empty value, such as `X-Databricks-Workspace-Id: ""`,
+requires the request to omit that header, unless an `any_string` matcher
+overrides it. A request that sends the header, even with an empty value, fails
+it. Other listed values compare with the header's first value. To accept any
+single value, including an empty one, use an `any_string` matcher. A literal
+cannot require a header that is present and empty. `NewCaptureTransport`
+captures such a header as `""`, so its replay fails until an `any_string`
+matcher relaxes it. `Host`, `Transfer-Encoding` and `Trailer` cannot be listed
+or matched, because `net/http` moves them out of the request's headers before
+the handler runs.
+
+A capture never holds a header the provider omits, so `PreserveMatchers`, which
+refreshes calls from a capture, copies these absence expectations from the old
+call into the new one. A new call that takes an old call's matchers takes its
+absence checks too. Each other new call first takes the first old call that it
+matches as sent and that no other new call took, the order in which replay
+consumes them, so an extra identical read leaves a later call's checks to that
+call. A new call left over takes an old call that it matches once that call's
+absence checks are ignored, else one it matches as sent, preferring old calls
+that no other new call took. When it matches no old call,
+because a body or query changed, it keeps the absence checks that every old
+call with its method and path shares. When the new capture sends a header that
+its old call requires absent, even with an empty value, refresh fails with an
+error that names the call and the header. An empty value that an `any_string`
+matcher overrides is not an absence expectation.
 
 ## Volatile request values
 
@@ -57,15 +83,15 @@ response:
 ```
 
 `any_string` requires a present string, including an empty string; it does not
-match a missing value, JSON null, or another JSON type. Header names are
+match a missing value, JSON null, or another JSON type.
+
+A pattern requires a present string that the Go regular expression matches in full, as if wrapped in `^(?:...)$`. Write `{pattern: <regular expression>}` as a header or query matcher, and `pattern: <regular expression>` in place of `type` in a JSON matcher. A matcher sets either a type or a pattern. Header and query patterns, like `any_string`, require exactly one value; JSON patterns require a string, not null.
+
+`absent` requires a header to be missing; a header with an empty value fails. It rejects a sample for the same header in `headers`. Query and JSON matchers reject `absent`, because unlisted query keys and JSON fields already fail to match. Header names are
 case-insensitive. Header/query matchers require exactly one value and override
 the corresponding sample if supplied; the sample may also be omitted.
 Unlisted headers remain ignored. Unmatched query keys/values remain exact,
 including multiplicity and value order; extra query keys fail.
-
-A pattern requires a present string that the Go regular expression matches in full, as if wrapped in `^(?:...)$`. Write `{pattern: <regular expression>}` as a header or query matcher, and `pattern: <regular expression>` in place of `type` in a JSON matcher. A matcher sets either a type or a pattern. Header and query patterns, like `any_string`, require exactly one value; JSON patterns require a string, not null.
-
-`absent` requires a header to be missing; a header with an empty value fails. It rejects a sample for the same header in `headers`. Query and JSON matchers reject `absent`, because unlisted query keys and JSON fields already fail to match.
 
 JSON paths use literal string keys and zero-based integer array indices, for
 example `[items, 0, request_id]`. An explicit `path: []` selects a scalar JSON
@@ -74,12 +100,11 @@ only a placeholder and does not make null match. Other fields, object keys,
 array lengths/order, and numeric values remain exact. Invalid matcher types,
 duplicate targets, and paths absent from the sample fail when fixtures are loaded.
 
-In Go, use `Request.Matchers` with `AnyString` and `JSONMatcher` paths. Matchers
+In Go, use `Request.Matchers` with `Matcher{Type: AnyString}`, `Matcher{Type: Absent}` or `Matcher{Pattern: ...}` values and `JSONMatcher` paths. Matchers
 do not modify the original samples, so a future recorder can keep captured
 values alongside these annotations. Response payloads remain literal; there
-are no captures, substitutions, regexes, or magic payload strings/objects.
+are no captures, substitutions, or magic payload strings/objects, and patterns exist only in matchers.
 `"any_string"` and `"****"` without annotations still match only those strings.
-`AnyString` and `Absent` go in a `Matcher`'s `Type`, as in `Matcher{Type: AnyString}`, and `Matcher{Pattern: ...}` sets a regular expression; patterns exist only in matchers, never in payloads.
 
 ## Consumption and ordering
 
@@ -160,3 +185,12 @@ and status lines close the connection and frame the body by its
 `Transfer-Encoding` headers. They need a server that supports hijacking, such
 as `httptest.NewServer`; otherwise the client gets a 400 and `Verify` reports
 the failure. Faulted calls are consumed and ordered like any other call.
+
+## Authentication configuration tests
+
+`NewOfflineAuthTransport(t)` can be assigned to an SDK config's `HTTPTransport`
+when testing credential selection against example hosts. It returns 404 for
+external host-metadata and OAuth discovery requests, allows HTTP requests to
+local fixture servers, and fails the test on any other external request.
+This keeps the default authentication chain active without contacting real
+Databricks workspaces.

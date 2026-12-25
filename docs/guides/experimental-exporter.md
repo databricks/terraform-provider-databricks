@@ -286,7 +286,7 @@ Services could be specified in combination with predefined aliases (`all` - for 
 * `uc-online-tables` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_online_table](../resources/online_table.md)
 * `uc-rfa` - [databricks_rfa_access_request_destinations](../resources/rfa_access_request_destinations.md) (*emitted as dependencies from Unity Catalog resources when access request destinations are configured*)
 * `uc-schemas` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_schema](../resources/schema.md)
-* `uc-secrets` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_secret_uc](../resources/secret_uc.md), emitted as dependencies from [databricks_schema](../resources/schema.md).
+* `uc-secrets` - **listing** (*we can't list directly, only via dependencies to top-level object*) [databricks_secret_uc](../resources/secret_uc.md), emitted as dependencies from [databricks_schema](../resources/schema.md), and from [databricks_connection](../resources/connection.md), [databricks_sql_global_config](../resources/sql_global_config.md) and [databricks_lakewatch_alert_config](../resources/lakewatch_alert_config.md) that refer to them.
 * `uc-shares` - **listing** [databricks_share](../resources/share.md), [databricks_recipient](../resources/recipient.md) and [databricks_provider](../resources/provider.md)
 * `uc-storage-credentials` - **listing** exports [databricks_storage_credential](../resources/storage_credential.md) resources on workspace or account level.
 * `uc-system-schemas` - **listing** exports [databricks_system_schema](../resources/system_schema.md) resources for the UC metastore of the current workspace.

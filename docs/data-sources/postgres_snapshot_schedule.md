@@ -54,8 +54,9 @@ The following attributes are exported:
 * `daily_schedule` (DailySchedule) - Take a snapshot once per day
 * `monthly_schedule` (MonthlySchedule) - Take a snapshot once per month
 * `retention` (string) - How long snapshots from this cadence are kept before automatic deletion.
-  Must be at least 1 hour. Applied when a snapshot is taken; not retroactive,
-  so changing it affects only later snapshots
+  The retention must be between 1 hour and 35 days. It is applied when a
+  snapshot is taken and is not retroactive, so changing it affects only later
+  snapshots
 * `weekly_schedule` (WeeklySchedule) - Take a snapshot once per week
 
 ### WeeklySchedule

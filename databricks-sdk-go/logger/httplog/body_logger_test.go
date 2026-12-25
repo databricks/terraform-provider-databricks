@@ -2,11 +2,12 @@ package httplog
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/exp/maps"
 )
 
 func TestBodyLoggerCommon(t *testing.T) {
@@ -41,7 +42,7 @@ func TestBodyLoggerCommon(t *testing.T) {
 	require.NoError(t, err)
 
 	// Top level map contains all keys
-	keys := maps.Keys(out.(map[string]any))
+	keys := slices.Collect(maps.Keys(out.(map[string]any)))
 	assert.Contains(t, keys, "k1")
 	assert.Contains(t, keys, "k2")
 	assert.Contains(t, keys, "k3")

@@ -450,6 +450,7 @@ func (m *ClusterAutoRestartMessage_SdkV2) GetEnablementDetails(ctx context.Conte
 func (m *ClusterAutoRestartMessage_SdkV2) SetEnablementDetails(ctx context.Context, v ClusterAutoRestartMessageEnablementDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enablement_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnablementDetails = types.ListValueMust(t, vs)
 }
 
@@ -476,6 +477,7 @@ func (m *ClusterAutoRestartMessage_SdkV2) GetMaintenanceWindow(ctx context.Conte
 func (m *ClusterAutoRestartMessage_SdkV2) SetMaintenanceWindow(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maintenance_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaintenanceWindow = types.ListValueMust(t, vs)
 }
 
@@ -638,6 +640,7 @@ func (m *ClusterAutoRestartMessageMaintenanceWindow_SdkV2) GetWeekDayBasedSchedu
 func (m *ClusterAutoRestartMessageMaintenanceWindow_SdkV2) SetWeekDayBasedSchedule(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["week_day_based_schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WeekDayBasedSchedule = types.ListValueMust(t, vs)
 }
 
@@ -745,6 +748,7 @@ func (m *ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) G
 func (m *ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) SetWindowStartTime(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindowWindowStartTime_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["window_start_time"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WindowStartTime = types.ListValueMust(t, vs)
 }
 
@@ -1332,6 +1336,7 @@ func (m *DashboardTheme_SdkV2) GetAxisLineColor(ctx context.Context) (DashboardT
 func (m *DashboardTheme_SdkV2) SetAxisLineColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["axis_line_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AxisLineColor = types.ListValueMust(t, vs)
 }
 
@@ -1358,6 +1363,7 @@ func (m *DashboardTheme_SdkV2) GetCanvasBackgroundColor(ctx context.Context) (Da
 func (m *DashboardTheme_SdkV2) SetCanvasBackgroundColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["canvas_background_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CanvasBackgroundColor = types.ListValueMust(t, vs)
 }
 
@@ -1384,6 +1390,7 @@ func (m *DashboardTheme_SdkV2) GetContinuousGradient(ctx context.Context) (Dashb
 func (m *DashboardTheme_SdkV2) SetContinuousGradient(ctx context.Context, v DashboardThemeContinuousGradient_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous_gradient"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ContinuousGradient = types.ListValueMust(t, vs)
 }
 
@@ -1410,6 +1417,7 @@ func (m *DashboardTheme_SdkV2) GetFontColor(ctx context.Context) (DashboardTheme
 func (m *DashboardTheme_SdkV2) SetFontColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["font_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FontColor = types.ListValueMust(t, vs)
 }
 
@@ -1436,6 +1444,7 @@ func (m *DashboardTheme_SdkV2) GetFontSettings(ctx context.Context) (DashboardTh
 func (m *DashboardTheme_SdkV2) SetFontSettings(ctx context.Context, v DashboardThemeFontSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["font_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FontSettings = types.ListValueMust(t, vs)
 }
 
@@ -1462,6 +1471,7 @@ func (m *DashboardTheme_SdkV2) GetGridLineColor(ctx context.Context) (DashboardT
 func (m *DashboardTheme_SdkV2) SetGridLineColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["grid_line_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GridLineColor = types.ListValueMust(t, vs)
 }
 
@@ -1488,6 +1498,7 @@ func (m *DashboardTheme_SdkV2) GetSelectionColor(ctx context.Context) (Dashboard
 func (m *DashboardTheme_SdkV2) SetSelectionColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selection_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SelectionColor = types.ListValueMust(t, vs)
 }
 
@@ -1514,6 +1525,7 @@ func (m *DashboardTheme_SdkV2) GetSentimentColors(ctx context.Context) (Dashboar
 func (m *DashboardTheme_SdkV2) SetSentimentColors(ctx context.Context, v DashboardThemeSentimentColors_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sentiment_colors"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SentimentColors = types.ListValueMust(t, vs)
 }
 
@@ -1540,6 +1552,7 @@ func (m *DashboardTheme_SdkV2) GetWidgetBackgroundColor(ctx context.Context) (Da
 func (m *DashboardTheme_SdkV2) SetWidgetBackgroundColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widget_background_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WidgetBackgroundColor = types.ListValueMust(t, vs)
 }
 
@@ -1566,6 +1579,7 @@ func (m *DashboardTheme_SdkV2) GetWidgetBorderColor(ctx context.Context) (Dashbo
 func (m *DashboardTheme_SdkV2) SetWidgetBorderColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widget_border_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WidgetBorderColor = types.ListValueMust(t, vs)
 }
 
@@ -1692,6 +1706,7 @@ func (m *DashboardThemeContinuousGradient_SdkV2) GetDarkMode(ctx context.Context
 func (m *DashboardThemeContinuousGradient_SdkV2) SetDarkMode(ctx context.Context, v DashboardThemeContinuousGradientGradientValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dark_mode"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DarkMode = types.ListValueMust(t, vs)
 }
 
@@ -1718,6 +1733,7 @@ func (m *DashboardThemeContinuousGradient_SdkV2) GetLightMode(ctx context.Contex
 func (m *DashboardThemeContinuousGradient_SdkV2) SetLightMode(ctx context.Context, v DashboardThemeContinuousGradientGradientValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["light_mode"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LightMode = types.ListValueMust(t, vs)
 }
 
@@ -1867,6 +1883,7 @@ func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) GetEnd(ctx c
 func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) SetEnd(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["end"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.End = types.ListValueMust(t, vs)
 }
 
@@ -1893,6 +1910,7 @@ func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) GetMid(ctx c
 func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) SetMid(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["mid"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Mid = types.ListValueMust(t, vs)
 }
 
@@ -1919,6 +1937,7 @@ func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) GetStart(ctx
 func (m *DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) SetStart(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["start"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Start = types.ListValueMust(t, vs)
 }
 
@@ -2042,6 +2061,7 @@ func (m *DashboardThemeContinuousGradientCustomSequentialRamp_SdkV2) GetEnd(ctx 
 func (m *DashboardThemeContinuousGradientCustomSequentialRamp_SdkV2) SetEnd(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["end"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.End = types.ListValueMust(t, vs)
 }
 
@@ -2068,6 +2088,7 @@ func (m *DashboardThemeContinuousGradientCustomSequentialRamp_SdkV2) GetStart(ct
 func (m *DashboardThemeContinuousGradientCustomSequentialRamp_SdkV2) SetStart(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["start"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Start = types.ListValueMust(t, vs)
 }
 
@@ -2207,6 +2228,7 @@ func (m *DashboardThemeContinuousGradientGradientValue_SdkV2) GetCustomDiverging
 func (m *DashboardThemeContinuousGradientGradientValue_SdkV2) SetCustomDiverging(ctx context.Context, v DashboardThemeContinuousGradientCustomDivergingRamp_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_diverging"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomDiverging = types.ListValueMust(t, vs)
 }
 
@@ -2233,6 +2255,7 @@ func (m *DashboardThemeContinuousGradientGradientValue_SdkV2) GetCustomSequentia
 func (m *DashboardThemeContinuousGradientGradientValue_SdkV2) SetCustomSequential(ctx context.Context, v DashboardThemeContinuousGradientCustomSequentialRamp_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["custom_sequential"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CustomSequential = types.ListValueMust(t, vs)
 }
 
@@ -2418,6 +2441,7 @@ func (m *DashboardThemeFontConfig_SdkV2) GetFontColor(ctx context.Context) (Dash
 func (m *DashboardThemeFontConfig_SdkV2) SetFontColor(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["font_color"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FontColor = types.ListValueMust(t, vs)
 }
 
@@ -2625,6 +2649,7 @@ func (m *DashboardThemeFontSettings_SdkV2) GetBase(ctx context.Context) (Dashboa
 func (m *DashboardThemeFontSettings_SdkV2) SetBase(ctx context.Context, v DashboardThemeFontConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["base"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Base = types.ListValueMust(t, vs)
 }
 
@@ -2651,6 +2676,7 @@ func (m *DashboardThemeFontSettings_SdkV2) GetFieldTitle(ctx context.Context) (D
 func (m *DashboardThemeFontSettings_SdkV2) SetFieldTitle(ctx context.Context, v DashboardThemeFontConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["field_title"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FieldTitle = types.ListValueMust(t, vs)
 }
 
@@ -2677,6 +2703,7 @@ func (m *DashboardThemeFontSettings_SdkV2) GetFieldValue(ctx context.Context) (D
 func (m *DashboardThemeFontSettings_SdkV2) SetFieldValue(ctx context.Context, v DashboardThemeFontConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["field_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FieldValue = types.ListValueMust(t, vs)
 }
 
@@ -2703,6 +2730,7 @@ func (m *DashboardThemeFontSettings_SdkV2) GetWidgetDescription(ctx context.Cont
 func (m *DashboardThemeFontSettings_SdkV2) SetWidgetDescription(ctx context.Context, v DashboardThemeFontConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widget_description"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WidgetDescription = types.ListValueMust(t, vs)
 }
 
@@ -2729,6 +2757,7 @@ func (m *DashboardThemeFontSettings_SdkV2) GetWidgetTitle(ctx context.Context) (
 func (m *DashboardThemeFontSettings_SdkV2) SetWidgetTitle(ctx context.Context, v DashboardThemeFontConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["widget_title"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WidgetTitle = types.ListValueMust(t, vs)
 }
 
@@ -2880,6 +2909,7 @@ func (m *DashboardThemeSentimentColors_SdkV2) GetNegative(ctx context.Context) (
 func (m *DashboardThemeSentimentColors_SdkV2) SetNegative(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["negative"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Negative = types.ListValueMust(t, vs)
 }
 
@@ -2906,6 +2936,7 @@ func (m *DashboardThemeSentimentColors_SdkV2) GetNeutral(ctx context.Context) (D
 func (m *DashboardThemeSentimentColors_SdkV2) SetNeutral(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["neutral"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Neutral = types.ListValueMust(t, vs)
 }
 
@@ -2932,6 +2963,7 @@ func (m *DashboardThemeSentimentColors_SdkV2) GetPositive(ctx context.Context) (
 func (m *DashboardThemeSentimentColors_SdkV2) SetPositive(ctx context.Context, v DashboardThemeDashboardThemeColor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["positive"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Positive = types.ListValueMust(t, vs)
 }
 
@@ -3833,6 +3865,7 @@ func (m *PatchPublicAccountSettingRequest_SdkV2) GetSetting(ctx context.Context)
 func (m *PatchPublicAccountSettingRequest_SdkV2) SetSetting(ctx context.Context, v Setting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -3941,6 +3974,7 @@ func (m *PatchPublicAccountUserPreferenceRequest_SdkV2) GetSetting(ctx context.C
 func (m *PatchPublicAccountUserPreferenceRequest_SdkV2) SetSetting(ctx context.Context, v UserPreference_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -4042,6 +4076,7 @@ func (m *PatchPublicWorkspaceSettingRequest_SdkV2) GetSetting(ctx context.Contex
 func (m *PatchPublicWorkspaceSettingRequest_SdkV2) SetSetting(ctx context.Context, v Setting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -4144,6 +4179,9 @@ func (m ReposAllowListPermissionMessage_SdkV2) Type(ctx context.Context) attr.Ty
 }
 
 type RestrictWorkspaceAdminsMessage_SdkV2 struct {
+	// When true, workspace admins cannot create discovery domains. ALLOW_ALL
+	// status does not override this; they are independent.
+	DisableDomainCreation types.Bool `tfsdk:"disable_domain_creation"`
 	// When true, workspace admins cannot create governance tags. ALLOW_ALL
 	// status does not override this; they are independent.
 	DisableGovTagCreation types.Bool `tfsdk:"disable_gov_tag_creation"`
@@ -4166,6 +4204,7 @@ func (to *RestrictWorkspaceAdminsMessage_SdkV2) SyncFieldsDuringRead(ctx context
 }
 
 func (m RestrictWorkspaceAdminsMessage_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_domain_creation"] = attrs["disable_domain_creation"].SetOptional()
 	attrs["disable_gov_tag_creation"] = attrs["disable_gov_tag_creation"].SetOptional()
 	attrs["status"] = attrs["status"].SetRequired()
 
@@ -4190,6 +4229,7 @@ func (m RestrictWorkspaceAdminsMessage_SdkV2) ToObjectValue(ctx context.Context)
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"disable_domain_creation":  m.DisableDomainCreation,
 			"disable_gov_tag_creation": m.DisableGovTagCreation,
 			"status":                   m.Status,
 		})
@@ -4199,6 +4239,7 @@ func (m RestrictWorkspaceAdminsMessage_SdkV2) ToObjectValue(ctx context.Context)
 func (m RestrictWorkspaceAdminsMessage_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_domain_creation":  types.BoolType,
 			"disable_gov_tag_creation": types.BoolType,
 			"status":                   types.StringType,
 		},
@@ -5059,6 +5100,7 @@ func (m *Setting_SdkV2) GetAibiDashboardEmbeddingAccessPolicy(ctx context.Contex
 func (m *Setting_SdkV2) SetAibiDashboardEmbeddingAccessPolicy(ctx context.Context, v AibiDashboardEmbeddingAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aibi_dashboard_embedding_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AibiDashboardEmbeddingAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -5085,6 +5127,7 @@ func (m *Setting_SdkV2) GetAibiDashboardEmbeddingApprovedDomains(ctx context.Con
 func (m *Setting_SdkV2) SetAibiDashboardEmbeddingApprovedDomains(ctx context.Context, v AibiDashboardEmbeddingApprovedDomains_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aibi_dashboard_embedding_approved_domains"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AibiDashboardEmbeddingApprovedDomains = types.ListValueMust(t, vs)
 }
 
@@ -5111,6 +5154,7 @@ func (m *Setting_SdkV2) GetAllowedAppsUserApiScopes(ctx context.Context) (Allowe
 func (m *Setting_SdkV2) SetAllowedAppsUserApiScopes(ctx context.Context, v AllowedAppsUserApiScopesMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allowed_apps_user_api_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AllowedAppsUserApiScopes = types.ListValueMust(t, vs)
 }
 
@@ -5137,6 +5181,7 @@ func (m *Setting_SdkV2) GetAutomaticClusterUpdateWorkspace(ctx context.Context) 
 func (m *Setting_SdkV2) SetAutomaticClusterUpdateWorkspace(ctx context.Context, v ClusterAutoRestartMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["automatic_cluster_update_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutomaticClusterUpdateWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -5163,6 +5208,7 @@ func (m *Setting_SdkV2) GetBooleanVal(ctx context.Context) (BooleanMessage_SdkV2
 func (m *Setting_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -5189,6 +5235,7 @@ func (m *Setting_SdkV2) GetCollaborationPlatformConnectivity(ctx context.Context
 func (m *Setting_SdkV2) SetCollaborationPlatformConnectivity(ctx context.Context, v CollaborationPlatformConnectivityMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["collaboration_platform_connectivity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CollaborationPlatformConnectivity = types.ListValueMust(t, vs)
 }
 
@@ -5215,6 +5262,7 @@ func (m *Setting_SdkV2) GetEffectiveAibiDashboardEmbeddingAccessPolicy(ctx conte
 func (m *Setting_SdkV2) SetEffectiveAibiDashboardEmbeddingAccessPolicy(ctx context.Context, v AibiDashboardEmbeddingAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_aibi_dashboard_embedding_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAibiDashboardEmbeddingAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -5241,6 +5289,7 @@ func (m *Setting_SdkV2) GetEffectiveAibiDashboardEmbeddingApprovedDomains(ctx co
 func (m *Setting_SdkV2) SetEffectiveAibiDashboardEmbeddingApprovedDomains(ctx context.Context, v AibiDashboardEmbeddingApprovedDomains_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_aibi_dashboard_embedding_approved_domains"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAibiDashboardEmbeddingApprovedDomains = types.ListValueMust(t, vs)
 }
 
@@ -5267,6 +5316,7 @@ func (m *Setting_SdkV2) GetEffectiveAllowedAppsUserApiScopes(ctx context.Context
 func (m *Setting_SdkV2) SetEffectiveAllowedAppsUserApiScopes(ctx context.Context, v AllowedAppsUserApiScopesMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_allowed_apps_user_api_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAllowedAppsUserApiScopes = types.ListValueMust(t, vs)
 }
 
@@ -5293,6 +5343,7 @@ func (m *Setting_SdkV2) GetEffectiveAutomaticClusterUpdateWorkspace(ctx context.
 func (m *Setting_SdkV2) SetEffectiveAutomaticClusterUpdateWorkspace(ctx context.Context, v ClusterAutoRestartMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_automatic_cluster_update_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAutomaticClusterUpdateWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -5319,6 +5370,7 @@ func (m *Setting_SdkV2) GetEffectiveBooleanVal(ctx context.Context) (BooleanMess
 func (m *Setting_SdkV2) SetEffectiveBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveBooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -5345,6 +5397,7 @@ func (m *Setting_SdkV2) GetEffectiveCollaborationPlatformConnectivity(ctx contex
 func (m *Setting_SdkV2) SetEffectiveCollaborationPlatformConnectivity(ctx context.Context, v CollaborationPlatformConnectivityMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_collaboration_platform_connectivity"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveCollaborationPlatformConnectivity = types.ListValueMust(t, vs)
 }
 
@@ -5371,6 +5424,7 @@ func (m *Setting_SdkV2) GetEffectiveIntegerVal(ctx context.Context) (IntegerMess
 func (m *Setting_SdkV2) SetEffectiveIntegerVal(ctx context.Context, v IntegerMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_integer_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveIntegerVal = types.ListValueMust(t, vs)
 }
 
@@ -5397,6 +5451,7 @@ func (m *Setting_SdkV2) GetEffectiveOperationalEmailCustomRecipient(ctx context.
 func (m *Setting_SdkV2) SetEffectiveOperationalEmailCustomRecipient(ctx context.Context, v OperationalEmailCustomRecipientMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_operational_email_custom_recipient"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveOperationalEmailCustomRecipient = types.ListValueMust(t, vs)
 }
 
@@ -5423,6 +5478,7 @@ func (m *Setting_SdkV2) GetEffectivePersonalCompute(ctx context.Context) (Person
 func (m *Setting_SdkV2) SetEffectivePersonalCompute(ctx context.Context, v PersonalComputeMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_personal_compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectivePersonalCompute = types.ListValueMust(t, vs)
 }
 
@@ -5449,6 +5505,7 @@ func (m *Setting_SdkV2) GetEffectiveRepoAllowlistPermission(ctx context.Context)
 func (m *Setting_SdkV2) SetEffectiveRepoAllowlistPermission(ctx context.Context, v ReposAllowListPermissionMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_repo_allowlist_permission"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveRepoAllowlistPermission = types.ListValueMust(t, vs)
 }
 
@@ -5475,6 +5532,7 @@ func (m *Setting_SdkV2) GetEffectiveRestrictWorkspaceAdmins(ctx context.Context)
 func (m *Setting_SdkV2) SetEffectiveRestrictWorkspaceAdmins(ctx context.Context, v RestrictWorkspaceAdminsMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_restrict_workspace_admins"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveRestrictWorkspaceAdmins = types.ListValueMust(t, vs)
 }
 
@@ -5501,6 +5559,7 @@ func (m *Setting_SdkV2) GetEffectiveStringVal(ctx context.Context) (StringMessag
 func (m *Setting_SdkV2) SetEffectiveStringVal(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_string_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveStringVal = types.ListValueMust(t, vs)
 }
 
@@ -5527,6 +5586,7 @@ func (m *Setting_SdkV2) GetEffectiveWorkspaceDashboardTheme(ctx context.Context)
 func (m *Setting_SdkV2) SetEffectiveWorkspaceDashboardTheme(ctx context.Context, v DashboardTheme_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_workspace_dashboard_theme"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveWorkspaceDashboardTheme = types.ListValueMust(t, vs)
 }
 
@@ -5553,6 +5613,7 @@ func (m *Setting_SdkV2) GetEffectiveWorkspaceLabel(ctx context.Context) (Workspa
 func (m *Setting_SdkV2) SetEffectiveWorkspaceLabel(ctx context.Context, v WorkspaceLabelMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_workspace_label"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveWorkspaceLabel = types.ListValueMust(t, vs)
 }
 
@@ -5579,6 +5640,7 @@ func (m *Setting_SdkV2) GetIntegerVal(ctx context.Context) (IntegerMessage_SdkV2
 func (m *Setting_SdkV2) SetIntegerVal(ctx context.Context, v IntegerMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["integer_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IntegerVal = types.ListValueMust(t, vs)
 }
 
@@ -5605,6 +5667,7 @@ func (m *Setting_SdkV2) GetOperationalEmailCustomRecipient(ctx context.Context) 
 func (m *Setting_SdkV2) SetOperationalEmailCustomRecipient(ctx context.Context, v OperationalEmailCustomRecipientMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operational_email_custom_recipient"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OperationalEmailCustomRecipient = types.ListValueMust(t, vs)
 }
 
@@ -5631,6 +5694,7 @@ func (m *Setting_SdkV2) GetPersonalCompute(ctx context.Context) (PersonalCompute
 func (m *Setting_SdkV2) SetPersonalCompute(ctx context.Context, v PersonalComputeMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["personal_compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PersonalCompute = types.ListValueMust(t, vs)
 }
 
@@ -5657,6 +5721,7 @@ func (m *Setting_SdkV2) GetRepoAllowlistPermission(ctx context.Context) (ReposAl
 func (m *Setting_SdkV2) SetRepoAllowlistPermission(ctx context.Context, v ReposAllowListPermissionMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["repo_allowlist_permission"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RepoAllowlistPermission = types.ListValueMust(t, vs)
 }
 
@@ -5683,6 +5748,7 @@ func (m *Setting_SdkV2) GetRestrictWorkspaceAdmins(ctx context.Context) (Restric
 func (m *Setting_SdkV2) SetRestrictWorkspaceAdmins(ctx context.Context, v RestrictWorkspaceAdminsMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restrict_workspace_admins"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestrictWorkspaceAdmins = types.ListValueMust(t, vs)
 }
 
@@ -5709,6 +5775,7 @@ func (m *Setting_SdkV2) GetStringVal(ctx context.Context) (StringMessage_SdkV2, 
 func (m *Setting_SdkV2) SetStringVal(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["string_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StringVal = types.ListValueMust(t, vs)
 }
 
@@ -5735,6 +5802,7 @@ func (m *Setting_SdkV2) GetWorkspaceDashboardTheme(ctx context.Context) (Dashboa
 func (m *Setting_SdkV2) SetWorkspaceDashboardTheme(ctx context.Context, v DashboardTheme_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_dashboard_theme"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceDashboardTheme = types.ListValueMust(t, vs)
 }
 
@@ -5761,6 +5829,7 @@ func (m *Setting_SdkV2) GetWorkspaceLabel(ctx context.Context) (WorkspaceLabelMe
 func (m *Setting_SdkV2) SetWorkspaceLabel(ctx context.Context, v WorkspaceLabelMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_label"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceLabel = types.ListValueMust(t, vs)
 }
 
@@ -6082,6 +6151,7 @@ func (m *UserPreference_SdkV2) GetBooleanVal(ctx context.Context) (BooleanMessag
 func (m *UserPreference_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -6108,6 +6178,7 @@ func (m *UserPreference_SdkV2) GetEffectiveBooleanVal(ctx context.Context) (Bool
 func (m *UserPreference_SdkV2) SetEffectiveBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveBooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -6134,6 +6205,7 @@ func (m *UserPreference_SdkV2) GetEffectiveStringVal(ctx context.Context) (Strin
 func (m *UserPreference_SdkV2) SetEffectiveStringVal(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_string_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveStringVal = types.ListValueMust(t, vs)
 }
 
@@ -6160,6 +6232,7 @@ func (m *UserPreference_SdkV2) GetStringVal(ctx context.Context) (StringMessage_
 func (m *UserPreference_SdkV2) SetStringVal(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["string_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StringVal = types.ListValueMust(t, vs)
 }
 

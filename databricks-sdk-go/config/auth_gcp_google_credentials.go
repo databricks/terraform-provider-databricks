@@ -3,7 +3,6 @@ package config
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"os"
 
 	"github.com/databricks/databricks-sdk-go/config/credentials"
@@ -64,7 +63,7 @@ func (c GoogleCredentials) Configure(ctx context.Context, cfg *Config) (credenti
 func readCredentials(credentials string) ([]byte, error) {
 	// Try to read credentials as file path.
 	if _, err := os.Stat(credentials); err == nil {
-		jsonContents, err := ioutil.ReadFile(credentials)
+		jsonContents, err := os.ReadFile(credentials)
 		if err != nil {
 			return jsonContents, err
 		}

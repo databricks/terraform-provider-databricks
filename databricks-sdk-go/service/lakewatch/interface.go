@@ -26,7 +26,10 @@ type LakewatchService interface {
 	// Creates a new rule.
 	CreateRule(ctx context.Context, request CreateRuleRequest) (*Rule, error)
 
-	// Deletes a datasource by its resource name.
+	// Deletes a datasource by its resource name. Lakewatch doesn't drop the
+	// tables it wrote. When it deletes a pipeline that ran the datasource, it
+	// doesn't ask to keep the pipeline's tables, so they are kept only where
+	// deleting a pipeline keeps its tables by default.
 	DeleteDatasource(ctx context.Context, request DeleteDatasourceRequest) error
 
 	// Deletes a parser and all of its versions. Refused while any data source
@@ -55,6 +58,10 @@ type LakewatchService interface {
 	// Returns the common Lakewatch configuration for a catalog.
 	GetCommonConfig(ctx context.Context, request GetCommonConfigRequest) (*CommonConfig, error)
 
+	// Returns one Content Library rule by name, with every field including
+	// `template`.
+	GetContentLibraryRule(ctx context.Context, request GetContentLibraryRuleRequest) (*ContentLibraryRule, error)
+
 	// Returns a single datasource by its resource name.
 	GetDatasource(ctx context.Context, request GetDatasourceRequest) (*Datasource, error)
 
@@ -80,6 +87,10 @@ type LakewatchService interface {
 
 	// Lists the built-in parsers Databricks publishes, without their specs.
 	ListBuiltinParsers(ctx context.Context, request ListBuiltinParsersRequest) (*ListBuiltinParsersResponse, error)
+
+	// Lists Content Library rules. List omits `template`; GetContentLibraryRule
+	// always returns it. Rules without valid identifiers are omitted.
+	ListContentLibraryRules(ctx context.Context, request ListContentLibraryRulesRequest) (*ListContentLibraryRulesResponse, error)
 
 	// Lists the datasources in a Unity Catalog catalog, optionally narrowed to
 	// one schema or filtered by name. Results are paginated. Datasources that

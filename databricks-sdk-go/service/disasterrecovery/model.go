@@ -40,7 +40,10 @@ type CreateStableUrlRequest struct {
 	// Client-provided identifier for the stable URL. Used to construct the
 	// resource name as {parent}/stable-urls/{stable_url_id}.
 	StableUrlId string `json:"-" url:"stable_url_id"`
-	// When true, validates the request without creating the stable URL.
+	// When true, validates the request without creating the stable URL. The
+	// response previews the stable URL that would be created; for Private Link
+	// workspaces `url` is empty because the hostname is assigned only on
+	// creation.
 	ValidateOnly bool `json:"-" url:"validate_only,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -427,6 +430,37 @@ func (s *LocationMappingEntry) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Request to add the default asset types that a failover group doesn't have
+// yet.
+type RefreshAssetReplicationConfigRequest struct {
+	// The fully qualified resource name of the failover group to refresh.
+	// Format: accounts/{account_id}/failover-groups/{failover_group_id}.
+	Name string `json:"-" url:"-"`
+	// When true, checks the request without applying the change.
+	ValidateOnly bool `json:"validate_only,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *RefreshAssetReplicationConfigRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s RefreshAssetReplicationConfigRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The result of RefreshAssetReplicationConfig.
+type RefreshAssetReplicationConfigResponse struct {
+	// The failover group after the call. With validate_only, the group as it is
+	// now.
+	FailoverGroup *FailoverGroup `json:"failover_group,omitempty"`
+}
+
+func (s *RefreshAssetReplicationConfigResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // A stable URL provides a failover-aware endpoint for accessing a workspace.
 // Its lifecycle is independent of any failover group.
 type StableUrl struct {
@@ -447,7 +481,9 @@ type StableUrl struct {
 	// responses.
 	InitialWorkspaceId string `json:"initial_workspace_id"`
 	// Fully qualified resource name. Format:
-	// accounts/{account_id}/stable-urls/{stable_url_id}.
+	// accounts/{account_id}/stable-urls/{stable_url_id}. The server builds the
+	// name from `stable_url_id` on create and ignores any value set in the
+	// create request.
 	Name string `json:"name,omitempty"`
 	// The stable workspace ID for this stable URL. Generated on creation and
 	// immutable thereafter; identifies the URL across failovers and is the same

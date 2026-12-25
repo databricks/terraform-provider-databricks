@@ -136,6 +136,8 @@ func (m *AccountIpAccessEnable) SetAcctIpAclEnable(ctx context.Context, v Boolea
 type AccountNetworkPolicy struct {
 	// The associated account ID for this Network Policy object.
 	AccountId types.String `tfsdk:"account_id"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy types.Object `tfsdk:"cross_workspace_policy"`
 	// The network policies applying for egress traffic.
 	Egress types.Object `tfsdk:"egress"`
 	// The network policies applying for ingress traffic.
@@ -149,6 +151,15 @@ type AccountNetworkPolicy struct {
 }
 
 func (to *AccountNetworkPolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AccountNetworkPolicy) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				// Recursively sync the fields of CrossWorkspacePolicy
+				toCrossWorkspacePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -179,6 +190,14 @@ func (to *AccountNetworkPolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Conte
 }
 
 func (to *AccountNetworkPolicy) SyncFieldsDuringRead(ctx context.Context, from AccountNetworkPolicy) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				toCrossWorkspacePolicy.SyncFieldsDuringRead(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -207,6 +226,7 @@ func (to *AccountNetworkPolicy) SyncFieldsDuringRead(ctx context.Context, from A
 
 func (m AccountNetworkPolicy) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["account_id"] = attrs["account_id"].SetComputed()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].SetOptional()
 	attrs["egress"] = attrs["egress"].SetOptional()
 	attrs["ingress"] = attrs["ingress"].SetOptional()
 	attrs["ingress_dry_run"] = attrs["ingress_dry_run"].SetOptional()
@@ -224,9 +244,10 @@ func (m AccountNetworkPolicy) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AccountNetworkPolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeFor[NetworkPolicyEgress](),
-		"ingress":         reflect.TypeFor[CustomerFacingIngressNetworkPolicy](),
-		"ingress_dry_run": reflect.TypeFor[CustomerFacingIngressNetworkPolicy](),
+		"cross_workspace_policy": reflect.TypeFor[CrossWorkspacePolicy](),
+		"egress":                 reflect.TypeFor[NetworkPolicyEgress](),
+		"ingress":                reflect.TypeFor[CustomerFacingIngressNetworkPolicy](),
+		"ingress_dry_run":        reflect.TypeFor[CustomerFacingIngressNetworkPolicy](),
 	}
 }
 
@@ -237,11 +258,12 @@ func (m AccountNetworkPolicy) ToObjectValue(ctx context.Context) basetypes.Objec
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"account_id":        m.AccountId,
-			"egress":            m.Egress,
-			"ingress":           m.Ingress,
-			"ingress_dry_run":   m.IngressDryRun,
-			"network_policy_id": m.NetworkPolicyId,
+			"account_id":             m.AccountId,
+			"cross_workspace_policy": m.CrossWorkspacePolicy,
+			"egress":                 m.Egress,
+			"ingress":                m.Ingress,
+			"ingress_dry_run":        m.IngressDryRun,
+			"network_policy_id":      m.NetworkPolicyId,
 		})
 }
 
@@ -249,13 +271,39 @@ func (m AccountNetworkPolicy) ToObjectValue(ctx context.Context) basetypes.Objec
 func (m AccountNetworkPolicy) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"account_id":        types.StringType,
-			"egress":            NetworkPolicyEgress{}.Type(ctx),
-			"ingress":           CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"ingress_dry_run":   CustomerFacingIngressNetworkPolicy{}.Type(ctx),
-			"network_policy_id": types.StringType,
+			"account_id":             types.StringType,
+			"cross_workspace_policy": CrossWorkspacePolicy{}.Type(ctx),
+			"egress":                 NetworkPolicyEgress{}.Type(ctx),
+			"ingress":                CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"ingress_dry_run":        CustomerFacingIngressNetworkPolicy{}.Type(ctx),
+			"network_policy_id":      types.StringType,
 		},
 	}
+}
+
+// GetCrossWorkspacePolicy returns the value of the CrossWorkspacePolicy field in AccountNetworkPolicy as
+// a CrossWorkspacePolicy value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccountNetworkPolicy) GetCrossWorkspacePolicy(ctx context.Context) (CrossWorkspacePolicy, bool) {
+	var e CrossWorkspacePolicy
+	if m.CrossWorkspacePolicy.IsNull() || m.CrossWorkspacePolicy.IsUnknown() {
+		return e, false
+	}
+	var v CrossWorkspacePolicy
+	d := m.CrossWorkspacePolicy.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetCrossWorkspacePolicy sets the value of the CrossWorkspacePolicy field in AccountNetworkPolicy.
+func (m *AccountNetworkPolicy) SetCrossWorkspacePolicy(ctx context.Context, v CrossWorkspacePolicy) {
+	vs := v.ToObjectValue(ctx)
+	m.CrossWorkspacePolicy = vs
 }
 
 // GetEgress returns the value of the Egress field in AccountNetworkPolicy as
@@ -1820,6 +1868,8 @@ type Config struct {
 	DatabricksAppTeams types.Object `tfsdk:"databricks_app_teams"`
 	// Configures an email destination.
 	Email types.Object `tfsdk:"email"`
+	// Configures an AWS EventBridge destination.
+	EventBridge types.Object `tfsdk:"event_bridge"`
 	// Configures a generic HTTPS webhook destination.
 	GenericWebhook types.Object `tfsdk:"generic_webhook"`
 	// Configures a Microsoft Teams incoming webhook destination.
@@ -1866,6 +1916,15 @@ func (to *Config) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Confi
 				// Recursively sync the fields of Email
 				toEmail.SyncFieldsDuringCreateOrUpdate(ctx, fromEmail)
 				to.SetEmail(ctx, toEmail)
+			}
+		}
+	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				// Recursively sync the fields of EventBridge
+				toEventBridge.SyncFieldsDuringCreateOrUpdate(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
 			}
 		}
 	}
@@ -1949,6 +2008,14 @@ func (to *Config) SyncFieldsDuringRead(ctx context.Context, from Config) {
 			}
 		}
 	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				toEventBridge.SyncFieldsDuringRead(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
+			}
+		}
+	}
 	if !from.GenericWebhook.IsNull() && !from.GenericWebhook.IsUnknown() {
 		if toGenericWebhook, ok := to.GetGenericWebhook(ctx); ok {
 			if fromGenericWebhook, ok := from.GetGenericWebhook(ctx); ok {
@@ -1996,6 +2063,7 @@ func (m Config) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 	attrs["databricks_app_slack"] = attrs["databricks_app_slack"].SetOptional()
 	attrs["databricks_app_teams"] = attrs["databricks_app_teams"].SetOptional()
 	attrs["email"] = attrs["email"].SetOptional()
+	attrs["event_bridge"] = attrs["event_bridge"].SetOptional()
 	attrs["generic_webhook"] = attrs["generic_webhook"].SetOptional()
 	attrs["microsoft_teams"] = attrs["microsoft_teams"].SetOptional()
 	attrs["pagerduty"] = attrs["pagerduty"].SetOptional()
@@ -2018,6 +2086,7 @@ func (m Config) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Typ
 		"databricks_app_slack": reflect.TypeFor[DatabricksAppSlackConfig](),
 		"databricks_app_teams": reflect.TypeFor[DatabricksAppTeamsConfig](),
 		"email":                reflect.TypeFor[EmailConfig](),
+		"event_bridge":         reflect.TypeFor[EventBridgeConfig](),
 		"generic_webhook":      reflect.TypeFor[GenericWebhookConfig](),
 		"microsoft_teams":      reflect.TypeFor[MicrosoftTeamsConfig](),
 		"pagerduty":            reflect.TypeFor[PagerdutyConfig](),
@@ -2037,6 +2106,7 @@ func (m Config) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"databricks_app_slack": m.DatabricksAppSlack,
 			"databricks_app_teams": m.DatabricksAppTeams,
 			"email":                m.Email,
+			"event_bridge":         m.EventBridge,
 			"generic_webhook":      m.GenericWebhook,
 			"microsoft_teams":      m.MicrosoftTeams,
 			"pagerduty":            m.Pagerduty,
@@ -2053,6 +2123,7 @@ func (m Config) Type(ctx context.Context) attr.Type {
 			"databricks_app_slack": DatabricksAppSlackConfig{}.Type(ctx),
 			"databricks_app_teams": DatabricksAppTeamsConfig{}.Type(ctx),
 			"email":                EmailConfig{}.Type(ctx),
+			"event_bridge":         EventBridgeConfig{}.Type(ctx),
 			"generic_webhook":      GenericWebhookConfig{}.Type(ctx),
 			"microsoft_teams":      MicrosoftTeamsConfig{}.Type(ctx),
 			"pagerduty":            PagerdutyConfig{}.Type(ctx),
@@ -2160,6 +2231,31 @@ func (m *Config) GetEmail(ctx context.Context) (EmailConfig, bool) {
 func (m *Config) SetEmail(ctx context.Context, v EmailConfig) {
 	vs := v.ToObjectValue(ctx)
 	m.Email = vs
+}
+
+// GetEventBridge returns the value of the EventBridge field in Config as
+// a EventBridgeConfig value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Config) GetEventBridge(ctx context.Context) (EventBridgeConfig, bool) {
+	var e EventBridgeConfig
+	if m.EventBridge.IsNull() || m.EventBridge.IsUnknown() {
+		return e, false
+	}
+	var v EventBridgeConfig
+	d := m.EventBridge.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEventBridge sets the value of the EventBridge field in Config.
+func (m *Config) SetEventBridge(ctx context.Context, v EventBridgeConfig) {
+	vs := v.ToObjectValue(ctx)
+	m.EventBridge = vs
 }
 
 // GetGenericWebhook returns the value of the GenericWebhook field in Config as
@@ -2826,11 +2922,20 @@ func (m *CreateNotificationDestinationRequest) SetConfig(ctx context.Context, v 
 type CreateOboTokenRequest struct {
 	// Application ID of the service principal.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// Whether to enable autoscoping for this token. `disable_autoscoping`
-	// supersedes this field and is the one read when both are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Comment that describes the purpose of the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The number of seconds before the token expires.
 	LifetimeSeconds types.Int64 `tfsdk:"lifetime_seconds"`
 	// Optional scopes of the token.
@@ -2859,6 +2964,7 @@ func (m CreateOboTokenRequest) ApplySchemaCustomizations(attrs map[string]tfsche
 	attrs["application_id"] = attrs["application_id"].SetRequired()
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -2885,11 +2991,12 @@ func (m CreateOboTokenRequest) ToObjectValue(ctx context.Context) basetypes.Obje
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"application_id":    m.ApplicationId,
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"application_id":      m.ApplicationId,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -2897,10 +3004,11 @@ func (m CreateOboTokenRequest) ToObjectValue(ctx context.Context) basetypes.Obje
 func (m CreateOboTokenRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"application_id":    types.StringType,
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"application_id":      types.StringType,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -3351,13 +3459,20 @@ func (m *CreatePrivateEndpointRuleRequest) SetPrivateEndpointRule(ctx context.Co
 }
 
 type CreateTokenRequest struct {
-	// Whether to enable autoscoping for this token. When true, the token will
-	// automatically collect inferred API path scopes as it is used.
-	// `disable_autoscoping` supersedes this field and is the one read when both
-	// are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Optional description to attach to the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The lifetime of the token, in seconds.
 	//
 	// If the lifetime is not specified, this token remains valid for 2 years.
@@ -3387,6 +3502,7 @@ func (to *CreateTokenRequest) SyncFieldsDuringRead(ctx context.Context, from Cre
 func (m CreateTokenRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -3413,10 +3529,11 @@ func (m CreateTokenRequest) ToObjectValue(ctx context.Context) basetypes.ObjectV
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -3424,9 +3541,10 @@ func (m CreateTokenRequest) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m CreateTokenRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -3555,6 +3673,743 @@ func (m *CreateTokenResponse) GetTokenInfo(ctx context.Context) (PublicTokenInfo
 func (m *CreateTokenResponse) SetTokenInfo(ctx context.Context, v PublicTokenInfo) {
 	vs := v.ToObjectValue(ctx)
 	m.TokenInfo = vs
+}
+
+// Cross-workspace controls for the workspaces bound to this account network
+// policy.
+type CrossWorkspacePolicy struct {
+	// Evaluated in restricted mode; compatibility permits only its backfilled
+	// egress rule.
+	AllowRules types.List `tfsdk:"allow_rules"`
+	// Evaluated at ingress only, before allow rules.
+	DenyRules types.List `tfsdk:"deny_rules"`
+	// One mode for ingress and egress. Absent or unspecified means
+	// compatibility mode.
+	RestrictionMode types.String `tfsdk:"restriction_mode"`
+}
+
+func (to *CrossWorkspacePolicy) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicy) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				// Recursively sync the fields of each AllowRules element by position.
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				// Recursively sync the fields of each DenyRules element by position.
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicy) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicy) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringRead(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringRead(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicy) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["allow_rules"] = attrs["allow_rules"].SetOptional()
+	attrs["deny_rules"] = attrs["deny_rules"].SetOptional()
+	attrs["restriction_mode"] = attrs["restriction_mode"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicy.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicy) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"allow_rules": reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule](),
+		"deny_rules":  reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicy
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicy) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"allow_rules":      m.AllowRules,
+			"deny_rules":       m.DenyRules,
+			"restriction_mode": m.RestrictionMode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicy) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"allow_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule{}.Type(ctx),
+			},
+			"deny_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule{}.Type(ctx),
+			},
+			"restriction_mode": types.StringType,
+		},
+	}
+}
+
+// GetAllowRules returns the value of the AllowRules field in CrossWorkspacePolicy as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy) GetAllowRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule, bool) {
+	if m.AllowRules.IsNull() || m.AllowRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule
+	d := m.AllowRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowRules sets the value of the AllowRules field in CrossWorkspacePolicy.
+func (m *CrossWorkspacePolicy) SetAllowRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allow_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowRules = types.ListValueMust(t, vs)
+}
+
+// GetDenyRules returns the value of the DenyRules field in CrossWorkspacePolicy as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy) GetDenyRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule, bool) {
+	if m.DenyRules.IsNull() || m.DenyRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule
+	d := m.DenyRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDenyRules sets the value of the DenyRules field in CrossWorkspacePolicy.
+func (m *CrossWorkspacePolicy) SetDenyRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deny_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DenyRules = types.ListValueMust(t, vs)
+}
+
+// Matches a directed source-to-destination relationship with optional ingress
+// constraints.
+type CrossWorkspacePolicyCrossWorkspaceRule struct {
+	// Principal constraint, evaluated only at ingress.
+	Authentication types.Object `tfsdk:"authentication"`
+	// API constraint, evaluated only at ingress.
+	DestinationScope types.Object `tfsdk:"destination_scope"`
+	// Destination workspaces to which the rule applies.
+	DestinationWorkspaces types.Object `tfsdk:"destination_workspaces"`
+	// Optional label identifying the rule in policy logs.
+	Label types.String `tfsdk:"label"`
+	// Source workspaces to which the rule applies.
+	SourceWorkspaces types.Object `tfsdk:"source_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				// Recursively sync the fields of Authentication
+				toAuthentication.SyncFieldsDuringCreateOrUpdate(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				// Recursively sync the fields of DestinationScope
+				toDestinationScope.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				// Recursively sync the fields of DestinationWorkspaces
+				toDestinationWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				// Recursively sync the fields of SourceWorkspaces
+				toSourceWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				toAuthentication.SyncFieldsDuringRead(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				toDestinationScope.SyncFieldsDuringRead(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				toDestinationWorkspaces.SyncFieldsDuringRead(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				toSourceWorkspaces.SyncFieldsDuringRead(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyCrossWorkspaceRule) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["authentication"] = attrs["authentication"].SetOptional()
+	attrs["destination_scope"] = attrs["destination_scope"].SetOptional()
+	attrs["destination_workspaces"] = attrs["destination_workspaces"].SetOptional()
+	attrs["label"] = attrs["label"].SetOptional()
+	attrs["source_workspaces"] = attrs["source_workspaces"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyCrossWorkspaceRule.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyCrossWorkspaceRule) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"authentication":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication](),
+		"destination_scope":      reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination](),
+		"destination_workspaces": reflect.TypeFor[CrossWorkspacePolicyDestinationWorkspaces](),
+		"source_workspaces":      reflect.TypeFor[CrossWorkspacePolicySourceWorkspaces](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyCrossWorkspaceRule
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyCrossWorkspaceRule) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"authentication":         m.Authentication,
+			"destination_scope":      m.DestinationScope,
+			"destination_workspaces": m.DestinationWorkspaces,
+			"label":                  m.Label,
+			"source_workspaces":      m.SourceWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyCrossWorkspaceRule) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"authentication":         CustomerFacingIngressNetworkPolicyAuthentication{}.Type(ctx),
+			"destination_scope":      CustomerFacingIngressNetworkPolicyRequestDestination{}.Type(ctx),
+			"destination_workspaces": CrossWorkspacePolicyDestinationWorkspaces{}.Type(ctx),
+			"label":                  types.StringType,
+			"source_workspaces":      CrossWorkspacePolicySourceWorkspaces{}.Type(ctx),
+		},
+	}
+}
+
+// GetAuthentication returns the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule as
+// a CustomerFacingIngressNetworkPolicyAuthentication value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) GetAuthentication(ctx context.Context) (CustomerFacingIngressNetworkPolicyAuthentication, bool) {
+	var e CustomerFacingIngressNetworkPolicyAuthentication
+	if m.Authentication.IsNull() || m.Authentication.IsUnknown() {
+		return e, false
+	}
+	var v CustomerFacingIngressNetworkPolicyAuthentication
+	d := m.Authentication.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAuthentication sets the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication) {
+	vs := v.ToObjectValue(ctx)
+	m.Authentication = vs
+}
+
+// GetDestinationScope returns the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule as
+// a CustomerFacingIngressNetworkPolicyRequestDestination value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) GetDestinationScope(ctx context.Context) (CustomerFacingIngressNetworkPolicyRequestDestination, bool) {
+	var e CustomerFacingIngressNetworkPolicyRequestDestination
+	if m.DestinationScope.IsNull() || m.DestinationScope.IsUnknown() {
+		return e, false
+	}
+	var v CustomerFacingIngressNetworkPolicyRequestDestination
+	d := m.DestinationScope.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDestinationScope sets the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) SetDestinationScope(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination) {
+	vs := v.ToObjectValue(ctx)
+	m.DestinationScope = vs
+}
+
+// GetDestinationWorkspaces returns the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule as
+// a CrossWorkspacePolicyDestinationWorkspaces value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) GetDestinationWorkspaces(ctx context.Context) (CrossWorkspacePolicyDestinationWorkspaces, bool) {
+	var e CrossWorkspacePolicyDestinationWorkspaces
+	if m.DestinationWorkspaces.IsNull() || m.DestinationWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v CrossWorkspacePolicyDestinationWorkspaces
+	d := m.DestinationWorkspaces.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDestinationWorkspaces sets the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) SetDestinationWorkspaces(ctx context.Context, v CrossWorkspacePolicyDestinationWorkspaces) {
+	vs := v.ToObjectValue(ctx)
+	m.DestinationWorkspaces = vs
+}
+
+// GetSourceWorkspaces returns the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule as
+// a CrossWorkspacePolicySourceWorkspaces value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) GetSourceWorkspaces(ctx context.Context) (CrossWorkspacePolicySourceWorkspaces, bool) {
+	var e CrossWorkspacePolicySourceWorkspaces
+	if m.SourceWorkspaces.IsNull() || m.SourceWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v CrossWorkspacePolicySourceWorkspaces
+	d := m.SourceWorkspaces.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSourceWorkspaces sets the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule) SetSourceWorkspaces(ctx context.Context, v CrossWorkspacePolicySourceWorkspaces) {
+	vs := v.ToObjectValue(ctx)
+	m.SourceWorkspaces = vs
+}
+
+// Selects the destination workspaces matched by a rule.
+type CrossWorkspacePolicyDestinationWorkspaces struct {
+	// Match all destination workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of destination workspaces.
+	SelectedWorkspaces types.Object `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyDestinationWorkspaces) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyDestinationWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyDestinationWorkspaces) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyDestinationWorkspaces
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyDestinationWorkspaces) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyDestinationWorkspaces) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": CrossWorkspacePolicyWorkspaceIdList{}.Type(ctx),
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces as
+// a CrossWorkspacePolicyWorkspaceIdList value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyDestinationWorkspaces) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v CrossWorkspacePolicyWorkspaceIdList
+	d := m.SelectedWorkspaces.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces.
+func (m *CrossWorkspacePolicyDestinationWorkspaces) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList) {
+	vs := v.ToObjectValue(ctx)
+	m.SelectedWorkspaces = vs
+}
+
+// Selects the source workspaces matched by a rule.
+type CrossWorkspacePolicySourceWorkspaces struct {
+	// Match all source workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of source workspaces.
+	SelectedWorkspaces types.Object `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicySourceWorkspaces) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicySourceWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicySourceWorkspaces) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicySourceWorkspaces
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicySourceWorkspaces) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicySourceWorkspaces) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": CrossWorkspacePolicyWorkspaceIdList{}.Type(ctx),
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces as
+// a CrossWorkspacePolicyWorkspaceIdList value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicySourceWorkspaces) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v CrossWorkspacePolicyWorkspaceIdList
+	d := m.SelectedWorkspaces.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces.
+func (m *CrossWorkspacePolicySourceWorkspaces) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList) {
+	vs := v.ToObjectValue(ctx)
+	m.SelectedWorkspaces = vs
+}
+
+// An explicit list of workspace IDs selected by a rule.
+type CrossWorkspacePolicyWorkspaceIdList struct {
+	// Workspace IDs selected by this rule.
+	WorkspaceIds types.List `tfsdk:"workspace_ids"`
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (m CrossWorkspacePolicyWorkspaceIdList) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["workspace_ids"] = attrs["workspace_ids"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyWorkspaceIdList.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyWorkspaceIdList) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"workspace_ids": reflect.TypeFor[types.Int64](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyWorkspaceIdList
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyWorkspaceIdList) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"workspace_ids": m.WorkspaceIds,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyWorkspaceIdList) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"workspace_ids": basetypes.ListType{
+				ElemType: types.Int64Type,
+			},
+		},
+	}
+}
+
+// GetWorkspaceIds returns the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList as
+// a slice of types.Int64 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyWorkspaceIdList) GetWorkspaceIds(ctx context.Context) ([]types.Int64, bool) {
+	if m.WorkspaceIds.IsNull() || m.WorkspaceIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.Int64
+	d := m.WorkspaceIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWorkspaceIds sets the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList.
+func (m *CrossWorkspacePolicyWorkspaceIdList) SetWorkspaceIds(ctx context.Context, v []types.Int64) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.WorkspaceIds = types.ListValueMust(t, vs)
 }
 
 // Account level policy for CSP
@@ -5093,6 +5948,110 @@ func (m CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination) Type(ctx c
 	}
 }
 
+// A Databricks-managed partner platform identified by name (e.g.,
+// "databricks-slack-app", "powerbi"). Customers reference a partner by name;
+// Databricks keeps the underlying application identifiers or IP ranges current.
+type CustomerFacingIngressNetworkPolicyManagedClientApplication struct {
+	// Name of the partner platform. Examples include "databricks-slack-app" and
+	// "powerbi".
+	Name types.String `tfsdk:"name"`
+	// Partner regions to allow, e.g., ["EastUS", "WestEurope"]. Only supported
+	// for partners that connect from published IP ranges; must be empty for
+	// partners that connect through a Databricks-hosted integration, such as
+	// Slack and Microsoft Teams. Each region must belong to the partner named
+	// in `name`. Region casing matches the partner's source, so values are
+	// stored verbatim, not lowercased.
+	Regions types.List `tfsdk:"regions"`
+}
+
+func (to *CustomerFacingIngressNetworkPolicyManagedClientApplication) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CustomerFacingIngressNetworkPolicyManagedClientApplication) {
+	if !from.Regions.IsNull() && !from.Regions.IsUnknown() && to.Regions.IsNull() && len(from.Regions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Regions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Regions = from.Regions
+	}
+}
+
+func (to *CustomerFacingIngressNetworkPolicyManagedClientApplication) SyncFieldsDuringRead(ctx context.Context, from CustomerFacingIngressNetworkPolicyManagedClientApplication) {
+	if !from.Regions.IsNull() && !from.Regions.IsUnknown() && to.Regions.IsNull() && len(from.Regions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Regions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Regions = from.Regions
+	}
+}
+
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetOptional()
+	attrs["regions"] = attrs["regions"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CustomerFacingIngressNetworkPolicyManagedClientApplication.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"regions": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CustomerFacingIngressNetworkPolicyManagedClientApplication
+// only implements ToObjectValue() and Type().
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":    m.Name,
+			"regions": m.Regions,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+			"regions": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetRegions returns the value of the Regions field in CustomerFacingIngressNetworkPolicyManagedClientApplication as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CustomerFacingIngressNetworkPolicyManagedClientApplication) GetRegions(ctx context.Context) ([]types.String, bool) {
+	if m.Regions.IsNull() || m.Regions.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Regions.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRegions sets the value of the Regions field in CustomerFacingIngressNetworkPolicyManagedClientApplication.
+func (m *CustomerFacingIngressNetworkPolicyManagedClientApplication) SetRegions(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["regions"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Regions = types.ListValueMust(t, vs)
+}
+
 // Configures how requests arriving over private connectivity, such as
 // registered endpoints, are allowed or denied access.
 type CustomerFacingIngressNetworkPolicyPrivateAccess struct {
@@ -5491,8 +6450,9 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule) SetOrigin(ctx con
 	m.Origin = vs
 }
 
-// The origin of a private access request, identified by the endpoint through
-// which the request arrives.
+// A private access rule matches requests that arrive through a private
+// endpoint, or requests from the Databricks Slack App or Teams App that reach
+// the workspace through Databricks' own network.
 type CustomerFacingIngressNetworkPolicyPrivateRequestOrigin struct {
 	// Matches requests arriving over any private connectivity, including
 	// registered endpoints and the workspace's Azure Private Link (ui-api)
@@ -5998,6 +6958,13 @@ type CustomerFacingIngressNetworkPolicyPublicRequestOrigin struct {
 	ExcludedIpRanges types.Object `tfsdk:"excluded_ip_ranges"`
 	// Will not allow IP ranges with private IPs.
 	IncludedIpRanges types.Object `tfsdk:"included_ip_ranges"`
+	// A Databricks-managed partner platform (e.g., Slack, Power BI), identified
+	// by name. OAuth-based partners (e.g., Slack, Microsoft Teams) are matched
+	// by their OAuth application and are supported in workspace-attached
+	// policies only. IP-based partners are matched by their published ranges
+	// and are supported in both workspace-attached policies and the
+	// account-policy. Supported in allow rules only.
+	ManagedClientApplication types.Object `tfsdk:"managed_client_application"`
 }
 
 func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CustomerFacingIngressNetworkPolicyPublicRequestOrigin) {
@@ -6016,6 +6983,15 @@ func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) SyncFieldsDurin
 				// Recursively sync the fields of IncludedIpRanges
 				toIncludedIpRanges.SyncFieldsDuringCreateOrUpdate(ctx, fromIncludedIpRanges)
 				to.SetIncludedIpRanges(ctx, toIncludedIpRanges)
+			}
+		}
+	}
+	if !from.ManagedClientApplication.IsNull() && !from.ManagedClientApplication.IsUnknown() {
+		if toManagedClientApplication, ok := to.GetManagedClientApplication(ctx); ok {
+			if fromManagedClientApplication, ok := from.GetManagedClientApplication(ctx); ok {
+				// Recursively sync the fields of ManagedClientApplication
+				toManagedClientApplication.SyncFieldsDuringCreateOrUpdate(ctx, fromManagedClientApplication)
+				to.SetManagedClientApplication(ctx, toManagedClientApplication)
 			}
 		}
 	}
@@ -6038,12 +7014,21 @@ func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) SyncFieldsDurin
 			}
 		}
 	}
+	if !from.ManagedClientApplication.IsNull() && !from.ManagedClientApplication.IsUnknown() {
+		if toManagedClientApplication, ok := to.GetManagedClientApplication(ctx); ok {
+			if fromManagedClientApplication, ok := from.GetManagedClientApplication(ctx); ok {
+				toManagedClientApplication.SyncFieldsDuringRead(ctx, fromManagedClientApplication)
+				to.SetManagedClientApplication(ctx, toManagedClientApplication)
+			}
+		}
+	}
 }
 
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["all_ip_ranges"] = attrs["all_ip_ranges"].SetOptional()
 	attrs["excluded_ip_ranges"] = attrs["excluded_ip_ranges"].SetOptional()
 	attrs["included_ip_ranges"] = attrs["included_ip_ranges"].SetOptional()
+	attrs["managed_client_application"] = attrs["managed_client_application"].SetOptional()
 
 	return attrs
 }
@@ -6057,8 +7042,9 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) ApplySchemaCustom
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges](),
-		"included_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges](),
+		"excluded_ip_ranges":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges](),
+		"included_ip_ranges":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges](),
+		"managed_client_application": reflect.TypeFor[CustomerFacingIngressNetworkPolicyManagedClientApplication](),
 	}
 }
 
@@ -6069,9 +7055,10 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) ToObjectValue(ctx
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"all_ip_ranges":      m.AllIpRanges,
-			"excluded_ip_ranges": m.ExcludedIpRanges,
-			"included_ip_ranges": m.IncludedIpRanges,
+			"all_ip_ranges":              m.AllIpRanges,
+			"excluded_ip_ranges":         m.ExcludedIpRanges,
+			"included_ip_ranges":         m.IncludedIpRanges,
+			"managed_client_application": m.ManagedClientApplication,
 		})
 }
 
@@ -6079,9 +7066,10 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) ToObjectValue(ctx
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"all_ip_ranges":      types.BoolType,
-			"excluded_ip_ranges": CustomerFacingIngressNetworkPolicyIpRanges{}.Type(ctx),
-			"included_ip_ranges": CustomerFacingIngressNetworkPolicyIpRanges{}.Type(ctx),
+			"all_ip_ranges":              types.BoolType,
+			"excluded_ip_ranges":         CustomerFacingIngressNetworkPolicyIpRanges{}.Type(ctx),
+			"included_ip_ranges":         CustomerFacingIngressNetworkPolicyIpRanges{}.Type(ctx),
+			"managed_client_application": CustomerFacingIngressNetworkPolicyManagedClientApplication{}.Type(ctx),
 		},
 	}
 }
@@ -6134,6 +7122,31 @@ func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) GetIncludedIpRan
 func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) SetIncludedIpRanges(ctx context.Context, v CustomerFacingIngressNetworkPolicyIpRanges) {
 	vs := v.ToObjectValue(ctx)
 	m.IncludedIpRanges = vs
+}
+
+// GetManagedClientApplication returns the value of the ManagedClientApplication field in CustomerFacingIngressNetworkPolicyPublicRequestOrigin as
+// a CustomerFacingIngressNetworkPolicyManagedClientApplication value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) GetManagedClientApplication(ctx context.Context) (CustomerFacingIngressNetworkPolicyManagedClientApplication, bool) {
+	var e CustomerFacingIngressNetworkPolicyManagedClientApplication
+	if m.ManagedClientApplication.IsNull() || m.ManagedClientApplication.IsUnknown() {
+		return e, false
+	}
+	var v CustomerFacingIngressNetworkPolicyManagedClientApplication
+	d := m.ManagedClientApplication.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetManagedClientApplication sets the value of the ManagedClientApplication field in CustomerFacingIngressNetworkPolicyPublicRequestOrigin.
+func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin) SetManagedClientApplication(ctx context.Context, v CustomerFacingIngressNetworkPolicyManagedClientApplication) {
+	vs := v.ToObjectValue(ctx)
+	m.ManagedClientApplication = vs
 }
 
 type CustomerFacingIngressNetworkPolicyRequestDestination struct {
@@ -11687,6 +12700,64 @@ func (m *EsmEnablementAccountSetting) GetEsmEnablementAccount(ctx context.Contex
 func (m *EsmEnablementAccountSetting) SetEsmEnablementAccount(ctx context.Context, v EsmEnablementAccount) {
 	vs := v.ToObjectValue(ctx)
 	m.EsmEnablementAccount = vs
+}
+
+// Configures an AWS EventBridge destination. Databricks assumes the customer
+// IAM role to publish notifications to the event bus. Both ARNs must belong to
+// the same AWS account.
+type EventBridgeConfig struct {
+	// ARN of the AWS EventBridge event bus that receives notifications. The
+	// region is derived from this ARN.
+	EventBusArn types.String `tfsdk:"event_bus_arn"`
+	// ARN of the customer IAM role Databricks assumes to publish to the event
+	// bus. Configure its trust policy before using the destination.
+	RoleArn types.String `tfsdk:"role_arn"`
+}
+
+func (to *EventBridgeConfig) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EventBridgeConfig) {
+}
+
+func (to *EventBridgeConfig) SyncFieldsDuringRead(ctx context.Context, from EventBridgeConfig) {
+}
+
+func (m EventBridgeConfig) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["event_bus_arn"] = attrs["event_bus_arn"].SetOptional()
+	attrs["role_arn"] = attrs["role_arn"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EventBridgeConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EventBridgeConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EventBridgeConfig
+// only implements ToObjectValue() and Type().
+func (m EventBridgeConfig) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"event_bus_arn": m.EventBusArn,
+			"role_arn":      m.RoleArn,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EventBridgeConfig) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"event_bus_arn": types.StringType,
+			"role_arn":      types.StringType,
+		},
+	}
 }
 
 // The exchange token is the result of the token exchange with the IdP
@@ -18201,13 +19272,28 @@ type PublicTokenInfo struct {
 	Comment types.String `tfsdk:"comment"`
 	// Server time (in epoch milliseconds) when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateToken response, where it echoes the
+	// request's `disable_autoscoping` so a declarative client reads back
+	// exactly what it sent. ListTokens leaves it unset and reports
+	// `autoscope_state` instead: a token created with scopes and
+	// `disable_autoscoping` true is `AUTOSCOPE_STATE_USER_SELECTED`, so a value
+	// derived from the state would contradict the input. To change it, use the
+	// `disable_autoscoping` request field of UpdateToken; it is not accepted in
+	// `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Server time (in epoch milliseconds) when the token will expire, or -1 if
 	// not applicable.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
 	// autoscope is enabled.
 	InferredScopes types.List `tfsdk:"inferred_scopes"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// The ID of this token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -18219,6 +19305,12 @@ func (to *PublicTokenInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -18241,6 +19333,12 @@ func (to *PublicTokenInfo) SyncFieldsDuringRead(ctx context.Context, from Public
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -18260,6 +19358,8 @@ func (m PublicTokenInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 	attrs["backfill_scopes"] = attrs["backfill_scopes"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
@@ -18277,9 +19377,10 @@ func (m PublicTokenInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m PublicTokenInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18290,14 +19391,16 @@ func (m PublicTokenInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_state": m.AutoscopeState,
-			"backfill_scopes": m.BackfillScopes,
-			"comment":         m.Comment,
-			"creation_time":   m.CreationTime,
-			"expiry_time":     m.ExpiryTime,
-			"inferred_scopes": m.InferredScopes,
-			"scopes":          m.Scopes,
-			"token_id":        m.TokenId,
+			"autoscope_state":     m.AutoscopeState,
+			"backfill_scopes":     m.BackfillScopes,
+			"comment":             m.Comment,
+			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
+			"expiry_time":         m.ExpiryTime,
+			"inferred_scopes":     m.InferredScopes,
+			"scopes":              m.Scopes,
+			"token_id":            m.TokenId,
 		})
 }
 
@@ -18309,9 +19412,13 @@ func (m PublicTokenInfo) Type(ctx context.Context) attr.Type {
 			"backfill_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"comment":       types.StringType,
-			"creation_time": types.Int64Type,
-			"expiry_time":   types.Int64Type,
+			"comment":             types.StringType,
+			"creation_time":       types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -18347,6 +19454,32 @@ func (m *PublicTokenInfo) SetBackfillScopes(ctx context.Context, v []types.Strin
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in PublicTokenInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PublicTokenInfo) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in PublicTokenInfo.
+func (m *PublicTokenInfo) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in PublicTokenInfo as
@@ -18514,6 +19647,9 @@ func (m *ReplaceIpAccessList) SetIpAddresses(ctx context.Context, v []types.Stri
 }
 
 type RestrictWorkspaceAdminsMessage struct {
+	// When true, workspace admins cannot create discovery domains. ALLOW_ALL
+	// status does not override this; they are independent.
+	DisableDomainCreation types.Bool `tfsdk:"disable_domain_creation"`
 	// When true, workspace admins cannot create governance tags. ALLOW_ALL
 	// status does not override this; they are independent.
 	DisableGovTagCreation types.Bool `tfsdk:"disable_gov_tag_creation"`
@@ -18536,6 +19672,7 @@ func (to *RestrictWorkspaceAdminsMessage) SyncFieldsDuringRead(ctx context.Conte
 }
 
 func (m RestrictWorkspaceAdminsMessage) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_domain_creation"] = attrs["disable_domain_creation"].SetOptional()
 	attrs["disable_gov_tag_creation"] = attrs["disable_gov_tag_creation"].SetOptional()
 	attrs["status"] = attrs["status"].SetRequired()
 
@@ -18560,6 +19697,7 @@ func (m RestrictWorkspaceAdminsMessage) ToObjectValue(ctx context.Context) baset
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"disable_domain_creation":  m.DisableDomainCreation,
 			"disable_gov_tag_creation": m.DisableGovTagCreation,
 			"status":                   m.Status,
 		})
@@ -18569,6 +19707,7 @@ func (m RestrictWorkspaceAdminsMessage) ToObjectValue(ctx context.Context) baset
 func (m RestrictWorkspaceAdminsMessage) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_domain_creation":  types.BoolType,
 			"disable_gov_tag_creation": types.BoolType,
 			"status":                   types.StringType,
 		},
@@ -19322,6 +20461,19 @@ type TokenInfo struct {
 	CreatedByUsername types.String `tfsdk:"created_by_username"`
 	// Timestamp when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateOnBehalfOfToken and UpdateToken
+	// responses, where it echoes the request's `disable_autoscoping` so a
+	// declarative client reads back exactly what it sent. GetToken, ListTokens
+	// and the account token report leave it unset and report `autoscope_state`
+	// instead: a token created with scopes and `disable_autoscoping` true is
+	// `AUTOSCOPE_STATE_USER_SELECTED`, so a value derived from the state would
+	// contradict the input. To change it, use the `disable_autoscoping` request
+	// field of UpdateToken; it is not accepted in `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Timestamp when the token expires.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
@@ -19332,7 +20484,9 @@ type TokenInfo struct {
 	LastUsedDay types.Int64 `tfsdk:"last_used_day"`
 	// User ID of the user that owns the token.
 	OwnerId types.Int64 `tfsdk:"owner_id"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -19346,6 +20500,12 @@ func (to *TokenInfo) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from To
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -19368,6 +20528,12 @@ func (to *TokenInfo) SyncFieldsDuringRead(ctx context.Context, from TokenInfo) {
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -19389,6 +20555,8 @@ func (m TokenInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["created_by_id"] = attrs["created_by_id"].SetOptional()
 	attrs["created_by_username"] = attrs["created_by_username"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["last_used_day"] = attrs["last_used_day"].SetOptional()
@@ -19409,9 +20577,10 @@ func (m TokenInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m TokenInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19428,6 +20597,8 @@ func (m TokenInfo) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"created_by_id":       m.CreatedById,
 			"created_by_username": m.CreatedByUsername,
 			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
 			"expiry_time":         m.ExpiryTime,
 			"inferred_scopes":     m.InferredScopes,
 			"last_used_day":       m.LastUsedDay,
@@ -19450,7 +20621,11 @@ func (m TokenInfo) Type(ctx context.Context) attr.Type {
 			"created_by_id":       types.Int64Type,
 			"created_by_username": types.StringType,
 			"creation_time":       types.Int64Type,
-			"expiry_time":         types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -19489,6 +20664,32 @@ func (m *TokenInfo) SetBackfillScopes(ctx context.Context, v []types.String) {
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in TokenInfo as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TokenInfo) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in TokenInfo.
+func (m *TokenInfo) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in TokenInfo as
@@ -23301,6 +24502,17 @@ func (m *UpdateSqlResultsDownloadRequest) SetSetting(ctx context.Context, v SqlR
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenManagementRequest struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.Object `tfsdk:"token"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"-"`
@@ -23345,6 +24557,7 @@ func (to *UpdateTokenManagementRequest) SyncFieldsDuringRead(ctx context.Context
 }
 
 func (m UpdateTokenManagementRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
 	attrs["token_id"] = attrs["token_id"].SetRequired()
@@ -23372,9 +24585,10 @@ func (m UpdateTokenManagementRequest) ToObjectValue(ctx context.Context) basetyp
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23382,9 +24596,10 @@ func (m UpdateTokenManagementRequest) ToObjectValue(ctx context.Context) basetyp
 func (m UpdateTokenManagementRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"token":       TokenInfo{}.Type(ctx),
-			"token_id":    types.StringType,
-			"update_mask": types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"token":               TokenInfo{}.Type(ctx),
+			"token_id":            types.StringType,
+			"update_mask":         types.StringType,
 		},
 	}
 }
@@ -23417,6 +24632,17 @@ func (m *UpdateTokenManagementRequest) SetToken(ctx context.Context, v TokenInfo
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenRequest struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.Object `tfsdk:"token"`
 	// The SHA-256 hash of the token to be updated.
 	TokenId types.String `tfsdk:"-"`
@@ -23461,6 +24687,7 @@ func (to *UpdateTokenRequest) SyncFieldsDuringRead(ctx context.Context, from Upd
 }
 
 func (m UpdateTokenRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
 	attrs["token_id"] = attrs["token_id"].SetRequired()
@@ -23488,9 +24715,10 @@ func (m UpdateTokenRequest) ToObjectValue(ctx context.Context) basetypes.ObjectV
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23498,9 +24726,10 @@ func (m UpdateTokenRequest) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m UpdateTokenRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"token":       PublicTokenInfo{}.Type(ctx),
-			"token_id":    types.StringType,
-			"update_mask": types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"token":               PublicTokenInfo{}.Type(ctx),
+			"token_id":            types.StringType,
+			"update_mask":         types.StringType,
 		},
 	}
 }

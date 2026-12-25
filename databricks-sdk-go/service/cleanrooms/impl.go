@@ -31,7 +31,9 @@ func (a *cleanRoomAssetRevisionsImpl) Get(ctx context.Context, request GetCleanR
 	return &cleanRoomAsset, err
 }
 
-// List revisions for an asset
+// List the stored versions of an asset, ordered from newest to oldest. Each
+// notebook version is identified by its etag, which can be used to retrieve
+// that revision.
 func (a *cleanRoomAssetRevisionsImpl) List(ctx context.Context, request ListCleanRoomAssetRevisionsRequest) listing.Iterator[CleanRoomAsset] {
 
 	getNextPage := func(ctx context.Context, req ListCleanRoomAssetRevisionsRequest) (*ListCleanRoomAssetRevisionsResponse, error) {
@@ -56,7 +58,9 @@ func (a *cleanRoomAssetRevisionsImpl) List(ctx context.Context, request ListClea
 	return iterator
 }
 
-// List revisions for an asset
+// List the stored versions of an asset, ordered from newest to oldest. Each
+// notebook version is identified by its etag, which can be used to retrieve
+// that revision.
 func (a *cleanRoomAssetRevisionsImpl) ListAll(ctx context.Context, request ListCleanRoomAssetRevisionsRequest) ([]CleanRoomAsset, error) {
 	iterator := a.List(ctx, request)
 	return listing.ToSlice[CleanRoomAsset](ctx, iterator)
@@ -249,7 +253,8 @@ func (a *cleanRoomAutoApprovalRulesImpl) Get(ctx context.Context, request GetCle
 	return &cleanRoomAutoApprovalRule, err
 }
 
-// List all auto-approval rules for the caller
+// List the auto-approval rules owned by the caller's collaborator in the clean
+// room, newest first. Rules owned by other collaborators are not returned.
 func (a *cleanRoomAutoApprovalRulesImpl) List(ctx context.Context, request ListCleanRoomAutoApprovalRulesRequest) listing.Iterator[CleanRoomAutoApprovalRule] {
 
 	getNextPage := func(ctx context.Context, req ListCleanRoomAutoApprovalRulesRequest) (*ListCleanRoomAutoApprovalRulesResponse, error) {
@@ -274,7 +279,8 @@ func (a *cleanRoomAutoApprovalRulesImpl) List(ctx context.Context, request ListC
 	return iterator
 }
 
-// List all auto-approval rules for the caller
+// List the auto-approval rules owned by the caller's collaborator in the clean
+// room, newest first. Rules owned by other collaborators are not returned.
 func (a *cleanRoomAutoApprovalRulesImpl) ListAll(ctx context.Context, request ListCleanRoomAutoApprovalRulesRequest) ([]CleanRoomAutoApprovalRule, error) {
 	iterator := a.List(ctx, request)
 	return listing.ToSlice[CleanRoomAutoApprovalRule](ctx, iterator)

@@ -7,7 +7,7 @@ subcategory: "Compute"
 
 Use `databricks_pipeline` to deploy [Lakeflow Declarative Pipelines](https://docs.databricks.com/aws/en/dlt).
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example Usage
 
@@ -117,6 +117,40 @@ The following arguments are supported:
   * `schema` - (Optional, default to `schema` defined on pipeline level) The UC schema the event log is published under.
 * `tags` - (Optional, map of strings) A map of tags associated with the pipeline. These are forwarded to the cluster as cluster tags, and are therefore subject to the same limitations. A maximum of 25 tags can be added to the pipeline.
 * `run_as` - (Optional) The user or the service principal the pipeline runs as. See [run_as Configuration Block](#run_as-configuration-block) below.
+
+### Single-node pipeline clusters
+
+A [single node cluster](https://docs.databricks.com/clusters/single-node.html) runs on the driver alone, without workers. To run a pipeline on one, set `num_workers = 0` in the `cluster` block and add `"spark.databricks.cluster.profile" = "singleNode"` to its `spark_conf`. Pipeline `cluster` blocks don't support the `is_single_node` and `kind` arguments of [databricks_cluster](cluster.md).
+
+The provider sends `num_workers = 0` to the API only when the cluster's `spark_conf` sets `spark.databricks.cluster.profile` to `singleNode`. Without that setting, the provider leaves `num_workers` out of the request, and the pipeline gets the default cluster size instead of a single node.
+
+```hcl
+resource "databricks_pipeline" "single_node" {
+  name    = "Single-node pipeline"
+  catalog = "main"
+  schema  = "ldp_demo"
+
+  cluster {
+    label       = "default"
+    num_workers = 0
+
+    spark_conf = {
+      "spark.databricks.cluster.profile" = "singleNode"
+      "spark.master"                     = "local[*]"
+    }
+
+    custom_tags = {
+      "ResourceClass" = "SingleNode"
+    }
+  }
+
+  library {
+    notebook {
+      path = databricks_notebook.ldp_demo.id
+    }
+  }
+}
+```
 
 ### run_as Configuration Block
 

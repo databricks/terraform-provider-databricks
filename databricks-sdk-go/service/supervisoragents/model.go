@@ -12,7 +12,7 @@ import (
 
 // Databricks app. Supported app: custom mcp, custom agent.
 type App struct {
-	// App name
+	// The name of the Databricks app.
 	Name string `json:"name"`
 }
 
@@ -45,10 +45,11 @@ type CreateToolRequest struct {
 	// Parent resource where this tool will be created. Format:
 	// supervisor-agents/{supervisor_agent_id}
 	Parent string `json:"-" url:"-"`
-
+	// The tool to create.
 	Tool Tool `json:"tool"`
-	// The ID to use for the tool, which will become the final component of the
-	// tool's resource name.
+	// The ID to use for the tool. It becomes the final component of the tool's
+	// resource name. It can contain letters, digits, underscores, periods and
+	// hyphens, and must be 4 to 63 characters long.
 	ToolId string `json:"-" url:"tool_id"`
 }
 
@@ -86,17 +87,21 @@ func (s *DeleteToolRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// An example associated with a Supervisor Agent. Contains a question and
-// guidelines for how the agent should respond.
+// An example associated with a Supervisor Agent. An example is a sample
+// question with guidelines for answering it. The agent uses its examples to
+// steer how it answers matching questions.
 type Example struct {
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId string `json:"example_id,omitempty"`
-	// Guidelines for answering the question.
+	// Guidelines for answering the question, such as which tool to use or how
+	// to cite sources.
 	Guidelines []string `json:"guidelines"`
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// supervisor-agents/{supervisor_agent_id}/examples/{example_id} The server
+	// assigns the name when the example is created.
 	Name string `json:"name,omitempty"`
-	// The example question.
+	// The sample question the example teaches the agent to answer.
 	Question string `json:"question"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -111,8 +116,7 @@ func (s Example) MarshalJSON() ([]byte, error) {
 }
 
 type GenieSpace struct {
-	// Deprecated: use space_id instead. Still REQUIRED for backward
-	// compatibility until a future API version removes it.
+	// Deprecated: The ID of the Genie space to attach.
 	Id string `json:"id"`
 }
 
@@ -221,7 +225,8 @@ func (s ListExamplesRequest) MarshalJSON() ([]byte, error) {
 // A list of Supervisor Agent examples.
 type ListExamplesResponse struct {
 	Examples []Example `json:"examples,omitempty"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken string `json:"next_page_token,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -275,8 +280,13 @@ func (s ListSupervisorAgentsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListToolsRequest struct {
+	// The maximum number of tools to return. If unspecified, at most 100 tools
+	// will be returned. The maximum value is 100; values above 100 will be
+	// coerced to 100.
 	PageSize int `json:"-" url:"page_size,omitempty"`
-
+	// A page token, received from a previous `ListTools` call. Provide this to
+	// retrieve the subsequent page. If unspecified, the first page will be
+	// returned.
 	PageToken string `json:"-" url:"page_token,omitempty"`
 	// Parent resource to list from. Format:
 	// supervisor-agents/{supervisor_agent_id}
@@ -294,6 +304,8 @@ func (s ListToolsRequest) MarshalJSON() ([]byte, error) {
 }
 
 type ListToolsResponse struct {
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken string `json:"next_page_token,omitempty"`
 
 	Tools []Tool `json:"tools,omitempty"`
@@ -505,7 +517,8 @@ func (s *SupervisorAgentPermissionsRequest) UnmarshalJSON(b []byte) error {
 
 type Tool struct {
 	App *App `json:"app,omitempty"`
-	// Description of what this tool does (user-facing).
+	// A description of what the tool does. It is shown to users of the
+	// Supervisor Agent.
 	Description string `json:"description,omitempty"`
 
 	GenieSpace *GenieSpace `json:"genie_space,omitempty"`
@@ -513,19 +526,15 @@ type Tool struct {
 	Id string `json:"id,omitempty"`
 
 	KnowledgeAssistant *KnowledgeAssistant `json:"knowledge_assistant,omitempty"`
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
+	// The resource name of the Tool. Format:
+	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id} The server builds
+	// the name from the parent agent and the tool ID.
 	Name string `json:"name,omitempty"`
-	// User specified id of the Tool.
+	// The ID of the tool. It is the last segment of `name`.
 	ToolId string `json:"tool_id,omitempty"`
-	// Tool type. Must be one of: "genie_space", "knowledge_assistant",
-	// "uc_function", "uc_connection", "uc_mcp", "app", "volume", "dashboard",
-	// "serving_endpoint", "table", "vector_search_index", "catalog", "schema",
-	// "supervisor_agent", "databricks_web_search", "skill". The legacy values
-	// "lakeview_dashboard", "uc_table", and "web_search" are also accepted and
-	// remain equivalent to "dashboard", "table", and "databricks_web_search"
-	// respectively. The "databricks_web_search" tool_type maps to the
-	// `web_search` spec field.
+	// The type of tool to attach. It must match the spec field that is set in
+	// the same request: "genie_space", "knowledge_assistant", "uc_function",
+	// "uc_connection", "app", or "volume".
 	ToolType string `json:"tool_type"`
 
 	UcConnection *UcConnection `json:"uc_connection,omitempty"`
@@ -547,6 +556,7 @@ func (s Tool) MarshalJSON() ([]byte, error) {
 
 // Databricks UC connection. Supported connection: external mcp server.
 type UcConnection struct {
+	// The name of the Unity Catalog connection.
 	Name string `json:"name"`
 }
 
@@ -555,7 +565,8 @@ func (s *UcConnection) UnmarshalJSON(b []byte) error {
 }
 
 type UcFunction struct {
-	// Full uc function name
+	// The full name of the Unity Catalog function, in the format
+	// catalog.schema.function_name.
 	Name string `json:"name"`
 }
 
@@ -596,12 +607,15 @@ func (s *UpdateSupervisorAgentRequest) UnmarshalJSON(b []byte) error {
 }
 
 type UpdateToolRequest struct {
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
+	// The resource name of the Tool. Format:
+	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id} The server builds
+	// the name from the parent agent and the tool ID.
 	Name string `json:"-" url:"-"`
 	// The Tool to update.
 	Tool Tool `json:"tool"`
-	// Field mask for fields to be updated.
+	// Comma-separated list of fields to update. The only supported value is
+	// `description`. The request fails if the mask is empty or names any other
+	// field.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 }
 
@@ -610,7 +624,8 @@ func (s *UpdateToolRequest) UnmarshalJSON(b []byte) error {
 }
 
 type Volume struct {
-	// Full uc volume name
+	// The full name of the Unity Catalog volume, in the format
+	// catalog.schema.volume_name.
 	Name string `json:"name"`
 }
 

@@ -21,7 +21,6 @@ require (
 	github.com/hashicorp/terraform-plugin-testing v1.14.0
 	github.com/stretchr/testify v1.11.1
 	github.com/zclconf/go-cty v1.17.0
-	golang.org/x/exp v0.0.0-20251023183803-a4bb9ffd2546
 	google.golang.org/api v0.267.0
 	gopkg.in/yaml.v3 v3.0.1
 )

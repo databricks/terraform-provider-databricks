@@ -43,16 +43,13 @@ The following arguments are supported:
 * `workspace_id` (string,optional) - Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 
 ### ComputeSpec
-* `cpu` (number, optional) - Requested vCPUs, for example 8. If this is unset and memory_mib is set, the sandbox gets one
-  vCPU per 4096 MiB. Currently, CPU must be a whole number and CPU and memory must match a
-  supported regional configuration at this ratio. Supported only for Lakebox MicroVM
-  sandboxes. Cannot be combined with sandbox_size.
-  Both fields are create-only. Reads return both resolved values for explicitly sized sandboxes
+* `cpu` (number, optional) - Number of vCPUs, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 * `inactivity_timeout` (string, optional) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
-  auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
-  UpdateSandbox
-* `memory_mib` (integer, optional) - Requested memory in MiB. If this is unset and cpu is set, the sandbox gets 4096 MiB per vCPU.
-  The same restrictions apply as for cpu
+  auto-stop. Otherwise the minimum is 30s; shorter and negative values are rejected. Can be
+  changed on an existing sandbox with UpdateSandbox
+* `memory_mib` (integer, optional) - Memory in MiB, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 
 ### EnvironmentSpec
 * `image_uri` (string, optional) - The Unity Catalog container image to run the sandbox from, in the form
@@ -60,9 +57,11 @@ The following arguments are supported:
   exact version. When omitted, the sandbox runs the default sandbox image. See
   [custom images](https://docs.databricks.com/en/compute/serverless/sandbox-custom-image)
 
-### NetworkSpec
-* `internet_access` (boolean, optional) - Whether the sandbox can reach the public internet. Defaults to true. Control-plane,
-  PrivateLink, and workspace/UC/Delta-shared storage stay reachable either way
+### IdentitySpec
+* `api_scopes` (list of string, optional) - API scopes for the sandbox's workspace access token, such as `sql` or `workspace`. Each scope
+  must already be in your token. The sandbox mounts `/Workspace` only if the list includes
+  `workspace`, and `/Volumes` only if it includes `unity-catalog`.
+  Supported only for Lakebox sandboxes. This setting is fixed when the sandbox is created
 
 ### SandboxMetadata
 * `custom_tags` (object, optional) - Key-value tags associated with the sandbox. Supports up to 54 tags. Keys must be between
@@ -71,15 +70,16 @@ The following arguments are supported:
 ### SandboxSpec
 * `compute` (ComputeSpec, optional) - Compute settings requested for the sandbox, such as the inactivity timeout
 * `environment` (EnvironmentSpec, optional) - Software environment for the sandbox, such as the container image it runs
+* `identity` (IdentitySpec, optional) - The sandbox's Databricks credentials. Omit this field to give the sandbox a workspace access
+  token with your permissions. List `api_scopes` to limit that token to specific APIs. Set it
+  with no `api_scopes` for a sandbox with no Databricks credentials.
+  This setting is fixed when the sandbox is created
 * `network` (NetworkSpec, optional) - Network configuration requested for the sandbox
 * `storage` (StorageSpec, optional) - Persistence configuration requested for the sandbox at creation time
 
 ### StorageSpec
-* `persistence_enabled` (boolean, optional) - Whether sandbox files persist across stop and start.
-  If omitted, the service selects a default for the workspace and sandbox creator.
-  This setting is fixed when the sandbox is created.
-  When false, no persistent volume is allocated, and StopSandbox and StartSandbox
-  are unavailable. Use CreateSandbox and DeleteSandbox for these sandboxes
+* `persistence_enabled` (boolean, optional) - Whether the home directory persists when the sandbox stops. Set at creation.
+  See [storage](https://docs.databricks.com/en/compute/serverless/sandbox#storage)
 
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
@@ -90,16 +90,7 @@ In addition to the above arguments, the following attributes are exported:
 * `update_time` (string) - Output only. The last update time of the sandbox metadata and spec
 
 ### SandboxStatus
-* `state` (string) - Lifecycle state of the sandbox.
-  
-  - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a create or start request
-  and cannot run commands yet.
-  - `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-  - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-  `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted.
-  - `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request, inactivity auto-stop,
-  or a failed provisioning. Its home directory is kept and it can be started again with
-  StartSandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+* `state` (string) - The current lifecycle state of the sandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
 
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.

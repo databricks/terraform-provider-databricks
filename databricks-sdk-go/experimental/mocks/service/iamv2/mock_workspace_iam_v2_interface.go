@@ -1138,6 +1138,142 @@ func (_c *MockWorkspaceIamV2Interface_GetGroupProxy_Call) RunAndReturn(run func(
 	return _c
 }
 
+// GetMeProxy provides a mock function for the type MockWorkspaceIamV2Interface
+func (_mock *MockWorkspaceIamV2Interface) GetMeProxy(ctx context.Context, request iamv2.GetMeProxyRequest) (*iamv2.Me, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMeProxy")
+	}
+
+	var r0 *iamv2.Me
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeProxyRequest) (*iamv2.Me, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeProxyRequest) *iamv2.Me); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*iamv2.Me)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.GetMeProxyRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockWorkspaceIamV2Interface_GetMeProxy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMeProxy'
+type MockWorkspaceIamV2Interface_GetMeProxy_Call struct {
+	*mock.Call
+}
+
+// GetMeProxy is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.GetMeProxyRequest
+func (_e *MockWorkspaceIamV2Interface_Expecter) GetMeProxy(ctx any, request any) *MockWorkspaceIamV2Interface_GetMeProxy_Call {
+	return &MockWorkspaceIamV2Interface_GetMeProxy_Call{Call: _e.mock.On("GetMeProxy", ctx, request)}
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeProxy_Call) Run(run func(ctx context.Context, request iamv2.GetMeProxyRequest)) *MockWorkspaceIamV2Interface_GetMeProxy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.GetMeProxyRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.GetMeProxyRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeProxy_Call) Return(me *iamv2.Me, err error) *MockWorkspaceIamV2Interface_GetMeProxy_Call {
+	_c.Call.Return(me, err)
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeProxy_Call) RunAndReturn(run func(ctx context.Context, request iamv2.GetMeProxyRequest) (*iamv2.Me, error)) *MockWorkspaceIamV2Interface_GetMeProxy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMeTransitiveParentGroupProxy provides a mock function for the type MockWorkspaceIamV2Interface
+func (_mock *MockWorkspaceIamV2Interface) GetMeTransitiveParentGroupProxy(ctx context.Context, request iamv2.GetMeTransitiveParentGroupProxyRequest) (*iamv2.MeTransitiveParentGroup, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMeTransitiveParentGroupProxy")
+	}
+
+	var r0 *iamv2.MeTransitiveParentGroup
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeTransitiveParentGroupProxyRequest) (*iamv2.MeTransitiveParentGroup, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeTransitiveParentGroupProxyRequest) *iamv2.MeTransitiveParentGroup); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*iamv2.MeTransitiveParentGroup)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.GetMeTransitiveParentGroupProxyRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMeTransitiveParentGroupProxy'
+type MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call struct {
+	*mock.Call
+}
+
+// GetMeTransitiveParentGroupProxy is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.GetMeTransitiveParentGroupProxyRequest
+func (_e *MockWorkspaceIamV2Interface_Expecter) GetMeTransitiveParentGroupProxy(ctx any, request any) *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call {
+	return &MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call{Call: _e.mock.On("GetMeTransitiveParentGroupProxy", ctx, request)}
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call) Run(run func(ctx context.Context, request iamv2.GetMeTransitiveParentGroupProxyRequest)) *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.GetMeTransitiveParentGroupProxyRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.GetMeTransitiveParentGroupProxyRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call) Return(meTransitiveParentGroup *iamv2.MeTransitiveParentGroup, err error) *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call {
+	_c.Call.Return(meTransitiveParentGroup, err)
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call) RunAndReturn(run func(ctx context.Context, request iamv2.GetMeTransitiveParentGroupProxyRequest) (*iamv2.MeTransitiveParentGroup, error)) *MockWorkspaceIamV2Interface_GetMeTransitiveParentGroupProxy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetServicePrincipalProxy provides a mock function for the type MockWorkspaceIamV2Interface
 func (_mock *MockWorkspaceIamV2Interface) GetServicePrincipalProxy(ctx context.Context, request iamv2.GetServicePrincipalProxyRequest) (*iamv2.ServicePrincipal, error) {
 	ret := _mock.Called(ctx, request)
@@ -1796,6 +1932,133 @@ func (_c *MockWorkspaceIamV2Interface_ListGroupsProxyAll_Call) Return(groups []i
 }
 
 func (_c *MockWorkspaceIamV2Interface_ListGroupsProxyAll_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListGroupsProxyRequest) ([]iamv2.Group, error)) *MockWorkspaceIamV2Interface_ListGroupsProxyAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListMeTransitiveParentGroupsProxy provides a mock function for the type MockWorkspaceIamV2Interface
+func (_mock *MockWorkspaceIamV2Interface) ListMeTransitiveParentGroupsProxy(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest) listing.Iterator[iamv2.MeTransitiveParentGroup] {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListMeTransitiveParentGroupsProxy")
+	}
+
+	var r0 listing.Iterator[iamv2.MeTransitiveParentGroup]
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsProxyRequest) listing.Iterator[iamv2.MeTransitiveParentGroup]); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(listing.Iterator[iamv2.MeTransitiveParentGroup])
+		}
+	}
+	return r0
+}
+
+// MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListMeTransitiveParentGroupsProxy'
+type MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call struct {
+	*mock.Call
+}
+
+// ListMeTransitiveParentGroupsProxy is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.ListMeTransitiveParentGroupsProxyRequest
+func (_e *MockWorkspaceIamV2Interface_Expecter) ListMeTransitiveParentGroupsProxy(ctx any, request any) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call {
+	return &MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call{Call: _e.mock.On("ListMeTransitiveParentGroupsProxy", ctx, request)}
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call) Run(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest)) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.ListMeTransitiveParentGroupsProxyRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.ListMeTransitiveParentGroupsProxyRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call) Return(iterator listing.Iterator[iamv2.MeTransitiveParentGroup]) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call {
+	_c.Call.Return(iterator)
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest) listing.Iterator[iamv2.MeTransitiveParentGroup]) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxy_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListMeTransitiveParentGroupsProxyAll provides a mock function for the type MockWorkspaceIamV2Interface
+func (_mock *MockWorkspaceIamV2Interface) ListMeTransitiveParentGroupsProxyAll(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest) ([]iamv2.MeTransitiveParentGroup, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListMeTransitiveParentGroupsProxyAll")
+	}
+
+	var r0 []iamv2.MeTransitiveParentGroup
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsProxyRequest) ([]iamv2.MeTransitiveParentGroup, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsProxyRequest) []iamv2.MeTransitiveParentGroup); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]iamv2.MeTransitiveParentGroup)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.ListMeTransitiveParentGroupsProxyRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListMeTransitiveParentGroupsProxyAll'
+type MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call struct {
+	*mock.Call
+}
+
+// ListMeTransitiveParentGroupsProxyAll is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.ListMeTransitiveParentGroupsProxyRequest
+func (_e *MockWorkspaceIamV2Interface_Expecter) ListMeTransitiveParentGroupsProxyAll(ctx any, request any) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call {
+	return &MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call{Call: _e.mock.On("ListMeTransitiveParentGroupsProxyAll", ctx, request)}
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call) Run(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest)) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.ListMeTransitiveParentGroupsProxyRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.ListMeTransitiveParentGroupsProxyRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call) Return(meTransitiveParentGroups []iamv2.MeTransitiveParentGroup, err error) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call {
+	_c.Call.Return(meTransitiveParentGroups, err)
+	return _c
+}
+
+func (_c *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsProxyRequest) ([]iamv2.MeTransitiveParentGroup, error)) *MockWorkspaceIamV2Interface_ListMeTransitiveParentGroupsProxyAll_Call {
 	_c.Call.Return(run)
 	return _c
 }

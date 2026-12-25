@@ -493,6 +493,142 @@ func (_c *MockSharesInterface_ListAll_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// ListAssetGlobalDistributionStatuses provides a mock function for the type MockSharesInterface
+func (_mock *MockSharesInterface) ListAssetGlobalDistributionStatuses(ctx context.Context, request sharing.ListAssetGlobalDistributionStatusesRequest) (*sharing.ListAssetGlobalDistributionStatusesResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListAssetGlobalDistributionStatuses")
+	}
+
+	var r0 *sharing.ListAssetGlobalDistributionStatusesResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListAssetGlobalDistributionStatusesRequest) (*sharing.ListAssetGlobalDistributionStatusesResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListAssetGlobalDistributionStatusesRequest) *sharing.ListAssetGlobalDistributionStatusesResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sharing.ListAssetGlobalDistributionStatusesResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, sharing.ListAssetGlobalDistributionStatusesRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSharesInterface_ListAssetGlobalDistributionStatuses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListAssetGlobalDistributionStatuses'
+type MockSharesInterface_ListAssetGlobalDistributionStatuses_Call struct {
+	*mock.Call
+}
+
+// ListAssetGlobalDistributionStatuses is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request sharing.ListAssetGlobalDistributionStatusesRequest
+func (_e *MockSharesInterface_Expecter) ListAssetGlobalDistributionStatuses(ctx any, request any) *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call {
+	return &MockSharesInterface_ListAssetGlobalDistributionStatuses_Call{Call: _e.mock.On("ListAssetGlobalDistributionStatuses", ctx, request)}
+}
+
+func (_c *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call) Run(run func(ctx context.Context, request sharing.ListAssetGlobalDistributionStatusesRequest)) *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sharing.ListAssetGlobalDistributionStatusesRequest
+		if args[1] != nil {
+			arg1 = args[1].(sharing.ListAssetGlobalDistributionStatusesRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call) Return(listAssetGlobalDistributionStatusesResponse *sharing.ListAssetGlobalDistributionStatusesResponse, err error) *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call {
+	_c.Call.Return(listAssetGlobalDistributionStatusesResponse, err)
+	return _c
+}
+
+func (_c *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call) RunAndReturn(run func(ctx context.Context, request sharing.ListAssetGlobalDistributionStatusesRequest) (*sharing.ListAssetGlobalDistributionStatusesResponse, error)) *MockSharesInterface_ListAssetGlobalDistributionStatuses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListShareGlobalDistributionRegions provides a mock function for the type MockSharesInterface
+func (_mock *MockSharesInterface) ListShareGlobalDistributionRegions(ctx context.Context, request sharing.ListShareGlobalDistributionRegionsRequest) (*sharing.ListShareGlobalDistributionRegionsResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListShareGlobalDistributionRegions")
+	}
+
+	var r0 *sharing.ListShareGlobalDistributionRegionsResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListShareGlobalDistributionRegionsRequest) (*sharing.ListShareGlobalDistributionRegionsResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.ListShareGlobalDistributionRegionsRequest) *sharing.ListShareGlobalDistributionRegionsResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sharing.ListShareGlobalDistributionRegionsResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, sharing.ListShareGlobalDistributionRegionsRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSharesInterface_ListShareGlobalDistributionRegions_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListShareGlobalDistributionRegions'
+type MockSharesInterface_ListShareGlobalDistributionRegions_Call struct {
+	*mock.Call
+}
+
+// ListShareGlobalDistributionRegions is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request sharing.ListShareGlobalDistributionRegionsRequest
+func (_e *MockSharesInterface_Expecter) ListShareGlobalDistributionRegions(ctx any, request any) *MockSharesInterface_ListShareGlobalDistributionRegions_Call {
+	return &MockSharesInterface_ListShareGlobalDistributionRegions_Call{Call: _e.mock.On("ListShareGlobalDistributionRegions", ctx, request)}
+}
+
+func (_c *MockSharesInterface_ListShareGlobalDistributionRegions_Call) Run(run func(ctx context.Context, request sharing.ListShareGlobalDistributionRegionsRequest)) *MockSharesInterface_ListShareGlobalDistributionRegions_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sharing.ListShareGlobalDistributionRegionsRequest
+		if args[1] != nil {
+			arg1 = args[1].(sharing.ListShareGlobalDistributionRegionsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSharesInterface_ListShareGlobalDistributionRegions_Call) Return(listShareGlobalDistributionRegionsResponse *sharing.ListShareGlobalDistributionRegionsResponse, err error) *MockSharesInterface_ListShareGlobalDistributionRegions_Call {
+	_c.Call.Return(listShareGlobalDistributionRegionsResponse, err)
+	return _c
+}
+
+func (_c *MockSharesInterface_ListShareGlobalDistributionRegions_Call) RunAndReturn(run func(ctx context.Context, request sharing.ListShareGlobalDistributionRegionsRequest) (*sharing.ListShareGlobalDistributionRegionsResponse, error)) *MockSharesInterface_ListShareGlobalDistributionRegions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListShares provides a mock function for the type MockSharesInterface
 func (_mock *MockSharesInterface) ListShares(ctx context.Context, request sharing.SharesListRequest) listing.Iterator[sharing.ShareInfo] {
 	ret := _mock.Called(ctx, request)
@@ -616,6 +752,74 @@ func (_c *MockSharesInterface_ListSharesAll_Call) Return(shareInfos []sharing.Sh
 }
 
 func (_c *MockSharesInterface_ListSharesAll_Call) RunAndReturn(run func(ctx context.Context, request sharing.SharesListRequest) ([]sharing.ShareInfo, error)) *MockSharesInterface_ListSharesAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RefreshGlobalDistribution provides a mock function for the type MockSharesInterface
+func (_mock *MockSharesInterface) RefreshGlobalDistribution(ctx context.Context, request sharing.RefreshShareGlobalDistributionRequest) (*sharing.RefreshShareGlobalDistributionResponse, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RefreshGlobalDistribution")
+	}
+
+	var r0 *sharing.RefreshShareGlobalDistributionResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.RefreshShareGlobalDistributionRequest) (*sharing.RefreshShareGlobalDistributionResponse, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sharing.RefreshShareGlobalDistributionRequest) *sharing.RefreshShareGlobalDistributionResponse); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sharing.RefreshShareGlobalDistributionResponse)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, sharing.RefreshShareGlobalDistributionRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSharesInterface_RefreshGlobalDistribution_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RefreshGlobalDistribution'
+type MockSharesInterface_RefreshGlobalDistribution_Call struct {
+	*mock.Call
+}
+
+// RefreshGlobalDistribution is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request sharing.RefreshShareGlobalDistributionRequest
+func (_e *MockSharesInterface_Expecter) RefreshGlobalDistribution(ctx any, request any) *MockSharesInterface_RefreshGlobalDistribution_Call {
+	return &MockSharesInterface_RefreshGlobalDistribution_Call{Call: _e.mock.On("RefreshGlobalDistribution", ctx, request)}
+}
+
+func (_c *MockSharesInterface_RefreshGlobalDistribution_Call) Run(run func(ctx context.Context, request sharing.RefreshShareGlobalDistributionRequest)) *MockSharesInterface_RefreshGlobalDistribution_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sharing.RefreshShareGlobalDistributionRequest
+		if args[1] != nil {
+			arg1 = args[1].(sharing.RefreshShareGlobalDistributionRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSharesInterface_RefreshGlobalDistribution_Call) Return(refreshShareGlobalDistributionResponse *sharing.RefreshShareGlobalDistributionResponse, err error) *MockSharesInterface_RefreshGlobalDistribution_Call {
+	_c.Call.Return(refreshShareGlobalDistributionResponse, err)
+	return _c
+}
+
+func (_c *MockSharesInterface_RefreshGlobalDistribution_Call) RunAndReturn(run func(ctx context.Context, request sharing.RefreshShareGlobalDistributionRequest) (*sharing.RefreshShareGlobalDistributionResponse, error)) *MockSharesInterface_RefreshGlobalDistribution_Call {
 	_c.Call.Return(run)
 	return _c
 }

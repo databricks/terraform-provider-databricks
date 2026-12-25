@@ -20,12 +20,9 @@ type AgentKitService interface {
 
 	// Creates a memory entry using exclusive-create semantics. Callers may
 	// choose the entry ID; the service generates one when it is omitted.
-	// Returns `ALREADY_EXISTS` when an entry with the same actor, session, and
-	// path already exists. Omitted `session_id` is its own uniqueness key: two
-	// omitted-session entries with the same actor and path conflict, but an
-	// omitted-session entry does not conflict with a session-scoped entry at
-	// the same actor and path. `session_id` is deprecated: once it is ignored,
-	// the uniqueness key becomes actor and path.
+	// Returns `ALREADY_EXISTS` when an entry with the same actor and path
+	// already exists. `session_id` is deprecated and ignored: a created entry
+	// is stored without a session, and an entry is unique by actor and path.
 	CreateMemory(ctx context.Context, request CreateManagedMemoryEntryRequest) (*ManagedMemoryEntry, error)
 
 	// Creates a memory store in the caller's workspace. Returns
@@ -65,7 +62,8 @@ type AgentKitService interface {
 	// memory store, returning the entries that were written.
 	ExtractMemories(ctx context.Context, request ExtractMemoriesRequest) (*ExtractMemoriesResponse, error)
 
-	// Forks a session into an independent top-level copy.
+	// Forks a session into an independent top-level copy. Copied items receive
+	// new IDs but keep their original `create_time`.
 	ForkSession(ctx context.Context, request ForkSessionRequest) (*ForkSessionResponse, error)
 
 	// Retrieves a memory entry by resource name. Returns `NOT_FOUND` when the
@@ -98,10 +96,11 @@ type AgentKitService interface {
 	// the owner or a workspace admin may grant permissions.
 	GrantSessionStorePermission(ctx context.Context, request GrantSessionStorePermissionRequest) (*GrantSessionStorePermissionResponse, error)
 
-	// Lists memory entries for one actor. An exact `path` filters entries
-	// across sessions, ignoring session metadata. Otherwise, `path_prefix` and
-	// the deprecated `session_id` restrict the actor partition. `view` controls
-	// whether each returned entry includes memory content.
+	// Lists memory entries for one actor. An exact `path` returns the actor's
+	// entries at that path, ignoring session metadata. Otherwise, `path_prefix`
+	// restricts the actor partition. Where the deprecated `session_id` is
+	// ignored, each returned entry is the newest for its actor and path. `view`
+	// controls whether each returned entry includes memory content.
 	ListMemories(ctx context.Context, request ListManagedMemoryEntriesRequest) (*ListManagedMemoryEntriesResponse, error)
 
 	// Lists explicit memory store grants. Only the owner or a workspace admin

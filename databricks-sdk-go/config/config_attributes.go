@@ -121,11 +121,11 @@ func (a attributes) ResolveFromStringMapWithSource(cfg *Config, m map[string]str
 	return nil
 }
 
-func (a attributes) ResolveFromAnyMap(cfg *Config, m map[string]interface{}) error {
+func (a attributes) ResolveFromAnyMap(cfg *Config, m map[string]any) error {
 	return a.ResolveFromAnyMapWithSource(cfg, m, Source{Type: SourceDynamicConfig})
 }
 
-func (a attributes) ResolveFromAnyMapWithSource(cfg *Config, m map[string]interface{}, source Source) error {
+func (a attributes) ResolveFromAnyMapWithSource(cfg *Config, m map[string]any, source Source) error {
 	for _, attr := range a {
 		if !attr.IsZero(cfg) {
 			// don't overwtite a value previously set

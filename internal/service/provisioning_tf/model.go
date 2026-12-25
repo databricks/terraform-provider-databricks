@@ -1192,6 +1192,7 @@ func (m *CreateGcpKeyInfo) SetGcpServiceAccount(ctx context.Context, v GcpServic
 }
 
 type CreateNetworkRequest struct {
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo types.Object `tfsdk:"gcp_network_info"`
 	// The human-readable name of the network configuration.
 	NetworkName types.String `tfsdk:"network_name"`
@@ -1790,10 +1791,13 @@ type CreateWorkspaceRequest struct {
 	CloudResourceContainer types.Object `tfsdk:"cloud_resource_container"`
 	// If the compute mode is `SERVERLESS`, a serverless workspace is created
 	// that comes pre-configured with serverless compute and default storage,
-	// providing a fully-managed, enterprise-ready SaaS experience. This means
-	// you don't need to provide any resources managed by you, such as
-	// credentials, storage, or network. If the compute mode is `HYBRID` (which
-	// is the default option), a classic workspace is created that uses
+	// providing a fully-managed, enterprise-ready SaaS experience. You don't
+	// need to provide any resources managed by you, such as credentials,
+	// storage, or network. On AWS, you can optionally set
+	// `storage_configuration_id` to use your own S3 bucket for workspace
+	// storage instead of default storage. When you do, `credentials_id` and
+	// `network_id` are not supported. If the compute mode is `HYBRID` (which is
+	// the default option), a classic workspace is created that uses
 	// customer-managed resources.
 	ComputeMode types.String `tfsdk:"compute_mode"`
 	// ID of the workspace's credential configuration object.
@@ -1857,7 +1861,9 @@ type CreateWorkspaceRequest struct {
 	// [AWS PrivateLink]: https://aws.amazon.com/privatelink/
 	// [Databricks article about PrivateLink]: https://docs.databricks.com/administration-guide/cloud-configurations/aws/privatelink.html
 	PrivateAccessSettingsId types.String `tfsdk:"private_access_settings_id"`
-	// ID of the workspace's storage configuration object.
+	// ID of the workspace's storage configuration object. For `SERVERLESS`
+	// workspaces this is optional: if set, workspace storage uses your S3
+	// bucket instead of default storage.
 	StorageConfigurationId types.String `tfsdk:"storage_configuration_id"`
 	// The ID of the workspace's storage encryption key configuration object.
 	// This is used to encrypt the workspace's root S3 bucket (root DBFS and
@@ -3110,8 +3116,7 @@ type GcpNetworkInfo struct {
 	// and subnet resides.
 	NetworkProjectId types.String `tfsdk:"network_project_id"`
 	// Name of the secondary range within the subnet that will be used by GKE as
-	// Pod IP range. This is BYO VPC specific. DB VPC uses
-	// network.getGcpManagedNetworkConfig.getGkeClusterPodIpRange
+	// Pod IP range.
 	PodIpRangeName types.String `tfsdk:"pod_ip_range_name"`
 	// Name of the secondary range within the subnet that will be used by GKE as
 	// Service IP range.
@@ -3119,7 +3124,8 @@ type GcpNetworkInfo struct {
 	// The customer-provided Subnet ID that will be available to Clusters in
 	// Workspaces using this Network.
 	SubnetId types.String `tfsdk:"subnet_id"`
-
+	// The region of the subnet. It must match the region of the workspace that
+	// uses this network configuration.
 	SubnetRegion types.String `tfsdk:"subnet_region"`
 	// The customer-provided VPC ID.
 	VpcId types.String `tfsdk:"vpc_id"`
@@ -4035,6 +4041,12 @@ func (m ListWorkspacesRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A network configuration registers a customer-managed VPC with Databricks. On
+// AWS, it holds the VPC, subnets, and security groups. On Google Cloud, it
+// holds the VPC and subnet in `gcp_network_info`. To deploy a workspace's
+// compute resources into the VPC, pass the `network_id` when you create the
+// workspace. See
+// https://docs.databricks.com/aws/en/security/network/classic/customer-managed-vpc.
 type Network struct {
 	// The Databricks account ID associated with this network configuration.
 	AccountId types.String `tfsdk:"account_id"`
@@ -4042,7 +4054,7 @@ type Network struct {
 	CreationTime types.Int64 `tfsdk:"creation_time"`
 	// Array of error messages about the network configuration.
 	ErrorMessages types.List `tfsdk:"error_messages"`
-
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo types.Object `tfsdk:"gcp_network_info"`
 	// The Databricks network configuration ID.
 	NetworkId types.String `tfsdk:"network_id"`
@@ -4059,11 +4071,15 @@ type Network struct {
 	// The ID of the VPC associated with this network configuration. VPC IDs can
 	// be used in multiple networks.
 	VpcId types.String `tfsdk:"vpc_id"`
-
+	// The validation status of the network configuration. A new network
+	// configuration is `UNATTACHED` until a workspace uses it. `BROKEN` means
+	// that `error_messages` lists the validation errors, and `WARNED` means
+	// that `warning_messages` lists the warnings.
 	VpcStatus types.String `tfsdk:"vpc_status"`
 	// Array of warning messages about the network configuration.
 	WarningMessages types.List `tfsdk:"warning_messages"`
-	// Workspace ID associated with this network configuration.
+	// The ID of the workspace that uses this network configuration. It is empty
+	// until a workspace uses the network configuration.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`
 }
 
@@ -4450,7 +4466,7 @@ func (m *Network) SetWarningMessages(ctx context.Context, v []NetworkWarning) {
 type NetworkHealth struct {
 	// Details of the error.
 	ErrorMessage types.String `tfsdk:"error_message"`
-
+	// The type of the network validation error.
 	ErrorType types.String `tfsdk:"error_type"`
 }
 
@@ -4641,7 +4657,7 @@ func (m *NetworkVpcEndpoints) SetRestApi(ctx context.Context, v []types.String) 
 type NetworkWarning struct {
 	// Details of the warning.
 	WarningMessage types.String `tfsdk:"warning_message"`
-
+	// The type of the network validation warning.
 	WarningType types.String `tfsdk:"warning_type"`
 }
 

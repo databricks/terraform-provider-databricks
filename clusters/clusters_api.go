@@ -698,7 +698,7 @@ func (a ClustersAPI) StartAndGetInfo(clusterID string) (ClusterInfo, error) {
 
 // make common/resource.go#ToResource read behavior consistent with "normal" resources
 // TODO: https://github.com/databricks/terraform-provider-databricks/issues/2021
-func wrapMissingClusterError(err error, id string) error {
+func WrapMissingClusterError(err error, id string) error {
 	if err == nil {
 		return nil
 	}
@@ -780,7 +780,7 @@ func (a ClustersAPI) PermanentDelete(clusterID string) error {
 	if err == nil {
 		return nil
 	}
-	if !isPinnedClusterError(err) {
+	if !IsPinnedClusterError(err) {
 		return err
 	}
 	// unpin cluster if it's pinned
@@ -792,15 +792,15 @@ func (a ClustersAPI) PermanentDelete(clusterID string) error {
 	return a.client.Post(a.context, "/clusters/permanent-delete", r, nil, a.client.AddWorkspaceIdHeader)
 }
 
-// isPinnedClusterError reports whether err is the Clusters API error for a
+// IsPinnedClusterError reports whether err is the Clusters API error for a
 // permanent delete of a pinned cluster.
-func isPinnedClusterError(err error) bool {
+func IsPinnedClusterError(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "unpin the cluster first")
 }
 
 // Get retrieves the information for a cluster given its identifier
 func (a ClustersAPI) Get(clusterID string) (ci ClusterInfo, err error) {
-	err = wrapMissingClusterError(a.client.Get(a.context, "/clusters/get",
+	err = WrapMissingClusterError(a.client.Get(a.context, "/clusters/get",
 		ClusterID{ClusterID: clusterID}, &ci, a.client.AddWorkspaceIdHeader), clusterID)
 	return
 }

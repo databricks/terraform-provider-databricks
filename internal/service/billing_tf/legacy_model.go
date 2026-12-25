@@ -101,8 +101,10 @@ type AlertConfiguration_SdkV2 struct {
 	// state. The number is evaluated based on `quantity_type`. A decimal number
 	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold types.String `tfsdk:"quantity_threshold"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType types.String `tfsdk:"quantity_type"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.
@@ -618,6 +620,7 @@ func (m *BudgetConfiguration_SdkV2) GetFilter(ctx context.Context) (BudgetConfig
 func (m *BudgetConfiguration_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -787,6 +790,7 @@ func (m *BudgetConfigurationFilter_SdkV2) GetWorkspaceId(ctx context.Context) (B
 func (m *BudgetConfigurationFilter_SdkV2) SetWorkspaceId(ctx context.Context, v BudgetConfigurationFilterWorkspaceIdClause_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceId = types.ListValueMust(t, vs)
 }
 
@@ -986,6 +990,7 @@ func (m *BudgetConfigurationFilterTagClause_SdkV2) GetValue(ctx context.Context)
 func (m *BudgetConfigurationFilterTagClause_SdkV2) SetValue(ctx context.Context, v BudgetConfigurationFilterClause_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
@@ -1713,6 +1718,7 @@ func (m *CreateBudgetConfigurationBudget_SdkV2) GetFilter(ctx context.Context) (
 func (m *CreateBudgetConfigurationBudget_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -1786,8 +1792,10 @@ type CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2 struct {
 	// state. The number is evaluated based on `quantity_type`. A decimal number
 	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold types.String `tfsdk:"quantity_threshold"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType types.String `tfsdk:"quantity_type"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.
@@ -2087,6 +2095,7 @@ func (m *CreateBudgetConfigurationRequest_SdkV2) GetBudget(ctx context.Context) 
 func (m *CreateBudgetConfigurationRequest_SdkV2) SetBudget(ctx context.Context, v CreateBudgetConfigurationBudget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -2183,6 +2192,7 @@ func (m *CreateBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context)
 func (m *CreateBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -2290,6 +2300,7 @@ func (m *CreateBudgetPolicyRequest_SdkV2) GetPolicy(ctx context.Context) (Budget
 func (m *CreateBudgetPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v BudgetPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -3041,6 +3052,7 @@ func (m *GetBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context) (B
 func (m *GetBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -3236,6 +3248,7 @@ func (m *GetLogDeliveryConfigurationResponse_SdkV2) GetLogDeliveryConfiguration(
 func (m *GetLogDeliveryConfigurationResponse_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v LogDeliveryConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -3640,6 +3653,7 @@ func (m *ListBudgetPoliciesRequest_SdkV2) GetFilterBy(ctx context.Context) (Filt
 func (m *ListBudgetPoliciesRequest_SdkV2) SetFilterBy(ctx context.Context, v Filter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FilterBy = types.ListValueMust(t, vs)
 }
 
@@ -3666,6 +3680,7 @@ func (m *ListBudgetPoliciesRequest_SdkV2) GetSortSpec(ctx context.Context) (Sort
 func (m *ListBudgetPoliciesRequest_SdkV2) SetSortSpec(ctx context.Context, v SortSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sort_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SortSpec = types.ListValueMust(t, vs)
 }
 
@@ -4288,6 +4303,7 @@ func (m *LogDeliveryConfiguration_SdkV2) GetLogDeliveryStatus(ctx context.Contex
 func (m *LogDeliveryConfiguration_SdkV2) SetLogDeliveryStatus(ctx context.Context, v LogDeliveryStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryStatus = types.ListValueMust(t, vs)
 }
 
@@ -4754,6 +4770,7 @@ func (m *UpdateBudgetConfigurationBudget_SdkV2) GetFilter(ctx context.Context) (
 func (m *UpdateBudgetConfigurationBudget_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -4858,6 +4875,7 @@ func (m *UpdateBudgetConfigurationRequest_SdkV2) GetBudget(ctx context.Context) 
 func (m *UpdateBudgetConfigurationRequest_SdkV2) SetBudget(ctx context.Context, v UpdateBudgetConfigurationBudget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -4954,6 +4972,7 @@ func (m *UpdateBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context)
 func (m *UpdateBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -5085,6 +5104,7 @@ func (m *UpdateBudgetPolicyRequest_SdkV2) GetLimitConfig(ctx context.Context) (L
 func (m *UpdateBudgetPolicyRequest_SdkV2) SetLimitConfig(ctx context.Context, v LimitConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["limit_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LimitConfig = types.ListValueMust(t, vs)
 }
 
@@ -5111,6 +5131,7 @@ func (m *UpdateBudgetPolicyRequest_SdkV2) GetPolicy(ctx context.Context) (Budget
 func (m *UpdateBudgetPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v BudgetPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -5267,6 +5288,7 @@ func (m *WrappedCreateLogDeliveryConfiguration_SdkV2) GetLogDeliveryConfiguratio
 func (m *WrappedCreateLogDeliveryConfiguration_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v CreateLogDeliveryConfigurationParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -5363,6 +5385,7 @@ func (m *WrappedLogDeliveryConfiguration_SdkV2) GetLogDeliveryConfiguration(ctx 
 func (m *WrappedLogDeliveryConfiguration_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v LogDeliveryConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 

@@ -5,6 +5,7 @@ package catalog
 import (
 	"fmt"
 
+	"github.com/databricks/databricks-sdk-go/common/types/duration"
 	"github.com/databricks/databricks-sdk-go/common/types/fieldmask"
 	"github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/marshal"
@@ -258,7 +259,8 @@ func (s *AccountsUpdateStorageCredentialResponse) UnmarshalJSON(b []byte) error 
 }
 
 type ArtifactAllowlistInfo struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers []ArtifactMatcher `json:"artifact_matchers,omitempty"`
 	// Time at which this artifact allowlist was set, in epoch milliseconds.
 	CreatedAt int64 `json:"created_at,omitempty"`
@@ -279,9 +281,13 @@ func (s ArtifactAllowlistInfo) MarshalJSON() ([]byte, error) {
 }
 
 type ArtifactMatcher struct {
-	// The artifact path or maven coordinate
+	// The artifact to allow, at most 1044 characters. For INIT_SCRIPT and
+	// LIBRARY_JAR, use a cloud storage URI with an s3, abfss or gs scheme, such
+	// as s3://bucket/init-scripts/. For LIBRARY_MAVEN, use a Maven coordinate
+	// in the form groupId, groupId:artifactId or groupId:artifactId:version.
 	Artifact string `json:"artifact"`
-	// The pattern matching type of the artifact
+	// The pattern matching type of the artifact. Only PREFIX_MATCH is
+	// supported, which allows any artifact that starts with the artifact value.
 	MatchType MatchType `json:"match_type"`
 }
 
@@ -839,6 +845,43 @@ func (f *CatalogType) Type() string {
 	return "CatalogType"
 }
 
+type CleanRoomSecureConnectEnablementEnum string
+
+const CleanRoomSecureConnectEnablementEnumDisabled CleanRoomSecureConnectEnablementEnum = `DISABLED`
+
+const CleanRoomSecureConnectEnablementEnumEnabled CleanRoomSecureConnectEnablementEnum = `ENABLED`
+
+// String representation for [fmt.Print]
+func (f *CleanRoomSecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *CleanRoomSecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `DISABLED`, `ENABLED`:
+		*f = CleanRoomSecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "DISABLED", "ENABLED"`, v)
+	}
+}
+
+// Values returns all possible values for CleanRoomSecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *CleanRoomSecureConnectEnablementEnum) Values() []CleanRoomSecureConnectEnablementEnum {
+	return []CleanRoomSecureConnectEnablementEnum{
+		CleanRoomSecureConnectEnablementEnumDisabled,
+		CleanRoomSecureConnectEnablementEnumEnabled,
+	}
+}
+
+// Type always returns CleanRoomSecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *CleanRoomSecureConnectEnablementEnum) Type() string {
+	return "CleanRoomSecureConnectEnablementEnum"
+}
+
 // The Cloudflare API token configuration. Read more at
 // https://developers.cloudflare.com/r2/api/s3/tokens/
 type CloudflareApiToken struct {
@@ -1078,8 +1121,8 @@ func (f *ColumnTypeName) Type() string {
 
 // A connection that is dependent on a SQL object.
 type ConnectionDependency struct {
-	// Full name of the dependent connection, in the form of
-	// __connection_name__.
+	// Name of the dependent connection: connection_name or
+	// catalog.schema.connection_name.
 	ConnectionName string `json:"connection_name,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1168,6 +1211,8 @@ const ConnectionTypeConfluence ConnectionType = `CONFLUENCE`
 
 const ConnectionTypeDatabricks ConnectionType = `DATABRICKS`
 
+const ConnectionTypeDbtPlatform ConnectionType = `DBT_PLATFORM`
+
 const ConnectionTypeDynamics365 ConnectionType = `DYNAMICS365`
 
 const ConnectionTypeGa4RawData ConnectionType = `GA4_RAW_DATA`
@@ -1234,11 +1279,11 @@ func (f *ConnectionType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *ConnectionType) Set(v string) error {
 	switch v {
-	case `AWS_SECRETS_MANAGER`, `AZURE_KEY_VAULT`, `BIGQUERY`, `CONFLUENCE`, `DATABRICKS`, `DYNAMICS365`, `GA4_RAW_DATA`, `GITHUB`, `GLUE`, `GOOGLE_ADS`, `HIVE_METASTORE`, `HTTP`, `HUBSPOT`, `JDBC`, `META_MARKETING`, `MYSQL`, `NETSUITE`, `ORACLE`, `OUTLOOK`, `POSTGRESQL`, `POWER_BI`, `REDSHIFT`, `SALESFORCE`, `SALESFORCE_DATA_CLOUD`, `SERVICENOW`, `SMARTSHEET`, `SNOWFLAKE`, `SQLDW`, `SQLSERVER`, `TERADATA`, `TIKTOK_ADS`, `UNKNOWN_CONNECTION_TYPE`, `WORKDAY_RAAS`, `ZENDESK`:
+	case `AWS_SECRETS_MANAGER`, `AZURE_KEY_VAULT`, `BIGQUERY`, `CONFLUENCE`, `DATABRICKS`, `DBT_PLATFORM`, `DYNAMICS365`, `GA4_RAW_DATA`, `GITHUB`, `GLUE`, `GOOGLE_ADS`, `HIVE_METASTORE`, `HTTP`, `HUBSPOT`, `JDBC`, `META_MARKETING`, `MYSQL`, `NETSUITE`, `ORACLE`, `OUTLOOK`, `POSTGRESQL`, `POWER_BI`, `REDSHIFT`, `SALESFORCE`, `SALESFORCE_DATA_CLOUD`, `SERVICENOW`, `SMARTSHEET`, `SNOWFLAKE`, `SQLDW`, `SQLSERVER`, `TERADATA`, `TIKTOK_ADS`, `UNKNOWN_CONNECTION_TYPE`, `WORKDAY_RAAS`, `ZENDESK`:
 		*f = ConnectionType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "AWS_SECRETS_MANAGER", "AZURE_KEY_VAULT", "BIGQUERY", "CONFLUENCE", "DATABRICKS", "DYNAMICS365", "GA4_RAW_DATA", "GITHUB", "GLUE", "GOOGLE_ADS", "HIVE_METASTORE", "HTTP", "HUBSPOT", "JDBC", "META_MARKETING", "MYSQL", "NETSUITE", "ORACLE", "OUTLOOK", "POSTGRESQL", "POWER_BI", "REDSHIFT", "SALESFORCE", "SALESFORCE_DATA_CLOUD", "SERVICENOW", "SMARTSHEET", "SNOWFLAKE", "SQLDW", "SQLSERVER", "TERADATA", "TIKTOK_ADS", "UNKNOWN_CONNECTION_TYPE", "WORKDAY_RAAS", "ZENDESK"`, v)
+		return fmt.Errorf(`value "%s" is not one of "AWS_SECRETS_MANAGER", "AZURE_KEY_VAULT", "BIGQUERY", "CONFLUENCE", "DATABRICKS", "DBT_PLATFORM", "DYNAMICS365", "GA4_RAW_DATA", "GITHUB", "GLUE", "GOOGLE_ADS", "HIVE_METASTORE", "HTTP", "HUBSPOT", "JDBC", "META_MARKETING", "MYSQL", "NETSUITE", "ORACLE", "OUTLOOK", "POSTGRESQL", "POWER_BI", "REDSHIFT", "SALESFORCE", "SALESFORCE_DATA_CLOUD", "SERVICENOW", "SMARTSHEET", "SNOWFLAKE", "SQLDW", "SQLSERVER", "TERADATA", "TIKTOK_ADS", "UNKNOWN_CONNECTION_TYPE", "WORKDAY_RAAS", "ZENDESK"`, v)
 	}
 }
 
@@ -1252,6 +1297,7 @@ func (f *ConnectionType) Values() []ConnectionType {
 		ConnectionTypeBigquery,
 		ConnectionTypeConfluence,
 		ConnectionTypeDatabricks,
+		ConnectionTypeDbtPlatform,
 		ConnectionTypeDynamics365,
 		ConnectionTypeGa4RawData,
 		ConnectionTypeGithub,
@@ -1665,7 +1711,7 @@ type CreateFunction struct {
 	// function.
 	RoutineDefinition string `json:"routine_definition"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies *DependencyList `json:"routine_dependencies,omitempty"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName string `json:"schema_name"`
@@ -1904,7 +1950,7 @@ type CreateMetastoreAssignment struct {
 	DefaultCatalogName string `json:"default_catalog_name"`
 	// The unique ID of the metastore.
 	MetastoreId string `json:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace to assign the metastore to.
 	WorkspaceId int64 `json:"-" url:"-"`
 }
 
@@ -2114,6 +2160,23 @@ type CreateSchema struct {
 	Name string `json:"name"`
 	// A map of key-value properties attached to the securable.
 	Properties map[string]string `json:"properties,omitempty"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage *SchemaInfoSchemaSecretStorage `json:"secret_storage,omitempty"`
 	// Managed tables and volumes in the schema are stored under this storage
 	// root URL. The path must be inside an external location on which the
 	// caller has the CREATE MANAGED STORAGE privilege. If omitted, managed data
@@ -2199,8 +2262,11 @@ func (s CreateStorageCredential) MarshalJSON() ([]byte, error) {
 }
 
 type CreateTableConstraint struct {
+	// The constraint to create. Set either `primary_key_constraint` or
+	// `foreign_key_constraint`.
 	Constraint TableConstraint `json:"constraint"`
-	// The full name of the table referenced by the constraint.
+	// The full name of the table to declare the constraint on, in the form
+	// `catalog.schema.table`.
 	FullNameArg string `json:"full_name_arg"`
 }
 
@@ -2709,7 +2775,8 @@ func (s DeleteAccountStorageCredentialRequest) MarshalJSON() ([]byte, error) {
 }
 
 type DeleteAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias string `json:"-" url:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName string `json:"-" url:"-"`
@@ -2767,7 +2834,9 @@ func (s DeleteCredentialRequest) MarshalJSON() ([]byte, error) {
 type DeleteEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName string `json:"-" url:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType string `json:"-" url:"-"`
 	// Required. The key of the tag to delete
 	TagKey string `json:"-" url:"-"`
@@ -3102,7 +3171,8 @@ type DeleteTableConstraintRequest struct {
 	Cascade bool `json:"-" url:"cascade"`
 	// The name of the constraint to delete.
 	ConstraintName string `json:"-" url:"constraint_name"`
-	// Full name of the table referenced by the constraint.
+	// The full name of the table that the constraint is declared on, in the
+	// form `catalog.schema.table`.
 	FullName string `json:"-" url:"-"`
 }
 
@@ -3175,6 +3245,43 @@ func (f *DeltaSharingScopeEnum) Values() []DeltaSharingScopeEnum {
 // Type always returns DeltaSharingScopeEnum to satisfy [pflag.Value] interface
 func (f *DeltaSharingScopeEnum) Type() string {
 	return "DeltaSharingScopeEnum"
+}
+
+type DeltaSharingSecureConnectEnablementEnum string
+
+const DeltaSharingSecureConnectEnablementEnumNewRecipientsEnabled DeltaSharingSecureConnectEnablementEnum = `NEW_RECIPIENTS_ENABLED`
+
+const DeltaSharingSecureConnectEnablementEnumPerRecipientEnablement DeltaSharingSecureConnectEnablementEnum = `PER_RECIPIENT_ENABLEMENT`
+
+// String representation for [fmt.Print]
+func (f *DeltaSharingSecureConnectEnablementEnum) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *DeltaSharingSecureConnectEnablementEnum) Set(v string) error {
+	switch v {
+	case `NEW_RECIPIENTS_ENABLED`, `PER_RECIPIENT_ENABLEMENT`:
+		*f = DeltaSharingSecureConnectEnablementEnum(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "NEW_RECIPIENTS_ENABLED", "PER_RECIPIENT_ENABLEMENT"`, v)
+	}
+}
+
+// Values returns all possible values for DeltaSharingSecureConnectEnablementEnum.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *DeltaSharingSecureConnectEnablementEnum) Values() []DeltaSharingSecureConnectEnablementEnum {
+	return []DeltaSharingSecureConnectEnablementEnum{
+		DeltaSharingSecureConnectEnablementEnumNewRecipientsEnabled,
+		DeltaSharingSecureConnectEnablementEnumPerRecipientEnablement,
+	}
+}
+
+// Type always returns DeltaSharingSecureConnectEnablementEnum to satisfy [pflag.Value] interface
+func (f *DeltaSharingSecureConnectEnablementEnum) Type() string {
+	return "DeltaSharingSecureConnectEnablementEnum"
 }
 
 type DenyOptions struct {
@@ -3490,7 +3597,9 @@ func (s EncryptionSettings) MarshalJSON() ([]byte, error) {
 type EntityTagAssignment struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName string `json:"entity_name"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType string `json:"entity_type"`
 	// The source type of the tag assignment, e.g., user-assigned or
 	// system-assigned
@@ -3989,15 +4098,20 @@ func (s *FinalizeSkillRequest) UnmarshalJSON(b []byte) error {
 }
 
 type ForeignKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the columns in this table that reference the parent table.
 	ChildColumns []string `json:"child_columns"`
 	// The name of the constraint.
 	Name string `json:"name"`
-	// Column names for this constraint.
+	// The names of the referenced columns in the parent table, matched by
+	// position to `child_columns`. Each parent column must have the same type
+	// as its child column.
 	ParentColumns []string `json:"parent_columns"`
-	// The full name of the parent constraint.
+	// The full name of the parent table that the foreign key references, in the
+	// form `catalog.schema.table`.
 	ParentTable string `json:"parent_table"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely bool `json:"rely,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -4126,7 +4240,7 @@ type FunctionInfo struct {
 	// function.
 	RoutineDefinition string `json:"routine_definition,omitempty"`
 	// Function dependencies. For external UDFs, dependencies may contain only
-	// credential, secret, or volume objects.
+	// credential, secret, volume, or connection objects.
 	RoutineDependencies *DependencyList `json:"routine_dependencies,omitempty"`
 	// Name of parent Schema relative to its parent Catalog.
 	SchemaName string `json:"schema_name,omitempty"`
@@ -4848,7 +4962,9 @@ func (s GetEffectiveRequest) MarshalJSON() ([]byte, error) {
 type GetEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName string `json:"-" url:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType string `json:"-" url:"-"`
 	// Required. The key of the tag
 	TagKey string `json:"-" url:"-"`
@@ -4973,6 +5089,13 @@ func (s *GetMetastoreRequest) UnmarshalJSON(b []byte) error {
 }
 
 type GetMetastoreSummaryResponse struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud string `json:"cloud,omitempty"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -4988,6 +5111,12 @@ type GetMetastoreSummaryResponse struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -5128,10 +5257,11 @@ type GetQuotaRequest struct {
 	// Full name of the parent resource. Provide the metastore ID if the parent
 	// is a metastore.
 	ParentFullName string `json:"-" url:"-"`
-	// Securable type of the quota parent.
+	// Securable type of the quota parent, in lowercase, such as schema or
+	// metastore.
 	ParentSecurableType string `json:"-" url:"-"`
-	// Name of the quota. Follows the pattern of the quota type, with "-quota"
-	// added as a suffix.
+	// Name of the quota: the lowercase securable type followed by "-quota",
+	// such as table-quota or schema-quota.
 	QuotaName string `json:"-" url:"-"`
 }
 
@@ -5664,7 +5794,9 @@ func (s ListEffectivePrivilegeAssignmentsResponse) MarshalJSON() ([]byte, error)
 type ListEntityTagAssignmentsRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName string `json:"-" url:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType string `json:"-" url:"-"`
 	// Optional. Maximum number of tag assignments to return in a single page
 	MaxResults int `json:"-" url:"max_results,omitempty"`
@@ -6333,7 +6465,8 @@ func (s ListPrivilegeAssignmentsResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListQuotasRequest struct {
-	// The number of quotas to return.
+	// The maximum number of quotas to return in one page. Defaults to 100 when
+	// not set, and the server caps the page size at 500.
 	MaxResults int `json:"-" url:"max_results,omitempty"`
 	// Opaque token for the next page of results.
 	PageToken string `json:"-" url:"page_token,omitempty"`
@@ -6963,11 +7096,21 @@ type McpServiceConfigSourceConnection struct {
 	// Resource name of the Unity Catalog connection used to access the MCP
 	// server, in the form `connections/{catalog}.{schema}.{connection}`.
 	Name string `json:"name"`
-	// Options needed to build the U2M authorize request, returned as a flat
-	// map. When set, it includes: `authorization_endpoint` (OAuth authorize
-	// URL), `token_endpoint` (token-exchange URL), `oauth_scope`
-	// (space-separated scopes to request), `client_id` (OAuth client id), and
-	// `oauth_provider` (the OAuth provider).
+	// Read-only, non-secret connection options returned as a flat map. May
+	// include `authorization_endpoint` (OAuth authorize URL), `token_endpoint`
+	// (token-exchange URL), `oauth_scope` (space-separated scopes), `client_id`
+	// (OAuth client ID), and `oauth_provider` (the OAuth provider) for the U2M
+	// authorize request. Enterprise-managed authorization (EMA) also uses these
+	// keys: - `ema_enabled`: saved enablement, as the string `"true"` or
+	// `"false"`. - `aud_tenant`: configured enterprise audience. -
+	// `idp_connection_id`: UUID of the identity provider bound to a live
+	// backing connection. - `idp_connection_name`: current public name of that
+	// IdP; omitted if the IdP is deleted or its name cannot be resolved, even
+	// when its UUID remains. - `ema_supported`: `"true"` when a non-browse
+	// GetMcpService reports EMA as available; omitted from other responses and
+	// when EMA is unavailable. Unset or inapplicable keys are omitted.
+	// Configure EMA through the UC Connection API; these options are read-only
+	// on MCP services.
 	Options map[string]string `json:"options,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -7032,6 +7175,14 @@ func (s MetastoreAssignment) MarshalJSON() ([]byte, error) {
 }
 
 type MetastoreInfo struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// Cloud vendor of the metastore home shard (e.g., `aws`, `azure`, `gcp`).
 	Cloud string `json:"cloud,omitempty"`
 	// Time at which this metastore was created, in epoch milliseconds.
@@ -7047,6 +7198,14 @@ type MetastoreInfo struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -9114,8 +9273,14 @@ type PolicyInfo struct {
 	// Full name of the securable on which the policy is defined. Required on
 	// create.
 	OnSecurableFullname string `json:"on_securable_fullname,omitempty"`
-	// Type of the securable on which the policy is defined. Only `CATALOG`,
-	// `SCHEMA` and `TABLE` are supported at this moment. Required on create.
+	// Type of the securable on which the policy is defined. Supported types
+	// depend on `policy_type`: - Row filter and column mask policies support
+	// `METASTORE`, `CATALOG`, `SCHEMA` and `TABLE`. - Grant and deny policies
+	// support `METASTORE`, `CATALOG`, `SCHEMA`, `MODEL`, `MODEL_SERVICE`,
+	// `MODEL_PROVIDER_SERVICE`, `MCP_SERVICE`, `AGENT_SERVICE` and `SKILL`. -
+	// Service policies support `METASTORE`, `CATALOG`, `SCHEMA`,
+	// `MODEL_SERVICE`, `MODEL_PROVIDER_SERVICE` and `MCP_SERVICE`. Required on
+	// create.
 	OnSecurableType SecurableType `json:"on_securable_type,omitempty"`
 	// Type of the policy. Required on create.
 	PolicyType PolicyType `json:"policy_type"`
@@ -9124,6 +9289,11 @@ type PolicyInfo struct {
 	// specified on update, the new options will replace the existing options as
 	// a whole.
 	RowFilter *RowFilterOptions `json:"row_filter,omitempty"`
+	// Options for service policies. Valid only if `policy_type` is
+	// `POLICY_TYPE_SERVICE`. Required on create and optional on update. When
+	// specified on update, the new options will replace the existing options as
+	// a whole.
+	Service *ServiceOptions `json:"service,omitempty"`
 	// List of user or group names that the policy applies to. Required on
 	// create and optional on update.
 	ToPrincipals []string `json:"to_principals"`
@@ -9156,6 +9326,8 @@ const PolicyTypePolicyTypeGrant PolicyType = `POLICY_TYPE_GRANT`
 
 const PolicyTypePolicyTypeRowFilter PolicyType = `POLICY_TYPE_ROW_FILTER`
 
+const PolicyTypePolicyTypeService PolicyType = `POLICY_TYPE_SERVICE`
+
 // String representation for [fmt.Print]
 func (f *PolicyType) String() string {
 	return string(*f)
@@ -9164,11 +9336,11 @@ func (f *PolicyType) String() string {
 // Set raw string value and validate it against allowed values
 func (f *PolicyType) Set(v string) error {
 	switch v {
-	case `POLICY_TYPE_COLUMN_MASK`, `POLICY_TYPE_DENY`, `POLICY_TYPE_GRANT`, `POLICY_TYPE_ROW_FILTER`:
+	case `POLICY_TYPE_COLUMN_MASK`, `POLICY_TYPE_DENY`, `POLICY_TYPE_GRANT`, `POLICY_TYPE_ROW_FILTER`, `POLICY_TYPE_SERVICE`:
 		*f = PolicyType(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "POLICY_TYPE_COLUMN_MASK", "POLICY_TYPE_DENY", "POLICY_TYPE_GRANT", "POLICY_TYPE_ROW_FILTER"`, v)
+		return fmt.Errorf(`value "%s" is not one of "POLICY_TYPE_COLUMN_MASK", "POLICY_TYPE_DENY", "POLICY_TYPE_GRANT", "POLICY_TYPE_ROW_FILTER", "POLICY_TYPE_SERVICE"`, v)
 	}
 }
 
@@ -9181,6 +9353,7 @@ func (f *PolicyType) Values() []PolicyType {
 		PolicyTypePolicyTypeDeny,
 		PolicyTypePolicyTypeGrant,
 		PolicyTypePolicyTypeRowFilter,
+		PolicyTypePolicyTypeService,
 	}
 }
 
@@ -9190,13 +9363,19 @@ func (f *PolicyType) Type() string {
 }
 
 type PrimaryKeyConstraint struct {
-	// Column names for this constraint.
+	// The names of the primary key columns, in key order. Each column must
+	// exist in the table and must not be nullable.
 	ChildColumns []string `json:"child_columns"`
 	// The name of the constraint.
 	Name string `json:"name"`
-	// True if the constraint is RELY, false or unset if NORELY.
+	// True if the constraint is RELY, false or unset if NORELY. With RELY, the
+	// query optimizer can assume that the constraint holds and use it to
+	// rewrite queries.
 	Rely bool `json:"rely,omitempty"`
-	// Column names that represent a timeseries.
+	// The primary key column that orders the rows as a time series, as declared
+	// with the `TIMESERIES` keyword in SQL. At most one column is allowed. It
+	// must be one of `child_columns` and have type `BIGINT`, `DATE`,
+	// `TIMESTAMP` or `STRING`.
 	TimeseriesColumns []string `json:"timeseries_columns,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -9364,6 +9543,8 @@ const PrivilegeUseConnection Privilege = `USE_CONNECTION`
 
 const PrivilegeUseMarketplaceAssets Privilege = `USE_MARKETPLACE_ASSETS`
 
+const PrivilegeUsePath Privilege = `USE_PATH`
+
 const PrivilegeUseProvider Privilege = `USE_PROVIDER`
 
 const PrivilegeUseRecipient Privilege = `USE_RECIPIENT`
@@ -9386,11 +9567,11 @@ func (f *Privilege) String() string {
 // Set raw string value and validate it against allowed values
 func (f *Privilege) Set(v string) error {
 	switch v {
-	case `ACCESS`, `ALL_PRIVILEGES`, `APPLY_TAG`, `BROWSE`, `CREATE`, `CREATE_CATALOG`, `CREATE_CLEAN_ROOM`, `CREATE_CONNECTION`, `CREATE_EXTERNAL_LOCATION`, `CREATE_EXTERNAL_TABLE`, `CREATE_EXTERNAL_VOLUME`, `CREATE_FEATURE`, `CREATE_FOREIGN_CATALOG`, `CREATE_FOREIGN_SECURABLE`, `CREATE_FUNCTION`, `CREATE_MANAGED_STORAGE`, `CREATE_MATERIALIZED_VIEW`, `CREATE_MODEL`, `CREATE_PROVIDER`, `CREATE_RECIPIENT`, `CREATE_SCHEMA`, `CREATE_SERVICE_CREDENTIAL`, `CREATE_SHARE`, `CREATE_STORAGE_CREDENTIAL`, `CREATE_TABLE`, `CREATE_VIEW`, `CREATE_VOLUME`, `EXECUTE`, `EXECUTE_CLEAN_ROOM_TASK`, `EXTERNAL_USE_LOCATION`, `EXTERNAL_USE_SCHEMA`, `MANAGE`, `MANAGE_ALLOWLIST`, `MODIFY`, `MODIFY_CLEAN_ROOM`, `READ_FEATURE`, `READ_FILES`, `READ_METADATA`, `READ_PRIVATE_FILES`, `READ_VOLUME`, `REFRESH`, `SELECT`, `SET_SHARE_PERMISSION`, `USAGE`, `USE_CATALOG`, `USE_CONNECTION`, `USE_MARKETPLACE_ASSETS`, `USE_PROVIDER`, `USE_RECIPIENT`, `USE_SCHEMA`, `USE_SHARE`, `WRITE_FILES`, `WRITE_PRIVATE_FILES`, `WRITE_VOLUME`:
+	case `ACCESS`, `ALL_PRIVILEGES`, `APPLY_TAG`, `BROWSE`, `CREATE`, `CREATE_CATALOG`, `CREATE_CLEAN_ROOM`, `CREATE_CONNECTION`, `CREATE_EXTERNAL_LOCATION`, `CREATE_EXTERNAL_TABLE`, `CREATE_EXTERNAL_VOLUME`, `CREATE_FEATURE`, `CREATE_FOREIGN_CATALOG`, `CREATE_FOREIGN_SECURABLE`, `CREATE_FUNCTION`, `CREATE_MANAGED_STORAGE`, `CREATE_MATERIALIZED_VIEW`, `CREATE_MODEL`, `CREATE_PROVIDER`, `CREATE_RECIPIENT`, `CREATE_SCHEMA`, `CREATE_SERVICE_CREDENTIAL`, `CREATE_SHARE`, `CREATE_STORAGE_CREDENTIAL`, `CREATE_TABLE`, `CREATE_VIEW`, `CREATE_VOLUME`, `EXECUTE`, `EXECUTE_CLEAN_ROOM_TASK`, `EXTERNAL_USE_LOCATION`, `EXTERNAL_USE_SCHEMA`, `MANAGE`, `MANAGE_ALLOWLIST`, `MODIFY`, `MODIFY_CLEAN_ROOM`, `READ_FEATURE`, `READ_FILES`, `READ_METADATA`, `READ_PRIVATE_FILES`, `READ_VOLUME`, `REFRESH`, `SELECT`, `SET_SHARE_PERMISSION`, `USAGE`, `USE_CATALOG`, `USE_CONNECTION`, `USE_MARKETPLACE_ASSETS`, `USE_PATH`, `USE_PROVIDER`, `USE_RECIPIENT`, `USE_SCHEMA`, `USE_SHARE`, `WRITE_FILES`, `WRITE_PRIVATE_FILES`, `WRITE_VOLUME`:
 		*f = Privilege(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "ACCESS", "ALL_PRIVILEGES", "APPLY_TAG", "BROWSE", "CREATE", "CREATE_CATALOG", "CREATE_CLEAN_ROOM", "CREATE_CONNECTION", "CREATE_EXTERNAL_LOCATION", "CREATE_EXTERNAL_TABLE", "CREATE_EXTERNAL_VOLUME", "CREATE_FEATURE", "CREATE_FOREIGN_CATALOG", "CREATE_FOREIGN_SECURABLE", "CREATE_FUNCTION", "CREATE_MANAGED_STORAGE", "CREATE_MATERIALIZED_VIEW", "CREATE_MODEL", "CREATE_PROVIDER", "CREATE_RECIPIENT", "CREATE_SCHEMA", "CREATE_SERVICE_CREDENTIAL", "CREATE_SHARE", "CREATE_STORAGE_CREDENTIAL", "CREATE_TABLE", "CREATE_VIEW", "CREATE_VOLUME", "EXECUTE", "EXECUTE_CLEAN_ROOM_TASK", "EXTERNAL_USE_LOCATION", "EXTERNAL_USE_SCHEMA", "MANAGE", "MANAGE_ALLOWLIST", "MODIFY", "MODIFY_CLEAN_ROOM", "READ_FEATURE", "READ_FILES", "READ_METADATA", "READ_PRIVATE_FILES", "READ_VOLUME", "REFRESH", "SELECT", "SET_SHARE_PERMISSION", "USAGE", "USE_CATALOG", "USE_CONNECTION", "USE_MARKETPLACE_ASSETS", "USE_PROVIDER", "USE_RECIPIENT", "USE_SCHEMA", "USE_SHARE", "WRITE_FILES", "WRITE_PRIVATE_FILES", "WRITE_VOLUME"`, v)
+		return fmt.Errorf(`value "%s" is not one of "ACCESS", "ALL_PRIVILEGES", "APPLY_TAG", "BROWSE", "CREATE", "CREATE_CATALOG", "CREATE_CLEAN_ROOM", "CREATE_CONNECTION", "CREATE_EXTERNAL_LOCATION", "CREATE_EXTERNAL_TABLE", "CREATE_EXTERNAL_VOLUME", "CREATE_FEATURE", "CREATE_FOREIGN_CATALOG", "CREATE_FOREIGN_SECURABLE", "CREATE_FUNCTION", "CREATE_MANAGED_STORAGE", "CREATE_MATERIALIZED_VIEW", "CREATE_MODEL", "CREATE_PROVIDER", "CREATE_RECIPIENT", "CREATE_SCHEMA", "CREATE_SERVICE_CREDENTIAL", "CREATE_SHARE", "CREATE_STORAGE_CREDENTIAL", "CREATE_TABLE", "CREATE_VIEW", "CREATE_VOLUME", "EXECUTE", "EXECUTE_CLEAN_ROOM_TASK", "EXTERNAL_USE_LOCATION", "EXTERNAL_USE_SCHEMA", "MANAGE", "MANAGE_ALLOWLIST", "MODIFY", "MODIFY_CLEAN_ROOM", "READ_FEATURE", "READ_FILES", "READ_METADATA", "READ_PRIVATE_FILES", "READ_VOLUME", "REFRESH", "SELECT", "SET_SHARE_PERMISSION", "USAGE", "USE_CATALOG", "USE_CONNECTION", "USE_MARKETPLACE_ASSETS", "USE_PATH", "USE_PROVIDER", "USE_RECIPIENT", "USE_SCHEMA", "USE_SHARE", "WRITE_FILES", "WRITE_PRIVATE_FILES", "WRITE_VOLUME"`, v)
 	}
 }
 
@@ -9446,6 +9627,7 @@ func (f *Privilege) Values() []Privilege {
 		PrivilegeUseCatalog,
 		PrivilegeUseConnection,
 		PrivilegeUseMarketplaceAssets,
+		PrivilegeUsePath,
 		PrivilegeUseProvider,
 		PrivilegeUseRecipient,
 		PrivilegeUseSchema,
@@ -9549,19 +9731,22 @@ func (s *ProvisioningStatus) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// A usage count and limit for one resource quota, identified by its parent and
+// its quota name.
 type QuotaInfo struct {
-	// The timestamp that indicates when the quota count was last updated.
+	// The time, in epoch milliseconds, when the quota count was last updated.
 	LastRefreshedAt int64 `json:"last_refreshed_at,omitempty"`
 	// Name of the parent resource. Returns metastore ID if the parent is a
 	// metastore.
 	ParentFullName string `json:"parent_full_name,omitempty"`
 	// The quota parent securable type.
 	ParentSecurableType SecurableType `json:"parent_securable_type,omitempty"`
-	// The current usage of the resource quota.
+	// The number of resources counted against the quota. The count is refreshed
+	// asynchronously, so it can lag behind recent changes.
 	QuotaCount int `json:"quota_count,omitempty"`
-	// The current limit of the resource quota.
+	// The maximum number of resources allowed under the quota.
 	QuotaLimit int `json:"quota_limit,omitempty"`
-	// The name of the quota.
+	// The name of the quota: the lowercase securable type followed by "-quota".
 	QuotaName string `json:"quota_name,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -9912,6 +10097,23 @@ type SchemaInfo struct {
 	// The unique identifier (UUID) that the server assigns to the schema when
 	// it is created.
 	SchemaId string `json:"schema_id,omitempty"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage *SchemaInfoSchemaSecretStorage `json:"secret_storage,omitempty"`
 	// The server derives this full storage location URL for managed tables and
 	// volumes within the schema from storage_root and the schema ID. It is
 	// absent when the schema has no storage root of its own.
@@ -9938,6 +10140,66 @@ func (s *SchemaInfo) UnmarshalJSON(b []byte) error {
 
 func (s SchemaInfo) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Configures how secrets in a schema are stored.
+type SchemaInfoSchemaSecretStorage struct {
+	// To bind external storage, set storage_type to STORAGE_TYPE_EXTERNAL and
+	// supply the secret-manager connection name. Omit the name for managed
+	// storage. Reads return the connection's current name when available.
+	// Updates resolve a supplied name at update time.
+	ConnectionName string `json:"connection_name,omitempty"`
+	// Whether secrets are managed by Databricks or imported from an external
+	// secret manager.
+	StorageType SchemaInfoSchemaSecretStorageStorageType `json:"storage_type,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *SchemaInfoSchemaSecretStorage) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s SchemaInfoSchemaSecretStorage) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Identifies where the schema's secrets are stored.
+type SchemaInfoSchemaSecretStorageStorageType string
+
+const SchemaInfoSchemaSecretStorageStorageTypeStorageTypeExternal SchemaInfoSchemaSecretStorageStorageType = `STORAGE_TYPE_EXTERNAL`
+
+const SchemaInfoSchemaSecretStorageStorageTypeStorageTypeManaged SchemaInfoSchemaSecretStorageStorageType = `STORAGE_TYPE_MANAGED`
+
+// String representation for [fmt.Print]
+func (f *SchemaInfoSchemaSecretStorageStorageType) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SchemaInfoSchemaSecretStorageStorageType) Set(v string) error {
+	switch v {
+	case `STORAGE_TYPE_EXTERNAL`, `STORAGE_TYPE_MANAGED`:
+		*f = SchemaInfoSchemaSecretStorageStorageType(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "STORAGE_TYPE_EXTERNAL", "STORAGE_TYPE_MANAGED"`, v)
+	}
+}
+
+// Values returns all possible values for SchemaInfoSchemaSecretStorageStorageType.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SchemaInfoSchemaSecretStorageStorageType) Values() []SchemaInfoSchemaSecretStorageStorageType {
+	return []SchemaInfoSchemaSecretStorageStorageType{
+		SchemaInfoSchemaSecretStorageStorageTypeStorageTypeExternal,
+		SchemaInfoSchemaSecretStorageStorageTypeStorageTypeManaged,
+	}
+}
+
+// Type always returns SchemaInfoSchemaSecretStorageStorageType to satisfy [pflag.Value] interface
+func (f *SchemaInfoSchemaSecretStorageStorageType) Type() string {
+	return "SchemaInfoSchemaSecretStorageStorageType"
 }
 
 // A secret stored in Unity Catalog. Secrets are three-level namespace objects
@@ -10383,8 +10645,466 @@ func (f *SecurableType) Type() string {
 	return "SecurableType"
 }
 
+// LINT.IfChange(service_policy_limits) Configuration of a service policy, which
+// evaluates requests to and responses from model services, model provider
+// services, and MCP services. Exactly one of `builtin`, `custom`, or `external`
+// is required.
+type ServiceOptions struct {
+	// A Databricks-provided policy.
+	Builtin *ServiceOptionsBuiltin `json:"builtin,omitempty"`
+	// Conversation history made available to the policy evaluator. Supported
+	// only for policies on model services and model provider services, and
+	// requires the PRE_CALL phase unless the policy is external. Not supported
+	// for sensitive-data or HALLUCINATION policies.
+	//
+	// How the window applies depends on the policy: - LLM judges (built-in and
+	// custom) evaluate the windowed conversation in PRE_CALL. In POST_CALL they
+	// evaluate only the response. - External policies receive the model request
+	// trimmed to the window, in both phases. - SQL and Python functions receive
+	// the windowed conversation in `event.context.conversation`, in both
+	// phases. The rest of `event` is not trimmed.
+	//
+	// If unset, the entire conversation is made available, the same as an empty
+	// window.
+	ConversationWindow *ServiceOptionsConversationWindow `json:"conversation_window,omitempty"`
+	// A user-defined policy, such as a Unity Catalog function or an LLM judge
+	// with your prompt.
+	Custom *ServiceOptionsCustom `json:"custom,omitempty"`
+	// A policy evaluated by a partner or another external provider.
+	External *ServiceOptionsExternal `json:"external,omitempty"`
+	// Whether policy outcomes are enforced or only recorded.
+	Mode ServiceOptionsMode `json:"mode"`
+	// Invocation phases in which the policy runs. Required for every policy
+	// except SQL and Python function policies, which always run in both
+	// PRE_CALL and POST_CALL and distinguish them with `event.type`; for those,
+	// leave it unset or specify both.
+	Phases []ServiceOptionsExecutionPhase `json:"phases,omitempty"`
+	// Order in which policies that apply to the same invocation run, from 1 to
+	// 100. Lower ranks run first on the request and last on the response. If
+	// unset, the policy runs after all ranked policies on the request and
+	// before them on the response.
+	Rank int `json:"rank,omitempty"`
+	// How POST_CALL policies are evaluated on streamed responses. If unset,
+	// responses use full response evaluation (FULLY_BUFFERED) and do not
+	// stream. Applies when the policy and request support streaming evaluation.
+	// Not supported for policies on MCP services.
+	StreamMode ServiceOptionsStreamMode `json:"stream_mode,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptions) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptions) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Action taken when a service policy detects a violation.
+type ServiceOptionsAction string
+
+const ServiceOptionsActionAsk ServiceOptionsAction = `ASK`
+
+const ServiceOptionsActionBlock ServiceOptionsAction = `BLOCK`
+
+const ServiceOptionsActionMask ServiceOptionsAction = `MASK`
+
+// String representation for [fmt.Print]
+func (f *ServiceOptionsAction) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceOptionsAction) Set(v string) error {
+	switch v {
+	case `ASK`, `BLOCK`, `MASK`:
+		*f = ServiceOptionsAction(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "ASK", "BLOCK", "MASK"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceOptionsAction.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceOptionsAction) Values() []ServiceOptionsAction {
+	return []ServiceOptionsAction{
+		ServiceOptionsActionAsk,
+		ServiceOptionsActionBlock,
+		ServiceOptionsActionMask,
+	}
+}
+
+// Type always returns ServiceOptionsAction to satisfy [pflag.Value] interface
+func (f *ServiceOptionsAction) Type() string {
+	return "ServiceOptionsAction"
+}
+
+// A Databricks-provided policy. Exactly one option is required.
+type ServiceOptionsBuiltin struct {
+	// A Databricks-provided LLM judge.
+	LlmJudge *ServiceOptionsBuiltinLlmJudge `json:"llm_judge,omitempty"`
+	// Deterministic sensitive-data detection.
+	SensitiveData *ServiceOptionsBuiltinSensitiveData `json:"sensitive_data,omitempty"`
+}
+
+func (s *ServiceOptionsBuiltin) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// A Databricks-provided LLM judge that checks requests or responses for a
+// guardrail.
+type ServiceOptionsBuiltinLlmJudge struct {
+	// Databricks-provided guardrail to run.
+	Guardrail ServiceOptionsBuiltinLlmJudgeGuardrail `json:"guardrail"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted bool `json:"is_deleted,omitempty"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName string `json:"model_service_name"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsBuiltinLlmJudge) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsBuiltinLlmJudge) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Databricks-provided guardrails.
+type ServiceOptionsBuiltinLlmJudgeGuardrail string
+
+const ServiceOptionsBuiltinLlmJudgeGuardrailHallucination ServiceOptionsBuiltinLlmJudgeGuardrail = `HALLUCINATION`
+
+const ServiceOptionsBuiltinLlmJudgeGuardrailJailbreak ServiceOptionsBuiltinLlmJudgeGuardrail = `JAILBREAK`
+
+const ServiceOptionsBuiltinLlmJudgeGuardrailUnsafeContent ServiceOptionsBuiltinLlmJudgeGuardrail = `UNSAFE_CONTENT`
+
+// String representation for [fmt.Print]
+func (f *ServiceOptionsBuiltinLlmJudgeGuardrail) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceOptionsBuiltinLlmJudgeGuardrail) Set(v string) error {
+	switch v {
+	case `HALLUCINATION`, `JAILBREAK`, `UNSAFE_CONTENT`:
+		*f = ServiceOptionsBuiltinLlmJudgeGuardrail(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "HALLUCINATION", "JAILBREAK", "UNSAFE_CONTENT"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceOptionsBuiltinLlmJudgeGuardrail.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceOptionsBuiltinLlmJudgeGuardrail) Values() []ServiceOptionsBuiltinLlmJudgeGuardrail {
+	return []ServiceOptionsBuiltinLlmJudgeGuardrail{
+		ServiceOptionsBuiltinLlmJudgeGuardrailHallucination,
+		ServiceOptionsBuiltinLlmJudgeGuardrailJailbreak,
+		ServiceOptionsBuiltinLlmJudgeGuardrailUnsafeContent,
+	}
+}
+
+// Type always returns ServiceOptionsBuiltinLlmJudgeGuardrail to satisfy [pflag.Value] interface
+func (f *ServiceOptionsBuiltinLlmJudgeGuardrail) Type() string {
+	return "ServiceOptionsBuiltinLlmJudgeGuardrail"
+}
+
+// Detects selected categories of sensitive data in requests or responses.
+type ServiceOptionsBuiltinSensitiveData struct {
+	// Action taken when a selected data category is detected: BLOCK, MASK, or
+	// ASK. ASK is supported only for MCP services and only in the PRE_CALL
+	// phase.
+	Action ServiceOptionsAction `json:"action"`
+	// One to 15 data classifiers to apply. Classifier names must be unique. A
+	// PATCH request that selects only `service.builtin.sensitive_data.action`
+	// in the update mask can omit this field. The policy keeps its stored
+	// classifiers.
+	Classifiers []ServiceOptionsBuiltinSensitiveDataClassifier `json:"classifiers"`
+}
+
+func (s *ServiceOptionsBuiltinSensitiveData) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// A data classifier that detects one category of sensitive data.
+type ServiceOptionsBuiltinSensitiveDataClassifier struct {
+	// Resource name of a built-in data classifier, in the form
+	// `classifiers/system.data_classification.{classifier}`, such as
+	// `classifiers/system.data_classification.us_ssn`. The classifier name must
+	// be lowercase.
+	ClassifierName string `json:"classifier_name"`
+}
+
+func (s *ServiceOptionsBuiltinSensitiveDataClassifier) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Limits the conversation history supplied to the policy evaluator.
+type ServiceOptionsConversationWindow struct {
+	// Maximum number of recent conversation turns made available to the
+	// evaluator, from 1 to 100. Unset means the entire conversation.
+	MaxTurns int `json:"max_turns,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsConversationWindow) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsConversationWindow) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A user-defined policy. Exactly one of `llm_judge`, `sql_function`, or
+// `python_function` is required.
+type ServiceOptionsCustom struct {
+	// A Unity Catalog model service that evaluates requests or responses
+	// against your prompt.
+	LlmJudge *ServiceOptionsCustomLlmJudge `json:"llm_judge,omitempty"`
+	// A Python Unity Catalog function.
+	PythonFunction *ServiceOptionsCustomPythonFunction `json:"python_function,omitempty"`
+	// A SQL Unity Catalog function.
+	SqlFunction *ServiceOptionsCustomSqlFunction `json:"sql_function,omitempty"`
+}
+
+func (s *ServiceOptionsCustom) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// A Unity Catalog model service that evaluates requests or responses against
+// your prompt.
+type ServiceOptionsCustomLlmJudge struct {
+	// Action taken when the judge detects a violation: BLOCK or ASK. ASK is
+	// supported only for MCP services and only in the PRE_CALL phase.
+	Action ServiceOptionsAction `json:"action"`
+	// Whether the referenced model service has been deleted or can no longer be
+	// found. If its name can no longer be determined, `model_service_name` is
+	// empty.
+	IsDeleted bool `json:"is_deleted,omitempty"`
+	// Resource name of the model service that evaluates the request or
+	// response, in the form
+	// `model-services/{catalog}.{schema}.{model_service}`.
+	ModelServiceName string `json:"model_service_name"`
+	// Policy prompt evaluated by the LLM judge. Must not exceed 8 KiB.
+	Prompt string `json:"prompt"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsCustomLlmJudge) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsCustomLlmJudge) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A Python Unity Catalog function that evaluates the policy event.
+type ServiceOptionsCustomPythonFunction struct {
+	// Configuration supplied to the Python function as its `config` argument.
+	// Up to 32 entries with keys of up to 256 characters; the serialized
+	// configuration must not exceed 8 KiB.
+	Config map[string]string `json:"config,omitempty"`
+	// Resource name of the existing Python Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`.
+	FunctionName string `json:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted bool `json:"is_deleted,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsCustomPythonFunction) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsCustomPythonFunction) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A SQL Unity Catalog function that evaluates the policy event. Model-service
+// events expose `context.message`; MCP-service events expose `context.tool`.
+type ServiceOptionsCustomSqlFunction struct {
+	// Resource name of the existing Unity Catalog function, in the form
+	// `functions/{catalog}.{schema}.{function}`. The function must take one
+	// VARIANT parameter (`event`) or two (`event`, `config`) and return VARIANT
+	// or STRUCT.
+	FunctionName string `json:"function_name"`
+	// Whether the referenced function has been deleted or can no longer be
+	// found. If its name can no longer be determined, `function_name` is empty.
+	IsDeleted bool `json:"is_deleted,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsCustomSqlFunction) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsCustomSqlFunction) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Point in the service invocation at which the policy runs.
+type ServiceOptionsExecutionPhase string
+
+const ServiceOptionsExecutionPhasePostCall ServiceOptionsExecutionPhase = `POST_CALL`
+
+const ServiceOptionsExecutionPhasePreCall ServiceOptionsExecutionPhase = `PRE_CALL`
+
+// String representation for [fmt.Print]
+func (f *ServiceOptionsExecutionPhase) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceOptionsExecutionPhase) Set(v string) error {
+	switch v {
+	case `POST_CALL`, `PRE_CALL`:
+		*f = ServiceOptionsExecutionPhase(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "POST_CALL", "PRE_CALL"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceOptionsExecutionPhase.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceOptionsExecutionPhase) Values() []ServiceOptionsExecutionPhase {
+	return []ServiceOptionsExecutionPhase{
+		ServiceOptionsExecutionPhasePostCall,
+		ServiceOptionsExecutionPhasePreCall,
+	}
+}
+
+// Type always returns ServiceOptionsExecutionPhase to satisfy [pflag.Value] interface
+func (f *ServiceOptionsExecutionPhase) Type() string {
+	return "ServiceOptionsExecutionPhase"
+}
+
+// A policy evaluated by an external provider, called through a Unity Catalog
+// connection.
+type ServiceOptionsExternal struct {
+	// Resource name of the Unity Catalog connection used to call the external
+	// provider, in the form `connections/{catalog}.{schema}.{connection}`.
+	ConnectionName string `json:"connection_name"`
+	// Whether the referenced connection has been deleted or can no longer be
+	// found. If its name can no longer be determined, `connection_name` is
+	// empty.
+	IsDeleted bool `json:"is_deleted,omitempty"`
+	// Subpath appended to the connection's base URL. If unset, `/` is used.
+	Path string `json:"path,omitempty"`
+	// Provider-specific configuration supplied on every evaluation, as a JSON
+	// object.
+	PolicyConfig string `json:"policy_config,omitempty"`
+	// Maximum external evaluation time, from 1ms to 10s. If unset, 5 seconds is
+	// used.
+	Timeout *duration.Duration `json:"timeout,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ServiceOptionsExternal) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ServiceOptionsExternal) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Whether policy outcomes affect the invocation or are only recorded.
+type ServiceOptionsMode string
+
+const ServiceOptionsModeEnforce ServiceOptionsMode = `ENFORCE`
+
+const ServiceOptionsModeLog ServiceOptionsMode = `LOG`
+
+// String representation for [fmt.Print]
+func (f *ServiceOptionsMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceOptionsMode) Set(v string) error {
+	switch v {
+	case `ENFORCE`, `LOG`:
+		*f = ServiceOptionsMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "ENFORCE", "LOG"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceOptionsMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceOptionsMode) Values() []ServiceOptionsMode {
+	return []ServiceOptionsMode{
+		ServiceOptionsModeEnforce,
+		ServiceOptionsModeLog,
+	}
+}
+
+// Type always returns ServiceOptionsMode to satisfy [pflag.Value] interface
+func (f *ServiceOptionsMode) Type() string {
+	return "ServiceOptionsMode"
+}
+
+// Streaming evaluation modes for POST_CALL policies.
+type ServiceOptionsStreamMode string
+
+const ServiceOptionsStreamModeFullyBuffered ServiceOptionsStreamMode = `FULLY_BUFFERED`
+
+const ServiceOptionsStreamModeWindowedSync ServiceOptionsStreamMode = `WINDOWED_SYNC`
+
+// String representation for [fmt.Print]
+func (f *ServiceOptionsStreamMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ServiceOptionsStreamMode) Set(v string) error {
+	switch v {
+	case `FULLY_BUFFERED`, `WINDOWED_SYNC`:
+		*f = ServiceOptionsStreamMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "FULLY_BUFFERED", "WINDOWED_SYNC"`, v)
+	}
+}
+
+// Values returns all possible values for ServiceOptionsStreamMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ServiceOptionsStreamMode) Values() []ServiceOptionsStreamMode {
+	return []ServiceOptionsStreamMode{
+		ServiceOptionsStreamModeFullyBuffered,
+		ServiceOptionsStreamModeWindowedSync,
+	}
+}
+
+// Type always returns ServiceOptionsStreamMode to satisfy [pflag.Value] interface
+func (f *ServiceOptionsStreamMode) Type() string {
+	return "ServiceOptionsStreamMode"
+}
+
 type SetArtifactAllowlist struct {
-	// A list of allowed artifact match patterns.
+	// A list of allowed artifact match patterns. The server caps the number of
+	// patterns in the list.
 	ArtifactMatchers []ArtifactMatcher `json:"artifact_matchers"`
 	// The artifact type of the allowlist.
 	ArtifactType ArtifactType `json:"-" url:"-"`
@@ -10407,11 +11127,13 @@ func (s SetArtifactAllowlist) MarshalJSON() ([]byte, error) {
 }
 
 type SetRegisteredModelAliasRequest struct {
-	// The name of the alias
+	// The name of the alias, at most 255 characters. Names in the form v
+	// followed by a number are reserved.
 	Alias string `json:"-" url:"-"`
 	// The three-level (fully qualified) name of the registered model
 	FullName string `json:"-" url:"-"`
-	// The version number of the model version to which the alias points
+	// The version number of the model version that the alias points to. It must
+	// be at least 1.
 	VersionNum int `json:"version_num"`
 }
 
@@ -10778,12 +11500,15 @@ func (f *SystemType) Type() string {
 
 // A table constraint, as defined by *one* of the following fields being set:
 // __primary_key_constraint__, __foreign_key_constraint__,
-// __named_table_constraint__.
+// __named_table_constraint__. Constraints are informational: Databricks stores
+// them as table metadata and does not enforce them on the data. A constraint
+// name must be unique among the constraints in the table's schema.
 type TableConstraint struct {
+	// A foreign key constraint that references a key of a parent table.
 	ForeignKeyConstraint *ForeignKeyConstraint `json:"foreign_key_constraint,omitempty"`
-
+	// A constraint that is identified only by its name.
 	NamedTableConstraint *NamedTableConstraint `json:"named_table_constraint,omitempty"`
-
+	// A primary key constraint. A table can have at most one primary key.
 	PrimaryKeyConstraint *PrimaryKeyConstraint `json:"primary_key_constraint,omitempty"`
 }
 
@@ -11196,9 +11921,9 @@ func (s TriggeredUpdateStatus) MarshalJSON() ([]byte, error) {
 }
 
 type UnassignRequest struct {
-	// Query for the ID of the metastore to delete.
+	// The ID of the metastore to unassign from the workspace.
 	MetastoreId string `json:"-" url:"metastore_id"`
-	// A workspace ID.
+	// The ID of the workspace to unassign from its metastore.
 	WorkspaceId int64 `json:"-" url:"-"`
 }
 
@@ -11231,6 +11956,14 @@ func (s *UpdateAccessRequestDestinationsRequest) UnmarshalJSON(b []byte) error {
 }
 
 type UpdateAccountsMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName string `json:"delta_sharing_organization_name,omitempty"`
@@ -11238,6 +11971,14 @@ type UpdateAccountsMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -11428,7 +12169,9 @@ func (s UpdateCredentialRequest) MarshalJSON() ([]byte, error) {
 type UpdateEntityTagAssignmentRequest struct {
 	// The fully qualified name of the entity to which the tag is assigned
 	EntityName string `json:"-" url:"-"`
-	// The type of the entity to which the tag is assigned.
+	// The type of the entity to which the tag is assigned. Canonical values are
+	// plural, kebab-case strings, e.g. "catalogs", "schemas", "tables",
+	// "volumes", "model-versions", "model-services", "mcp-services".
 	EntityType string `json:"-" url:"-"`
 
 	TagAssignment EntityTagAssignment `json:"tag_assignment"`
@@ -11598,6 +12341,14 @@ func (s UpdateMcpServiceRequest) MarshalJSON() ([]byte, error) {
 }
 
 type UpdateMetastore struct {
+	// Whether clean room recipients on the metastore use SecureConnect. Applies
+	// to existing and new clean rooms. A clean room recipient set to `ENABLED`
+	// uses SecureConnect regardless of this setting, but setting it to
+	// `DISABLED` does not opt it out. Share-level settings can override it.
+	// Unset behaves as `DISABLED`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set `ENABLED`
+	// can be rejected; otherwise the setting is ignored.
+	CleanRoomSecureConnectEnablement CleanRoomSecureConnectEnablementEnum `json:"clean_room_secure_connect_enablement,omitempty"`
 	// The organization name of a Delta Sharing entity, to be used in
 	// Databricks-to-Databricks Delta Sharing as the official name.
 	DeltaSharingOrganizationName string `json:"delta_sharing_organization_name,omitempty"`
@@ -11605,6 +12356,14 @@ type UpdateMetastore struct {
 	DeltaSharingRecipientTokenLifetimeInSeconds int64 `json:"delta_sharing_recipient_token_lifetime_in_seconds,omitempty"`
 	// The scope of Delta Sharing enabled for the metastore.
 	DeltaSharingScope DeltaSharingScopeEnum `json:"delta_sharing_scope,omitempty"`
+	// The default SecureConnect setting applied to new Delta Sharing
+	// recipients, except clean room recipients, created on the metastore.
+	// Changing it does not affect existing recipients. Unset behaves as
+	// `PER_RECIPIENT_ENABLEMENT`. Returned unset for accounts where this
+	// setting is not supported. On those accounts, requests that set
+	// `NEW_RECIPIENTS_ENABLED` can be rejected; otherwise the setting is
+	// ignored.
+	DeltaSharingSecureConnectEnablement DeltaSharingSecureConnectEnablementEnum `json:"delta_sharing_secure_connect_enablement,omitempty"`
 	// Whether to allow non-DBR clients to directly access entities under the
 	// metastore.
 	ExternalAccessEnabled bool `json:"external_access_enabled,omitempty"`
@@ -11636,9 +12395,9 @@ type UpdateMetastoreAssignment struct {
 	// deprecated. Please use "Default Namespace API" to configure the default
 	// catalog for a Databricks workspace.
 	DefaultCatalogName string `json:"default_catalog_name,omitempty"`
-	// The unique ID of the metastore.
+	// The unique ID of the metastore. Omit it to keep the current metastore.
 	MetastoreId string `json:"metastore_id,omitempty"`
-	// A workspace ID.
+	// The ID of the workspace whose metastore assignment is being updated.
 	WorkspaceId int64 `json:"-" url:"-"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -11673,20 +12432,24 @@ type UpdateModelProviderServiceRequest struct {
 	// Fields to update. Use `config` to replace the configuration's supported
 	// fields. The replacement must include every required field. Omitted
 	// optional fields in the published schema are cleared, except for the
-	// authentication binding described below. To preserve sibling fields, use
-	// granular paths: `comment`; `config.provider` to replace the active
-	// provider-specific value (for example, `config.openai`; the mask path
-	// remains `config.provider`); `config.allow_all_targets`, `config.targets`,
-	// `config.forward_headers`, `config.forward_query_parameters`,
-	// `config.forward_unmanaged_paths`, `config.rate_limits`,
-	// `config.pricing.default_discount_basis_points`, or
+	// authentication binding behavior described below. To preserve sibling
+	// fields, use granular paths: `comment`; `config.provider` to replace the
+	// active provider-specific value (for example, `config.openai`; the mask
+	// path remains `config.provider`); `config.allow_all_targets`,
+	// `config.targets`, `config.forward_headers`,
+	// `config.forward_query_parameters`, `config.forward_unmanaged_paths`,
+	// `config.rate_limits`, `config.pricing.default_discount_basis_points`, or
 	// `config.inference_table`. For a pricing update, an explicitly empty
 	// `pricing` object clears the discount but retains the object; omitting
 	// `pricing` clears it. `config.pricing` is not a supported mask path. The
 	// provider type is immutable. A `config` or `config.provider` replacement
 	// that carries no authentication material preserves the existing
 	// authentication binding; input-only plaintext does not need to be read
-	// back and re-sent.
+	// back and re-sent for metadata-only updates. When destination credential
+	// re-entry enforcement is enabled, changing the destination while retaining
+	// an owned bearer Connection requires explicitly re-entering the credential
+	// in the provider configuration. Re-entering the same credential is
+	// allowed.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -11891,13 +12654,15 @@ type UpdatePolicyRequest struct {
 	// Required. The type of the securable to update the policy for.
 	OnSecurableType string `json:"-" url:"-"`
 	// Optional fields to update. This is the request body for updating a
-	// policy. Use `update_mask` field to specify which fields in the request is
-	// to be updated. - If `update_mask` is empty or "*", all specified fields
-	// will be updated. - If `update_mask` is specified, only the fields
-	// specified in the `update_mask` will be updated. If a field is specified
-	// in `update_mask` and not set in the request, the field will be cleared.
-	// Users can use the update mask to explicitly unset optional fields such as
-	// `exception_principals` and `when_condition`.
+	// policy. Use the `update_mask` field to specify which fields in the
+	// request are updated. - If `update_mask` is unset, only the fields set in
+	// the request are updated. - If `update_mask` is empty, none of the request
+	// is applied. - If `update_mask` is "*", the request must set
+	// `for_securable_type`, `policy_type` and `to_principals`. Fields the
+	// request leaves out keep their stored values. - If `update_mask` lists
+	// fields, only those fields are updated. A listed `comment`,
+	// `except_principals`, `when_condition` or `match_columns` that the request
+	// leaves out is cleared.
 	PolicyInfo PolicyInfo `json:"policy_info"`
 	// Optional. The update mask field for specifying user intentions on which
 	// fields to update in the request.
@@ -12017,6 +12782,23 @@ type UpdateSchema struct {
 	Owner string `json:"owner,omitempty"`
 	// A map of key-value properties attached to the securable.
 	Properties map[string]string `json:"properties,omitempty"`
+	// Secret storage for a schema directly under a catalog. Create returns the
+	// resolved storage, defaulting to managed when omitted. Nested schemas
+	// reject this setting and omit it on Create. A full GetSchema returns the
+	// external binding or a recorded explicit MANAGED selection. It omits an
+	// implicit managed default.
+	//
+	// On update, omitting this field preserves the binding. An empty object or
+	// STORAGE_TYPE_UNSPECIFIED without a connection name resets storage to the
+	// managed default. To request managed storage explicitly, set storage_type
+	// to STORAGE_TYPE_MANAGED. Switching from managed to external checks that
+	// the schema's secret store is empty. After switching between external
+	// connections, earlier imports can remain visible until reconciliation.
+	// Switching to managed hides imported Unity Catalog entries. Reads can
+	// remove those entries, and remaining entries can prevent switching back.
+	// Reimport creates new entries with new IDs, so direct grants must be
+	// reapplied. Values remain in the external secret manager.
+	SecretStorage *SchemaInfoSchemaSecretStorage `json:"secret_storage,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }

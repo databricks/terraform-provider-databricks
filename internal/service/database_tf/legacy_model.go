@@ -119,6 +119,7 @@ func (m *CreateDatabaseCatalogRequest_SdkV2) GetCatalog(ctx context.Context) (Da
 func (m *CreateDatabaseCatalogRequest_SdkV2) SetCatalog(ctx context.Context, v DatabaseCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Catalog = types.ListValueMust(t, vs)
 }
 
@@ -215,6 +216,7 @@ func (m *CreateDatabaseInstanceRequest_SdkV2) GetDatabaseInstance(ctx context.Co
 func (m *CreateDatabaseInstanceRequest_SdkV2) SetDatabaseInstance(ctx context.Context, v DatabaseInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstance = types.ListValueMust(t, vs)
 }
 
@@ -320,6 +322,7 @@ func (m *CreateDatabaseInstanceRoleRequest_SdkV2) GetDatabaseInstanceRole(ctx co
 func (m *CreateDatabaseInstanceRoleRequest_SdkV2) SetDatabaseInstanceRole(ctx context.Context, v DatabaseInstanceRole_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance_role"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstanceRole = types.ListValueMust(t, vs)
 }
 
@@ -415,6 +418,7 @@ func (m *CreateDatabaseTableRequest_SdkV2) GetTable(ctx context.Context) (Databa
 func (m *CreateDatabaseTableRequest_SdkV2) SetTable(ctx context.Context, v DatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -510,6 +514,7 @@ func (m *CreateSyncedDatabaseTableRequest_SdkV2) GetSyncedTable(ctx context.Cont
 func (m *CreateSyncedDatabaseTableRequest_SdkV2) SetSyncedTable(ctx context.Context, v SyncedDatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["synced_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SyncedTable = types.ListValueMust(t, vs)
 }
 
@@ -1247,6 +1252,7 @@ func (m *DatabaseInstance_SdkV2) GetParentInstanceRef(ctx context.Context) (Data
 func (m *DatabaseInstance_SdkV2) SetParentInstanceRef(ctx context.Context, v DatabaseInstanceRef_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parent_instance_ref"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ParentInstanceRef = types.ListValueMust(t, vs)
 }
 
@@ -1493,6 +1499,7 @@ func (m *DatabaseInstanceRole_SdkV2) GetAttributes(ctx context.Context) (Databas
 func (m *DatabaseInstanceRole_SdkV2) SetAttributes(ctx context.Context, v DatabaseInstanceRoleAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Attributes = types.ListValueMust(t, vs)
 }
 
@@ -1519,6 +1526,7 @@ func (m *DatabaseInstanceRole_SdkV2) GetEffectiveAttributes(ctx context.Context)
 func (m *DatabaseInstanceRole_SdkV2) SetEffectiveAttributes(ctx context.Context, v DatabaseInstanceRoleAttributes_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveAttributes = types.ListValueMust(t, vs)
 }
 
@@ -3622,6 +3630,7 @@ func (m *SyncedDatabaseTable_SdkV2) GetDataSynchronizationStatus(ctx context.Con
 func (m *SyncedDatabaseTable_SdkV2) SetDataSynchronizationStatus(ctx context.Context, v SyncedTableStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_synchronization_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataSynchronizationStatus = types.ListValueMust(t, vs)
 }
 
@@ -3648,6 +3657,7 @@ func (m *SyncedDatabaseTable_SdkV2) GetSpec(ctx context.Context) (SyncedTableSpe
 func (m *SyncedDatabaseTable_SdkV2) SetSpec(ctx context.Context, v SyncedTableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -3759,6 +3769,7 @@ func (m *SyncedTableContinuousUpdateStatus_SdkV2) GetInitialPipelineSyncProgress
 func (m *SyncedTableContinuousUpdateStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -4005,6 +4016,7 @@ func (m *SyncedTablePosition_SdkV2) GetDeltaTableSyncInfo(ctx context.Context) (
 func (m *SyncedTablePosition_SdkV2) SetDeltaTableSyncInfo(ctx context.Context, v DeltaTableSyncInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_table_sync_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaTableSyncInfo = types.ListValueMust(t, vs)
 }
 
@@ -4104,6 +4116,7 @@ func (m *SyncedTableProvisioningStatus_SdkV2) GetInitialPipelineSyncProgress(ctx
 func (m *SyncedTableProvisioningStatus_SdkV2) SetInitialPipelineSyncProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_pipeline_sync_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialPipelineSyncProgress = types.ListValueMust(t, vs)
 }
 
@@ -4369,6 +4382,7 @@ func (m *SyncedTableSpec_SdkV2) GetNewPipelineSpec(ctx context.Context) (NewPipe
 func (m *SyncedTableSpec_SdkV2) SetNewPipelineSpec(ctx context.Context, v NewPipelineSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_pipeline_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewPipelineSpec = types.ListValueMust(t, vs)
 }
 
@@ -4725,6 +4739,7 @@ func (m *SyncedTableStatus_SdkV2) GetContinuousUpdateStatus(ctx context.Context)
 func (m *SyncedTableStatus_SdkV2) SetContinuousUpdateStatus(ctx context.Context, v SyncedTableContinuousUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ContinuousUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -4751,6 +4766,7 @@ func (m *SyncedTableStatus_SdkV2) GetFailedStatus(ctx context.Context) (SyncedTa
 func (m *SyncedTableStatus_SdkV2) SetFailedStatus(ctx context.Context, v SyncedTableFailedStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failed_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailedStatus = types.ListValueMust(t, vs)
 }
 
@@ -4777,6 +4793,7 @@ func (m *SyncedTableStatus_SdkV2) GetLastSync(ctx context.Context) (SyncedTableP
 func (m *SyncedTableStatus_SdkV2) SetLastSync(ctx context.Context, v SyncedTablePosition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_sync"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastSync = types.ListValueMust(t, vs)
 }
 
@@ -4803,6 +4820,7 @@ func (m *SyncedTableStatus_SdkV2) GetProvisioningStatus(ctx context.Context) (Sy
 func (m *SyncedTableStatus_SdkV2) SetProvisioningStatus(ctx context.Context, v SyncedTableProvisioningStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["provisioning_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ProvisioningStatus = types.ListValueMust(t, vs)
 }
 
@@ -4829,6 +4847,7 @@ func (m *SyncedTableStatus_SdkV2) GetTriggeredUpdateStatus(ctx context.Context) 
 func (m *SyncedTableStatus_SdkV2) SetTriggeredUpdateStatus(ctx context.Context, v SyncedTableTriggeredUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateStatus = types.ListValueMust(t, vs)
 }
 
@@ -4940,6 +4959,7 @@ func (m *SyncedTableTriggeredUpdateStatus_SdkV2) GetTriggeredUpdateProgress(ctx 
 func (m *SyncedTableTriggeredUpdateStatus_SdkV2) SetTriggeredUpdateProgress(ctx context.Context, v SyncedTablePipelineProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["triggered_update_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggeredUpdateProgress = types.ListValueMust(t, vs)
 }
 
@@ -5046,6 +5066,7 @@ func (m *UpdateDatabaseCatalogRequest_SdkV2) GetDatabaseCatalog(ctx context.Cont
 func (m *UpdateDatabaseCatalogRequest_SdkV2) SetDatabaseCatalog(ctx context.Context, v DatabaseCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseCatalog = types.ListValueMust(t, vs)
 }
 
@@ -5156,6 +5177,7 @@ func (m *UpdateDatabaseInstanceRequest_SdkV2) GetDatabaseInstance(ctx context.Co
 func (m *UpdateDatabaseInstanceRequest_SdkV2) SetDatabaseInstance(ctx context.Context, v DatabaseInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabaseInstance = types.ListValueMust(t, vs)
 }
 
@@ -5263,5 +5285,6 @@ func (m *UpdateSyncedDatabaseTableRequest_SdkV2) GetSyncedTable(ctx context.Cont
 func (m *UpdateSyncedDatabaseTableRequest_SdkV2) SetSyncedTable(ctx context.Context, v SyncedDatabaseTable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["synced_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SyncedTable = types.ListValueMust(t, vs)
 }

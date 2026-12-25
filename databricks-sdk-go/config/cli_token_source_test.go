@@ -9,12 +9,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/databricks/databricks-sdk-go/logger"
-	"golang.org/x/exp/slices"
 )
 
 // captureLogger records Info/Warn messages for assertion in tests.

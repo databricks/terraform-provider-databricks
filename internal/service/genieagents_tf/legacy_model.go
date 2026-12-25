@@ -30,8 +30,8 @@ type CreateGenieAgentRequest_SdkV2 struct {
 	// The ID for the new Genie Agent: 32 lowercase hexadecimal characters (a
 	// UUID without dashes), not all zeros. Assigned by the server if omitted.
 	// Fails with ALREADY_EXISTS if the ID is in use in the workspace, including
-	// by a Genie Agent in the trash, or PERMISSION_DENIED if the caller cannot
-	// view the Genie Agent using it.
+	// by a Genie Agent in the trash, or PERMISSION_DENIED if the ID belongs to
+	// a Genie Agent the caller can't view.
 	GenieAgentId types.String `tfsdk:"-"`
 }
 
@@ -126,6 +126,7 @@ func (m *CreateGenieAgentRequest_SdkV2) GetGenieAgent(ctx context.Context) (Geni
 func (m *CreateGenieAgentRequest_SdkV2) SetGenieAgent(ctx context.Context, v GenieAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["genie_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenieAgent = types.ListValueMust(t, vs)
 }
 
@@ -188,13 +189,16 @@ func (m DeleteGenieAgentRequest_SdkV2) Type(ctx context.Context) attr.Type {
 type GenieAgent_SdkV2 struct {
 	// Time when the Genie Agent was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The definition of the Genie Agent: its sample questions, data sources,
-	// instructions, and benchmarks. Create requires at least one table, volume,
-	// MCP connection, or sub-agent in `data_sources`. Returned on get and on
-	// list with `GENIE_AGENT_VIEW_FULL`. Create and update return a submitted
-	// definition unchanged; one the service would store differently, or with a
-	// column config the workspace can't keep (unknown column, or a display name
-	// while those are disabled), is rejected with INVALID_PARAMETER_VALUE.
+	// The definition of the Genie Agent: its sample questions, resources,
+	// instructions, benchmarks, and skills. Create requires at least one table,
+	// volume, MCP connection, or sub-agent in `resources`. Returned on get and
+	// on list with `GENIE_AGENT_VIEW_FULL`. Update preserves stored skills when
+	// `skills` is omitted and keeps attached sub-agents when their list is
+	// empty or omitted. Empty `skills` clears the list and is omitted from the
+	// response. Values the service cannot store as submitted are rejected with
+	// INVALID_PARAMETER_VALUE, for example a column config for a column that
+	// doesn't exist or a column display name when display names are disabled
+	// for the workspace.
 	Definition types.List `tfsdk:"definition"`
 	// Description of the Genie Agent.
 	//
@@ -202,7 +206,7 @@ type GenieAgent_SdkV2 struct {
 	// rejected with INVALID_PARAMETER_VALUE.
 	Description types.String `tfsdk:"description"`
 	// Display name of the Genie Agent. Must be unique within its folder
-	// (effective_parent_path): a create, rename, or move that would collide
+	// (`effective_parent_path`): a create, rename, or move that would collide
 	// with an existing Genie Agent's name in the target folder is rejected with
 	// ALREADY_EXISTS.
 	//
@@ -220,11 +224,12 @@ type GenieAgent_SdkV2 struct {
 	// The workspace folder to create the Genie Agent in. If omitted, the
 	// caller's home folder is used. Returned exactly as submitted; see
 	// `effective_parent_path` for the current folder. On update, setting it
-	// moves the Genie Agent and clearing it does not. At most 4,096 characters.
+	// moves the Genie Agent and clearing it does not. The maximum length is
+	// 4,096 characters.
 	ParentPath types.String `tfsdk:"parent_path"`
 	// Time when the Genie Agent was last modified.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// Warehouse associated with the Genie Agent.
+	// The ID of the SQL warehouse the Genie Agent uses to run queries.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -343,6 +348,7 @@ func (m *GenieAgent_SdkV2) GetDefinition(ctx context.Context) (GenieAgentDefinit
 func (m *GenieAgent_SdkV2) SetDefinition(ctx context.Context, v GenieAgentDefinition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["definition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Definition = types.ListValueMust(t, vs)
 }
 
@@ -1063,6 +1069,7 @@ func (m *GenieAgentDefinition_SdkV2) GetBenchmarks(ctx context.Context) (GenieAg
 func (m *GenieAgentDefinition_SdkV2) SetBenchmarks(ctx context.Context, v GenieAgentBenchmarks_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["benchmarks"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Benchmarks = types.ListValueMust(t, vs)
 }
 
@@ -1089,6 +1096,7 @@ func (m *GenieAgentDefinition_SdkV2) GetConfig(ctx context.Context) (GenieAgentC
 func (m *GenieAgentDefinition_SdkV2) SetConfig(ctx context.Context, v GenieAgentConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -1115,6 +1123,7 @@ func (m *GenieAgentDefinition_SdkV2) GetInstructions(ctx context.Context) (Genie
 func (m *GenieAgentDefinition_SdkV2) SetInstructions(ctx context.Context, v GenieAgentInstructions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["instructions"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Instructions = types.ListValueMust(t, vs)
 }
 
@@ -1141,6 +1150,7 @@ func (m *GenieAgentDefinition_SdkV2) GetResources(ctx context.Context) (GenieAge
 func (m *GenieAgentDefinition_SdkV2) SetResources(ctx context.Context, v GenieAgentResources_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["resources"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Resources = types.ListValueMust(t, vs)
 }
 
@@ -1543,6 +1553,7 @@ func (m *GenieAgentInstructions_SdkV2) GetSqlSnippets(ctx context.Context) (Geni
 func (m *GenieAgentInstructions_SdkV2) SetSqlSnippets(ctx context.Context, v GenieAgentSqlSnippets_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_snippets"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlSnippets = types.ListValueMust(t, vs)
 }
 
@@ -1569,6 +1580,7 @@ func (m *GenieAgentInstructions_SdkV2) GetTextInstruction(ctx context.Context) (
 func (m *GenieAgentInstructions_SdkV2) SetTextInstruction(ctx context.Context, v GenieAgentTextInstruction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["text_instruction"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TextInstruction = types.ListValueMust(t, vs)
 }
 
@@ -1772,6 +1784,7 @@ func (m *GenieAgentJoinSpec_SdkV2) GetLeft(ctx context.Context) (GenieAgentJoinS
 func (m *GenieAgentJoinSpec_SdkV2) SetLeft(ctx context.Context, v GenieAgentJoinSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["left"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Left = types.ListValueMust(t, vs)
 }
 
@@ -1798,6 +1811,7 @@ func (m *GenieAgentJoinSpec_SdkV2) GetRight(ctx context.Context) (GenieAgentJoin
 func (m *GenieAgentJoinSpec_SdkV2) SetRight(ctx context.Context, v GenieAgentJoinSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["right"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Right = types.ListValueMust(t, vs)
 }
 
@@ -2747,6 +2761,7 @@ func (m *GenieAgentSqlParameter_SdkV2) GetDefaultValue(ctx context.Context) (Gen
 func (m *GenieAgentSqlParameter_SdkV2) SetDefaultValue(ctx context.Context, v GenieAgentSqlParameterDefaultValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultValue = types.ListValueMust(t, vs)
 }
 
@@ -2918,6 +2933,7 @@ func (m *GenieAgentSqlParameterDefaultValue_SdkV2) GetValueRange(ctx context.Con
 func (m *GenieAgentSqlParameterDefaultValue_SdkV2) SetValueRange(ctx context.Context, v GenieAgentSqlParameterDefaultRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value_range"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ValueRange = types.ListValueMust(t, vs)
 }
 
@@ -3501,8 +3517,8 @@ type ListGenieAgentsRequest_SdkV2 struct {
 	// INVALID_PARAMETER_VALUE.
 	PageToken types.String `tfsdk:"-"`
 	// The fields to return for each Genie Agent. Defaults to
-	// `GENIE_AGENT_VIEW_BASIC`. Use `GENIE_AGENT_VIEW_FULL` only when the agent
-	// bodies are needed, since it returns smaller pages.
+	// `GENIE_AGENT_VIEW_BASIC`. Use `GENIE_AGENT_VIEW_FULL` only when the Genie
+	// Agent definitions are needed, since it returns smaller pages.
 	View types.String `tfsdk:"-"`
 }
 
@@ -3560,7 +3576,8 @@ func (m ListGenieAgentsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 type ListGenieAgentsResponse_SdkV2 struct {
 	// The Genie Agents, with the fields selected by the request's `view`.
 	GenieAgents types.List `tfsdk:"genie_agents"`
-	// Token to get the next page of results.
+	// Token to get the next page of results. Absent when there are no more
+	// results.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 	// Resource names, in the form `agents/{genie_agent_id}`, of Genie Agents in
 	// this page that could not be read and are omitted from `genie_agents`.
@@ -3729,11 +3746,11 @@ func (m *ListGenieAgentsResponse_SdkV2) SetUnreachable(ctx context.Context, v []
 
 type UpdateGenieAgentRequest_SdkV2 struct {
 	// Etag from a previous read. On mismatch the update fails with ABORTED
-	// (metadata changes may already be applied); get the agent and retry. May
-	// return TEMPORARILY_UNAVAILABLE.
+	// (metadata changes may already be applied); get the Genie Agent and retry.
+	// The update can also fail with TEMPORARILY_UNAVAILABLE; retry it.
 	Etag types.String `tfsdk:"-"`
 	// The Genie Agent to update. Its `name` identifies the resource; fields
-	// named in update_mask are applied.
+	// named in `update_mask` are applied.
 	GenieAgent types.List `tfsdk:"genie_agent"`
 	// The resource name of the Genie Agent, in the form
 	// `agents/{genie_agent_id}`. Ignored on create.
@@ -3747,11 +3764,6 @@ type UpdateGenieAgentRequest_SdkV2 struct {
 	// `display_name`, `warehouse_id`, or `definition` is rejected with
 	// INVALID_PARAMETER_VALUE; an unset `parent_path` is cleared without moving
 	// the Genie Agent. `definition` is replaced as a whole.
-	//
-	// The one supported path inside `definition` is
-	// `definition.resources.sub_agents`, and only alongside `definition`.
-	// Naming it makes the sub-agent list exact, so an empty list detaches every
-	// sub-agent. Without it, including with `*`, an empty list keeps them.
 	//
 	// The special value `*` replaces the whole Genie Agent, as if every
 	// updatable field were named. It must be the only path in the mask. Prefer
@@ -3857,5 +3869,6 @@ func (m *UpdateGenieAgentRequest_SdkV2) GetGenieAgent(ctx context.Context) (Geni
 func (m *UpdateGenieAgentRequest_SdkV2) SetGenieAgent(ctx context.Context, v GenieAgent_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["genie_agent"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenieAgent = types.ListValueMust(t, vs)
 }

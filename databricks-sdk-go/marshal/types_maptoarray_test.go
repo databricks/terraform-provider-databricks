@@ -20,7 +20,7 @@ func TestMapToArrayValue(t *testing.T) {
 	executeBasicMarshalTest(t,
 		basicMarshalTest{
 			st: customStruct{
-				MapToArray: map[string][]interface{}{
+				MapToArray: map[string][]any{
 					"key": {structNoFS{
 						Int: 3,
 					}},
@@ -29,8 +29,8 @@ func TestMapToArrayValue(t *testing.T) {
 			jsonString:   `{"maptoarray":{"key":[{"childint":3}]},"childfs":{},"childnofs":{}}`,
 			matchClassic: true,
 			unmarshalResult: &customStruct{
-				MapToArray: map[string][]interface{}{
-					"key": {map[string]interface{}{
+				MapToArray: map[string][]any{
+					"key": {map[string]any{
 						"childint": 3.0,
 					}},
 				},

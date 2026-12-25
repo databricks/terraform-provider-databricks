@@ -27,9 +27,10 @@ import (
 type AutoTaggingConfig struct {
 	// Whether auto-tagging is enabled or disabled for this classification tag.
 	AutoTaggingMode types.String `tfsdk:"auto_tagging_mode"`
-	// The Classification Tag. For built-in classes this is a system tag (e.g.,
-	// "class.name", "class.location"); for custom classes it is a user-defined
-	// governance tag key. The built-in tags are listed at
+	// The tag key that auto-tagging applies. A built-in class uses its system
+	// tag (e.g., "class.name", "class.location") unless its classifier sets
+	// another key; a custom class uses a governance tag key. The built-in tags
+	// are listed at
 	// https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification-tags.
 	ClassificationTag types.String `tfsdk:"classification_tag"`
 }
@@ -686,7 +687,7 @@ type UpdateCatalogConfigRequest struct {
 	// Resource name in the format: catalogs/{catalog_name}/config.
 	Name types.String `tfsdk:"-"`
 	// Comma-separated list of the fields of catalog_config to update, for
-	// example `included_schemas` or `auto_tag_configs`.
+	// example `included_schemas`, `auto_tag_configs`, or `mode`.
 	UpdateMask types.String `tfsdk:"-"`
 }
 

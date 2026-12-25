@@ -133,9 +133,8 @@ func (a *genieMigrateImpl) GetOperation(ctx context.Context, request GetOperatio
 	return &operation, err
 }
 
-// Lists the migration projects in a workspace folder. Select the folder with
-// `filter`; without a filter, lists the caller's home folder. Listing every
-// project in the workspace isn't supported.
+// Lists the migration projects in the workspace that the caller can read. To
+// list one folder's projects, set `filter`.
 //
 // Returns project summaries without conversion settings; call `GetProject` for
 // the full project. A page can be empty even when more pages follow, so keep
@@ -164,9 +163,8 @@ func (a *genieMigrateImpl) List(ctx context.Context, request ListProjectsRequest
 	return iterator
 }
 
-// Lists the migration projects in a workspace folder. Select the folder with
-// `filter`; without a filter, lists the caller's home folder. Listing every
-// project in the workspace isn't supported.
+// Lists the migration projects in the workspace that the caller can read. To
+// list one folder's projects, set `filter`.
 //
 // Returns project summaries without conversion settings; call `GetProject` for
 // the full project. A page can be empty even when more pages follow, so keep

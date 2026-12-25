@@ -1589,7 +1589,10 @@ type CdfConfig struct {
 	// The service principal (application id) whose identity authorizes this
 	// change data feed's ongoing writes to Unity Catalog. When unset, writes
 	// are authorized as the creating identity. Changing it requires a new
-	// CdfConfig, which writes to new Delta tables.
+	// CdfConfig, which writes to new Delta tables. Create rejects this field
+	// unless run-as is enabled for Lakebase CDF in the workspace, and rejects
+	// the caller's own identity. The caller also needs the Service Principal
+	// User role on the service principal.
 	ServicePrincipal types.String `tfsdk:"service_principal"`
 }
 
@@ -1707,9 +1710,11 @@ func (m CdfConfigOperationMetadata) Type(ctx context.Context) attr.Type {
 type CdfStatus struct {
 	// The high-watermark Log Sequence Number (LSN) committed to Delta Lake.
 	CommittedLsn types.String `tfsdk:"committed_lsn"`
-	// When replication for this table was first established.
+	// When replication for this table was first established. Omitted when no
+	// Unity Catalog mapping is available to the caller.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The last time changes for this table were written to Delta Lake.
+	// The last time changes for this table were written to Delta Lake. Omitted
+	// until the table has a recorded write.
 	LastSyncTime timetypes.RFC3339 `tfsdk:"last_sync_time"`
 	// Output only. The full resource name of the CdfStatus. Format:
 	// projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
@@ -1722,7 +1727,8 @@ type CdfStatus struct {
 	// Human-readable detail for the current state (e.g. the skip/error reason).
 	// Empty for healthy states.
 	StatusDetail types.String `tfsdk:"status_detail"`
-	// The Unity Catalog table receiving replicated data.
+	// The Unity Catalog table receiving replicated data. Omitted when no Unity
+	// Catalog mapping is available to the caller.
 	UcTable types.String `tfsdk:"uc_table"`
 }
 
@@ -7393,7 +7399,8 @@ func (m *ListBranchesResponse) SetBranches(ctx context.Context, v []Branch) {
 }
 
 type ListCdfConfigsRequest struct {
-	// Maximum number of CdfConfigs to return.
+	// Maximum number of CdfConfigs to return. Defaults to 50 when unset or
+	// zero, and larger values are capped at 50. Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfConfigs call. Empty on the
 	// first page.
@@ -7575,7 +7582,9 @@ func (m *ListCdfConfigsResponse) SetCdfConfigs(ctx context.Context, v []CdfConfi
 }
 
 type ListCdfStatusesRequest struct {
-	// Maximum number of CdfStatuses to return.
+	// Maximum number of CdfStatuses to return. Defaults to 100 when unset or
+	// zero, and larger values are capped at the server's maximum page size.
+	// Negative values are rejected.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Pagination token returned by a previous ListCdfStatuses call. Empty on
 	// the first page.
@@ -11358,8 +11367,9 @@ type ScheduleCadence struct {
 	// Take a snapshot once per month.
 	MonthlySchedule types.Object `tfsdk:"monthly_schedule"`
 	// How long snapshots from this cadence are kept before automatic deletion.
-	// Must be at least 1 hour. Applied when a snapshot is taken; not
-	// retroactive, so changing it affects only later snapshots.
+	// The retention must be between 1 hour and 35 days. It is applied when a
+	// snapshot is taken and is not retroactive, so changing it affects only
+	// later snapshots.
 	Retention timetypes.GoDuration `tfsdk:"retention"`
 	// Take a snapshot once per week.
 	WeeklySchedule types.Object `tfsdk:"weekly_schedule"`
@@ -14390,6 +14400,115 @@ func (m *UpdateSnapshotScheduleRequest) GetSnapshotSchedule(ctx context.Context)
 func (m *UpdateSnapshotScheduleRequest) SetSnapshotSchedule(ctx context.Context, v SnapshotSchedule) {
 	vs := v.ToObjectValue(ctx)
 	m.SnapshotSchedule = vs
+}
+
+type UpdateSyncedTableRequest struct {
+	// The full resource name of the synced table, where (catalog, schema,
+	// table) are the Unity Catalog names of the synced table.
+	//
+	// Format: "synced_tables/{catalog}.{schema}.{table}".
+	//
+	// For the corresponding source table in Unity Catalog, look for the
+	// "source_table_full_name" attribute.
+	Name types.String `tfsdk:"-"`
+
+	SyncedTable types.Object `tfsdk:"synced_table"`
+	// The list of fields to update. Updatable paths include
+	// spec.accelerated_sync and *.
+	UpdateMask types.String `tfsdk:"-"`
+}
+
+func (to *UpdateSyncedTableRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateSyncedTableRequest) {
+	if !from.SyncedTable.IsNull() && !from.SyncedTable.IsUnknown() {
+		if toSyncedTable, ok := to.GetSyncedTable(ctx); ok {
+			if fromSyncedTable, ok := from.GetSyncedTable(ctx); ok {
+				// Recursively sync the fields of SyncedTable
+				toSyncedTable.SyncFieldsDuringCreateOrUpdate(ctx, fromSyncedTable)
+				to.SetSyncedTable(ctx, toSyncedTable)
+			}
+		}
+	}
+}
+
+func (to *UpdateSyncedTableRequest) SyncFieldsDuringRead(ctx context.Context, from UpdateSyncedTableRequest) {
+	if !from.SyncedTable.IsNull() && !from.SyncedTable.IsUnknown() {
+		if toSyncedTable, ok := to.GetSyncedTable(ctx); ok {
+			if fromSyncedTable, ok := from.GetSyncedTable(ctx); ok {
+				toSyncedTable.SyncFieldsDuringRead(ctx, fromSyncedTable)
+				to.SetSyncedTable(ctx, toSyncedTable)
+			}
+		}
+	}
+}
+
+func (m UpdateSyncedTableRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["synced_table"] = attrs["synced_table"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
+	attrs["update_mask"] = attrs["update_mask"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in UpdateSyncedTableRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m UpdateSyncedTableRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"synced_table": reflect.TypeFor[SyncedTable](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, UpdateSyncedTableRequest
+// only implements ToObjectValue() and Type().
+func (m UpdateSyncedTableRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":         m.Name,
+			"synced_table": m.SyncedTable,
+			"update_mask":  m.UpdateMask,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m UpdateSyncedTableRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name":         types.StringType,
+			"synced_table": SyncedTable{}.Type(ctx),
+			"update_mask":  types.StringType,
+		},
+	}
+}
+
+// GetSyncedTable returns the value of the SyncedTable field in UpdateSyncedTableRequest as
+// a SyncedTable value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *UpdateSyncedTableRequest) GetSyncedTable(ctx context.Context) (SyncedTable, bool) {
+	var e SyncedTable
+	if m.SyncedTable.IsNull() || m.SyncedTable.IsUnknown() {
+		return e, false
+	}
+	var v SyncedTable
+	d := m.SyncedTable.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSyncedTable sets the value of the SyncedTable field in UpdateSyncedTableRequest.
+func (m *UpdateSyncedTableRequest) SetSyncedTable(ctx context.Context, v SyncedTable) {
+	vs := v.ToObjectValue(ctx)
+	m.SyncedTable = vs
 }
 
 // Take a snapshot once per week, on the configured day at the configured hour.

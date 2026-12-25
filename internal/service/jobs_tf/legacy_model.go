@@ -152,6 +152,7 @@ func (m *AiClassifyFunction_SdkV2) GetInlineLabels(ctx context.Context) (AiClass
 func (m *AiClassifyFunction_SdkV2) SetInlineLabels(ctx context.Context, v AiClassifyFunctionInlineLabels_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inline_labels"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InlineLabels = types.ListValueMust(t, vs)
 }
 
@@ -624,6 +625,7 @@ func (m *AiFunctionTask_SdkV2) GetAiClassify(ctx context.Context) (AiClassifyFun
 func (m *AiFunctionTask_SdkV2) SetAiClassify(ctx context.Context, v AiClassifyFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_classify"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiClassify = types.ListValueMust(t, vs)
 }
 
@@ -650,6 +652,7 @@ func (m *AiFunctionTask_SdkV2) GetAiExtract(ctx context.Context) (AiExtractFunct
 func (m *AiFunctionTask_SdkV2) SetAiExtract(ctx context.Context, v AiExtractFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_extract"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiExtract = types.ListValueMust(t, vs)
 }
 
@@ -676,6 +679,7 @@ func (m *AiFunctionTask_SdkV2) GetAiParseDocument(ctx context.Context) (AiParseD
 func (m *AiFunctionTask_SdkV2) SetAiParseDocument(ctx context.Context, v AiParseDocumentFunction_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_parse_document"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiParseDocument = types.ListValueMust(t, vs)
 }
 
@@ -702,6 +706,7 @@ func (m *AiFunctionTask_SdkV2) GetDeltaTable(ctx context.Context) (DeltaTableSou
 func (m *AiFunctionTask_SdkV2) SetDeltaTable(ctx context.Context, v DeltaTableSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaTable = types.ListValueMust(t, vs)
 }
 
@@ -728,6 +733,7 @@ func (m *AiFunctionTask_SdkV2) GetOutput(ctx context.Context) (QualifiedName_Sdk
 func (m *AiFunctionTask_SdkV2) SetOutput(ctx context.Context, v QualifiedName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Output = types.ListValueMust(t, vs)
 }
 
@@ -754,6 +760,7 @@ func (m *AiFunctionTask_SdkV2) GetVolume(ctx context.Context) (VolumeSource_SdkV
 func (m *AiFunctionTask_SdkV2) SetVolume(ctx context.Context, v VolumeSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["volume"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Volume = types.ListValueMust(t, vs)
 }
 
@@ -879,6 +886,7 @@ func (m *AiFunctionTaskOutput_SdkV2) GetOutputTable(ctx context.Context) (Qualif
 func (m *AiFunctionTaskOutput_SdkV2) SetOutputTable(ctx context.Context, v QualifiedName_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputTable = types.ListValueMust(t, vs)
 }
 
@@ -1736,6 +1744,7 @@ func (m *BaseJob_SdkV2) GetSettings(ctx context.Context) (JobSettings_SdkV2, boo
 func (m *BaseJob_SdkV2) SetSettings(ctx context.Context, v JobSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Settings = types.ListValueMust(t, vs)
 }
 
@@ -1788,6 +1797,7 @@ func (m *BaseJob_SdkV2) GetTriggerState(ctx context.Context) (TriggerStateProto_
 func (m *BaseJob_SdkV2) SetTriggerState(ctx context.Context, v TriggerStateProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger_state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggerState = types.ListValueMust(t, vs)
 }
 
@@ -1808,7 +1818,8 @@ type BaseRun_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -1823,8 +1834,7 @@ type BaseRun_SdkV2 struct {
 	// Description of the run
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -1834,11 +1844,10 @@ type BaseRun_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -2501,6 +2510,7 @@ func (m *BaseRun_SdkV2) GetClusterInstance(ctx context.Context) (ClusterInstance
 func (m *BaseRun_SdkV2) SetClusterInstance(ctx context.Context, v ClusterInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterInstance = types.ListValueMust(t, vs)
 }
 
@@ -2527,6 +2537,7 @@ func (m *BaseRun_SdkV2) GetClusterSpec(ctx context.Context) (ClusterSpec_SdkV2, 
 func (m *BaseRun_SdkV2) SetClusterSpec(ctx context.Context, v ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterSpec = types.ListValueMust(t, vs)
 }
 
@@ -2579,6 +2590,7 @@ func (m *BaseRun_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bool
 func (m *BaseRun_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -2657,6 +2669,7 @@ func (m *BaseRun_SdkV2) GetOverridingParameters(ctx context.Context) (RunParamet
 func (m *BaseRun_SdkV2) SetOverridingParameters(ctx context.Context, v RunParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["overriding_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OverridingParameters = types.ListValueMust(t, vs)
 }
 
@@ -2709,6 +2722,7 @@ func (m *BaseRun_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2, bo
 func (m *BaseRun_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -2735,6 +2749,7 @@ func (m *BaseRun_SdkV2) GetState(ctx context.Context) (RunState_SdkV2, bool) {
 func (m *BaseRun_SdkV2) SetState(ctx context.Context, v RunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -2761,6 +2776,7 @@ func (m *BaseRun_SdkV2) GetStatus(ctx context.Context) (RunStatus_SdkV2, bool) {
 func (m *BaseRun_SdkV2) SetStatus(ctx context.Context, v RunStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -2813,6 +2829,7 @@ func (m *BaseRun_SdkV2) GetTriggerInfo(ctx context.Context) (TriggerInfo_SdkV2, 
 func (m *BaseRun_SdkV2) SetTriggerInfo(ctx context.Context, v TriggerInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggerInfo = types.ListValueMust(t, vs)
 }
 
@@ -3230,6 +3247,7 @@ func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) GetCleanRoomJ
 func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) SetCleanRoomJobRunState(ctx context.Context, v CleanRoomTaskRunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_room_job_run_state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoomJobRunState = types.ListValueMust(t, vs)
 }
 
@@ -3256,6 +3274,7 @@ func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) GetNotebookOu
 func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) SetNotebookOutput(ctx context.Context, v NotebookOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookOutput = types.ListValueMust(t, vs)
 }
 
@@ -3282,6 +3301,7 @@ func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) GetOutputSche
 func (m *CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) SetOutputSchemaInfo(ctx context.Context, v OutputSchemaInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["output_schema_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OutputSchemaInfo = types.ListValueMust(t, vs)
 }
 
@@ -3293,7 +3313,8 @@ type ClusterInstance_SdkV2 struct {
 	// The logs continue to be available after the run completes.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the cluster identifier is not
+	// returned.
 	ClusterId types.String `tfsdk:"cluster_id"`
 	// The canonical identifier for the Spark context used by a run. This field
 	// is filled in once the run begins execution. This value can be used to
@@ -3302,7 +3323,8 @@ type ClusterInstance_SdkV2 struct {
 	// to be available after the run has completed.
 	//
 	// The response won’t include this field if the identifier is not
-	// available yet.
+	// available yet. For serverless runs, the Spark context identifier is not
+	// returned.
 	SparkContextId types.String `tfsdk:"spark_context_id"`
 }
 
@@ -3532,6 +3554,7 @@ func (m *ClusterSpec_SdkV2) GetNewCluster(ctx context.Context) (compute_tf.Clust
 func (m *ClusterSpec_SdkV2) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewCluster = types.ListValueMust(t, vs)
 }
 
@@ -3719,6 +3742,12 @@ type ComputeSpec_SdkV2 struct {
 	// For example, `GPU_8xH100` with `accelerator_count: 16` allocates 2 nodes
 	// (8 GPUs per node).
 	AcceleratorCount types.Int64 `tfsdk:"accelerator_count"`
+	// ID of the GPU Pool to use for this deployment. The pool must be
+	// accessible in the workspace and support the requested accelerator type.
+	// An invalid or inaccessible pool is rejected and the workload will not
+	// fall back to on-demand capacity. When omitted, the workspace's default
+	// capacity selection applies.
+	AcceleratorPoolId types.String `tfsdk:"accelerator_pool_id"`
 	// Hardware accelerator type (for example, `GPU_1xA10` or `GPU_8xH100`). The
 	// number of accelerators per node is encoded in the enum value —
 	// `GPU_8xH100` means 8 H100 GPUs per node.
@@ -3736,6 +3765,7 @@ func (to *ComputeSpec_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Comp
 
 func (m ComputeSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["accelerator_count"] = attrs["accelerator_count"].SetRequired()
+	attrs["accelerator_pool_id"] = attrs["accelerator_pool_id"].SetOptional()
 	attrs["accelerator_type"] = attrs["accelerator_type"].SetRequired()
 	attrs["provisioned_capacity_id"] = attrs["provisioned_capacity_id"].SetOptional()
 
@@ -3761,6 +3791,7 @@ func (m ComputeSpec_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"accelerator_count":       m.AcceleratorCount,
+			"accelerator_pool_id":     m.AcceleratorPoolId,
 			"accelerator_type":        m.AcceleratorType,
 			"provisioned_capacity_id": m.ProvisionedCapacityId,
 		})
@@ -3771,6 +3802,7 @@ func (m ComputeSpec_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"accelerator_count":       types.Int64Type,
+			"accelerator_pool_id":     types.StringType,
 			"accelerator_type":        types.StringType,
 			"provisioned_capacity_id": types.StringType,
 		},
@@ -3952,6 +3984,7 @@ func (m *Continuous_SdkV2) GetMaintenanceWindow(ctx context.Context) (Maintenanc
 func (m *Continuous_SdkV2) SetMaintenanceWindow(ctx context.Context, v MaintenanceWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maintenance_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaintenanceWindow = types.ListValueMust(t, vs)
 }
 
@@ -4057,6 +4090,7 @@ func (m *ContinuousTriggerConfiguration_SdkV2) GetMaintenanceWindow(ctx context.
 func (m *ContinuousTriggerConfiguration_SdkV2) SetMaintenanceWindow(ctx context.Context, v MaintenanceWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maintenance_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaintenanceWindow = types.ListValueMust(t, vs)
 }
 
@@ -4142,8 +4176,7 @@ type CreateJob_SdkV2 struct {
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -4225,11 +4258,10 @@ type CreateJob_SdkV2 struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.List `tfsdk:"queue"`
@@ -4264,8 +4296,7 @@ type CreateJob_SdkV2 struct {
 	Trigger types.List `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -4983,6 +5014,7 @@ func (m *CreateJob_SdkV2) GetContinuous(ctx context.Context) (Continuous_SdkV2, 
 func (m *CreateJob_SdkV2) SetContinuous(ctx context.Context, v Continuous_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Continuous = types.ListValueMust(t, vs)
 }
 
@@ -5009,6 +5041,7 @@ func (m *CreateJob_SdkV2) GetDeployment(ctx context.Context) (JobDeployment_SdkV
 func (m *CreateJob_SdkV2) SetDeployment(ctx context.Context, v JobDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -5035,6 +5068,7 @@ func (m *CreateJob_SdkV2) GetEmailNotifications(ctx context.Context) (JobEmailNo
 func (m *CreateJob_SdkV2) SetEmailNotifications(ctx context.Context, v JobEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -5113,6 +5147,7 @@ func (m *CreateJob_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bo
 func (m *CreateJob_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -5139,6 +5174,7 @@ func (m *CreateJob_SdkV2) GetHealth(ctx context.Context) (JobsHealthRules_SdkV2,
 func (m *CreateJob_SdkV2) SetHealth(ctx context.Context, v JobsHealthRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -5191,6 +5227,7 @@ func (m *CreateJob_SdkV2) GetNotificationSettings(ctx context.Context) (JobNotif
 func (m *CreateJob_SdkV2) SetNotificationSettings(ctx context.Context, v JobNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -5243,6 +5280,7 @@ func (m *CreateJob_SdkV2) GetQueue(ctx context.Context) (QueueSettings_SdkV2, bo
 func (m *CreateJob_SdkV2) SetQueue(ctx context.Context, v QueueSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Queue = types.ListValueMust(t, vs)
 }
 
@@ -5269,6 +5307,7 @@ func (m *CreateJob_SdkV2) GetRunAs(ctx context.Context) (JobRunAs_SdkV2, bool) {
 func (m *CreateJob_SdkV2) SetRunAs(ctx context.Context, v JobRunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -5295,6 +5334,7 @@ func (m *CreateJob_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2, 
 func (m *CreateJob_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -5373,6 +5413,7 @@ func (m *CreateJob_SdkV2) GetTrigger(ctx context.Context) (TriggerSettings_SdkV2
 func (m *CreateJob_SdkV2) SetTrigger(ctx context.Context, v TriggerSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -5425,6 +5466,7 @@ func (m *CreateJob_SdkV2) GetWebhookNotifications(ctx context.Context) (WebhookN
 func (m *CreateJob_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -5593,6 +5635,7 @@ func (m *CronSchedule_SdkV2) GetSqlCondition(ctx context.Context) (SqlConditionC
 func (m *CronSchedule_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -5938,6 +5981,7 @@ func (m *DashboardTask_SdkV2) GetSubscription(ctx context.Context) (Subscription
 func (m *DashboardTask_SdkV2) SetSubscription(ctx context.Context, v Subscription_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["subscription"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Subscription = types.ListValueMust(t, vs)
 }
 
@@ -7119,6 +7163,7 @@ func (m *DeploymentSpec_SdkV2) GetCompute(ctx context.Context) (ComputeSpec_SdkV
 func (m *DeploymentSpec_SdkV2) SetCompute(ctx context.Context, v ComputeSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -7420,6 +7465,7 @@ func (m *EnforcePolicyComplianceResponse_SdkV2) GetSettings(ctx context.Context)
 func (m *EnforcePolicyComplianceResponse_SdkV2) SetSettings(ctx context.Context, v JobSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Settings = types.ListValueMust(t, vs)
 }
 
@@ -7871,6 +7917,7 @@ func (m *ForEachStats_SdkV2) GetTaskRunStats(ctx context.Context) (ForEachTaskTa
 func (m *ForEachStats_SdkV2) SetTaskRunStats(ctx context.Context, v ForEachTaskTaskRunStats_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_run_stats"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TaskRunStats = types.ListValueMust(t, vs)
 }
 
@@ -7980,6 +8027,7 @@ func (m *ForEachTask_SdkV2) GetTask(ctx context.Context) (Task_SdkV2, bool) {
 func (m *ForEachTask_SdkV2) SetTask(ctx context.Context, v Task_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Task = types.ListValueMust(t, vs)
 }
 
@@ -8264,6 +8312,7 @@ func (m *GenAiComputeTask_SdkV2) GetCompute(ctx context.Context) (ComputeConfig_
 func (m *GenAiComputeTask_SdkV2) SetCompute(ctx context.Context, v ComputeConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -9041,6 +9090,7 @@ func (m *GitSource_SdkV2) GetGitSnapshot(ctx context.Context) (GitSnapshot_SdkV2
 func (m *GitSource_SdkV2) SetGitSnapshot(ctx context.Context, v GitSnapshot_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSnapshot = types.ListValueMust(t, vs)
 }
 
@@ -9067,6 +9117,7 @@ func (m *GitSource_SdkV2) GetJobSource(ctx context.Context) (JobSource_SdkV2, bo
 func (m *GitSource_SdkV2) SetJobSource(ctx context.Context, v JobSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobSource = types.ListValueMust(t, vs)
 }
 
@@ -9093,7 +9144,98 @@ func (m *GitSource_SdkV2) GetSparseCheckout(ctx context.Context) (SparseCheckout
 func (m *GitSource_SdkV2) SetSparseCheckout(ctx context.Context, v SparseCheckout_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sparse_checkout"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparseCheckout = types.ListValueMust(t, vs)
+}
+
+// Configuration for Power BI incremental refresh applied to all IMPORT mode
+// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
+// use date-based partitioning for incremental imports instead of full
+// refreshes. The refresh windows and mode are shared across all tables; the
+// partition column is specified per-table on PowerBiTable.
+type IncrementalRefreshConfig_SdkV2 struct {
+	// Granularity for the archive window. Default: MONTH
+	ArchiveWindowGranularity types.String `tfsdk:"archive_window_granularity"`
+	// Number of periods in the archive window (total data retained). Must be
+	// greater than the refresh window when using the same granularity. Default:
+	// 3 (with YEAR granularity = 3 years)
+	ArchiveWindowPeriods types.Int64 `tfsdk:"archive_window_periods"`
+	// If true, Power BI will check whether data has changed in each partition
+	// before reimporting. Partitions with unchanged data are skipped, reducing
+	// refresh cost further. Uses MAX(datetime_column) as the change detector.
+	DetectDataChanges types.Bool `tfsdk:"detect_data_changes"`
+	// The refresh policy mode. Hybrid adds a real-time DirectQuery partition
+	// for the most recent data; Import uses only batch-imported partitions.
+	// Default: HYBRID
+	Mode types.String `tfsdk:"mode"`
+	// If true, only refresh complete periods (e.g., skip today's partial data).
+	OnlyRefreshCompletePeriods types.Bool `tfsdk:"only_refresh_complete_periods"`
+	// Granularity for the refresh window. Default: DAY
+	RefreshWindowGranularity types.String `tfsdk:"refresh_window_granularity"`
+	// Number of periods in the rolling refresh window. Partitions within this
+	// window are re-imported on each refresh. Default: 1
+	RefreshWindowPeriods types.Int64 `tfsdk:"refresh_window_periods"`
+}
+
+func (to *IncrementalRefreshConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from IncrementalRefreshConfig_SdkV2) {
+}
+
+func (to *IncrementalRefreshConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, from IncrementalRefreshConfig_SdkV2) {
+}
+
+func (m IncrementalRefreshConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["archive_window_granularity"] = attrs["archive_window_granularity"].SetOptional()
+	attrs["archive_window_periods"] = attrs["archive_window_periods"].SetOptional()
+	attrs["detect_data_changes"] = attrs["detect_data_changes"].SetOptional()
+	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["only_refresh_complete_periods"] = attrs["only_refresh_complete_periods"].SetOptional()
+	attrs["refresh_window_granularity"] = attrs["refresh_window_granularity"].SetOptional()
+	attrs["refresh_window_periods"] = attrs["refresh_window_periods"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in IncrementalRefreshConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m IncrementalRefreshConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, IncrementalRefreshConfig_SdkV2
+// only implements ToObjectValue() and Type().
+func (m IncrementalRefreshConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"archive_window_granularity":    m.ArchiveWindowGranularity,
+			"archive_window_periods":        m.ArchiveWindowPeriods,
+			"detect_data_changes":           m.DetectDataChanges,
+			"mode":                          m.Mode,
+			"only_refresh_complete_periods": m.OnlyRefreshCompletePeriods,
+			"refresh_window_granularity":    m.RefreshWindowGranularity,
+			"refresh_window_periods":        m.RefreshWindowPeriods,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m IncrementalRefreshConfig_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"archive_window_granularity":    types.StringType,
+			"archive_window_periods":        types.Int64Type,
+			"detect_data_changes":           types.BoolType,
+			"mode":                          types.StringType,
+			"only_refresh_complete_periods": types.BoolType,
+			"refresh_window_granularity":    types.StringType,
+			"refresh_window_periods":        types.Int64Type,
+		},
+	}
 }
 
 // Job was retrieved successfully.
@@ -9323,6 +9465,7 @@ func (m *Job_SdkV2) GetSettings(ctx context.Context) (JobSettings_SdkV2, bool) {
 func (m *Job_SdkV2) SetSettings(ctx context.Context, v JobSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Settings = types.ListValueMust(t, vs)
 }
 
@@ -9375,6 +9518,7 @@ func (m *Job_SdkV2) GetTriggerState(ctx context.Context) (TriggerStateProto_SdkV
 func (m *Job_SdkV2) SetTriggerState(ctx context.Context, v TriggerStateProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger_state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggerState = types.ListValueMust(t, vs)
 }
 
@@ -9712,6 +9856,7 @@ func (m *JobCluster_SdkV2) GetNewCluster(ctx context.Context) (compute_tf.Cluste
 func (m *JobCluster_SdkV2) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewCluster = types.ListValueMust(t, vs)
 }
 
@@ -9738,6 +9883,7 @@ func (m *JobCluster_SdkV2) GetServerlessCompute(ctx context.Context) (JobCluster
 func (m *JobCluster_SdkV2) SetServerlessCompute(ctx context.Context, v JobClusterServerlessCompute_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serverless_compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServerlessCompute = types.ListValueMust(t, vs)
 }
 
@@ -9903,7 +10049,7 @@ func (m *JobCompletionTriggerConfiguration_SdkV2) SetJobs(ctx context.Context, v
 	m.Jobs = types.ListValueMust(t, vs)
 }
 
-// An upstream job to monitor.
+// An upstream job to monitor by ID.
 type JobCompletionTriggerConfigurationMonitoredJob_SdkV2 struct {
 	// The ID of the upstream job.
 	JobId types.String `tfsdk:"job_id"`
@@ -9920,7 +10066,7 @@ func (to *JobCompletionTriggerConfigurationMonitoredJob_SdkV2) SyncFieldsDuringR
 }
 
 func (m JobCompletionTriggerConfigurationMonitoredJob_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
-	attrs["job_id"] = attrs["job_id"].SetRequired()
+	attrs["job_id"] = attrs["job_id"].SetOptional()
 	attrs["workspace_id"] = attrs["workspace_id"].SetRequired()
 
 	return attrs
@@ -10953,6 +11099,7 @@ func (m *JobEnvironment_SdkV2) GetSpec(ctx context.Context) (compute_tf.Environm
 func (m *JobEnvironment_SdkV2) SetSpec(ctx context.Context, v compute_tf.Environment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -11060,6 +11207,7 @@ func (m *JobEnvironmentVariables_SdkV2) GetSpec(ctx context.Context) (JobEnviron
 func (m *JobEnvironmentVariables_SdkV2) SetSpec(ctx context.Context, v JobEnvironmentVariablesSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 
@@ -11874,8 +12022,7 @@ type JobSettings_SdkV2 struct {
 	// characters in UTF-8 encoding.
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -11957,11 +12104,10 @@ type JobSettings_SdkV2 struct {
 	// of compute performance or cost-efficiency for the run. The performance
 	// target does not apply to tasks that run on Serverless GPU compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the job.
 	Queue types.List `tfsdk:"queue"`
@@ -11996,8 +12142,7 @@ type JobSettings_SdkV2 struct {
 	Trigger types.List `tfsdk:"trigger"`
 	// List of triggers attached to this job. A run starts when any active
 	// trigger evaluates to true. Cannot be set in the same request as the
-	// legacy `schedule`, `trigger`, or `continuous` fields. Gated behind the
-	// "Multiple Triggers" feature preview.
+	// legacy `schedule`, `trigger`, or `continuous` fields.
 	Triggers types.List `tfsdk:"triggers"`
 	// The id of the user specified usage policy to use for this job. If not
 	// specified, a default usage policy may be applied when creating or
@@ -12646,6 +12791,7 @@ func (m *JobSettings_SdkV2) GetContinuous(ctx context.Context) (Continuous_SdkV2
 func (m *JobSettings_SdkV2) SetContinuous(ctx context.Context, v Continuous_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Continuous = types.ListValueMust(t, vs)
 }
 
@@ -12672,6 +12818,7 @@ func (m *JobSettings_SdkV2) GetDeployment(ctx context.Context) (JobDeployment_Sd
 func (m *JobSettings_SdkV2) SetDeployment(ctx context.Context, v JobDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -12698,6 +12845,7 @@ func (m *JobSettings_SdkV2) GetEmailNotifications(ctx context.Context) (JobEmail
 func (m *JobSettings_SdkV2) SetEmailNotifications(ctx context.Context, v JobEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -12776,6 +12924,7 @@ func (m *JobSettings_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, 
 func (m *JobSettings_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -12802,6 +12951,7 @@ func (m *JobSettings_SdkV2) GetHealth(ctx context.Context) (JobsHealthRules_SdkV
 func (m *JobSettings_SdkV2) SetHealth(ctx context.Context, v JobsHealthRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -12854,6 +13004,7 @@ func (m *JobSettings_SdkV2) GetNotificationSettings(ctx context.Context) (JobNot
 func (m *JobSettings_SdkV2) SetNotificationSettings(ctx context.Context, v JobNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -12906,6 +13057,7 @@ func (m *JobSettings_SdkV2) GetQueue(ctx context.Context) (QueueSettings_SdkV2, 
 func (m *JobSettings_SdkV2) SetQueue(ctx context.Context, v QueueSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Queue = types.ListValueMust(t, vs)
 }
 
@@ -12932,6 +13084,7 @@ func (m *JobSettings_SdkV2) GetRunAs(ctx context.Context) (JobRunAs_SdkV2, bool)
 func (m *JobSettings_SdkV2) SetRunAs(ctx context.Context, v JobRunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -12958,6 +13111,7 @@ func (m *JobSettings_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2
 func (m *JobSettings_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -13036,6 +13190,7 @@ func (m *JobSettings_SdkV2) GetTrigger(ctx context.Context) (TriggerSettings_Sdk
 func (m *JobSettings_SdkV2) SetTrigger(ctx context.Context, v TriggerSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Trigger = types.ListValueMust(t, vs)
 }
 
@@ -13088,6 +13243,7 @@ func (m *JobSettings_SdkV2) GetWebhookNotifications(ctx context.Context) (Webhoo
 func (m *JobSettings_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -14756,6 +14912,7 @@ func (m *PerTriggerState_SdkV2) GetContinuous(ctx context.Context) (ContinuousTr
 func (m *PerTriggerState_SdkV2) SetContinuous(ctx context.Context, v ContinuousTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Continuous = types.ListValueMust(t, vs)
 }
 
@@ -14782,6 +14939,7 @@ func (m *PerTriggerState_SdkV2) GetFileArrival(ctx context.Context) (FileArrival
 func (m *PerTriggerState_SdkV2) SetFileArrival(ctx context.Context, v FileArrivalTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_arrival"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileArrival = types.ListValueMust(t, vs)
 }
 
@@ -14808,6 +14966,7 @@ func (m *PerTriggerState_SdkV2) GetJobCompletion(ctx context.Context) (JobComple
 func (m *PerTriggerState_SdkV2) SetJobCompletion(ctx context.Context, v JobCompletionTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_completion"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobCompletion = types.ListValueMust(t, vs)
 }
 
@@ -14834,6 +14993,7 @@ func (m *PerTriggerState_SdkV2) GetModel(ctx context.Context) (ModelTriggerState
 func (m *PerTriggerState_SdkV2) SetModel(ctx context.Context, v ModelTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Model = types.ListValueMust(t, vs)
 }
 
@@ -14860,6 +15020,7 @@ func (m *PerTriggerState_SdkV2) GetPeriodic(ctx context.Context) (PeriodicTrigge
 func (m *PerTriggerState_SdkV2) SetPeriodic(ctx context.Context, v PeriodicTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["periodic"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Periodic = types.ListValueMust(t, vs)
 }
 
@@ -14886,6 +15047,7 @@ func (m *PerTriggerState_SdkV2) GetSchedule(ctx context.Context) (ScheduleTrigge
 func (m *PerTriggerState_SdkV2) SetSchedule(ctx context.Context, v ScheduleTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -14912,6 +15074,7 @@ func (m *PerTriggerState_SdkV2) GetSqlCondition(ctx context.Context) (SqlConditi
 func (m *PerTriggerState_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -14938,6 +15101,7 @@ func (m *PerTriggerState_SdkV2) GetTableUpdate(ctx context.Context) (TableTrigge
 func (m *PerTriggerState_SdkV2) SetTableUpdate(ctx context.Context, v TableTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_update"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableUpdate = types.ListValueMust(t, vs)
 }
 
@@ -15636,6 +15800,21 @@ func (m PowerBiModel_SdkV2) Type(ctx context.Context) attr.Type {
 type PowerBiTable_SdkV2 struct {
 	// The catalog name in Databricks
 	Catalog types.String `tfsdk:"catalog"`
+	// The column used for Power BI's "detect data changes" polling expression
+	// on this table. When the task's
+	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
+	// MAX(this_column) per partition and skips partitions whose value hasn't
+	// changed since the previous refresh. Falls back to
+	// incremental_refresh_datetime_column when unset, which is fine for the
+	// common case where the partition column is also a good change-detection
+	// signal. Set this explicitly when you want to partition on one column
+	// (e.g., event_date) but detect changes on another (e.g.,
+	// last_modified_at).
+	DetectDataChangesColumn types.String `tfsdk:"detect_data_changes_column"`
+	// The datetime column used for incremental refresh partitioning on this
+	// table. e.g., "order_date", "updated_at" Only applicable when the task has
+	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	IncrementalRefreshDatetimeColumn types.String `tfsdk:"incremental_refresh_datetime_column"`
 	// The table name in Databricks
 	Name types.String `tfsdk:"name"`
 	// The schema name in Databricks
@@ -15652,6 +15831,8 @@ func (to *PowerBiTable_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Pow
 
 func (m PowerBiTable_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["catalog"] = attrs["catalog"].SetOptional()
+	attrs["detect_data_changes_column"] = attrs["detect_data_changes_column"].SetOptional()
+	attrs["incremental_refresh_datetime_column"] = attrs["incremental_refresh_datetime_column"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
 	attrs["schema"] = attrs["schema"].SetOptional()
 	attrs["storage_mode"] = attrs["storage_mode"].SetOptional()
@@ -15677,10 +15858,12 @@ func (m PowerBiTable_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"catalog":      m.Catalog,
-			"name":         m.Name,
-			"schema":       m.Schema,
-			"storage_mode": m.StorageMode,
+			"catalog":                             m.Catalog,
+			"detect_data_changes_column":          m.DetectDataChangesColumn,
+			"incremental_refresh_datetime_column": m.IncrementalRefreshDatetimeColumn,
+			"name":                                m.Name,
+			"schema":                              m.Schema,
+			"storage_mode":                        m.StorageMode,
 		})
 }
 
@@ -15688,10 +15871,12 @@ func (m PowerBiTable_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m PowerBiTable_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"catalog":      types.StringType,
-			"name":         types.StringType,
-			"schema":       types.StringType,
-			"storage_mode": types.StringType,
+			"catalog":                             types.StringType,
+			"detect_data_changes_column":          types.StringType,
+			"incremental_refresh_datetime_column": types.StringType,
+			"name":                                types.StringType,
+			"schema":                              types.StringType,
+			"storage_mode":                        types.StringType,
 		},
 	}
 }
@@ -15700,17 +15885,31 @@ type PowerBiTask_SdkV2 struct {
 	// The resource name of the UC connection to authenticate from Databricks to
 	// Power BI
 	ConnectionResourceName types.String `tfsdk:"connection_resource_name"`
+	// Incremental refresh policy applied to all IMPORT mode tables in the
+	// model. Windows and mode are shared; partition columns are set per-table
+	// on PowerBiTable.
+	IncrementalRefreshConfig types.List `tfsdk:"incremental_refresh_config"`
 	// The semantic model to update
 	PowerBiModel types.List `tfsdk:"power_bi_model"`
 	// Whether the model should be refreshed after the update
 	RefreshAfterUpdate types.Bool `tfsdk:"refresh_after_update"`
-	// The tables to be exported to Power BI
+	// The tables to publish to the semantic model, or, for a data refresh, the
+	// tables to refresh.
 	Tables types.List `tfsdk:"tables"`
 	// The SQL warehouse ID to use as the Power BI data source
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
 func (to *PowerBiTask_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from PowerBiTask_SdkV2) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				// Recursively sync the fields of IncrementalRefreshConfig
+				toIncrementalRefreshConfig.SyncFieldsDuringCreateOrUpdate(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -15742,6 +15941,14 @@ func (to *PowerBiTask_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context,
 }
 
 func (to *PowerBiTask_SdkV2) SyncFieldsDuringRead(ctx context.Context, from PowerBiTask_SdkV2) {
+	if !from.IncrementalRefreshConfig.IsNull() && !from.IncrementalRefreshConfig.IsUnknown() {
+		if toIncrementalRefreshConfig, ok := to.GetIncrementalRefreshConfig(ctx); ok {
+			if fromIncrementalRefreshConfig, ok := from.GetIncrementalRefreshConfig(ctx); ok {
+				toIncrementalRefreshConfig.SyncFieldsDuringRead(ctx, fromIncrementalRefreshConfig)
+				to.SetIncrementalRefreshConfig(ctx, toIncrementalRefreshConfig)
+			}
+		}
+	}
 	if !from.PowerBiModel.IsNull() && !from.PowerBiModel.IsUnknown() {
 		if toPowerBiModel, ok := to.GetPowerBiModel(ctx); ok {
 			if fromPowerBiModel, ok := from.GetPowerBiModel(ctx); ok {
@@ -15772,6 +15979,8 @@ func (to *PowerBiTask_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Powe
 
 func (m PowerBiTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["connection_resource_name"] = attrs["connection_resource_name"].SetOptional()
+	attrs["incremental_refresh_config"] = attrs["incremental_refresh_config"].SetOptional()
+	attrs["incremental_refresh_config"] = attrs["incremental_refresh_config"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["power_bi_model"] = attrs["power_bi_model"].SetOptional()
 	attrs["power_bi_model"] = attrs["power_bi_model"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["refresh_after_update"] = attrs["refresh_after_update"].SetOptional()
@@ -15790,8 +15999,9 @@ func (m PowerBiTask_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m PowerBiTask_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"power_bi_model": reflect.TypeFor[PowerBiModel_SdkV2](),
-		"tables":         reflect.TypeFor[PowerBiTable_SdkV2](),
+		"incremental_refresh_config": reflect.TypeFor[IncrementalRefreshConfig_SdkV2](),
+		"power_bi_model":             reflect.TypeFor[PowerBiModel_SdkV2](),
+		"tables":                     reflect.TypeFor[PowerBiTable_SdkV2](),
 	}
 }
 
@@ -15802,11 +16012,12 @@ func (m PowerBiTask_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"connection_resource_name": m.ConnectionResourceName,
-			"power_bi_model":           m.PowerBiModel,
-			"refresh_after_update":     m.RefreshAfterUpdate,
-			"tables":                   m.Tables,
-			"warehouse_id":             m.WarehouseId,
+			"connection_resource_name":   m.ConnectionResourceName,
+			"incremental_refresh_config": m.IncrementalRefreshConfig,
+			"power_bi_model":             m.PowerBiModel,
+			"refresh_after_update":       m.RefreshAfterUpdate,
+			"tables":                     m.Tables,
+			"warehouse_id":               m.WarehouseId,
 		})
 }
 
@@ -15815,6 +16026,9 @@ func (m PowerBiTask_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"connection_resource_name": types.StringType,
+			"incremental_refresh_config": basetypes.ListType{
+				ElemType: IncrementalRefreshConfig_SdkV2{}.Type(ctx),
+			},
 			"power_bi_model": basetypes.ListType{
 				ElemType: PowerBiModel_SdkV2{}.Type(ctx),
 			},
@@ -15825,6 +16039,33 @@ func (m PowerBiTask_SdkV2) Type(ctx context.Context) attr.Type {
 			"warehouse_id": types.StringType,
 		},
 	}
+}
+
+// GetIncrementalRefreshConfig returns the value of the IncrementalRefreshConfig field in PowerBiTask_SdkV2 as
+// a IncrementalRefreshConfig_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PowerBiTask_SdkV2) GetIncrementalRefreshConfig(ctx context.Context) (IncrementalRefreshConfig_SdkV2, bool) {
+	var e IncrementalRefreshConfig_SdkV2
+	if m.IncrementalRefreshConfig.IsNull() || m.IncrementalRefreshConfig.IsUnknown() {
+		return e, false
+	}
+	var v []IncrementalRefreshConfig_SdkV2
+	d := m.IncrementalRefreshConfig.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetIncrementalRefreshConfig sets the value of the IncrementalRefreshConfig field in PowerBiTask_SdkV2.
+func (m *PowerBiTask_SdkV2) SetIncrementalRefreshConfig(ctx context.Context, v IncrementalRefreshConfig_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["incremental_refresh_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.IncrementalRefreshConfig = types.ListValueMust(t, vs)
 }
 
 // GetPowerBiModel returns the value of the PowerBiModel field in PowerBiTask_SdkV2 as
@@ -15850,6 +16091,7 @@ func (m *PowerBiTask_SdkV2) GetPowerBiModel(ctx context.Context) (PowerBiModel_S
 func (m *PowerBiTask_SdkV2) SetPowerBiModel(ctx context.Context, v PowerBiModel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["power_bi_model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PowerBiModel = types.ListValueMust(t, vs)
 }
 
@@ -16370,11 +16612,10 @@ type RepairHistoryItem_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The end time of this repair history item in epoch milliseconds
 	// (milliseconds since 1/1/1970 UTC).
@@ -16544,6 +16785,7 @@ func (m *RepairHistoryItem_SdkV2) GetState(ctx context.Context) (RunState_SdkV2,
 func (m *RepairHistoryItem_SdkV2) SetState(ctx context.Context, v RunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -16570,6 +16812,7 @@ func (m *RepairHistoryItem_SdkV2) GetStatus(ctx context.Context) (RunStatus_SdkV
 func (m *RepairHistoryItem_SdkV2) SetStatus(ctx context.Context, v RunStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -16610,8 +16853,7 @@ type RepairRun_SdkV2 struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -16661,11 +16903,10 @@ type RepairRun_SdkV2 struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.List `tfsdk:"pipeline_params"`
@@ -16698,7 +16939,8 @@ type RepairRun_SdkV2 struct {
 	RerunDependentTasks types.Bool `tfsdk:"rerun_dependent_tasks"`
 	// The task keys of the task runs to repair.
 	RerunTasks types.List `tfsdk:"rerun_tasks"`
-	// The job run ID of the run to repair. The run must not be in progress.
+	// The job run ID of the run to repair. The run must be running or
+	// terminated; on a running run, only finished tasks can be repaired.
 	RunId types.Int64 `tfsdk:"run_id"`
 	// A list of parameters for jobs with spark submit task, for example
 	// `"spark_submit_params": ["--class",
@@ -17102,6 +17344,7 @@ func (m *RepairRun_SdkV2) GetPipelineParams(ctx context.Context) (PipelineParams
 func (m *RepairRun_SdkV2) SetPipelineParams(ctx context.Context, v PipelineParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineParams = types.ListValueMust(t, vs)
 }
 
@@ -17387,6 +17630,7 @@ func (m *ResetJob_SdkV2) GetNewSettings(ctx context.Context) (JobSettings_SdkV2,
 func (m *ResetJob_SdkV2) SetNewSettings(ctx context.Context, v JobSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewSettings = types.ListValueMust(t, vs)
 }
 
@@ -18583,6 +18827,7 @@ func (m *ResolvedValues_SdkV2) GetAiFunctionTask(ctx context.Context) (ResolvedV
 func (m *ResolvedValues_SdkV2) SetAiFunctionTask(ctx context.Context, v ResolvedValuesAiFunctionTaskResolvedValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_function_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiFunctionTask = types.ListValueMust(t, vs)
 }
 
@@ -18609,6 +18854,7 @@ func (m *ResolvedValues_SdkV2) GetAiRuntimeTask(ctx context.Context) (ResolvedVa
 func (m *ResolvedValues_SdkV2) SetAiRuntimeTask(ctx context.Context, v ResolvedValuesAiRuntimeTaskResolvedValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_runtime_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiRuntimeTask = types.ListValueMust(t, vs)
 }
 
@@ -18635,6 +18881,7 @@ func (m *ResolvedValues_SdkV2) GetConditionTask(ctx context.Context) (ResolvedCo
 func (m *ResolvedValues_SdkV2) SetConditionTask(ctx context.Context, v ResolvedConditionTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConditionTask = types.ListValueMust(t, vs)
 }
 
@@ -18661,6 +18908,7 @@ func (m *ResolvedValues_SdkV2) GetDbtTask(ctx context.Context) (ResolvedDbtTaskV
 func (m *ResolvedValues_SdkV2) SetDbtTask(ctx context.Context, v ResolvedDbtTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtTask = types.ListValueMust(t, vs)
 }
 
@@ -18687,6 +18935,7 @@ func (m *ResolvedValues_SdkV2) GetNotebookTask(ctx context.Context) (ResolvedNot
 func (m *ResolvedValues_SdkV2) SetNotebookTask(ctx context.Context, v ResolvedNotebookTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -18713,6 +18962,7 @@ func (m *ResolvedValues_SdkV2) GetPipelineTask(ctx context.Context) (ResolvedPip
 func (m *ResolvedValues_SdkV2) SetPipelineTask(ctx context.Context, v ResolvedPipelineTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineTask = types.ListValueMust(t, vs)
 }
 
@@ -18739,6 +18989,7 @@ func (m *ResolvedValues_SdkV2) GetPythonWheelTask(ctx context.Context) (Resolved
 func (m *ResolvedValues_SdkV2) SetPythonWheelTask(ctx context.Context, v ResolvedPythonWheelTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_wheel_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonWheelTask = types.ListValueMust(t, vs)
 }
 
@@ -18765,6 +19016,7 @@ func (m *ResolvedValues_SdkV2) GetRunJobTask(ctx context.Context) (ResolvedRunJo
 func (m *ResolvedValues_SdkV2) SetRunJobTask(ctx context.Context, v ResolvedRunJobTaskValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_job_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunJobTask = types.ListValueMust(t, vs)
 }
 
@@ -18791,6 +19043,7 @@ func (m *ResolvedValues_SdkV2) GetSimulationTask(ctx context.Context) (ResolvedP
 func (m *ResolvedValues_SdkV2) SetSimulationTask(ctx context.Context, v ResolvedParamPairValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["simulation_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SimulationTask = types.ListValueMust(t, vs)
 }
 
@@ -18817,6 +19070,7 @@ func (m *ResolvedValues_SdkV2) GetSparkJarTask(ctx context.Context) (ResolvedStr
 func (m *ResolvedValues_SdkV2) SetSparkJarTask(ctx context.Context, v ResolvedStringParamsValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_jar_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkJarTask = types.ListValueMust(t, vs)
 }
 
@@ -18843,6 +19097,7 @@ func (m *ResolvedValues_SdkV2) GetSparkPythonTask(ctx context.Context) (Resolved
 func (m *ResolvedValues_SdkV2) SetSparkPythonTask(ctx context.Context, v ResolvedStringParamsValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_python_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkPythonTask = types.ListValueMust(t, vs)
 }
 
@@ -18869,6 +19124,7 @@ func (m *ResolvedValues_SdkV2) GetSparkSubmitTask(ctx context.Context) (Resolved
 func (m *ResolvedValues_SdkV2) SetSparkSubmitTask(ctx context.Context, v ResolvedStringParamsValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_submit_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkSubmitTask = types.ListValueMust(t, vs)
 }
 
@@ -18895,6 +19151,7 @@ func (m *ResolvedValues_SdkV2) GetSqlTask(ctx context.Context) (ResolvedParamPai
 func (m *ResolvedValues_SdkV2) SetSqlTask(ctx context.Context, v ResolvedParamPairValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlTask = types.ListValueMust(t, vs)
 }
 
@@ -18994,6 +19251,7 @@ func (m *ResolvedValuesAiFunctionTaskResolvedValues_SdkV2) GetDeltaTable(ctx con
 func (m *ResolvedValuesAiFunctionTaskResolvedValues_SdkV2) SetDeltaTable(ctx context.Context, v DeltaTableSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaTable = types.ListValueMust(t, vs)
 }
 
@@ -19058,7 +19316,8 @@ type Run_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// A snapshot of the job’s cluster specification when this run was
 	// created.
@@ -19073,8 +19332,7 @@ type Run_SdkV2 struct {
 	// Description of the run
 	Description types.String `tfsdk:"description"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -19084,11 +19342,10 @@ type Run_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// The id of the usage policy used by this run for cost attribution
 	// purposes.
@@ -19802,6 +20059,7 @@ func (m *Run_SdkV2) GetClusterInstance(ctx context.Context) (ClusterInstance_Sdk
 func (m *Run_SdkV2) SetClusterInstance(ctx context.Context, v ClusterInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterInstance = types.ListValueMust(t, vs)
 }
 
@@ -19828,6 +20086,7 @@ func (m *Run_SdkV2) GetClusterSpec(ctx context.Context) (ClusterSpec_SdkV2, bool
 func (m *Run_SdkV2) SetClusterSpec(ctx context.Context, v ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterSpec = types.ListValueMust(t, vs)
 }
 
@@ -19880,6 +20139,7 @@ func (m *Run_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bool) {
 func (m *Run_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -19984,6 +20244,7 @@ func (m *Run_SdkV2) GetOverridingParameters(ctx context.Context) (RunParameters_
 func (m *Run_SdkV2) SetOverridingParameters(ctx context.Context, v RunParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["overriding_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OverridingParameters = types.ListValueMust(t, vs)
 }
 
@@ -20036,6 +20297,7 @@ func (m *Run_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2, bool) 
 func (m *Run_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -20062,6 +20324,7 @@ func (m *Run_SdkV2) GetState(ctx context.Context) (RunState_SdkV2, bool) {
 func (m *Run_SdkV2) SetState(ctx context.Context, v RunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -20088,6 +20351,7 @@ func (m *Run_SdkV2) GetStatus(ctx context.Context) (RunStatus_SdkV2, bool) {
 func (m *Run_SdkV2) SetStatus(ctx context.Context, v RunStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -20140,6 +20404,7 @@ func (m *Run_SdkV2) GetTriggerInfo(ctx context.Context) (TriggerInfo_SdkV2, bool
 func (m *Run_SdkV2) SetTriggerInfo(ctx context.Context, v TriggerInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["trigger_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TriggerInfo = types.ListValueMust(t, vs)
 }
 
@@ -20351,6 +20616,7 @@ func (m *RunForEachTask_SdkV2) GetStats(ctx context.Context) (ForEachStats_SdkV2
 func (m *RunForEachTask_SdkV2) SetStats(ctx context.Context, v ForEachStats_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["stats"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Stats = types.ListValueMust(t, vs)
 }
 
@@ -20377,6 +20643,7 @@ func (m *RunForEachTask_SdkV2) GetTask(ctx context.Context) (Task_SdkV2, bool) {
 func (m *RunForEachTask_SdkV2) SetTask(ctx context.Context, v Task_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Task = types.ListValueMust(t, vs)
 }
 
@@ -20866,6 +21133,7 @@ func (m *RunJobTask_SdkV2) GetPipelineParams(ctx context.Context) (PipelineParam
 func (m *RunJobTask_SdkV2) SetPipelineParams(ctx context.Context, v PipelineParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineParams = types.ListValueMust(t, vs)
 }
 
@@ -20984,8 +21252,7 @@ type RunNow_SdkV2 struct {
 	// [job parameters]: https://docs.databricks.com/jobs/job-parameters.html#job-parameter-pushdown
 	DbtCommands types.List `tfsdk:"dbt_commands"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -21053,11 +21320,10 @@ type RunNow_SdkV2 struct {
 	// run. This field overrides the performance target defined on the job
 	// level.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// Controls whether the pipeline should perform a full refresh
 	PipelineParams types.List `tfsdk:"pipeline_params"`
@@ -21529,6 +21795,7 @@ func (m *RunNow_SdkV2) GetPipelineParams(ctx context.Context) (PipelineParams_Sd
 func (m *RunNow_SdkV2) SetPipelineParams(ctx context.Context, v PipelineParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineParams = types.ListValueMust(t, vs)
 }
 
@@ -21607,6 +21874,7 @@ func (m *RunNow_SdkV2) GetQueue(ctx context.Context) (QueueSettings_SdkV2, bool)
 func (m *RunNow_SdkV2) SetQueue(ctx context.Context, v QueueSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Queue = types.ListValueMust(t, vs)
 }
 
@@ -22142,6 +22410,7 @@ func (m *RunOutput_SdkV2) GetAiFunctionTaskOutput(ctx context.Context) (AiFuncti
 func (m *RunOutput_SdkV2) SetAiFunctionTaskOutput(ctx context.Context, v AiFunctionTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_function_task_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiFunctionTaskOutput = types.ListValueMust(t, vs)
 }
 
@@ -22168,6 +22437,7 @@ func (m *RunOutput_SdkV2) GetAiRuntimeTaskOutput(ctx context.Context) (AiRuntime
 func (m *RunOutput_SdkV2) SetAiRuntimeTaskOutput(ctx context.Context, v AiRuntimeTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_runtime_task_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiRuntimeTaskOutput = types.ListValueMust(t, vs)
 }
 
@@ -22194,6 +22464,7 @@ func (m *RunOutput_SdkV2) GetAlertOutput(ctx context.Context) (AlertTaskOutput_S
 func (m *RunOutput_SdkV2) SetAlertOutput(ctx context.Context, v AlertTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertOutput = types.ListValueMust(t, vs)
 }
 
@@ -22220,6 +22491,7 @@ func (m *RunOutput_SdkV2) GetCleanRoomsNotebookOutput(ctx context.Context) (Clea
 func (m *RunOutput_SdkV2) SetCleanRoomsNotebookOutput(ctx context.Context, v CleanRoomsNotebookTaskCleanRoomsNotebookTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_rooms_notebook_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoomsNotebookOutput = types.ListValueMust(t, vs)
 }
 
@@ -22246,6 +22518,7 @@ func (m *RunOutput_SdkV2) GetDashboardOutput(ctx context.Context) (DashboardTask
 func (m *RunOutput_SdkV2) SetDashboardOutput(ctx context.Context, v DashboardTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardOutput = types.ListValueMust(t, vs)
 }
 
@@ -22272,6 +22545,7 @@ func (m *RunOutput_SdkV2) GetDbtCloudOutput(ctx context.Context) (DbtCloudTaskOu
 func (m *RunOutput_SdkV2) SetDbtCloudOutput(ctx context.Context, v DbtCloudTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_cloud_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtCloudOutput = types.ListValueMust(t, vs)
 }
 
@@ -22298,6 +22572,7 @@ func (m *RunOutput_SdkV2) GetDbtOutput(ctx context.Context) (DbtOutput_SdkV2, bo
 func (m *RunOutput_SdkV2) SetDbtOutput(ctx context.Context, v DbtOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtOutput = types.ListValueMust(t, vs)
 }
 
@@ -22324,6 +22599,7 @@ func (m *RunOutput_SdkV2) GetDbtPlatformOutput(ctx context.Context) (DbtPlatform
 func (m *RunOutput_SdkV2) SetDbtPlatformOutput(ctx context.Context, v DbtPlatformTaskOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_platform_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtPlatformOutput = types.ListValueMust(t, vs)
 }
 
@@ -22350,6 +22626,7 @@ func (m *RunOutput_SdkV2) GetMetadata(ctx context.Context) (Run_SdkV2, bool) {
 func (m *RunOutput_SdkV2) SetMetadata(ctx context.Context, v Run_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -22376,6 +22653,7 @@ func (m *RunOutput_SdkV2) GetNotebookOutput(ctx context.Context) (NotebookOutput
 func (m *RunOutput_SdkV2) SetNotebookOutput(ctx context.Context, v NotebookOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookOutput = types.ListValueMust(t, vs)
 }
 
@@ -22402,6 +22680,7 @@ func (m *RunOutput_SdkV2) GetRunJobOutput(ctx context.Context) (RunJobOutput_Sdk
 func (m *RunOutput_SdkV2) SetRunJobOutput(ctx context.Context, v RunJobOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_job_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunJobOutput = types.ListValueMust(t, vs)
 }
 
@@ -22428,6 +22707,7 @@ func (m *RunOutput_SdkV2) GetSqlOutput(ctx context.Context) (SqlOutput_SdkV2, bo
 func (m *RunOutput_SdkV2) SetSqlOutput(ctx context.Context, v SqlOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlOutput = types.ListValueMust(t, vs)
 }
 
@@ -22818,6 +23098,7 @@ func (m *RunParameters_SdkV2) GetPipelineParams(ctx context.Context) (PipelinePa
 func (m *RunParameters_SdkV2) SetPipelineParams(ctx context.Context, v PipelineParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineParams = types.ListValueMust(t, vs)
 }
 
@@ -23126,6 +23407,7 @@ func (m *RunStatus_SdkV2) GetQueueDetails(ctx context.Context) (QueueDetails_Sdk
 func (m *RunStatus_SdkV2) SetQueueDetails(ctx context.Context, v QueueDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["queue_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueueDetails = types.ListValueMust(t, vs)
 }
 
@@ -23152,6 +23434,7 @@ func (m *RunStatus_SdkV2) GetTerminationDetails(ctx context.Context) (Terminatio
 func (m *RunStatus_SdkV2) SetTerminationDetails(ctx context.Context, v TerminationDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["termination_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TerminationDetails = types.ListValueMust(t, vs)
 }
 
@@ -23187,7 +23470,8 @@ type RunTask_SdkV2 struct {
 	CleanupDuration types.Int64 `tfsdk:"cleanup_duration"`
 	// The cluster used for this run. If the run is specified to use a new
 	// cluster, this field is set once the Jobs service has requested a cluster
-	// for the run.
+	// for the run. For serverless runs, cluster and Spark context identifiers
+	// are not returned; `cluster_instance` may be absent or empty.
 	ClusterInstance types.List `tfsdk:"cluster_instance"`
 	// Task level compute configuration.
 	Compute types.List `tfsdk:"compute"`
@@ -23201,7 +23485,8 @@ type RunTask_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -23224,11 +23509,10 @@ type RunTask_SdkV2 struct {
 	// request depending on whether the performance mode is supported by the job
 	// type.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	EffectivePerformanceTarget types.String `tfsdk:"effective_performance_target"`
 	// An optional set of email addresses notified when the task run begins or
 	// completes. The default behavior is to not send any emails.
@@ -24349,6 +24633,7 @@ func (m *RunTask_SdkV2) GetAiFunctionTask(ctx context.Context) (AiFunctionTask_S
 func (m *RunTask_SdkV2) SetAiFunctionTask(ctx context.Context, v AiFunctionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_function_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiFunctionTask = types.ListValueMust(t, vs)
 }
 
@@ -24375,6 +24660,7 @@ func (m *RunTask_SdkV2) GetAiRuntimeTask(ctx context.Context) (AiRuntimeTask_Sdk
 func (m *RunTask_SdkV2) SetAiRuntimeTask(ctx context.Context, v AiRuntimeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_runtime_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiRuntimeTask = types.ListValueMust(t, vs)
 }
 
@@ -24401,6 +24687,7 @@ func (m *RunTask_SdkV2) GetAlertTask(ctx context.Context) (AlertTask_SdkV2, bool
 func (m *RunTask_SdkV2) SetAlertTask(ctx context.Context, v AlertTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertTask = types.ListValueMust(t, vs)
 }
 
@@ -24427,6 +24714,7 @@ func (m *RunTask_SdkV2) GetCleanRoomsNotebookTask(ctx context.Context) (CleanRoo
 func (m *RunTask_SdkV2) SetCleanRoomsNotebookTask(ctx context.Context, v CleanRoomsNotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_rooms_notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoomsNotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -24453,6 +24741,7 @@ func (m *RunTask_SdkV2) GetClusterInstance(ctx context.Context) (ClusterInstance
 func (m *RunTask_SdkV2) SetClusterInstance(ctx context.Context, v ClusterInstance_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cluster_instance"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ClusterInstance = types.ListValueMust(t, vs)
 }
 
@@ -24479,6 +24768,7 @@ func (m *RunTask_SdkV2) GetCompute(ctx context.Context) (Compute_SdkV2, bool) {
 func (m *RunTask_SdkV2) SetCompute(ctx context.Context, v Compute_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -24505,6 +24795,7 @@ func (m *RunTask_SdkV2) GetConditionTask(ctx context.Context) (RunConditionTask_
 func (m *RunTask_SdkV2) SetConditionTask(ctx context.Context, v RunConditionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConditionTask = types.ListValueMust(t, vs)
 }
 
@@ -24531,6 +24822,7 @@ func (m *RunTask_SdkV2) GetDashboardTask(ctx context.Context) (DashboardTask_Sdk
 func (m *RunTask_SdkV2) SetDashboardTask(ctx context.Context, v DashboardTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardTask = types.ListValueMust(t, vs)
 }
 
@@ -24557,6 +24849,7 @@ func (m *RunTask_SdkV2) GetDbtCloudTask(ctx context.Context) (DbtCloudTask_SdkV2
 func (m *RunTask_SdkV2) SetDbtCloudTask(ctx context.Context, v DbtCloudTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_cloud_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtCloudTask = types.ListValueMust(t, vs)
 }
 
@@ -24583,6 +24876,7 @@ func (m *RunTask_SdkV2) GetDbtPlatformTask(ctx context.Context) (DbtPlatformTask
 func (m *RunTask_SdkV2) SetDbtPlatformTask(ctx context.Context, v DbtPlatformTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_platform_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtPlatformTask = types.ListValueMust(t, vs)
 }
 
@@ -24609,6 +24903,7 @@ func (m *RunTask_SdkV2) GetDbtTask(ctx context.Context) (DbtTask_SdkV2, bool) {
 func (m *RunTask_SdkV2) SetDbtTask(ctx context.Context, v DbtTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtTask = types.ListValueMust(t, vs)
 }
 
@@ -24661,6 +24956,7 @@ func (m *RunTask_SdkV2) GetEmailNotifications(ctx context.Context) (JobEmailNoti
 func (m *RunTask_SdkV2) SetEmailNotifications(ctx context.Context, v JobEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -24687,6 +24983,7 @@ func (m *RunTask_SdkV2) GetForEachTask(ctx context.Context) (RunForEachTask_SdkV
 func (m *RunTask_SdkV2) SetForEachTask(ctx context.Context, v RunForEachTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["for_each_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForEachTask = types.ListValueMust(t, vs)
 }
 
@@ -24713,6 +25010,7 @@ func (m *RunTask_SdkV2) GetGenAiComputeTask(ctx context.Context) (GenAiComputeTa
 func (m *RunTask_SdkV2) SetGenAiComputeTask(ctx context.Context, v GenAiComputeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gen_ai_compute_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenAiComputeTask = types.ListValueMust(t, vs)
 }
 
@@ -24739,6 +25037,7 @@ func (m *RunTask_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bool
 func (m *RunTask_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -24791,6 +25090,7 @@ func (m *RunTask_SdkV2) GetNewCluster(ctx context.Context) (compute_tf.ClusterSp
 func (m *RunTask_SdkV2) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewCluster = types.ListValueMust(t, vs)
 }
 
@@ -24817,6 +25117,7 @@ func (m *RunTask_SdkV2) GetNotebookTask(ctx context.Context) (NotebookTask_SdkV2
 func (m *RunTask_SdkV2) SetNotebookTask(ctx context.Context, v NotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -24843,6 +25144,7 @@ func (m *RunTask_SdkV2) GetNotificationSettings(ctx context.Context) (TaskNotifi
 func (m *RunTask_SdkV2) SetNotificationSettings(ctx context.Context, v TaskNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -24869,6 +25171,7 @@ func (m *RunTask_SdkV2) GetPipelineTask(ctx context.Context) (PipelineTask_SdkV2
 func (m *RunTask_SdkV2) SetPipelineTask(ctx context.Context, v PipelineTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineTask = types.ListValueMust(t, vs)
 }
 
@@ -24895,6 +25198,7 @@ func (m *RunTask_SdkV2) GetPowerBiTask(ctx context.Context) (PowerBiTask_SdkV2, 
 func (m *RunTask_SdkV2) SetPowerBiTask(ctx context.Context, v PowerBiTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["power_bi_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PowerBiTask = types.ListValueMust(t, vs)
 }
 
@@ -24921,6 +25225,7 @@ func (m *RunTask_SdkV2) GetPythonOperatorTask(ctx context.Context) (PythonOperat
 func (m *RunTask_SdkV2) SetPythonOperatorTask(ctx context.Context, v PythonOperatorTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_operator_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonOperatorTask = types.ListValueMust(t, vs)
 }
 
@@ -24947,6 +25252,7 @@ func (m *RunTask_SdkV2) GetPythonWheelTask(ctx context.Context) (PythonWheelTask
 func (m *RunTask_SdkV2) SetPythonWheelTask(ctx context.Context, v PythonWheelTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_wheel_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonWheelTask = types.ListValueMust(t, vs)
 }
 
@@ -24973,6 +25279,7 @@ func (m *RunTask_SdkV2) GetResolvedValues(ctx context.Context) (ResolvedValues_S
 func (m *RunTask_SdkV2) SetResolvedValues(ctx context.Context, v ResolvedValues_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["resolved_values"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ResolvedValues = types.ListValueMust(t, vs)
 }
 
@@ -24999,6 +25306,7 @@ func (m *RunTask_SdkV2) GetRunJobTask(ctx context.Context) (RunJobTask_SdkV2, bo
 func (m *RunTask_SdkV2) SetRunJobTask(ctx context.Context, v RunJobTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_job_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunJobTask = types.ListValueMust(t, vs)
 }
 
@@ -25025,6 +25333,7 @@ func (m *RunTask_SdkV2) GetSparkJarTask(ctx context.Context) (SparkJarTask_SdkV2
 func (m *RunTask_SdkV2) SetSparkJarTask(ctx context.Context, v SparkJarTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_jar_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkJarTask = types.ListValueMust(t, vs)
 }
 
@@ -25051,6 +25360,7 @@ func (m *RunTask_SdkV2) GetSparkPythonTask(ctx context.Context) (SparkPythonTask
 func (m *RunTask_SdkV2) SetSparkPythonTask(ctx context.Context, v SparkPythonTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_python_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkPythonTask = types.ListValueMust(t, vs)
 }
 
@@ -25077,6 +25387,7 @@ func (m *RunTask_SdkV2) GetSparkSubmitTask(ctx context.Context) (SparkSubmitTask
 func (m *RunTask_SdkV2) SetSparkSubmitTask(ctx context.Context, v SparkSubmitTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_submit_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkSubmitTask = types.ListValueMust(t, vs)
 }
 
@@ -25103,6 +25414,7 @@ func (m *RunTask_SdkV2) GetSqlTask(ctx context.Context) (SqlTask_SdkV2, bool) {
 func (m *RunTask_SdkV2) SetSqlTask(ctx context.Context, v SqlTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlTask = types.ListValueMust(t, vs)
 }
 
@@ -25129,6 +25441,7 @@ func (m *RunTask_SdkV2) GetState(ctx context.Context) (RunState_SdkV2, bool) {
 func (m *RunTask_SdkV2) SetState(ctx context.Context, v RunState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -25155,6 +25468,7 @@ func (m *RunTask_SdkV2) GetStatus(ctx context.Context) (RunStatus_SdkV2, bool) {
 func (m *RunTask_SdkV2) SetStatus(ctx context.Context, v RunStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -25181,6 +25495,7 @@ func (m *RunTask_SdkV2) GetWebhookNotifications(ctx context.Context) (WebhookNot
 func (m *RunTask_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -25785,6 +26100,10 @@ func (m *SqlAlertOutput_SdkV2) SetSqlStatements(ctx context.Context, v []SqlStat
 }
 
 type SqlConditionConfiguration_SdkV2 struct {
+	// A SQL file to evaluate as the trigger condition. The file is read at
+	// every evaluation, as the job's run-as identity, and must contain exactly
+	// one SQL statement. Exactly one of `sql_query_id` or `file` must be set.
+	File types.List `tfsdk:"file"`
 	// The ID of the SQL query to evaluate as the trigger condition. Exactly one
 	// of `sql_query_id` or `file` must be set.
 	SqlQueryId types.String `tfsdk:"sql_query_id"`
@@ -25801,12 +26120,31 @@ type SqlConditionConfiguration_SdkV2 struct {
 }
 
 func (to *SqlConditionConfiguration_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionConfiguration_SdkV2) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				// Recursively sync the fields of File
+				toFile.SyncFieldsDuringCreateOrUpdate(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (to *SqlConditionConfiguration_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SqlConditionConfiguration_SdkV2) {
+	if !from.File.IsNull() && !from.File.IsUnknown() {
+		if toFile, ok := to.GetFile(ctx); ok {
+			if fromFile, ok := from.GetFile(ctx); ok {
+				toFile.SyncFieldsDuringRead(ctx, fromFile)
+				to.SetFile(ctx, toFile)
+			}
+		}
+	}
 }
 
 func (m SqlConditionConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["file"] = attrs["file"].SetOptional()
+	attrs["file"] = attrs["file"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["sql_query_id"] = attrs["sql_query_id"].SetOptional()
 	attrs["trigger_mode"] = attrs["trigger_mode"].SetOptional()
 	attrs["warehouse_id"] = attrs["warehouse_id"].SetRequired()
@@ -25822,7 +26160,9 @@ func (m SqlConditionConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[str
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m SqlConditionConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"file": reflect.TypeFor[SqlConditionFile_SdkV2](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -25832,6 +26172,7 @@ func (m SqlConditionConfiguration_SdkV2) ToObjectValue(ctx context.Context) base
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"file":         m.File,
 			"sql_query_id": m.SqlQueryId,
 			"trigger_mode": m.TriggerMode,
 			"warehouse_id": m.WarehouseId,
@@ -25842,9 +26183,99 @@ func (m SqlConditionConfiguration_SdkV2) ToObjectValue(ctx context.Context) base
 func (m SqlConditionConfiguration_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"file": basetypes.ListType{
+				ElemType: SqlConditionFile_SdkV2{}.Type(ctx),
+			},
 			"sql_query_id": types.StringType,
 			"trigger_mode": types.StringType,
 			"warehouse_id": types.StringType,
+		},
+	}
+}
+
+// GetFile returns the value of the File field in SqlConditionConfiguration_SdkV2 as
+// a SqlConditionFile_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *SqlConditionConfiguration_SdkV2) GetFile(ctx context.Context) (SqlConditionFile_SdkV2, bool) {
+	var e SqlConditionFile_SdkV2
+	if m.File.IsNull() || m.File.IsUnknown() {
+		return e, false
+	}
+	var v []SqlConditionFile_SdkV2
+	d := m.File.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFile sets the value of the File field in SqlConditionConfiguration_SdkV2.
+func (m *SqlConditionConfiguration_SdkV2) SetFile(ctx context.Context, v SqlConditionFile_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.File = types.ListValueMust(t, vs)
+}
+
+// A SQL file used as a trigger condition.
+type SqlConditionFile_SdkV2 struct {
+	// Absolute path of the SQL file in the workspace, for example
+	// `/Workspace/Users/someone@example.com/conditions/orders_ready.sql`. The
+	// path must start with `/Workspace/`.
+	Path types.String `tfsdk:"path"`
+	// Where the SQL file is stored. Only `WORKSPACE` is supported. When unset,
+	// `WORKSPACE` is used.
+	//
+	// * `WORKSPACE`: SQL file is located in the Databricks workspace. * `GIT`:
+	// Not supported for SQL conditions.
+	Source types.String `tfsdk:"source"`
+}
+
+func (to *SqlConditionFile_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from SqlConditionFile_SdkV2) {
+}
+
+func (to *SqlConditionFile_SdkV2) SyncFieldsDuringRead(ctx context.Context, from SqlConditionFile_SdkV2) {
+}
+
+func (m SqlConditionFile_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["path"] = attrs["path"].SetRequired()
+	attrs["source"] = attrs["source"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in SqlConditionFile.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m SqlConditionFile_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, SqlConditionFile_SdkV2
+// only implements ToObjectValue() and Type().
+func (m SqlConditionFile_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"path":   m.Path,
+			"source": m.Source,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m SqlConditionFile_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"path":   types.StringType,
+			"source": types.StringType,
 		},
 	}
 }
@@ -26218,6 +26649,7 @@ func (m *SqlDashboardWidgetOutput_SdkV2) GetError(ctx context.Context) (SqlOutpu
 func (m *SqlDashboardWidgetOutput_SdkV2) SetError(ctx context.Context, v SqlOutputError_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -26392,6 +26824,7 @@ func (m *SqlOutput_SdkV2) GetAlertOutput(ctx context.Context) (SqlAlertOutput_Sd
 func (m *SqlOutput_SdkV2) SetAlertOutput(ctx context.Context, v SqlAlertOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertOutput = types.ListValueMust(t, vs)
 }
 
@@ -26418,6 +26851,7 @@ func (m *SqlOutput_SdkV2) GetDashboardOutput(ctx context.Context) (SqlDashboardO
 func (m *SqlOutput_SdkV2) SetDashboardOutput(ctx context.Context, v SqlDashboardOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardOutput = types.ListValueMust(t, vs)
 }
 
@@ -26444,6 +26878,7 @@ func (m *SqlOutput_SdkV2) GetFileOutput(ctx context.Context) (SqlTaskSqlFileOutp
 func (m *SqlOutput_SdkV2) SetFileOutput(ctx context.Context, v SqlTaskSqlFileOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileOutput = types.ListValueMust(t, vs)
 }
 
@@ -26470,6 +26905,7 @@ func (m *SqlOutput_SdkV2) GetQueryOutput(ctx context.Context) (SqlQueryOutput_Sd
 func (m *SqlOutput_SdkV2) SetQueryOutput(ctx context.Context, v SqlQueryOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_output"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryOutput = types.ListValueMust(t, vs)
 }
 
@@ -27308,6 +27744,7 @@ func (m *SqlTask_SdkV2) GetAlert(ctx context.Context) (SqlTaskAlert_SdkV2, bool)
 func (m *SqlTask_SdkV2) SetAlert(ctx context.Context, v SqlTaskAlert_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -27334,6 +27771,7 @@ func (m *SqlTask_SdkV2) GetDashboard(ctx context.Context) (SqlTaskDashboard_SdkV
 func (m *SqlTask_SdkV2) SetDashboard(ctx context.Context, v SqlTaskDashboard_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Dashboard = types.ListValueMust(t, vs)
 }
 
@@ -27360,6 +27798,7 @@ func (m *SqlTask_SdkV2) GetFile(ctx context.Context) (SqlTaskFile_SdkV2, bool) {
 func (m *SqlTask_SdkV2) SetFile(ctx context.Context, v SqlTaskFile_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.File = types.ListValueMust(t, vs)
 }
 
@@ -27412,6 +27851,7 @@ func (m *SqlTask_SdkV2) GetQuery(ctx context.Context) (SqlTaskQuery_SdkV2, bool)
 func (m *SqlTask_SdkV2) SetQuery(ctx context.Context, v SqlTaskQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -27928,6 +28368,7 @@ func (m *SqlTaskSqlFileOutput_SdkV2) GetQueryResult(ctx context.Context) (SqlSta
 func (m *SqlTaskSqlFileOutput_SdkV2) SetQueryResult(ctx context.Context, v SqlStatementQueryResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryResult = types.ListValueMust(t, vs)
 }
 
@@ -28022,8 +28463,7 @@ type SubmitRun_SdkV2 struct {
 	// If not specified, the run will be not be attributed to any budget policy.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// The window the run aims to finish within, in hours, for a Cost-optimized
-	// serverless run. Required only when `performance_target` is
-	// `COST_OPTIMIZED`. Must be one of the supported values: `NO_FLEXIBILITY`,
+	// serverless run. Must be one of the supported values: `NO_FLEXIBILITY`,
 	// `4h`, `12h`, `24h`, `72h`. `NO_FLEXIBILITY` means the run uses the
 	// default cost-optimized performance level without additional cost-saving
 	// optimizations.
@@ -28075,11 +28515,10 @@ type SubmitRun_SdkV2 struct {
 	// performance target does not apply to tasks that run on Serverless GPU
 	// compute.
 	//
-	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast startup and execution times
-	// through rapid scaling and optimized cluster performance. * `STANDARD`:
-	// Enables cost-efficient execution of serverless workloads. *
-	// `COST_OPTIMIZED`: Enables lower job costs by optimizing compute for your
-	// selected target duration time. Must provide a duration target.
+	// * `PERFORMANCE_OPTIMIZED`: Prioritizes fast compute startup and execution
+	// times. * `STANDARD`: Starts in a few minutes with standard execution
+	// times. * `COST_OPTIMIZED`: Prioritizes the lowest cost. Startup and
+	// execution times are longer and can vary.
 	PerformanceTarget types.String `tfsdk:"performance_target"`
 	// The queue settings of the one-time run.
 	Queue types.List `tfsdk:"queue"`
@@ -28573,6 +29012,7 @@ func (m *SubmitRun_SdkV2) GetEmailNotifications(ctx context.Context) (JobEmailNo
 func (m *SubmitRun_SdkV2) SetEmailNotifications(ctx context.Context, v JobEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -28651,6 +29091,7 @@ func (m *SubmitRun_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bo
 func (m *SubmitRun_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -28677,6 +29118,7 @@ func (m *SubmitRun_SdkV2) GetHealth(ctx context.Context) (JobsHealthRules_SdkV2,
 func (m *SubmitRun_SdkV2) SetHealth(ctx context.Context, v JobsHealthRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -28703,6 +29145,7 @@ func (m *SubmitRun_SdkV2) GetNotificationSettings(ctx context.Context) (JobNotif
 func (m *SubmitRun_SdkV2) SetNotificationSettings(ctx context.Context, v JobNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -28729,6 +29172,7 @@ func (m *SubmitRun_SdkV2) GetQueue(ctx context.Context) (QueueSettings_SdkV2, bo
 func (m *SubmitRun_SdkV2) SetQueue(ctx context.Context, v QueueSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["queue"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Queue = types.ListValueMust(t, vs)
 }
 
@@ -28755,6 +29199,7 @@ func (m *SubmitRun_SdkV2) GetRunAs(ctx context.Context) (JobRunAs_SdkV2, bool) {
 func (m *SubmitRun_SdkV2) SetRunAs(ctx context.Context, v JobRunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -28807,6 +29252,7 @@ func (m *SubmitRun_SdkV2) GetWebhookNotifications(ctx context.Context) (WebhookN
 func (m *SubmitRun_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -28886,7 +29332,8 @@ type SubmitTask_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -29841,6 +30288,7 @@ func (m *SubmitTask_SdkV2) GetAiFunctionTask(ctx context.Context) (AiFunctionTas
 func (m *SubmitTask_SdkV2) SetAiFunctionTask(ctx context.Context, v AiFunctionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_function_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiFunctionTask = types.ListValueMust(t, vs)
 }
 
@@ -29867,6 +30315,7 @@ func (m *SubmitTask_SdkV2) GetAiRuntimeTask(ctx context.Context) (AiRuntimeTask_
 func (m *SubmitTask_SdkV2) SetAiRuntimeTask(ctx context.Context, v AiRuntimeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_runtime_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiRuntimeTask = types.ListValueMust(t, vs)
 }
 
@@ -29893,6 +30342,7 @@ func (m *SubmitTask_SdkV2) GetAlertTask(ctx context.Context) (AlertTask_SdkV2, b
 func (m *SubmitTask_SdkV2) SetAlertTask(ctx context.Context, v AlertTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertTask = types.ListValueMust(t, vs)
 }
 
@@ -29919,6 +30369,7 @@ func (m *SubmitTask_SdkV2) GetCleanRoomsNotebookTask(ctx context.Context) (Clean
 func (m *SubmitTask_SdkV2) SetCleanRoomsNotebookTask(ctx context.Context, v CleanRoomsNotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_rooms_notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoomsNotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -29945,6 +30396,7 @@ func (m *SubmitTask_SdkV2) GetCompute(ctx context.Context) (Compute_SdkV2, bool)
 func (m *SubmitTask_SdkV2) SetCompute(ctx context.Context, v Compute_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -29971,6 +30423,7 @@ func (m *SubmitTask_SdkV2) GetConditionTask(ctx context.Context) (ConditionTask_
 func (m *SubmitTask_SdkV2) SetConditionTask(ctx context.Context, v ConditionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConditionTask = types.ListValueMust(t, vs)
 }
 
@@ -29997,6 +30450,7 @@ func (m *SubmitTask_SdkV2) GetDashboardTask(ctx context.Context) (DashboardTask_
 func (m *SubmitTask_SdkV2) SetDashboardTask(ctx context.Context, v DashboardTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardTask = types.ListValueMust(t, vs)
 }
 
@@ -30023,6 +30477,7 @@ func (m *SubmitTask_SdkV2) GetDbtCloudTask(ctx context.Context) (DbtCloudTask_Sd
 func (m *SubmitTask_SdkV2) SetDbtCloudTask(ctx context.Context, v DbtCloudTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_cloud_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtCloudTask = types.ListValueMust(t, vs)
 }
 
@@ -30049,6 +30504,7 @@ func (m *SubmitTask_SdkV2) GetDbtPlatformTask(ctx context.Context) (DbtPlatformT
 func (m *SubmitTask_SdkV2) SetDbtPlatformTask(ctx context.Context, v DbtPlatformTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_platform_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtPlatformTask = types.ListValueMust(t, vs)
 }
 
@@ -30075,6 +30531,7 @@ func (m *SubmitTask_SdkV2) GetDbtTask(ctx context.Context) (DbtTask_SdkV2, bool)
 func (m *SubmitTask_SdkV2) SetDbtTask(ctx context.Context, v DbtTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtTask = types.ListValueMust(t, vs)
 }
 
@@ -30127,6 +30584,7 @@ func (m *SubmitTask_SdkV2) GetEmailNotifications(ctx context.Context) (JobEmailN
 func (m *SubmitTask_SdkV2) SetEmailNotifications(ctx context.Context, v JobEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -30153,6 +30611,7 @@ func (m *SubmitTask_SdkV2) GetForEachTask(ctx context.Context) (ForEachTask_SdkV
 func (m *SubmitTask_SdkV2) SetForEachTask(ctx context.Context, v ForEachTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["for_each_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForEachTask = types.ListValueMust(t, vs)
 }
 
@@ -30179,6 +30638,7 @@ func (m *SubmitTask_SdkV2) GetGenAiComputeTask(ctx context.Context) (GenAiComput
 func (m *SubmitTask_SdkV2) SetGenAiComputeTask(ctx context.Context, v GenAiComputeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gen_ai_compute_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenAiComputeTask = types.ListValueMust(t, vs)
 }
 
@@ -30205,6 +30665,7 @@ func (m *SubmitTask_SdkV2) GetHealth(ctx context.Context) (JobsHealthRules_SdkV2
 func (m *SubmitTask_SdkV2) SetHealth(ctx context.Context, v JobsHealthRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -30257,6 +30718,7 @@ func (m *SubmitTask_SdkV2) GetNewCluster(ctx context.Context) (compute_tf.Cluste
 func (m *SubmitTask_SdkV2) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewCluster = types.ListValueMust(t, vs)
 }
 
@@ -30283,6 +30745,7 @@ func (m *SubmitTask_SdkV2) GetNotebookTask(ctx context.Context) (NotebookTask_Sd
 func (m *SubmitTask_SdkV2) SetNotebookTask(ctx context.Context, v NotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -30309,6 +30772,7 @@ func (m *SubmitTask_SdkV2) GetNotificationSettings(ctx context.Context) (TaskNot
 func (m *SubmitTask_SdkV2) SetNotificationSettings(ctx context.Context, v TaskNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -30335,6 +30799,7 @@ func (m *SubmitTask_SdkV2) GetPipelineTask(ctx context.Context) (PipelineTask_Sd
 func (m *SubmitTask_SdkV2) SetPipelineTask(ctx context.Context, v PipelineTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineTask = types.ListValueMust(t, vs)
 }
 
@@ -30361,6 +30826,7 @@ func (m *SubmitTask_SdkV2) GetPowerBiTask(ctx context.Context) (PowerBiTask_SdkV
 func (m *SubmitTask_SdkV2) SetPowerBiTask(ctx context.Context, v PowerBiTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["power_bi_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PowerBiTask = types.ListValueMust(t, vs)
 }
 
@@ -30387,6 +30853,7 @@ func (m *SubmitTask_SdkV2) GetPythonOperatorTask(ctx context.Context) (PythonOpe
 func (m *SubmitTask_SdkV2) SetPythonOperatorTask(ctx context.Context, v PythonOperatorTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_operator_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonOperatorTask = types.ListValueMust(t, vs)
 }
 
@@ -30413,6 +30880,7 @@ func (m *SubmitTask_SdkV2) GetPythonWheelTask(ctx context.Context) (PythonWheelT
 func (m *SubmitTask_SdkV2) SetPythonWheelTask(ctx context.Context, v PythonWheelTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_wheel_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonWheelTask = types.ListValueMust(t, vs)
 }
 
@@ -30439,6 +30907,7 @@ func (m *SubmitTask_SdkV2) GetRunJobTask(ctx context.Context) (RunJobTask_SdkV2,
 func (m *SubmitTask_SdkV2) SetRunJobTask(ctx context.Context, v RunJobTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_job_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunJobTask = types.ListValueMust(t, vs)
 }
 
@@ -30465,6 +30934,7 @@ func (m *SubmitTask_SdkV2) GetSparkJarTask(ctx context.Context) (SparkJarTask_Sd
 func (m *SubmitTask_SdkV2) SetSparkJarTask(ctx context.Context, v SparkJarTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_jar_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkJarTask = types.ListValueMust(t, vs)
 }
 
@@ -30491,6 +30961,7 @@ func (m *SubmitTask_SdkV2) GetSparkPythonTask(ctx context.Context) (SparkPythonT
 func (m *SubmitTask_SdkV2) SetSparkPythonTask(ctx context.Context, v SparkPythonTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_python_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkPythonTask = types.ListValueMust(t, vs)
 }
 
@@ -30517,6 +30988,7 @@ func (m *SubmitTask_SdkV2) GetSparkSubmitTask(ctx context.Context) (SparkSubmitT
 func (m *SubmitTask_SdkV2) SetSparkSubmitTask(ctx context.Context, v SparkSubmitTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_submit_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkSubmitTask = types.ListValueMust(t, vs)
 }
 
@@ -30543,6 +31015,7 @@ func (m *SubmitTask_SdkV2) GetSqlTask(ctx context.Context) (SqlTask_SdkV2, bool)
 func (m *SubmitTask_SdkV2) SetSqlTask(ctx context.Context, v SqlTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlTask = types.ListValueMust(t, vs)
 }
 
@@ -30569,6 +31042,7 @@ func (m *SubmitTask_SdkV2) GetWebhookNotifications(ctx context.Context) (Webhook
 func (m *SubmitTask_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -30725,6 +31199,7 @@ func (m *Subscription_SdkV2) GetAttachment(ctx context.Context) (SubscriptionAtt
 func (m *Subscription_SdkV2) SetAttachment(ctx context.Context, v SubscriptionAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Attachment = types.ListValueMust(t, vs)
 }
 
@@ -30880,6 +31355,7 @@ func (m *SubscriptionAttachment_SdkV2) GetDataAttachment(ctx context.Context) (S
 func (m *SubscriptionAttachment_SdkV2) SetDataAttachment(ctx context.Context, v SubscriptionAttachmentDataAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataAttachment = types.ListValueMust(t, vs)
 }
 
@@ -30906,6 +31382,7 @@ func (m *SubscriptionAttachment_SdkV2) GetPageAttachment(ctx context.Context) (S
 func (m *SubscriptionAttachment_SdkV2) SetPageAttachment(ctx context.Context, v SubscriptionAttachmentPageAttachment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["page_attachment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PageAttachment = types.ListValueMust(t, vs)
 }
 
@@ -31551,7 +32028,8 @@ type Task_SdkV2 struct {
 	// Task type for dbt cloud, deprecated in favor of the new name
 	// dbt_platform_task
 	DbtCloudTask types.List `tfsdk:"dbt_cloud_task"`
-
+	// The task triggers a dbt platform job when the `dbt_platform_task` field
+	// is present.
 	DbtPlatformTask types.List `tfsdk:"dbt_platform_task"`
 	// The task runs one or more dbt commands when the `dbt_task` field is
 	// present. The dbt task requires both Databricks SQL and the ability to use
@@ -32507,6 +32985,7 @@ func (m *Task_SdkV2) GetAiFunctionTask(ctx context.Context) (AiFunctionTask_SdkV
 func (m *Task_SdkV2) SetAiFunctionTask(ctx context.Context, v AiFunctionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_function_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiFunctionTask = types.ListValueMust(t, vs)
 }
 
@@ -32533,6 +33012,7 @@ func (m *Task_SdkV2) GetAiRuntimeTask(ctx context.Context) (AiRuntimeTask_SdkV2,
 func (m *Task_SdkV2) SetAiRuntimeTask(ctx context.Context, v AiRuntimeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ai_runtime_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AiRuntimeTask = types.ListValueMust(t, vs)
 }
 
@@ -32559,6 +33039,7 @@ func (m *Task_SdkV2) GetAlertTask(ctx context.Context) (AlertTask_SdkV2, bool) {
 func (m *Task_SdkV2) SetAlertTask(ctx context.Context, v AlertTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AlertTask = types.ListValueMust(t, vs)
 }
 
@@ -32585,6 +33066,7 @@ func (m *Task_SdkV2) GetCleanRoomsNotebookTask(ctx context.Context) (CleanRoomsN
 func (m *Task_SdkV2) SetCleanRoomsNotebookTask(ctx context.Context, v CleanRoomsNotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["clean_rooms_notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CleanRoomsNotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -32611,6 +33093,7 @@ func (m *Task_SdkV2) GetCompute(ctx context.Context) (Compute_SdkV2, bool) {
 func (m *Task_SdkV2) SetCompute(ctx context.Context, v Compute_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Compute = types.ListValueMust(t, vs)
 }
 
@@ -32637,6 +33120,7 @@ func (m *Task_SdkV2) GetConditionTask(ctx context.Context) (ConditionTask_SdkV2,
 func (m *Task_SdkV2) SetConditionTask(ctx context.Context, v ConditionTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConditionTask = types.ListValueMust(t, vs)
 }
 
@@ -32663,6 +33147,7 @@ func (m *Task_SdkV2) GetDashboardTask(ctx context.Context) (DashboardTask_SdkV2,
 func (m *Task_SdkV2) SetDashboardTask(ctx context.Context, v DashboardTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardTask = types.ListValueMust(t, vs)
 }
 
@@ -32689,6 +33174,7 @@ func (m *Task_SdkV2) GetDbtCloudTask(ctx context.Context) (DbtCloudTask_SdkV2, b
 func (m *Task_SdkV2) SetDbtCloudTask(ctx context.Context, v DbtCloudTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_cloud_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtCloudTask = types.ListValueMust(t, vs)
 }
 
@@ -32715,6 +33201,7 @@ func (m *Task_SdkV2) GetDbtPlatformTask(ctx context.Context) (DbtPlatformTask_Sd
 func (m *Task_SdkV2) SetDbtPlatformTask(ctx context.Context, v DbtPlatformTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_platform_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtPlatformTask = types.ListValueMust(t, vs)
 }
 
@@ -32741,6 +33228,7 @@ func (m *Task_SdkV2) GetDbtTask(ctx context.Context) (DbtTask_SdkV2, bool) {
 func (m *Task_SdkV2) SetDbtTask(ctx context.Context, v DbtTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dbt_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DbtTask = types.ListValueMust(t, vs)
 }
 
@@ -32793,6 +33281,7 @@ func (m *Task_SdkV2) GetEmailNotifications(ctx context.Context) (TaskEmailNotifi
 func (m *Task_SdkV2) SetEmailNotifications(ctx context.Context, v TaskEmailNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EmailNotifications = types.ListValueMust(t, vs)
 }
 
@@ -32819,6 +33308,7 @@ func (m *Task_SdkV2) GetForEachTask(ctx context.Context) (ForEachTask_SdkV2, boo
 func (m *Task_SdkV2) SetForEachTask(ctx context.Context, v ForEachTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["for_each_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ForEachTask = types.ListValueMust(t, vs)
 }
 
@@ -32845,6 +33335,7 @@ func (m *Task_SdkV2) GetGenAiComputeTask(ctx context.Context) (GenAiComputeTask_
 func (m *Task_SdkV2) SetGenAiComputeTask(ctx context.Context, v GenAiComputeTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gen_ai_compute_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenAiComputeTask = types.ListValueMust(t, vs)
 }
 
@@ -32871,6 +33362,7 @@ func (m *Task_SdkV2) GetHealth(ctx context.Context) (JobsHealthRules_SdkV2, bool
 func (m *Task_SdkV2) SetHealth(ctx context.Context, v JobsHealthRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -32923,6 +33415,7 @@ func (m *Task_SdkV2) GetNewCluster(ctx context.Context) (compute_tf.ClusterSpec_
 func (m *Task_SdkV2) SetNewCluster(ctx context.Context, v compute_tf.ClusterSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_cluster"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewCluster = types.ListValueMust(t, vs)
 }
 
@@ -32949,6 +33442,7 @@ func (m *Task_SdkV2) GetNotebookTask(ctx context.Context) (NotebookTask_SdkV2, b
 func (m *Task_SdkV2) SetNotebookTask(ctx context.Context, v NotebookTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notebook_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotebookTask = types.ListValueMust(t, vs)
 }
 
@@ -32975,6 +33469,7 @@ func (m *Task_SdkV2) GetNotificationSettings(ctx context.Context) (TaskNotificat
 func (m *Task_SdkV2) SetNotificationSettings(ctx context.Context, v TaskNotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -33001,6 +33496,7 @@ func (m *Task_SdkV2) GetPipelineTask(ctx context.Context) (PipelineTask_SdkV2, b
 func (m *Task_SdkV2) SetPipelineTask(ctx context.Context, v PipelineTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pipeline_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PipelineTask = types.ListValueMust(t, vs)
 }
 
@@ -33027,6 +33523,7 @@ func (m *Task_SdkV2) GetPowerBiTask(ctx context.Context) (PowerBiTask_SdkV2, boo
 func (m *Task_SdkV2) SetPowerBiTask(ctx context.Context, v PowerBiTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["power_bi_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PowerBiTask = types.ListValueMust(t, vs)
 }
 
@@ -33053,6 +33550,7 @@ func (m *Task_SdkV2) GetPythonOperatorTask(ctx context.Context) (PythonOperatorT
 func (m *Task_SdkV2) SetPythonOperatorTask(ctx context.Context, v PythonOperatorTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_operator_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonOperatorTask = types.ListValueMust(t, vs)
 }
 
@@ -33079,6 +33577,7 @@ func (m *Task_SdkV2) GetPythonWheelTask(ctx context.Context) (PythonWheelTask_Sd
 func (m *Task_SdkV2) SetPythonWheelTask(ctx context.Context, v PythonWheelTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["python_wheel_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PythonWheelTask = types.ListValueMust(t, vs)
 }
 
@@ -33105,6 +33604,7 @@ func (m *Task_SdkV2) GetRunJobTask(ctx context.Context) (RunJobTask_SdkV2, bool)
 func (m *Task_SdkV2) SetRunJobTask(ctx context.Context, v RunJobTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_job_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunJobTask = types.ListValueMust(t, vs)
 }
 
@@ -33131,6 +33631,7 @@ func (m *Task_SdkV2) GetSparkJarTask(ctx context.Context) (SparkJarTask_SdkV2, b
 func (m *Task_SdkV2) SetSparkJarTask(ctx context.Context, v SparkJarTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_jar_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkJarTask = types.ListValueMust(t, vs)
 }
 
@@ -33157,6 +33658,7 @@ func (m *Task_SdkV2) GetSparkPythonTask(ctx context.Context) (SparkPythonTask_Sd
 func (m *Task_SdkV2) SetSparkPythonTask(ctx context.Context, v SparkPythonTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_python_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkPythonTask = types.ListValueMust(t, vs)
 }
 
@@ -33183,6 +33685,7 @@ func (m *Task_SdkV2) GetSparkSubmitTask(ctx context.Context) (SparkSubmitTask_Sd
 func (m *Task_SdkV2) SetSparkSubmitTask(ctx context.Context, v SparkSubmitTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spark_submit_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SparkSubmitTask = types.ListValueMust(t, vs)
 }
 
@@ -33209,6 +33712,7 @@ func (m *Task_SdkV2) GetSqlTask(ctx context.Context) (SqlTask_SdkV2, bool) {
 func (m *Task_SdkV2) SetSqlTask(ctx context.Context, v SqlTask_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_task"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlTask = types.ListValueMust(t, vs)
 }
 
@@ -33235,6 +33739,7 @@ func (m *Task_SdkV2) GetWebhookNotifications(ctx context.Context) (WebhookNotifi
 func (m *Task_SdkV2) SetWebhookNotifications(ctx context.Context, v WebhookNotifications_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["webhook_notifications"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WebhookNotifications = types.ListValueMust(t, vs)
 }
 
@@ -33821,6 +34326,8 @@ type TriggerConfiguration_SdkV2 struct {
 	JobCompletion types.List `tfsdk:"job_completion"`
 	// Model trigger configuration.
 	Model types.List `tfsdk:"model"`
+	// Overrides applied to runs started by this trigger.
+	Overrides types.List `tfsdk:"overrides"`
 	// Whether this trigger is paused. Defaults to UNPAUSED when unset; the
 	// server always returns an explicit value on read.
 	PauseStatus types.String `tfsdk:"pause_status"`
@@ -33869,6 +34376,15 @@ func (to *TriggerConfiguration_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context
 				// Recursively sync the fields of Model
 				toModel.SyncFieldsDuringCreateOrUpdate(ctx, fromModel)
 				to.SetModel(ctx, toModel)
+			}
+		}
+	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				// Recursively sync the fields of Overrides
+				toOverrides.SyncFieldsDuringCreateOrUpdate(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
 			}
 		}
 	}
@@ -33943,6 +34459,14 @@ func (to *TriggerConfiguration_SdkV2) SyncFieldsDuringRead(ctx context.Context, 
 			}
 		}
 	}
+	if !from.Overrides.IsNull() && !from.Overrides.IsUnknown() {
+		if toOverrides, ok := to.GetOverrides(ctx); ok {
+			if fromOverrides, ok := from.GetOverrides(ctx); ok {
+				toOverrides.SyncFieldsDuringRead(ctx, fromOverrides)
+				to.SetOverrides(ctx, toOverrides)
+			}
+		}
+	}
 	if !from.Periodic.IsNull() && !from.Periodic.IsUnknown() {
 		if toPeriodic, ok := to.GetPeriodic(ctx); ok {
 			if fromPeriodic, ok := from.GetPeriodic(ctx); ok {
@@ -33986,6 +34510,8 @@ func (m TriggerConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 	attrs["job_completion"] = attrs["job_completion"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["model"] = attrs["model"].SetOptional()
 	attrs["model"] = attrs["model"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["overrides"] = attrs["overrides"].SetOptional()
+	attrs["overrides"] = attrs["overrides"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["pause_status"] = attrs["pause_status"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].SetOptional()
 	attrs["periodic"] = attrs["periodic"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
@@ -34012,6 +34538,7 @@ func (m TriggerConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) ma
 		"file_arrival":   reflect.TypeFor[FileArrivalTriggerConfiguration_SdkV2](),
 		"job_completion": reflect.TypeFor[JobCompletionTriggerConfiguration_SdkV2](),
 		"model":          reflect.TypeFor[ModelTriggerConfiguration_SdkV2](),
+		"overrides":      reflect.TypeFor[TriggerConfigurationOverrides_SdkV2](),
 		"periodic":       reflect.TypeFor[PeriodicTriggerConfiguration_SdkV2](),
 		"schedule":       reflect.TypeFor[CronTriggerConfiguration_SdkV2](),
 		"sql_condition":  reflect.TypeFor[SqlConditionConfiguration_SdkV2](),
@@ -34030,6 +34557,7 @@ func (m TriggerConfiguration_SdkV2) ToObjectValue(ctx context.Context) basetypes
 			"file_arrival":   m.FileArrival,
 			"job_completion": m.JobCompletion,
 			"model":          m.Model,
+			"overrides":      m.Overrides,
 			"pause_status":   m.PauseStatus,
 			"periodic":       m.Periodic,
 			"schedule":       m.Schedule,
@@ -34053,6 +34581,9 @@ func (m TriggerConfiguration_SdkV2) Type(ctx context.Context) attr.Type {
 			},
 			"model": basetypes.ListType{
 				ElemType: ModelTriggerConfiguration_SdkV2{}.Type(ctx),
+			},
+			"overrides": basetypes.ListType{
+				ElemType: TriggerConfigurationOverrides_SdkV2{}.Type(ctx),
 			},
 			"pause_status": types.StringType,
 			"periodic": basetypes.ListType{
@@ -34094,6 +34625,7 @@ func (m *TriggerConfiguration_SdkV2) GetContinuous(ctx context.Context) (Continu
 func (m *TriggerConfiguration_SdkV2) SetContinuous(ctx context.Context, v ContinuousTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["continuous"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Continuous = types.ListValueMust(t, vs)
 }
 
@@ -34120,6 +34652,7 @@ func (m *TriggerConfiguration_SdkV2) GetFileArrival(ctx context.Context) (FileAr
 func (m *TriggerConfiguration_SdkV2) SetFileArrival(ctx context.Context, v FileArrivalTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_arrival"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileArrival = types.ListValueMust(t, vs)
 }
 
@@ -34146,6 +34679,7 @@ func (m *TriggerConfiguration_SdkV2) GetJobCompletion(ctx context.Context) (JobC
 func (m *TriggerConfiguration_SdkV2) SetJobCompletion(ctx context.Context, v JobCompletionTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_completion"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobCompletion = types.ListValueMust(t, vs)
 }
 
@@ -34172,7 +34706,35 @@ func (m *TriggerConfiguration_SdkV2) GetModel(ctx context.Context) (ModelTrigger
 func (m *TriggerConfiguration_SdkV2) SetModel(ctx context.Context, v ModelTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Model = types.ListValueMust(t, vs)
+}
+
+// GetOverrides returns the value of the Overrides field in TriggerConfiguration_SdkV2 as
+// a TriggerConfigurationOverrides_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfiguration_SdkV2) GetOverrides(ctx context.Context) (TriggerConfigurationOverrides_SdkV2, bool) {
+	var e TriggerConfigurationOverrides_SdkV2
+	if m.Overrides.IsNull() || m.Overrides.IsUnknown() {
+		return e, false
+	}
+	var v []TriggerConfigurationOverrides_SdkV2
+	d := m.Overrides.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetOverrides sets the value of the Overrides field in TriggerConfiguration_SdkV2.
+func (m *TriggerConfiguration_SdkV2) SetOverrides(ctx context.Context, v TriggerConfigurationOverrides_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["overrides"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Overrides = types.ListValueMust(t, vs)
 }
 
 // GetPeriodic returns the value of the Periodic field in TriggerConfiguration_SdkV2 as
@@ -34198,6 +34760,7 @@ func (m *TriggerConfiguration_SdkV2) GetPeriodic(ctx context.Context) (PeriodicT
 func (m *TriggerConfiguration_SdkV2) SetPeriodic(ctx context.Context, v PeriodicTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["periodic"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Periodic = types.ListValueMust(t, vs)
 }
 
@@ -34224,6 +34787,7 @@ func (m *TriggerConfiguration_SdkV2) GetSchedule(ctx context.Context) (CronTrigg
 func (m *TriggerConfiguration_SdkV2) SetSchedule(ctx context.Context, v CronTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -34250,6 +34814,7 @@ func (m *TriggerConfiguration_SdkV2) GetSqlCondition(ctx context.Context) (SqlCo
 func (m *TriggerConfiguration_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -34276,7 +34841,101 @@ func (m *TriggerConfiguration_SdkV2) GetTableUpdate(ctx context.Context) (TableU
 func (m *TriggerConfiguration_SdkV2) SetTableUpdate(ctx context.Context, v TableUpdateTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_update"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableUpdate = types.ListValueMust(t, vs)
+}
+
+// Settings that override job defaults for runs started by this trigger.
+type TriggerConfigurationOverrides_SdkV2 struct {
+	// Job parameter values keyed by name. Keys must be defined on the job.
+	// Omitted parameters inherit their job defaults. Values support the dynamic
+	// value references available for this trigger type.
+	JobParameters types.Map `tfsdk:"job_parameters"`
+}
+
+func (to *TriggerConfigurationOverrides_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TriggerConfigurationOverrides_SdkV2) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (to *TriggerConfigurationOverrides_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TriggerConfigurationOverrides_SdkV2) {
+	if !from.JobParameters.IsNull() && !from.JobParameters.IsUnknown() && to.JobParameters.IsNull() && len(from.JobParameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for JobParameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.JobParameters = from.JobParameters
+	}
+}
+
+func (m TriggerConfigurationOverrides_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["job_parameters"] = attrs["job_parameters"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TriggerConfigurationOverrides.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TriggerConfigurationOverrides_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"job_parameters": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TriggerConfigurationOverrides_SdkV2
+// only implements ToObjectValue() and Type().
+func (m TriggerConfigurationOverrides_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"job_parameters": m.JobParameters,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TriggerConfigurationOverrides_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"job_parameters": basetypes.MapType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetJobParameters returns the value of the JobParameters field in TriggerConfigurationOverrides_SdkV2 as
+// a map of string to types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TriggerConfigurationOverrides_SdkV2) GetJobParameters(ctx context.Context) (map[string]types.String, bool) {
+	if m.JobParameters.IsNull() || m.JobParameters.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.String
+	d := m.JobParameters.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetJobParameters sets the value of the JobParameters field in TriggerConfigurationOverrides_SdkV2.
+func (m *TriggerConfigurationOverrides_SdkV2) SetJobParameters(ctx context.Context, v map[string]types.String) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.JobParameters = types.MapValueMust(t, vs)
 }
 
 // Per-trigger runtime details returned by `GetJob`. Same length and order as
@@ -34404,6 +35063,7 @@ func (m *TriggerDetails_SdkV2) GetHistory(ctx context.Context) (TriggerHistory_S
 func (m *TriggerDetails_SdkV2) SetHistory(ctx context.Context, v TriggerHistory_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["history"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.History = types.ListValueMust(t, vs)
 }
 
@@ -34430,6 +35090,7 @@ func (m *TriggerDetails_SdkV2) GetState(ctx context.Context) (PerTriggerState_Sd
 func (m *TriggerDetails_SdkV2) SetState(ctx context.Context, v PerTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["state"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.State = types.ListValueMust(t, vs)
 }
 
@@ -34638,6 +35299,7 @@ func (m *TriggerHistory_SdkV2) GetLastFailed(ctx context.Context) (TriggerEvalua
 func (m *TriggerHistory_SdkV2) SetLastFailed(ctx context.Context, v TriggerEvaluation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_failed"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastFailed = types.ListValueMust(t, vs)
 }
 
@@ -34664,6 +35326,7 @@ func (m *TriggerHistory_SdkV2) GetLastNotTriggered(ctx context.Context) (Trigger
 func (m *TriggerHistory_SdkV2) SetLastNotTriggered(ctx context.Context, v TriggerEvaluation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_not_triggered"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastNotTriggered = types.ListValueMust(t, vs)
 }
 
@@ -34690,6 +35353,7 @@ func (m *TriggerHistory_SdkV2) GetLastTriggered(ctx context.Context) (TriggerEva
 func (m *TriggerHistory_SdkV2) SetLastTriggered(ctx context.Context, v TriggerEvaluation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_triggered"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastTriggered = types.ListValueMust(t, vs)
 }
 
@@ -34819,6 +35483,7 @@ func (m *TriggerInfo_SdkV2) GetJobCompletion(ctx context.Context) (JobCompletion
 func (m *TriggerInfo_SdkV2) SetJobCompletion(ctx context.Context, v JobCompletionTriggerRunInfoDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_completion"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobCompletion = types.ListValueMust(t, vs)
 }
 
@@ -34845,6 +35510,7 @@ func (m *TriggerInfo_SdkV2) GetSqlCondition(ctx context.Context) (SqlConditionRu
 func (m *TriggerInfo_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionRunInfoDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -35078,6 +35744,7 @@ func (m *TriggerSettings_SdkV2) GetFileArrival(ctx context.Context) (FileArrival
 func (m *TriggerSettings_SdkV2) SetFileArrival(ctx context.Context, v FileArrivalTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_arrival"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileArrival = types.ListValueMust(t, vs)
 }
 
@@ -35104,6 +35771,7 @@ func (m *TriggerSettings_SdkV2) GetJobCompletion(ctx context.Context) (JobComple
 func (m *TriggerSettings_SdkV2) SetJobCompletion(ctx context.Context, v JobCompletionTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_completion"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobCompletion = types.ListValueMust(t, vs)
 }
 
@@ -35130,6 +35798,7 @@ func (m *TriggerSettings_SdkV2) GetModel(ctx context.Context) (ModelTriggerConfi
 func (m *TriggerSettings_SdkV2) SetModel(ctx context.Context, v ModelTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["model"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Model = types.ListValueMust(t, vs)
 }
 
@@ -35156,6 +35825,7 @@ func (m *TriggerSettings_SdkV2) GetPeriodic(ctx context.Context) (PeriodicTrigge
 func (m *TriggerSettings_SdkV2) SetPeriodic(ctx context.Context, v PeriodicTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["periodic"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Periodic = types.ListValueMust(t, vs)
 }
 
@@ -35182,6 +35852,7 @@ func (m *TriggerSettings_SdkV2) GetSqlCondition(ctx context.Context) (SqlConditi
 func (m *TriggerSettings_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -35208,6 +35879,7 @@ func (m *TriggerSettings_SdkV2) GetTableUpdate(ctx context.Context) (TableUpdate
 func (m *TriggerSettings_SdkV2) SetTableUpdate(ctx context.Context, v TableUpdateTriggerConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table_update"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TableUpdate = types.ListValueMust(t, vs)
 }
 
@@ -35390,6 +36062,7 @@ func (m *TriggerStateProto_SdkV2) GetFileArrival(ctx context.Context) (FileArriv
 func (m *TriggerStateProto_SdkV2) SetFileArrival(ctx context.Context, v FileArrivalTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_arrival"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileArrival = types.ListValueMust(t, vs)
 }
 
@@ -35416,6 +36089,7 @@ func (m *TriggerStateProto_SdkV2) GetJobCompletion(ctx context.Context) (JobComp
 func (m *TriggerStateProto_SdkV2) SetJobCompletion(ctx context.Context, v JobCompletionTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_completion"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobCompletion = types.ListValueMust(t, vs)
 }
 
@@ -35442,6 +36116,7 @@ func (m *TriggerStateProto_SdkV2) GetSqlCondition(ctx context.Context) (SqlCondi
 func (m *TriggerStateProto_SdkV2) SetSqlCondition(ctx context.Context, v SqlConditionState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlCondition = types.ListValueMust(t, vs)
 }
 
@@ -35468,6 +36143,7 @@ func (m *TriggerStateProto_SdkV2) GetTable(ctx context.Context) (TableTriggerSta
 func (m *TriggerStateProto_SdkV2) SetTable(ctx context.Context, v TableTriggerState_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Table = types.ListValueMust(t, vs)
 }
 
@@ -35627,6 +36303,7 @@ func (m *UpdateJob_SdkV2) GetNewSettings(ctx context.Context) (JobSettings_SdkV2
 func (m *UpdateJob_SdkV2) SetNewSettings(ctx context.Context, v JobSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["new_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NewSettings = types.ListValueMust(t, vs)
 }
 

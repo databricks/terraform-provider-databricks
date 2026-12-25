@@ -1,4 +1,4 @@
-# Source: scim/group_test.go#TestMwsAccGroupWithApiField
+# Source: products/group/group_test.go#TestMwsAccGroupWithApiField
 # All responses, including host metadata, are inferred, not recorded.
 # Generic API selection: the group is a carrier; endpoint routing and api state are checked.
 version: 1

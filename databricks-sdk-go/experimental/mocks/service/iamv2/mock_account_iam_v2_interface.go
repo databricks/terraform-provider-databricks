@@ -1331,6 +1331,142 @@ func (_c *MockAccountIamV2Interface_GetIdentityVisibilityFilter_Call) RunAndRetu
 	return _c
 }
 
+// GetMe provides a mock function for the type MockAccountIamV2Interface
+func (_mock *MockAccountIamV2Interface) GetMe(ctx context.Context, request iamv2.GetMeRequest) (*iamv2.Me, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMe")
+	}
+
+	var r0 *iamv2.Me
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeRequest) (*iamv2.Me, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeRequest) *iamv2.Me); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*iamv2.Me)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.GetMeRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccountIamV2Interface_GetMe_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMe'
+type MockAccountIamV2Interface_GetMe_Call struct {
+	*mock.Call
+}
+
+// GetMe is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.GetMeRequest
+func (_e *MockAccountIamV2Interface_Expecter) GetMe(ctx any, request any) *MockAccountIamV2Interface_GetMe_Call {
+	return &MockAccountIamV2Interface_GetMe_Call{Call: _e.mock.On("GetMe", ctx, request)}
+}
+
+func (_c *MockAccountIamV2Interface_GetMe_Call) Run(run func(ctx context.Context, request iamv2.GetMeRequest)) *MockAccountIamV2Interface_GetMe_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.GetMeRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.GetMeRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_GetMe_Call) Return(me *iamv2.Me, err error) *MockAccountIamV2Interface_GetMe_Call {
+	_c.Call.Return(me, err)
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_GetMe_Call) RunAndReturn(run func(ctx context.Context, request iamv2.GetMeRequest) (*iamv2.Me, error)) *MockAccountIamV2Interface_GetMe_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetMeTransitiveParentGroup provides a mock function for the type MockAccountIamV2Interface
+func (_mock *MockAccountIamV2Interface) GetMeTransitiveParentGroup(ctx context.Context, request iamv2.GetMeTransitiveParentGroupRequest) (*iamv2.MeTransitiveParentGroup, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMeTransitiveParentGroup")
+	}
+
+	var r0 *iamv2.MeTransitiveParentGroup
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeTransitiveParentGroupRequest) (*iamv2.MeTransitiveParentGroup, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.GetMeTransitiveParentGroupRequest) *iamv2.MeTransitiveParentGroup); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*iamv2.MeTransitiveParentGroup)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.GetMeTransitiveParentGroupRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMeTransitiveParentGroup'
+type MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call struct {
+	*mock.Call
+}
+
+// GetMeTransitiveParentGroup is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.GetMeTransitiveParentGroupRequest
+func (_e *MockAccountIamV2Interface_Expecter) GetMeTransitiveParentGroup(ctx any, request any) *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call {
+	return &MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call{Call: _e.mock.On("GetMeTransitiveParentGroup", ctx, request)}
+}
+
+func (_c *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call) Run(run func(ctx context.Context, request iamv2.GetMeTransitiveParentGroupRequest)) *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.GetMeTransitiveParentGroupRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.GetMeTransitiveParentGroupRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call) Return(meTransitiveParentGroup *iamv2.MeTransitiveParentGroup, err error) *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call {
+	_c.Call.Return(meTransitiveParentGroup, err)
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call) RunAndReturn(run func(ctx context.Context, request iamv2.GetMeTransitiveParentGroupRequest) (*iamv2.MeTransitiveParentGroup, error)) *MockAccountIamV2Interface_GetMeTransitiveParentGroup_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetServicePrincipal provides a mock function for the type MockAccountIamV2Interface
 func (_mock *MockAccountIamV2Interface) GetServicePrincipal(ctx context.Context, request iamv2.GetServicePrincipalRequest) (*iamv2.ServicePrincipal, error) {
 	ret := _mock.Called(ctx, request)
@@ -2048,6 +2184,133 @@ func (_c *MockAccountIamV2Interface_ListIdentityVisibilityFiltersAll_Call) Retur
 }
 
 func (_c *MockAccountIamV2Interface_ListIdentityVisibilityFiltersAll_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListIdentityVisibilityFiltersRequest) ([]iamv2.IdentityVisibilityFilter, error)) *MockAccountIamV2Interface_ListIdentityVisibilityFiltersAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListMeTransitiveParentGroups provides a mock function for the type MockAccountIamV2Interface
+func (_mock *MockAccountIamV2Interface) ListMeTransitiveParentGroups(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest) listing.Iterator[iamv2.MeTransitiveParentGroup] {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListMeTransitiveParentGroups")
+	}
+
+	var r0 listing.Iterator[iamv2.MeTransitiveParentGroup]
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsRequest) listing.Iterator[iamv2.MeTransitiveParentGroup]); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(listing.Iterator[iamv2.MeTransitiveParentGroup])
+		}
+	}
+	return r0
+}
+
+// MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListMeTransitiveParentGroups'
+type MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call struct {
+	*mock.Call
+}
+
+// ListMeTransitiveParentGroups is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.ListMeTransitiveParentGroupsRequest
+func (_e *MockAccountIamV2Interface_Expecter) ListMeTransitiveParentGroups(ctx any, request any) *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call {
+	return &MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call{Call: _e.mock.On("ListMeTransitiveParentGroups", ctx, request)}
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call) Run(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest)) *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.ListMeTransitiveParentGroupsRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.ListMeTransitiveParentGroupsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call) Return(iterator listing.Iterator[iamv2.MeTransitiveParentGroup]) *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call {
+	_c.Call.Return(iterator)
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest) listing.Iterator[iamv2.MeTransitiveParentGroup]) *MockAccountIamV2Interface_ListMeTransitiveParentGroups_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListMeTransitiveParentGroupsAll provides a mock function for the type MockAccountIamV2Interface
+func (_mock *MockAccountIamV2Interface) ListMeTransitiveParentGroupsAll(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest) ([]iamv2.MeTransitiveParentGroup, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListMeTransitiveParentGroupsAll")
+	}
+
+	var r0 []iamv2.MeTransitiveParentGroup
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsRequest) ([]iamv2.MeTransitiveParentGroup, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, iamv2.ListMeTransitiveParentGroupsRequest) []iamv2.MeTransitiveParentGroup); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]iamv2.MeTransitiveParentGroup)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, iamv2.ListMeTransitiveParentGroupsRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListMeTransitiveParentGroupsAll'
+type MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call struct {
+	*mock.Call
+}
+
+// ListMeTransitiveParentGroupsAll is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request iamv2.ListMeTransitiveParentGroupsRequest
+func (_e *MockAccountIamV2Interface_Expecter) ListMeTransitiveParentGroupsAll(ctx any, request any) *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call {
+	return &MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call{Call: _e.mock.On("ListMeTransitiveParentGroupsAll", ctx, request)}
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call) Run(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest)) *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 iamv2.ListMeTransitiveParentGroupsRequest
+		if args[1] != nil {
+			arg1 = args[1].(iamv2.ListMeTransitiveParentGroupsRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call) Return(meTransitiveParentGroups []iamv2.MeTransitiveParentGroup, err error) *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call {
+	_c.Call.Return(meTransitiveParentGroups, err)
+	return _c
+}
+
+func (_c *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call) RunAndReturn(run func(ctx context.Context, request iamv2.ListMeTransitiveParentGroupsRequest) ([]iamv2.MeTransitiveParentGroup, error)) *MockAccountIamV2Interface_ListMeTransitiveParentGroupsAll_Call {
 	_c.Call.Return(run)
 	return _c
 }

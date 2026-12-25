@@ -5,6 +5,7 @@ package lakewatch
 import (
 	"fmt"
 
+	"github.com/databricks/databricks-sdk-go/common/types/duration"
 	"github.com/databricks/databricks-sdk-go/common/types/fieldmask"
 	"github.com/databricks/databricks-sdk-go/common/types/time"
 	"github.com/databricks/databricks-sdk-go/marshal"
@@ -109,12 +110,15 @@ type AutoLoader struct {
 	// Catalog external location when it has them configured, and by directory
 	// listing otherwise. Cannot be changed after creation.
 	QueueUrl string `json:"queue_url,omitempty"`
-	// Table that stores the raw data before parsers schematize it. Every Auto
-	// Loader datasource writes its raw rows to this table before any parser
-	// reads them. The table must be in the datasource's catalog and schema; an
-	// omitted `catalog_name` or `schema_name` defaults to them. Cannot be
-	// changed after creation. Reads return the value as supplied; the table the
-	// data is written to is reported in `effective_raw_table`.
+	// Table that stores the raw data before parsers schematize it. Lakewatch
+	// manages this table. Do not write to it or alter it. When
+	// `status.ingestion_pipeline` is set, this is the pipeline's streaming
+	// table. Every Auto Loader datasource writes its raw rows to this table
+	// before any parser reads them. The table must be in the datasource's
+	// catalog and schema; an omitted `catalog_name` or `schema_name` defaults
+	// to them. Cannot be changed after creation. Reads return the value as
+	// supplied; the table the data is written to is reported in
+	// `effective_raw_table`.
 	RawTable TableName `json:"raw_table"`
 	// Name of the Unity Catalog service credential to use.
 	ServiceCredentials string `json:"service_credentials,omitempty"`
@@ -297,6 +301,176 @@ func (s CommonConfig) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// A rule in the Content Library. List omits `template`, while
+// GetContentLibraryRule always returns it.
+type ContentLibraryRule struct {
+	// The immutable UUID identifies the authored rule.
+	ContentResourceId string `json:"content_resource_id,omitempty"`
+	// Name shown in the library.
+	DisplayName string `json:"display_name,omitempty"`
+	// MITRE ATT&CK tactics. An independent flattened list, not paired with
+	// technique IDs; use `template.mitre` for the authored groupings.
+	MitreTactics []string `json:"mitre_tactics,omitempty"`
+	// MITRE ATT&CK technique IDs, such as `T1078`. They are flattened
+	// independently of `mitre_tactics`.
+	MitreTechniqueIds []string `json:"mitre_technique_ids,omitempty"`
+	// Published MITRE ATT&CK technique names. The list is flattened
+	// independently from the authored mappings and is not paired by position
+	// with `mitre_technique_ids`. Names can be present without IDs. Empty when
+	// the publisher indexed no technique names.
+	MitreTechniques []string `json:"mitre_techniques,omitempty"`
+	// Resource name. Format: `content-library/rules/{content_resource_id}`.
+	Name string `json:"name,omitempty"`
+	// Parser IDs the rule uses. Flat union of the parser IDs in
+	// `template.table_parameters`.
+	ParserIds []string `json:"parser_ids,omitempty"`
+	// The rule's authored name in the Content Library. A rule created from it
+	// may have a different name.
+	Resource string `json:"resource,omitempty"`
+	// How the rule runs: on a schedule or on a stream. List includes this field
+	// but omits `template.streaming`.
+	RuleType ContentLibraryRuleRuleType `json:"rule_type,omitempty"`
+	// Free-form severity label. Unset when no severity is provided.
+	Severity string `json:"severity,omitempty"`
+	// Template for creating a rule. List omits it; GetContentLibraryRule always
+	// returns it.
+	Template *ContentLibraryRuleTemplate `json:"template,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryRule) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryRule) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Describes how a Content Library rule runs.
+type ContentLibraryRuleRuleType string
+
+const ContentLibraryRuleRuleTypeScheduled ContentLibraryRuleRuleType = `SCHEDULED`
+
+const ContentLibraryRuleRuleTypeStreaming ContentLibraryRuleRuleType = `STREAMING`
+
+// String representation for [fmt.Print]
+func (f *ContentLibraryRuleRuleType) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *ContentLibraryRuleRuleType) Set(v string) error {
+	switch v {
+	case `SCHEDULED`, `STREAMING`:
+		*f = ContentLibraryRuleRuleType(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "SCHEDULED", "STREAMING"`, v)
+	}
+}
+
+// Values returns all possible values for ContentLibraryRuleRuleType.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *ContentLibraryRuleRuleType) Values() []ContentLibraryRuleRuleType {
+	return []ContentLibraryRuleRuleType{
+		ContentLibraryRuleRuleTypeScheduled,
+		ContentLibraryRuleRuleTypeStreaming,
+	}
+}
+
+// Type always returns ContentLibraryRuleRuleType to satisfy [pflag.Value] interface
+func (f *ContentLibraryRuleRuleType) Type() string {
+	return "ContentLibraryRuleRuleType"
+}
+
+// Fields for creating a rule from a Content Library rule. The rule name and
+// severity are in `ContentLibraryRule.resource` and
+// `ContentLibraryRule.severity`, respectively. Queries may contain
+// `{{table.<name>}}` placeholders.
+type ContentLibraryRuleTemplate struct {
+	// Free-form key/value annotations carried from the authored rule.
+	Annotations map[string]string `json:"annotations,omitempty"`
+	// Scheduled detection (also known as batch detection) input.
+	Batch *RuleInputBatch `json:"batch,omitempty"`
+	// Default Unity Catalog catalog of the authored rule. When unset, a client
+	// can supply it when creating a rule.
+	CatalogName string `json:"catalog_name,omitempty"`
+	// Free-form rule category.
+	Category string `json:"category,omitempty"`
+	// Signal deduplication mode.
+	Deduplication RuleDeduplication `json:"deduplication,omitempty"`
+	// Time window for deduplication, such as `1h`, `24h`, `7d`, or `automatic`.
+	DeduplicationTimeWindow string `json:"deduplication_time_window,omitempty"`
+	// Free-form description.
+	Description string `json:"description,omitempty"`
+	// Signal quality for this rule.
+	Fidelity RuleFidelity `json:"fidelity,omitempty"`
+	// Up to 64 MITRE ATT&CK mappings, as authored. Each mapping groups a tactic
+	// with its technique and sub-technique, which the flattened `mitre_tactics`
+	// and `mitre_technique_ids` lists on `ContentLibraryRule` do not keep.
+	Mitre []RuleMitreMapping `json:"mitre,omitempty"`
+	// Long-form description of what this rule detects.
+	Objective string `json:"objective,omitempty"`
+	// What to record in each signal.
+	Output *RuleOutput `json:"output,omitempty"`
+	// Ordered reference URLs carried from the authored rule metadata: at most
+	// three, of up to 512 characters each.
+	References []string `json:"references,omitempty"`
+	// Long-form operational guidance carried from the authored rule metadata,
+	// of up to 4096 characters. Supports Markdown; analysts and the
+	// investigation agent follow it when triaging this rule's alerts.
+	Runbook string `json:"runbook,omitempty"`
+	// When the rule executes. Set for scheduled rules. A streaming rule carries
+	// only `enabled`, and an omitted schedule means enabled.
+	Schedule *RuleSchedule `json:"schedule,omitempty"`
+	// Default Unity Catalog schema of the authored rule. When unset, a client
+	// can supply it when creating a rule.
+	SchemaName string `json:"schema_name,omitempty"`
+	// Native streaming rule input: one source table filtered by one stateless
+	// row predicate.
+	Streaming *RuleInputStreaming `json:"streaming,omitempty"`
+	// If set, the authored rule ships muted: its signals do not open new alerts
+	// until the given time. A far-future time marks a signal-only or
+	// experimental rule. To keep a created rule muted, a client must send this
+	// value to CreateRule.
+	SuppressUntilTime *time.Time `json:"suppress_until_time,omitempty"`
+	// Batch-SQL table parameters this rule declares, keyed by placeholder name.
+	TableParameters map[string]ContentLibraryTableParameter `json:"table_parameters,omitempty"`
+	// Time-range configuration for scheduled detections. If unset, the
+	// execution time range is extended by a fixed `15m` lookback.
+	Timerange *RuleTimeRange `json:"timerange,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryRuleTemplate) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryRuleTemplate) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// One table placeholder a library rule declares.
+type ContentLibraryTableParameter struct {
+	// Friendly label for the placeholder.
+	DisplayName string `json:"display_name,omitempty"`
+	// Parser IDs whose tables may satisfy this placeholder. Always non-empty.
+	ParserIds []string `json:"parser_ids,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ContentLibraryTableParameter) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ContentLibraryTableParameter) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Reference to the ContentPack (and pack version) a resource was originally
 // installed from.
 type ContentPackReference struct {
@@ -355,6 +529,78 @@ func (s *CreateRuleRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Promotes the object in a Cribl event's `_raw` field to the event body.
+type CriblEnvelope struct {
+	// Whether to retain every field outside `_raw` under `data.lw_header`. The
+	// event in `_raw` remains at the root. When retained, this header replaces
+	// an existing `lw_header` field in that event. Must be set explicitly.
+	HeaderRetention bool `json:"header_retention,omitempty"`
+	// Format-specific configuration for `_raw`. Must be specified explicitly.
+	InputFormat CriblEnvelopeInputFormat `json:"input_format"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *CriblEnvelope) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s CriblEnvelope) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Format of the event held in `_raw`. Exactly one variant must be set.
+type CriblEnvelopeInputFormat struct {
+	// `_raw` is a single CSV row with from_csv options.
+	Csv *CriblEnvelopeInputFormatCsv `json:"csv,omitempty"`
+	// `_raw` is already a JSON object.
+	JsonObject *CriblEnvelopeInputFormatJsonObject `json:"json_object,omitempty"`
+	// `_raw` is a string containing an encoded JSON object.
+	JsonString *CriblEnvelopeInputFormatJsonString `json:"json_string,omitempty"`
+	// `_raw` is a single XML event with XML-specific options.
+	Xml *CriblEnvelopeInputFormatXml `json:"xml,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormat) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one CSV row.
+type CriblEnvelopeInputFormatCsv struct {
+	// Parsing options supported by the from_csv function.
+	Options map[string]string `json:"options,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormatCsv) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` is already a JSON object.
+type CriblEnvelopeInputFormatJsonObject struct {
+}
+
+func (s *CriblEnvelopeInputFormatJsonObject) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one JSON object encoded as a string.
+type CriblEnvelopeInputFormatJsonString struct {
+}
+
+func (s *CriblEnvelopeInputFormatJsonString) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// `_raw` contains one XML event.
+type CriblEnvelopeInputFormatXml struct {
+	// Auto Loader XML parsing options.
+	Options map[string]string `json:"options,omitempty"`
+}
+
+func (s *CriblEnvelopeInputFormatXml) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // A Lakewatch datasource: a pipeline that ingests security data and writes it
 // to Unity Catalog tables.
 //
@@ -403,6 +649,15 @@ type Datasource struct {
 	// so callers can observe the live name without having to update the
 	// client-owned `datasource_name`; unset until resolved.
 	EffectiveDatasourceName string `json:"effective_datasource_name,omitempty"`
+	// Whether event recovery is in effect, and the table that retains the
+	// records the datasource cannot parse or match.
+	EffectiveEventRecoveryQueue *EffectiveEventRecoveryQueue `json:"effective_event_recovery_queue,omitempty"`
+	// The health check settings in effect for the datasource: the settings in
+	// `health_checks`, with the default filled in for each value left unset.
+	// Returned only while the no-data check is available in the workspace, and
+	// omitted otherwise. A check that is off is still returned, with `enabled`
+	// false.
+	EffectiveHealthChecks *DatasourceEffectiveHealthChecks `json:"effective_health_checks,omitempty"`
 	// The identity the datasource runs as: the resolved `run_as_principal`, or
 	// the requester's identity if `run_as_principal` was omitted on create or
 	// cleared on update. Given as a user email or service principal application
@@ -420,8 +675,20 @@ type Datasource struct {
 	// datasource not having changed since it was read, pass this value as the
 	// update request's `etag`. Changes to `status` do not change the etag.
 	Etag string `json:"etag,omitempty"`
+	// Event recovery settings, returned exactly as supplied, including an
+	// omitted or empty stanza. The settings in effect are reported in
+	// `effective_event_recovery_queue`.
+	EventRecoveryQueue *EventRecoveryQueue `json:"event_recovery_queue,omitempty"`
 
 	ExistingTable *ExistingTable `json:"existing_table,omitempty"`
+	// Health check settings for the datasource, returned exactly as supplied.
+	// Only `no_data_check` is available. A value left unset keeps its default,
+	// and `effective_health_checks` reports the settings in effect. A request
+	// that changes `no_data_check` while the no-data check is not available in
+	// the workspace is rejected. When the datasource is managed by Terraform,
+	// an apply whose configuration has no `health_checks` block resets the
+	// no-data check to its defaults, replacing settings made in the UI.
+	HealthChecks *DatasourceHealth `json:"health_checks,omitempty"`
 	// Resource name of the datasource, in the format
 	// `datasources/{datasource_id}`. Unlike the datasource's Unity Catalog
 	// location (`catalog_name`, `schema_name`, and `datasource_name`), the name
@@ -531,8 +798,7 @@ func (f *DatasourceComputeMode) Type() string {
 // `catalogs/{catalog}/datasourceConfig`.
 type DatasourceConfig struct {
 	// Default compute mode applied to datasource ingestion jobs when the
-	// individual datasource doesn't override it. v1
-	// `datasources.defaultComputeMode`.
+	// individual datasource doesn't override it.
 	DefaultComputeMode DatasourceComputeMode `json:"default_compute_mode,omitempty"`
 	// Schema name of the registered folder (in this catalog) that a new
 	// datasource is placed in when the request does not specify a schema. Must
@@ -569,14 +835,99 @@ func (s DatasourceConfig) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+// The health check settings in effect for a datasource.
+type DatasourceEffectiveHealthChecks struct {
+	// The no-data check settings in effect, with defaults filled in for any
+	// value `health_checks.no_data_check` leaves unset.
+	NoDataCheck *DatasourceEffectiveNoDataCheck `json:"no_data_check,omitempty"`
+}
+
+func (s *DatasourceEffectiveHealthChecks) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// The no-data check settings in effect for the datasource: the requested
+// settings, with the default filled in for each value left unset.
+type DatasourceEffectiveNoDataCheck struct {
+	// Whether the check is on for the datasource. False when the check was
+	// turned off, is off by default for the datasource, or is not supported by
+	// it. It reports the settings in effect, not whether a check is running
+	// right now.
+	Enabled bool `json:"enabled,omitempty"`
+	// How long the datasource can go without new data before the check reports
+	// it: the requested `health_checks.no_data_check.threshold`, or 24 hours if
+	// none was requested. Always a whole number of hours.
+	Threshold *duration.Duration `json:"threshold,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *DatasourceEffectiveNoDataCheck) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s DatasourceEffectiveNoDataCheck) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Health check settings for a datasource. Only the no-data check, configured in
+// `no_data_check`, is available.
+type DatasourceHealth struct {
+	// The requested no-data check settings, returned exactly as supplied. A
+	// value left unset uses the default that
+	// `effective_health_checks.no_data_check` reports.
+	NoDataCheck *DatasourceHealthNoDataCheck `json:"no_data_check,omitempty"`
+}
+
+func (s *DatasourceHealth) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Settings for the no-data check. The check runs every hour. It raises a
+// critical system error when the datasource has received no new data for longer
+// than `threshold`, and a medium system error when the check cannot run, for
+// example because it cannot read the datasource's tables. Returned exactly as
+// supplied; the settings in effect are reported in
+// `effective_health_checks.no_data_check`.
+type DatasourceHealthNoDataCheck struct {
+	// Whether the check runs. If unset, the datasource keeps its default: on
+	// for a supported datasource created after the check became available in
+	// its workspace, and off otherwise. Setting it to `true` on a datasource
+	// the check does not support is rejected.
+	Enabled bool `json:"enabled,omitempty"`
+	// How long the datasource can go without new data before the check reports
+	// it, measured from the later of the last data received and the
+	// datasource's creation. Must be a whole number of hours from 1 to 720 (30
+	// days), inclusive; any other value, including one with minutes or seconds,
+	// is rejected. If unset, the threshold is 24 hours. The check reports at
+	// its first hourly run after the threshold passes.
+	Threshold *duration.Duration `json:"threshold,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *DatasourceHealthNoDataCheck) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s DatasourceHealthNoDataCheck) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Read-only runtime status of a datasource, with the status of each job and
 // pipeline that runs it.
 type DatasourceStatus struct {
-	// Status of the datasource's ingestion job.
+	// Status of the datasource's ingestion job. It can be a `SYSTEM_MANAGED`
+	// Job. In that case, the datasource's creator and the identity it runs as
+	// (`effective_run_as_principal`) have view-only access, and the default
+	// Jobs list doesn't show it. Lakewatch can replace this Job, so its
+	// `job_id` can change.
 	IngestionJob *ResourceStatus `json:"ingestion_job,omitempty"`
-	// Status of the managed ingestion pipeline. Populated only when
-	// `unity_catalog_connection` is set, with `pipeline_id` identifying the
-	// pipeline.
+	// Recorded status of the pipeline that runs the datasource, set once that
+	// pipeline exists. `pipeline_id` identifies it, and `lifecycle_state` and
+	// `run_state` report its state. `run_state` can be the state of the Job run
+	// that starts the pipeline, so it can be `FAILED` for a run that failed
+	// before any pipeline update started.
 	IngestionPipeline *ResourceStatus `json:"ingestion_pipeline,omitempty"`
 }
 
@@ -661,17 +1012,77 @@ func (s *DeleteRuleRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Event recovery settings currently in effect for a datasource.
+type EffectiveEventRecoveryQueue struct {
+	// Whether event recovery is in effect for the datasource. False when event
+	// recovery is turned off or off by default for the datasource, or when the
+	// datasource does not support it. True for a datasource with no parsers
+	// even when it retains nothing, as described for
+	// `EventRecoveryQueue.enabled`.
+	Enabled bool `json:"enabled,omitempty"`
+	// Recovery table, assigned when event recovery is first enabled. The table
+	// and its records are retained when event recovery is disabled or the
+	// datasource is deleted. Turning event recovery on again writes to this
+	// table while the datasource stays in the same schema. Renaming the
+	// datasource does not change this table's name. Get, create and update
+	// report its catalog and schema under their current names, so they follow
+	// renames of the datasource's catalog and schema; list reports the names
+	// stored when the table was assigned.
+	Table *TableName `json:"table,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EffectiveEventRecoveryQueue) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EffectiveEventRecoveryQueue) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // Unwraps a transport envelope from the source data so that each contained
 // event becomes its own row. Applied when the source data is read, before
 // parsing.
 type Envelope struct {
 	CloudWatchLogs *CloudWatchLogsEnvelope `json:"cloud_watch_logs,omitempty"`
 
+	Cribl *CriblEnvelope `json:"cribl,omitempty"`
+
 	JsonArray *JsonArrayEnvelope `json:"json_array,omitempty"`
 }
 
 func (s *Envelope) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// Settings for event recovery, which keeps the records a datasource reads but
+// cannot parse or match in a recovery table, where they can be queried and
+// recovered. The other records continue to their usual tables. Event recovery
+// retains records that no parser matched. On an Auto Loader datasource it also
+// retains malformed records in the JSON, JSONL, CSV and XML formats, and source
+// records that the configured `envelope` could not unwrap.
+type EventRecoveryQueue struct {
+	// Whether event recovery retains the records the datasource cannot parse or
+	// match. On create, an omitted value defaults to enabled for a datasource
+	// that supports event recovery, and to disabled otherwise. On update,
+	// clearing this value leaves the saved setting unchanged. A change takes
+	// effect on the next ingestion run. Turning event recovery on for a
+	// datasource that does not support it is rejected. With no parsers, only an
+	// Auto Loader datasource in the JSON, JSONL, CSV or XML format retains
+	// records: its malformed records and the records that could not be
+	// unwrapped. Any other datasource with no parsers retains nothing.
+	Enabled bool `json:"enabled,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *EventRecoveryQueue) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s EventRecoveryQueue) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 // Uses an existing Unity Catalog Delta table or view as the datasource's
@@ -733,8 +1144,6 @@ type ExportConfig struct {
 
 	ServiceNow *ServiceNowExportConfig `json:"service_now,omitempty"`
 
-	Slack *SlackExportConfig `json:"slack,omitempty"`
-
 	Tines *TinesExportConfig `json:"tines,omitempty"`
 
 	Webhook *WebhookExportConfig `json:"webhook,omitempty"`
@@ -750,6 +1159,28 @@ func (s *ExportConfig) UnmarshalJSON(b []byte) error {
 }
 
 func (s ExportConfig) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Timing for a datasource schedule that runs when new files arrive at the
+// datasource's location.
+type FileArrivalSchedule struct {
+	// Minimum time since the trigger last fired before it starts another run,
+	// as a duration string (e.g. `10m`). Must be at least `1m`.
+	MinTimeBetweenTriggers string `json:"min_time_between_triggers"`
+	// How long no new files must arrive before a run starts, as a duration
+	// string (e.g. `5m`). Each new file restarts the wait. Must be at least
+	// `1m` when set; unset means no wait.
+	WaitAfterLastChange string `json:"wait_after_last_change,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *FileArrivalSchedule) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s FileArrivalSchedule) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -786,6 +1217,15 @@ type GetCommonConfigRequest struct {
 }
 
 func (s *GetCommonConfigRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+type GetContentLibraryRuleRequest struct {
+	// Resource name. Format: `content-library/rules/{content_resource_id}`.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetContentLibraryRuleRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -869,12 +1309,19 @@ func (s *JiraExportConfig) UnmarshalJSON(b []byte) error {
 // Unwraps a JSON array of events into one row per array element.
 type JsonArrayEnvelope struct {
 	// Name of the root-level key that holds the array of events, for example
-	// `Records`. Nested paths are not supported.
-	Path string `json:"path"`
+	// `Records`. Leave empty or omit when the document itself is a JSON array.
+	// Nested paths are not supported.
+	Path string `json:"path,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *JsonArrayEnvelope) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s JsonArrayEnvelope) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type ListBuiltinParserVersionsRequest struct {
@@ -962,6 +1409,42 @@ func (s *ListBuiltinParsersResponse) UnmarshalJSON(b []byte) error {
 }
 
 func (s ListBuiltinParsersResponse) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+type ListContentLibraryRulesRequest struct {
+	// Maximum number of rules to return. 0 uses the server default, and a value
+	// above 1000 is coerced to 1000. The server may return fewer.
+	PageSize int `json:"-" url:"page_size,omitempty"`
+	// Page token from a previous ListContentLibraryRules response.
+	PageToken string `json:"-" url:"page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListContentLibraryRulesRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListContentLibraryRulesRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// A page of Content Library rules.
+type ListContentLibraryRulesResponse struct {
+	// Contains the rules on this page. List omits `template`.
+	ContentLibraryRules []ContentLibraryRule `json:"content_library_rules,omitempty"`
+	// Cursor for the next page, absent on the final page.
+	NextPageToken string `json:"next_page_token,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *ListContentLibraryRulesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s ListContentLibraryRulesResponse) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -1392,22 +1875,21 @@ func (f *PrincipalType) Type() string {
 
 // Read-only runtime status of one job or pipeline backing a resource.
 //
-// Shared across resources: a Rule's single job, a Datasource's main / health /
-// historical-ingestion jobs, and a Datasource's ingestion pipeline (the
-// `pipeline_id` field is set only for the pipeline). For a datasource's
-// historical ingestion, the shard count is simply the number of
-// `historical_job_statuses` entries — there is no separate count field.
+// Shared across resources: a Rule's job or pipeline, a Datasource's ingestion
+// job, health-check job or ingestion pipeline, and a data model's pipeline and
+// the job that runs it.
 //
-// Two orthogonal axes are modeled separately (v1 conflated them into a single
-// `jobStatus` enum): `lifecycle` (is it configured / does it still exist) and
-// `run_state` (what the most recent or in-flight run did).
+// Two orthogonal axes are modeled separately: `lifecycle_state` (is it
+// configured / does it still exist) and `run_state` (what the most recent or
+// in-flight run did).
 //
 // Every field that holds a `ResourceStatus` is OUTPUT_ONLY at its use site
-// (Datasource ingest/health/historical/pipeline statuses, Rule status), so the
-// inner fields don't repeat the annotation.
+// (Datasource, Rule and data model statuses), so the inner fields don't repeat
+// the annotation.
 type ResourceStatus struct {
 	CreateTime *time.Time `json:"create_time,omitempty"`
-	// Databricks Jobs API job ID. Unset for a pure ingestion pipeline.
+	// ID of the Databricks Job behind this status. When `pipeline_id` is also
+	// set, this is the Job that starts the pipeline.
 	JobId string `json:"job_id,omitempty"`
 	// When the most recent run completed. Pairs with `run_state = SUCCEEDED`.
 	LastCompleteTime *time.Time `json:"last_complete_time,omitempty"`
@@ -1423,8 +1905,7 @@ type ResourceStatus struct {
 	// it is unscheduled, scheduled, stopped, or deleted. Distinct from
 	// `run_state`, which reports the outcome of the most recent run.
 	LifecycleState ResourceStatusLifecycle `json:"lifecycle_state,omitempty"`
-	// DLT ingestion-pipeline ID. Set only when this status represents the
-	// datasource's ingestion pipeline (unset for job statuses).
+	// ID of the pipeline behind this status. Unset when only a Job backs it.
 	PipelineId string `json:"pipeline_id,omitempty"`
 
 	RunState ResourceStatusRunState `json:"run_state,omitempty"`
@@ -1947,7 +2428,9 @@ type RuleSchedule struct {
 	AtLeastEvery string `json:"at_least_every,omitempty"`
 	// Defines the schedule using a Quartz cron expression.
 	CronExpression string `json:"cron_expression,omitempty"`
-	// Sets whether the job is scheduled to run. Defaults to true.
+	// Deprecated: use the rule's top-level `enabled`. Whether the rule is
+	// active; defaults to true. While both are accepted, the two always hold
+	// the same value.
 	Enabled bool `json:"enabled,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -2040,6 +2523,19 @@ type Schedule struct {
 	CronExpression string `json:"cron_expression,omitempty"`
 	// Whether the job is scheduled to run. Defaults to true.
 	Enabled bool `json:"enabled,omitempty"`
+	// Run when new files arrive at the datasource's location. Only Auto Loader
+	// datasource schedules accept this timing. The source must be a Unity
+	// Catalog volume or external location. The request is rejected when
+	// Lakewatch finds file events unavailable on that external location. A
+	// successful request doesn't prove that file events are delivered. It
+	// cannot be combined with `autoloader.queue_url` or
+	// `autoloader.aws_secret_scope`. If file events stop working later, the
+	// Jobs file arrival trigger lists the folder to decide when to start a run,
+	// and Lakewatch raises an alert on the datasource. Exceeding the folder's
+	// listing limit fails the check, so no run starts until a check succeeds.
+	// Auto Loader keeps discovering files as it did when the datasource was
+	// saved, so a run that reads file events can fail until they work again.
+	FileArrival *FileArrivalSchedule `json:"file_arrival,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -2071,27 +2567,6 @@ type ServiceNowExportConfig struct {
 }
 
 func (s *ServiceNowExportConfig) UnmarshalJSON(b []byte) error {
-	return marshal.Unmarshal(b, s)
-}
-
-type SlackExportConfig struct {
-	// Three-level Unity Catalog name (`catalog.schema.secret`) of the secret
-	// holding the Slack bot token. Only the name is stored; the token is read
-	// when an alert is exported, so rotating the secret takes effect without
-	// editing this config.
-	BotTokenUcSecret string `json:"bot_token_uc_secret"`
-	// Channel the alert is posted to: a channel ID (e.g. `C0123456789`) or a
-	// channel name without the leading `#` (e.g. `soc-alerts`). The value is
-	// stored as sent, so a leading `#`, surrounding whitespace, or a value
-	// naming more than one channel is rejected. For private channels, prefer
-	// the channel ID — Slack does not guarantee name resolution for those.
-	//
-	// The Slack app must be a member of the channel and hold the `chat:write`
-	// scope.
-	Channel string `json:"channel"`
-}
-
-func (s *SlackExportConfig) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -2193,6 +2668,12 @@ type UnityCatalogConnection struct {
 	// The start time ingestion uses: the supplied `start_time`, or the creation
 	// time when it was omitted. Always populated.
 	EffectiveStartTime *time.Time `json:"effective_start_time,omitempty"`
+	// Whether to ingest retained history, supported by `box_audit_logs` and
+	// `crowdstrike_event_stream`. New datasources default to false and start at
+	// first ingestion; true backfills retained events. Existing datasources
+	// without a stored choice keep the connector's default. Cannot be changed
+	// after creation.
+	IngestHistoricalData bool `json:"ingest_historical_data,omitempty"`
 	// Earliest source event time to ingest. Leave unset to start at creation
 	// time, with no history backfilled. Rejected if in the future, beyond the
 	// connector's history window, or for a connector without start-time
@@ -2417,7 +2898,10 @@ type WebhookExportConfig struct {
 	// receiving more without its owner asking.
 	ExportUpdates bool `json:"export_updates,omitempty"`
 	// Webhook destination the server POSTs payloads to, in plaintext. Userinfo
-	// (`user:password@`) is sent as HTTP Basic auth.
+	// (`user:password@`) is sent as HTTP Basic auth, but anyone who can read
+	// this config sees it: prefer `basic_auth_uc_secret`. Userinfo is refused
+	// when `basic_auth_uc_secret` is set, and may be refused in a workspace
+	// that no longer accepts it.
 	Url string `json:"url,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

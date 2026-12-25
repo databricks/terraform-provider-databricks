@@ -39,12 +39,12 @@ func TestConfigureDatabricksClient(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	testCases := []struct {
 		name                 string
-		config               map[string]interface{}
+		config               map[string]any
 		validateResourceData func(*common.DatabricksClient)
 	}{
 		{
 			name:   "HTTP timeout set to 65 seconds by default",
-			config: map[string]interface{}{},
+			config: map[string]any{},
 			validateResourceData: func(dc *common.DatabricksClient) {
 				assert.Equal(t, 65, dc.Config.HTTPTimeoutSeconds, "HTTP timeout should be 65 seconds by default")
 				// An unset timeout lets slow endpoints apply their own default.
@@ -55,7 +55,7 @@ func TestConfigureDatabricksClient(t *testing.T) {
 		},
 		{
 			name: "HTTP timeout can be overridden in provider config",
-			config: map[string]interface{}{
+			config: map[string]any{
 				"http_timeout_seconds": 30,
 			},
 			validateResourceData: func(dc *common.DatabricksClient) {
@@ -69,7 +69,7 @@ func TestConfigureDatabricksClient(t *testing.T) {
 		},
 		{
 			name: "workspace_id can be set in provider config",
-			config: map[string]interface{}{
+			config: map[string]any{
 				"host":         "https://accounts.cloud.databricks.com",
 				"account_id":   "00000000-0000-0000-0000-000000000001",
 				"workspace_id": "1234567890",

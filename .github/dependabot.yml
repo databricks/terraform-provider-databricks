@@ -7,6 +7,8 @@ updates:
     ignore:
       # Ignore Databricks Go SDK because its upgrade requires code generation
       - dependency-name: github.com/databricks/databricks-sdk-go
+      # The modular Go SDK modules build from the bundled sdk-go/ checkout.
+      - dependency-name: github.com/databricks/sdk-go/*
   - package-ecosystem: github-actions
     directory: /
     schedule:

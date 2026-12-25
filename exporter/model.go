@@ -57,8 +57,8 @@ func (h *resourceApproximationHolder) Has(r *resource) bool {
 	k, v := r.MatchPair()
 	matchPairKey := makeMatchPair(k, v)
 	// log.Printf("[DEBUG] resourceApproximationHolder.Has is called for %s/%s", k, v)
-	h.mutex.RLocker().Lock()
-	defer h.mutex.RLocker().Unlock()
+	h.mutex.RLock()
+	defer h.mutex.RUnlock()
 	_, exists := h.attributes[matchPairKey]
 	// log.Printf("[DEBUG] resourceApproximationHolder.Has is finished. Resource found? %v", exists)
 	return exists
@@ -66,8 +66,8 @@ func (h *resourceApproximationHolder) Has(r *resource) bool {
 
 func (h *resourceApproximationHolder) Get(attr, value string) *resourceApproximation {
 	matchPairKey := makeMatchPair(attr, value)
-	h.mutex.RLocker().Lock()
-	defer h.mutex.RLocker().Unlock()
+	h.mutex.RLock()
+	defer h.mutex.RUnlock()
 	ra := h.attributes[matchPairKey]
 	return ra
 }
@@ -346,6 +346,10 @@ func (r *resource) ImportCommand(ic *importContext) string {
 
 func (r *resource) ImportResource(ic *importContext) {
 	defer ic.waitGroup.Done()
+	if ic.getListErr() != nil {
+		// The run returns the list error, so importing more resources would only repeat it.
+		return
+	}
 	ir, ok := ic.Importables[r.Resource]
 	if !ok {
 		log.Printf("[ERROR] %s is not available for import", r)
@@ -455,8 +459,8 @@ func (a *importedResources) Append(r *resource) {
 }
 
 func (a *importedResources) Len() int {
-	defer a.mutex.RLocker().Unlock()
-	a.mutex.RLocker().Lock()
+	defer a.mutex.RUnlock()
+	a.mutex.RLock()
 	return len(a.resources)
 }
 
@@ -481,8 +485,8 @@ func (a *importedResources) Sorted() []*resource {
 }
 
 func (a *importedResources) FindById(resourceType, id string) *resource {
-	defer a.mutex.RLocker().Unlock()
-	a.mutex.RLocker().Lock()
+	defer a.mutex.RUnlock()
+	a.mutex.RLock()
 	for _, r := range a.resources {
 		if r.Resource == resourceType && r.ID == id {
 			return r

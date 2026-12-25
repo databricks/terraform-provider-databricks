@@ -1,0 +1,237 @@
+# Slack destination whose only configured argument is the write-only url_wo.
+# The URL is sent on create and again on a rename, and it is never stored in
+# state. oauth_token_wo is not part of this journey: the API accepts only a
+# token in the Slack format, and no fake value has that format.
+# API responses recorded from Databricks; workspace hostname anonymized.
+# The URL literal is a fake test input.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name      = "tf-replay Slack write-only"
+        config_wo_version = 1
+        config {
+          slack {
+            url_wo = "https://hooks.slack.com/services/fake-replay"
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/notification-destinations
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  url: https://hooks.slack.com/services/fake-replay
+              display_name: tf-replay Slack write-only
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["config", 0, "slack", 0, "url"]
+              equals: ""
+            - path: ["config", 0, "slack", 0, "url_wo"]
+              equals: null
+            - path: ["config", 0, "slack", 0, "url_set"]
+              equals: true
+            - path: ["config_wo_version"]
+              equals: 1
+  - name: "rename_resends_write_only_url"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name      = "tf-replay Slack write-only renamed"
+        config_wo_version = 1
+        config {
+          slack {
+            url_wo = "https://hooks.slack.com/services/fake-replay"
+          }
+        }
+      }
+    plan:
+      changes:
+        databricks_notification_destination.this:
+          actions: [update]
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+      - request:
+          method: PATCH
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  url: https://hooks.slack.com/services/fake-replay
+                  url_set: true
+              display_name: tf-replay Slack write-only renamed
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only renamed
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only renamed
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                slack:
+                  channel_id_set: false
+                  oauth_token_set: false
+                  url_set: true
+              destination_type: SLACK
+              display_name: tf-replay Slack write-only renamed
+              id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["config", 0, "slack", 0, "url"]
+              equals: ""
+            - path: ["config", 0, "slack", 0, "url_wo"]
+              equals: null
+            - path: ["config", 0, "slack", 0, "url_set"]
+              equals: true
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            config:
+              slack:
+                channel_id_set: false
+                oauth_token_set: false
+                url_set: true
+            destination_type: SLACK
+            display_name: tf-replay Slack write-only renamed
+            id: 98e02020-3f3d-4e6c-bd07-792ae361942e
+    - request:
+        method: DELETE
+        path: /api/2.0/notification-destinations/98e02020-3f3d-4e6c-bd07-792ae361942e
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

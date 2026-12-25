@@ -10,9 +10,11 @@ import (
 func (ic *importContext) getSourceCloud() string {
 	if ic.Client.IsAws() {
 		return "aws"
-	} else if ic.Client.IsAzure() {
+	}
+	if ic.Client.IsAzure() {
 		return "azure"
-	} else if ic.Client.IsGcp() {
+	}
+	if ic.Client.IsGcp() {
 		return "gcp"
 	}
 	return ""
@@ -172,7 +174,7 @@ func convertAvailability(availability, sourceCloud, targetCloud string) string {
 }
 
 // isCompatibleAttribute checks if an attribute can be converted between clouds
-func isCompatibleAttribute(attrName string, attrValue interface{}, sourceCloud, targetCloud string, additionalData map[string]interface{}) bool {
+func isCompatibleAttribute(attrName string, attrValue any, sourceCloud, targetCloud string, additionalData map[string]any) bool {
 	if sourceCloud == targetCloud {
 		return true
 	}
@@ -232,12 +234,12 @@ func getTargetAttributeName(attrName, sourceCloud, targetCloud string) string {
 
 // convertCloudAttributesBlock converts a cloud attributes block from source to target cloud
 // Returns nil if no conversion is needed (same cloud)
-func convertCloudAttributesBlock(sourceAttrs map[string]interface{}, sourceCloud, targetCloud string) map[string]interface{} {
+func convertCloudAttributesBlock(sourceAttrs map[string]any, sourceCloud, targetCloud string) map[string]any {
 	if sourceCloud == targetCloud || sourceCloud == "" || targetCloud == "" {
 		return nil
 	}
 
-	targetAttrs := make(map[string]interface{})
+	targetAttrs := make(map[string]any)
 
 	for attrName, attrValue := range sourceAttrs {
 		// Check if this attribute is compatible
@@ -335,9 +337,9 @@ func (ic *importContext) convertTopLevelCloudAttributes(wrapper ResourceDataWrap
 	}
 
 	// Convert to map
-	var sourceAttrsMap map[string]interface{}
-	if attrsList, ok := sourceAttrs.([]interface{}); ok && len(attrsList) > 0 {
-		if attrsMap, ok := attrsList[0].(map[string]interface{}); ok {
+	var sourceAttrsMap map[string]any
+	if attrsList, ok := sourceAttrs.([]any); ok && len(attrsList) > 0 {
+		if attrsMap, ok := attrsList[0].(map[string]any); ok {
 			sourceAttrsMap = attrsMap
 		}
 	}
@@ -366,7 +368,7 @@ func (ic *importContext) convertTopLevelCloudAttributes(wrapper ResourceDataWrap
 	}
 
 	// Set target attributes
-	err := wrapper.Set(targetAttrName, []interface{}{targetAttrs})
+	err := wrapper.Set(targetAttrName, []any{targetAttrs})
 	if err != nil {
 		log.Printf("[ERROR] Failed to set %s: %v", targetAttrName, err)
 		return true // Still cleared source
@@ -392,9 +394,9 @@ func (ic *importContext) convertJobCloudAttributes(wrapper ResourceDataWrapper, 
 
 	// Handle task-level new_cluster
 	if tasks, ok := wrapper.GetOk("task"); ok {
-		if tasksList, ok := tasks.([]interface{}); ok {
+		if tasksList, ok := tasks.([]any); ok {
 			for i, task := range tasksList {
-				if taskMap, ok := task.(map[string]interface{}); ok {
+				if taskMap, ok := task.(map[string]any); ok {
 					if ic.convertClusterConfigInMap(taskMap, "new_cluster", sourceCloud, targetCloud, fmt.Sprintf("task.%d.new_cluster", i)) {
 						converted = true
 					}
@@ -409,10 +411,10 @@ func (ic *importContext) convertJobCloudAttributes(wrapper ResourceDataWrapper, 
 
 	// Handle job_cluster
 	if jobClusters, ok := wrapper.GetOk("job_cluster"); ok {
-		if clustersList, ok := jobClusters.([]interface{}); ok {
+		if clustersList, ok := jobClusters.([]any); ok {
 			jobConverted := false
 			for i, cluster := range clustersList {
-				if clusterMap, ok := cluster.(map[string]interface{}); ok {
+				if clusterMap, ok := cluster.(map[string]any); ok {
 					if ic.convertClusterConfigInMap(clusterMap, "new_cluster", sourceCloud, targetCloud, fmt.Sprintf("job_cluster.%d.new_cluster", i)) {
 						jobConverted = true
 						converted = true
@@ -435,9 +437,9 @@ func (ic *importContext) convertPipelineCloudAttributes(wrapper ResourceDataWrap
 	converted := false
 
 	if clusters, ok := wrapper.GetOk("cluster"); ok {
-		if clustersList, ok := clusters.([]interface{}); ok {
+		if clustersList, ok := clusters.([]any); ok {
 			for i, cluster := range clustersList {
-				if clusterMap, ok := cluster.(map[string]interface{}); ok {
+				if clusterMap, ok := cluster.(map[string]any); ok {
 					if ic.convertClusterConfigInMap(clusterMap, "", sourceCloud, targetCloud, fmt.Sprintf("cluster.%d", i)) {
 						converted = true
 					}
@@ -455,15 +457,15 @@ func (ic *importContext) convertPipelineCloudAttributes(wrapper ResourceDataWrap
 
 // convertClusterConfigInMap converts cloud attributes within a cluster configuration map
 // Returns true if conversion was performed
-func (ic *importContext) convertClusterConfigInMap(m map[string]interface{}, key string, sourceCloud, targetCloud, debugPath string) bool {
-	var clusterConfig map[string]interface{}
+func (ic *importContext) convertClusterConfigInMap(m map[string]any, key string, sourceCloud, targetCloud, debugPath string) bool {
+	var clusterConfig map[string]any
 
 	if key == "" {
 		clusterConfig = m
 	} else {
 		if config, ok := m[key]; ok {
-			if configList, ok := config.([]interface{}); ok && len(configList) > 0 {
-				if configMap, ok := configList[0].(map[string]interface{}); ok {
+			if configList, ok := config.([]any); ok && len(configList) > 0 {
+				if configMap, ok := configList[0].(map[string]any); ok {
 					clusterConfig = configMap
 				}
 			}
@@ -483,9 +485,9 @@ func (ic *importContext) convertClusterConfigInMap(m map[string]interface{}, key
 		// Get source attributes
 		sourceAttrs, ok := clusterConfig[sourceAttrName]
 		if ok {
-			var sourceAttrsMap map[string]interface{}
-			if attrsList, ok := sourceAttrs.([]interface{}); ok && len(attrsList) > 0 {
-				if attrsMap, ok := attrsList[0].(map[string]interface{}); ok {
+			var sourceAttrsMap map[string]any
+			if attrsList, ok := sourceAttrs.([]any); ok && len(attrsList) > 0 {
+				if attrsMap, ok := attrsList[0].(map[string]any); ok {
 					sourceAttrsMap = attrsMap
 				}
 			}
@@ -506,7 +508,7 @@ func (ic *importContext) convertClusterConfigInMap(m map[string]interface{}, key
 						log.Printf("[WARN] No compatible attributes found for conversion at %s", debugPath)
 					} else {
 						// Set target attributes
-						clusterConfig[targetAttrName] = []interface{}{targetAttrs}
+						clusterConfig[targetAttrName] = []any{targetAttrs}
 						log.Printf("[DEBUG] Converted cloud attributes at %s to %s with %d attributes",
 							debugPath, targetAttrName, len(targetAttrs))
 					}
@@ -556,7 +558,7 @@ func (ic *importContext) convertTopLevelNodeTypes(wrapper ResourceDataWrapper, s
 
 // convertNodeTypesInClusterConfig converts node types within a cluster configuration map
 // Returns true if conversion was performed
-func (ic *importContext) convertNodeTypesInClusterConfig(clusterConfig map[string]interface{}, sourceCloud, targetCloud, debugPath string) bool {
+func (ic *importContext) convertNodeTypesInClusterConfig(clusterConfig map[string]any, sourceCloud, targetCloud, debugPath string) bool {
 	converted := false
 
 	// Convert node_type_id
@@ -602,9 +604,9 @@ func (ic *importContext) convertInstancePoolDiskSpec(wrapper ResourceDataWrapper
 	}
 
 	// Convert to slice and map
-	var diskSpecMap map[string]interface{}
-	if diskSpecList, ok := diskSpec.([]interface{}); ok && len(diskSpecList) > 0 {
-		if specMap, ok := diskSpecList[0].(map[string]interface{}); ok {
+	var diskSpecMap map[string]any
+	if diskSpecList, ok := diskSpec.([]any); ok && len(diskSpecList) > 0 {
+		if specMap, ok := diskSpecList[0].(map[string]any); ok {
 			diskSpecMap = specMap
 		}
 	}
@@ -617,10 +619,10 @@ func (ic *importContext) convertInstancePoolDiskSpec(wrapper ResourceDataWrapper
 
 	// Get disk_type if present
 	diskType, hasDiskType := diskSpecMap["disk_type"]
-	var diskTypeMap map[string]interface{}
+	var diskTypeMap map[string]any
 	if hasDiskType && diskType != nil {
-		if diskTypeList, ok := diskType.([]interface{}); ok && len(diskTypeList) > 0 {
-			if typeMap, ok := diskTypeList[0].(map[string]interface{}); ok {
+		if diskTypeList, ok := diskType.([]any); ok && len(diskTypeList) > 0 {
+			if typeMap, ok := diskTypeList[0].(map[string]any); ok {
 				diskTypeMap = typeMap
 			}
 		}
@@ -682,7 +684,7 @@ func (ic *importContext) convertInstancePoolDiskSpec(wrapper ResourceDataWrapper
 
 	// Update the disk_spec if changes were made
 	if converted {
-		wrapper.Set("disk_spec", []interface{}{diskSpecMap})
+		wrapper.Set("disk_spec", []any{diskSpecMap})
 	}
 
 	return converted
@@ -788,8 +790,8 @@ func (ic *importContext) convertClusterPolicyDefinition(definition map[string]ma
 
 			case "allowlist":
 				// Convert the values array
-				if values, ok := policyAttrs["values"].([]interface{}); ok {
-					newValues := make([]interface{}, 0, len(values))
+				if values, ok := policyAttrs["values"].([]any); ok {
+					newValues := make([]any, 0, len(values))
 					valuesChanged := false
 					for _, val := range values {
 						if strVal, ok := val.(string); ok {
@@ -831,8 +833,8 @@ func (ic *importContext) convertClusterPolicyDefinition(definition map[string]ma
 	return converted
 }
 
-func clusterPolicyCompatibilityData(definition map[string]map[string]any, sourceCloud string) map[string]interface{} {
-	data := map[string]interface{}{}
+func clusterPolicyCompatibilityData(definition map[string]map[string]any, sourceCloud string) map[string]any {
+	data := map[string]any{}
 	volumeType := definition[sourceCloud+"_attributes.ebs_volume_type"]
 	if value, ok := volumeType["value"]; ok {
 		data["ebs_volume_type"] = value
@@ -843,7 +845,7 @@ func clusterPolicyCompatibilityData(definition map[string]map[string]any, source
 }
 
 func isPortableClusterPolicyAttribute(attrName, policyType string, policyAttrs map[string]any,
-	sourceCloud, targetCloud string, additionalData map[string]interface{}) bool {
+	sourceCloud, targetCloud string, additionalData map[string]any) bool {
 	if policyType == "regex" || policyType == "range" {
 		return false
 	}
@@ -854,8 +856,8 @@ func isPortableClusterPolicyAttribute(attrName, policyType string, policyAttrs m
 		return false
 	}
 
-	values := []interface{}{policyAttrs["value"], policyAttrs["defaultValue"]}
-	if list, ok := policyAttrs["values"].([]interface{}); ok {
+	values := []any{policyAttrs["value"], policyAttrs["defaultValue"]}
+	if list, ok := policyAttrs["values"].([]any); ok {
 		values = list
 	}
 	checkedValue := false
@@ -883,7 +885,7 @@ func convertClusterPolicyAvailabilityValues(policyAttrs map[string]any, sourceCl
 			policyAttrs[field] = convertAvailability(value, sourceCloud, targetCloud)
 		}
 	}
-	if values, ok := policyAttrs["values"].([]interface{}); ok {
+	if values, ok := policyAttrs["values"].([]any); ok {
 		for i, value := range values {
 			if strValue, ok := value.(string); ok {
 				values[i] = convertAvailability(strValue, sourceCloud, targetCloud)

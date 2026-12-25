@@ -27,9 +27,10 @@ import (
 type AutoTaggingConfig struct {
 	// Whether auto-tagging is enabled or disabled for this classification tag.
 	AutoTaggingMode types.String `tfsdk:"auto_tagging_mode"`
-	// The Classification Tag. For built-in classes this is a system tag (e.g.,
-	// "class.name", "class.location"); for custom classes it is a user-defined
-	// governance tag key. The built-in tags are listed at
+	// The tag key that auto-tagging applies. A built-in class uses its system
+	// tag (e.g., "class.name", "class.location") unless its classifier sets
+	// another key; a custom class uses a governance tag key. The built-in tags
+	// are listed at
 	// https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-classification-tags.
 	ClassificationTag types.String `tfsdk:"classification_tag"`
 }
@@ -203,9 +204,9 @@ func (m CatalogConfig) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m CatalogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"auto_tag_configs": reflect.TypeOf(AutoTaggingConfig{}),
-		"excluded_schemas": reflect.TypeOf(CatalogConfigSchemaNames{}),
-		"included_schemas": reflect.TypeOf(CatalogConfigSchemaNames{}),
+		"auto_tag_configs": reflect.TypeFor[AutoTaggingConfig](),
+		"excluded_schemas": reflect.TypeFor[CatalogConfigSchemaNames](),
+		"included_schemas": reflect.TypeFor[CatalogConfigSchemaNames](),
 	}
 }
 
@@ -340,7 +341,7 @@ func (m CatalogConfigSchemaNames) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CatalogConfigSchemaNames) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"names": reflect.TypeOf(types.String{}),
+		"names": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -438,7 +439,7 @@ func (m CreateCatalogConfigRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateCatalogConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog_config": reflect.TypeOf(CatalogConfig{}),
+		"catalog_config": reflect.TypeFor[CatalogConfig](),
 	}
 }
 
@@ -587,6 +588,98 @@ func (m GetCatalogConfigRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Request to rescan a catalog that has Data Classification enabled.
+type RescanCatalogRequest struct {
+	// Resource name of the catalog, in the format: catalogs/{catalog_name}.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *RescanCatalogRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RescanCatalogRequest) {
+}
+
+func (to *RescanCatalogRequest) SyncFieldsDuringRead(ctx context.Context, from RescanCatalogRequest) {
+}
+
+func (m RescanCatalogRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RescanCatalogRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RescanCatalogRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RescanCatalogRequest
+// only implements ToObjectValue() and Type().
+func (m RescanCatalogRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RescanCatalogRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+// Response for RescanCatalog. Empty for now; a named message lets later
+// versions add fields.
+type RescanCatalogResponse struct {
+}
+
+func (to *RescanCatalogResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RescanCatalogResponse) {
+}
+
+func (to *RescanCatalogResponse) SyncFieldsDuringRead(ctx context.Context, from RescanCatalogResponse) {
+}
+
+func (m RescanCatalogResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RescanCatalogResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RescanCatalogResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RescanCatalogResponse
+// only implements ToObjectValue() and Type().
+func (m RescanCatalogResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RescanCatalogResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{},
+	}
+}
+
 type UpdateCatalogConfigRequest struct {
 	// The configuration to apply to the catalog. The name field in
 	// catalog_config identifies which resource to update.
@@ -594,7 +687,7 @@ type UpdateCatalogConfigRequest struct {
 	// Resource name in the format: catalogs/{catalog_name}/config.
 	Name types.String `tfsdk:"-"`
 	// Comma-separated list of the fields of catalog_config to update, for
-	// example `included_schemas` or `auto_tag_configs`.
+	// example `included_schemas`, `auto_tag_configs`, or `mode`.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -638,7 +731,7 @@ func (m UpdateCatalogConfigRequest) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateCatalogConfigRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"catalog_config": reflect.TypeOf(CatalogConfig{}),
+		"catalog_config": reflect.TypeFor[CatalogConfig](),
 	}
 }
 

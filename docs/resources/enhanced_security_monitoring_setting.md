@@ -11,7 +11,7 @@ is enabled for the current workspace. If the compliance security profile is enab
 it is disabled. However, if the compliance security profile is enabled, this is automatically enabled. If the compliance security 
 profile is disabled, you can enable or disable this setting and it is not permanent.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ~> On Azure you need to use [azurerm_databricks_workspace](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/databricks_workspace#enhanced_security_monitoring_enabled-1) resource to configure this setting.
 

@@ -57,7 +57,9 @@ func getEtagFromError(err error) (string, error) {
 	return "", fmt.Errorf("error fetching the settings: %w", err)
 }
 
-type genericSettingDefinition[T, U any] interface {
+// Definition describes one setting: its struct, and how to read, update, and delete it
+// with a client of type U. MakeSettingResource builds a Terraform resource from it.
+type Definition[T, U any] interface {
 	// Returns the struct corresponding to the setting. The schema of the Terraform resource will be generated from this struct.
 	SettingStruct() T
 
@@ -99,251 +101,248 @@ func setEtag[T any](t T, newEtag string) {
 	rv.FieldByName("Etag").SetString(newEtag)
 }
 
-type workspaceSettingDefinition[T any] genericSettingDefinition[T, *databricks.WorkspaceClient]
+type workspaceSettingDefinition[T any] Definition[T, *databricks.WorkspaceClient]
 
-// A workspace setting is a setting that is scoped to a workspace.
-type workspaceSetting[T any] struct {
+// WorkspaceSetting is a setting that is scoped to a workspace.
+type WorkspaceSetting[T any] struct {
 	// The struct corresponding to the setting. The schema of the Terraform resource will be generated from this struct.
 	// This struct must have an Etag field of type string.
-	settingStruct T
+	Struct T
 
 	// Read the setting from the server. The etag is provided as the third argument.
-	readFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (*T, error)
+	ReadFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (*T, error)
 
 	// Update the setting to the value specified by t, and return the new etag. If the setting name is user-settable,
 	// it will be provided in the third argument. If not, you must set the SettingName field appropriately. You must
 	// also set AllowMissing: true and the field mask to the field to update.
-	updateFunc func(ctx context.Context, w *databricks.WorkspaceClient, setting T) (string, error)
+	UpdateFunc func(ctx context.Context, w *databricks.WorkspaceClient, setting T) (string, error)
 
 	// Delete the setting with the given etag, and return the new etag.
-	deleteFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (string, error)
+	DeleteFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (string, error)
 
 	// Optional function to generate resource ID from the settings. If not provided, will use predefined value `global`
-	generateIdFunc func(setting *T) string
+	GenerateIdFunc func(setting *T) string
 
 	// Optional function to customize the schema. If not provided, will use the default customization
-	customizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
+	CustomizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
 }
 
-func (w workspaceSetting[T]) SettingStruct() T {
-	return w.settingStruct
+func (w WorkspaceSetting[T]) SettingStruct() T {
+	return w.Struct
 }
-func (w workspaceSetting[T]) Read(ctx context.Context, c *databricks.WorkspaceClient, etag string) (*T, error) {
-	return w.readFunc(ctx, c, etag)
+func (w WorkspaceSetting[T]) Read(ctx context.Context, c *databricks.WorkspaceClient, etag string) (*T, error) {
+	return w.ReadFunc(ctx, c, etag)
 }
-func (w workspaceSetting[T]) Update(ctx context.Context, c *databricks.WorkspaceClient, t T) (string, error) {
-	return w.updateFunc(ctx, c, t)
+func (w WorkspaceSetting[T]) Update(ctx context.Context, c *databricks.WorkspaceClient, t T) (string, error) {
+	return w.UpdateFunc(ctx, c, t)
 }
-func (w workspaceSetting[T]) Delete(ctx context.Context, c *databricks.WorkspaceClient, etag string) (string, error) {
-	if w.deleteFunc == nil {
+func (w WorkspaceSetting[T]) Delete(ctx context.Context, c *databricks.WorkspaceClient, etag string) (string, error) {
+	if w.DeleteFunc == nil {
 		tflog.Warn(ctx, "The `delete` function isn't defined for this resource. Most probably it's not supported.")
 		return etag, nil
 	}
-	return w.deleteFunc(ctx, c, etag)
+	return w.DeleteFunc(ctx, c, etag)
 }
-func (w workspaceSetting[T]) GetETag(t *T) string {
+func (w WorkspaceSetting[T]) GetETag(t *T) string {
 	return getEtag(t)
 }
 
-func (w workspaceSetting[T]) GetId(t *T) string {
+func (w WorkspaceSetting[T]) GetId(t *T) string {
 	id := defaultSettingId
-	if w.generateIdFunc != nil {
-		id = w.generateIdFunc(t)
+	if w.GenerateIdFunc != nil {
+		id = w.GenerateIdFunc(t)
 	}
 	return id
 }
 
-func (w workspaceSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
+func (w WorkspaceSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
 	return func(s map[string]*schema.Schema) map[string]*schema.Schema {
 		s[etagAttrName].Computed = true
 		// Note: this may not always be computed, but it is for the default namespace setting. If other settings
 		// are added for which setting_name is not computed, we'll need to expose this somehow as part of the setting
 		// definition.
 		s["setting_name"].Computed = true
-		if w.customizeSchemaFunc != nil {
-			return w.customizeSchemaFunc(s)
+		if w.CustomizeSchemaFunc != nil {
+			return w.CustomizeSchemaFunc(s)
 		}
 		return s
 	}
 }
 
-func (w workspaceSetting[T]) SetETag(t *T, newEtag string) {
+func (w WorkspaceSetting[T]) SetETag(t *T, newEtag string) {
 	setEtag(t, newEtag)
 }
 
-var _ workspaceSettingDefinition[struct{}] = workspaceSetting[struct{}]{}
+var _ workspaceSettingDefinition[struct{}] = WorkspaceSetting[struct{}]{}
 
-type accountSettingDefinition[T any] genericSettingDefinition[T, *databricks.AccountClient]
+type accountSettingDefinition[T any] Definition[T, *databricks.AccountClient]
 
-// An account setting is a setting that is scoped to an account.
-type accountSetting[T any] struct {
+// AccountSetting is a setting that is scoped to an account.
+type AccountSetting[T any] struct {
 	// The struct corresponding to the setting. The schema of the Terraform resource will be generated from this struct.
 	// This struct must have an Etag field of type string.
-	settingStruct T
+	Struct T
 
 	// Read the setting from the server. The etag is provided as the third argument.
-	readFunc func(ctx context.Context, w *databricks.AccountClient, etag string) (*T, error)
+	ReadFunc func(ctx context.Context, w *databricks.AccountClient, etag string) (*T, error)
 
 	// Update the setting to the value specified by t, and return the new etag. If the setting name is user-settable,
 	// it will be provided in the third argument. If not, you must set the SettingName field appropriately. You must
 	// also set AllowMissing: true and the field mask to the field to update.
-	updateFunc func(ctx context.Context, w *databricks.AccountClient, setting T) (string, error)
+	UpdateFunc func(ctx context.Context, w *databricks.AccountClient, setting T) (string, error)
 
 	// Delete the setting with the given etag, and return the new etag.
-	deleteFunc func(ctx context.Context, w *databricks.AccountClient, etag string) (string, error)
+	DeleteFunc func(ctx context.Context, w *databricks.AccountClient, etag string) (string, error)
 
 	// Optional function to generate resource ID from the settings. If not provided, will use predefined value `global`
-	generateIdFunc func(setting *T) string
+	GenerateIdFunc func(setting *T) string
 
 	// Optional function to customize the schema. If not provided, will use the default customization
-	customizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
+	CustomizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
 }
 
-func (w accountSetting[T]) SettingStruct() T {
-	return w.settingStruct
+func (w AccountSetting[T]) SettingStruct() T {
+	return w.Struct
 }
-func (w accountSetting[T]) Read(ctx context.Context, c *databricks.AccountClient, etag string) (*T, error) {
-	return w.readFunc(ctx, c, etag)
+func (w AccountSetting[T]) Read(ctx context.Context, c *databricks.AccountClient, etag string) (*T, error) {
+	return w.ReadFunc(ctx, c, etag)
 }
-func (w accountSetting[T]) Update(ctx context.Context, c *databricks.AccountClient, t T) (string, error) {
-	return w.updateFunc(ctx, c, t)
+func (w AccountSetting[T]) Update(ctx context.Context, c *databricks.AccountClient, t T) (string, error) {
+	return w.UpdateFunc(ctx, c, t)
 }
-func (w accountSetting[T]) Delete(ctx context.Context, c *databricks.AccountClient, etag string) (string, error) {
-	if w.deleteFunc == nil {
+func (w AccountSetting[T]) Delete(ctx context.Context, c *databricks.AccountClient, etag string) (string, error) {
+	if w.DeleteFunc == nil {
 		tflog.Warn(ctx, "The `delete` function isn't defined for this resource. Most probably it's not supported.")
 		return etag, nil
 	}
-	return w.deleteFunc(ctx, c, etag)
+	return w.DeleteFunc(ctx, c, etag)
 }
-func (w accountSetting[T]) GetETag(t *T) string {
+func (w AccountSetting[T]) GetETag(t *T) string {
 	return getEtag(t)
 }
-func (w accountSetting[T]) SetETag(t *T, newEtag string) {
+func (w AccountSetting[T]) SetETag(t *T, newEtag string) {
 	setEtag(t, newEtag)
 }
 
-func (w accountSetting[T]) GetId(t *T) string {
+func (w AccountSetting[T]) GetId(t *T) string {
 	id := defaultSettingId
-	if w.generateIdFunc != nil {
-		id = w.generateIdFunc(t)
+	if w.GenerateIdFunc != nil {
+		id = w.GenerateIdFunc(t)
 	}
 	return id
 }
 
-func (w accountSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
+func (w AccountSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
 	return func(s map[string]*schema.Schema) map[string]*schema.Schema {
 		s[etagAttrName].Computed = true
 		// Note: this may not always be computed, but it is for the default namespace setting. If other settings
 		// are added for which setting_name is not computed, we'll need to expose this somehow as part of the setting
 		// definition.
 		s["setting_name"].Computed = true
-		if w.customizeSchemaFunc != nil {
-			return w.customizeSchemaFunc(s)
+		if w.CustomizeSchemaFunc != nil {
+			return w.CustomizeSchemaFunc(s)
 		}
 		return s
 	}
 }
 
-var _ accountSettingDefinition[struct{}] = accountSetting[struct{}]{}
+var _ accountSettingDefinition[struct{}] = AccountSetting[struct{}]{}
 
-type accountWorkspaceSettingDefinition[T any] genericSettingDefinition[T, *common.DatabricksClient]
+type accountWorkspaceSettingDefinition[T any] Definition[T, *common.DatabricksClient]
 
-// An account workspace setting is a setting that can be scoped to either an account or a workspace.
-type accountWorkspaceSetting[T any] struct {
+// AccountWorkspaceSetting is a setting that can be scoped to either an account or a workspace.
+type AccountWorkspaceSetting[T any] struct {
 	// The struct corresponding to the setting. The schema of the Terraform resource will be generated from this struct.
 	// This struct must have an Etag field of type string.
-	settingStruct T
+	Struct T
 
 	// Read the setting from the server. The etag is provided as the third argument.
-	readAccFunc func(ctx context.Context, acc *databricks.AccountClient, etag string) (*T, error)
+	ReadAccFunc func(ctx context.Context, acc *databricks.AccountClient, etag string) (*T, error)
 
-	readWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (*T, error)
+	ReadWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (*T, error)
 
 	// Update the setting to the value specified by t, and return the new etag. If the setting name is user-settable,
 	// it will be provided in the third argument. If not, you must set the SettingName field appropriately. You must
 	// also set AllowMissing: true and the field mask to the field to update.
-	updateAccFunc func(ctx context.Context, w *databricks.AccountClient, setting T) (string, error)
+	UpdateAccFunc func(ctx context.Context, w *databricks.AccountClient, setting T) (string, error)
 
-	updateWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, setting T) (string, error)
+	UpdateWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, setting T) (string, error)
 
 	// Delete the setting with the given etag, and return the new etag.
-	deleteAccFunc func(ctx context.Context, acc *databricks.AccountClient, etag string) (string, error)
+	DeleteAccFunc func(ctx context.Context, acc *databricks.AccountClient, etag string) (string, error)
 
-	deleteWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (string, error)
+	DeleteWsFunc func(ctx context.Context, w *databricks.WorkspaceClient, etag string) (string, error)
 
 	// Optional function to generate resource ID from the settings. If not provided, will use predefined value `global`
-	generateIdFunc func(setting *T) string
+	GenerateIdFunc func(setting *T) string
 
 	// Optional function to customize the schema. If not provided, will use the default customization
-	customizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
+	CustomizeSchemaFunc func(map[string]*schema.Schema) map[string]*schema.Schema
 }
 
-func (aw accountWorkspaceSetting[T]) SettingStruct() T {
-	return aw.settingStruct
+func (aw AccountWorkspaceSetting[T]) SettingStruct() T {
+	return aw.Struct
 }
-func (aw accountWorkspaceSetting[T]) Read(ctx context.Context, c *common.DatabricksClient, etag string) (*T, error) {
+func (aw AccountWorkspaceSetting[T]) Read(ctx context.Context, c *common.DatabricksClient, etag string) (*T, error) {
 	if c.HostTypeForTerraform() == config.AccountHost {
 		a, err := c.AccountClient()
 		if err != nil {
 			return nil, err
 		}
-		return aw.readAccFunc(ctx, a, etag)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return nil, err
-		}
-		return aw.readWsFunc(ctx, ws, etag)
+		return aw.ReadAccFunc(ctx, a, etag)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return nil, err
+	}
+	return aw.ReadWsFunc(ctx, ws, etag)
 }
-func (aw accountWorkspaceSetting[T]) Update(ctx context.Context, c *common.DatabricksClient, t T) (string, error) {
+func (aw AccountWorkspaceSetting[T]) Update(ctx context.Context, c *common.DatabricksClient, t T) (string, error) {
 	if c.HostTypeForTerraform() == config.AccountHost {
 		a, err := c.AccountClient()
 		if err != nil {
 			return "", err
 		}
-		return aw.updateAccFunc(ctx, a, t)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return "", err
-		}
-		return aw.updateWsFunc(ctx, ws, t)
+		return aw.UpdateAccFunc(ctx, a, t)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return "", err
+	}
+	return aw.UpdateWsFunc(ctx, ws, t)
 }
-func (aw accountWorkspaceSetting[T]) Delete(ctx context.Context, c *common.DatabricksClient, etag string) (string, error) {
+func (aw AccountWorkspaceSetting[T]) Delete(ctx context.Context, c *common.DatabricksClient, etag string) (string, error) {
 	if c.HostTypeForTerraform() == config.AccountHost {
 		a, err := c.AccountClient()
 		if err != nil {
 			return "", err
 		}
-		return aw.deleteAccFunc(ctx, a, etag)
-	} else {
-		ws, err := c.WorkspaceClient()
-		if err != nil {
-			return "", err
-		}
-		return aw.deleteWsFunc(ctx, ws, etag)
+		return aw.DeleteAccFunc(ctx, a, etag)
 	}
+	ws, err := c.WorkspaceClient()
+	if err != nil {
+		return "", err
+	}
+	return aw.DeleteWsFunc(ctx, ws, etag)
 }
-func (aw accountWorkspaceSetting[T]) GetETag(t *T) string {
+func (aw AccountWorkspaceSetting[T]) GetETag(t *T) string {
 	return getEtag(t)
 }
-func (aw accountWorkspaceSetting[T]) SetETag(t *T, newEtag string) {
+func (aw AccountWorkspaceSetting[T]) SetETag(t *T, newEtag string) {
 	setEtag(t, newEtag)
 }
 
-func (aw accountWorkspaceSetting[T]) GetId(t *T) string {
+func (aw AccountWorkspaceSetting[T]) GetId(t *T) string {
 	id := defaultSettingId
-	if aw.generateIdFunc != nil {
-		id = aw.generateIdFunc(t)
+	if aw.GenerateIdFunc != nil {
+		id = aw.GenerateIdFunc(t)
 	}
 	return id
 }
 
-func (aw accountWorkspaceSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
-	if aw.customizeSchemaFunc != nil {
-		return aw.customizeSchemaFunc
+func (aw AccountWorkspaceSetting[T]) GetCustomizeSchemaFunc() func(map[string]*schema.Schema) map[string]*schema.Schema {
+	if aw.CustomizeSchemaFunc != nil {
+		return aw.CustomizeSchemaFunc
 	}
 	return func(s map[string]*schema.Schema) map[string]*schema.Schema {
 		s[etagAttrName].Computed = true
@@ -355,9 +354,11 @@ func (aw accountWorkspaceSetting[T]) GetCustomizeSchemaFunc() func(map[string]*s
 	}
 }
 
-var _ accountWorkspaceSettingDefinition[struct{}] = accountWorkspaceSetting[struct{}]{}
+var _ accountWorkspaceSettingDefinition[struct{}] = AccountWorkspaceSetting[struct{}]{}
 
-func makeSettingResource[T, U any](defn genericSettingDefinition[T, U]) common.Resource {
+// MakeSettingResource returns the Terraform resource that manages the setting that defn
+// describes. The schema of the resource comes from the struct of the setting.
+func MakeSettingResource[T, U any](defn Definition[T, U]) common.Resource {
 	resourceSchema := common.StructToSchema(defn.SettingStruct(),
 		defn.GetCustomizeSchemaFunc())
 	common.AddNamespaceInSchema(resourceSchema)

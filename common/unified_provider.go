@@ -30,7 +30,7 @@ type ProviderConfig struct {
 // workspaceIDValidateFunc is used to validate the workspace ID for the provider configuration.
 // Accepts either a classic numeric workspace ID or a connection ID that the platform gateway
 // can disambiguate via the X-Databricks-Workspace-Id header.
-func workspaceIDValidateFunc() func(interface{}, string) ([]string, []error) {
+func workspaceIDValidateFunc() func(any, string) ([]string, []error) {
 	return validation.StringIsNotEmpty
 }
 
@@ -181,7 +181,7 @@ func namespaceForceNew(ctx context.Context, d *schema.ResourceDiff, c *Databrick
 		// provider_config in the future, this map literal must be extended to
 		// include them (otherwise they'd be cleared from the planned state).
 		if !d.HasChange(workspaceIDKey) {
-			if err := d.SetNew("provider_config", []map[string]interface{}{{"workspace_id": newEffective}}); err != nil {
+			if err := d.SetNew("provider_config", []map[string]any{{"workspace_id": newEffective}}); err != nil {
 				return err
 			}
 		}

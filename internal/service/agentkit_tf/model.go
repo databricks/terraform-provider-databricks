@@ -83,7 +83,7 @@ func (m AppendSessionItemsRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AppendSessionItemsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"items": reflect.TypeOf(SessionItem{}),
+		"items": reflect.TypeFor[SessionItem](),
 	}
 }
 
@@ -201,7 +201,7 @@ func (m AppendSessionItemsResponse) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AppendSessionItemsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_items": reflect.TypeOf(SessionItem{}),
+		"session_items": reflect.TypeFor[SessionItem](),
 	}
 }
 
@@ -348,8 +348,9 @@ func (m ClearSessionItemsResponse) Type(ctx context.Context) attr.Type {
 type CreateManagedMemoryEntryRequest struct {
 	// The memory entry to create.
 	ManagedMemoryEntry types.Object `tfsdk:"managed_memory_entry"`
-	// Optional caller-selected memory entry ID. The service generates an ID
-	// when omitted.
+	// Caller-selected memory entry ID. It must contain 1-255 letters, digits,
+	// hyphens, or underscores, and it becomes the last segment of the entry's
+	// `name`. The service generates a UUID when it is omitted.
 	ManagedMemoryEntryId types.String `tfsdk:"-"`
 	// Memory store that will contain the entry, in the form
 	// `memory-stores/{managed_memory_store_id}`.
@@ -396,7 +397,7 @@ func (m CreateManagedMemoryEntryRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateManagedMemoryEntryRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry](),
 	}
 }
 
@@ -499,7 +500,7 @@ func (m CreateManagedMemoryStoreRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateManagedMemoryStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_store": reflect.TypeOf(ManagedMemoryStore{}),
+		"managed_memory_store": reflect.TypeFor[ManagedMemoryStore](),
 	}
 }
 
@@ -604,7 +605,7 @@ func (m CreateSessionRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateSessionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session{}),
+		"session": reflect.TypeFor[Session](),
 	}
 }
 
@@ -705,7 +706,7 @@ func (m CreateSessionStoreRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m CreateSessionStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store": reflect.TypeOf(SessionStore{}),
+		"session_store": reflect.TypeFor[SessionStore](),
 	}
 }
 
@@ -956,7 +957,8 @@ type ExtractMemoriesRequest struct {
 	// memory store. Defaults to false, which persists the extracted entries and
 	// returns them.
 	DryRun types.Bool `tfsdk:"dry_run"`
-	// Instructions steering what is extracted from the session.
+	// Instructions steering what is extracted from the session. The value can
+	// be at most 10,000 characters long.
 	Instructions types.String `tfsdk:"instructions"`
 	// Memory store the extracted entries are written to, in the form
 	// `memory-stores/{managed_memory_store_id}`.
@@ -1091,7 +1093,7 @@ func (m ExtractMemoriesResponse) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ExtractMemoriesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entries": reflect.TypeOf(ManagedMemoryEntry{}),
+		"entries": reflect.TypeFor[ManagedMemoryEntry](),
 	}
 }
 
@@ -1204,7 +1206,7 @@ func (m ForkSessionRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ForkSessionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1310,7 +1312,7 @@ func (m ForkSessionResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ForkSessionResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session{}),
+		"session": reflect.TypeFor[Session](),
 	}
 }
 
@@ -1708,7 +1710,7 @@ func (m GrantMemoryStorePermissionRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m GrantMemoryStorePermissionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -1854,7 +1856,7 @@ func (m GrantSessionStorePermissionRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m GrantSessionStorePermissionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -1955,16 +1957,17 @@ type ListManagedMemoryEntriesRequest struct {
 	// Maximum number of entries to return. The service may return fewer entries
 	// than requested. Defaults to 10; must be between 1 and 100.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Opaque pagination token from a previous ListManagedMemoryEntries
-	// response.
+	// Opaque pagination token, taken from the `next_page_token` of a previous
+	// response. The other request parameters must match the request that
+	// returned the token.
 	PageToken types.String `tfsdk:"-"`
 	// Memory store whose entries are listed, in the form
 	// `memory-stores/{managed_memory_store_id}`.
 	Parent types.String `tfsdk:"-"`
 	// Optional path prefix used to restrict entries within the actor partition.
 	PathPrefix types.String `tfsdk:"-"`
-	// Deprecated: the service will ignore this filter. Until then, when set,
-	// only entries with this exact `session_id` are returned, and
+	// Deprecated: ignored where the service ignores `session_id`. Otherwise,
+	// when set, only entries with this exact `session_id` are returned, and
 	// omitted-session (cross-session) entries are not included. Ignored when
 	// path is set.
 	SessionId types.String `tfsdk:"-"`
@@ -2036,7 +2039,8 @@ func (m ListManagedMemoryEntriesRequest) Type(ctx context.Context) attr.Type {
 
 // Response containing memory entries.
 type ListManagedMemoryEntriesResponse struct {
-	// Memory entries matching the request and selected response view.
+	// Memory entries matching the request and selected response view, ordered
+	// by creation time, oldest first.
 	ManagedMemoryEntries types.List `tfsdk:"managed_memory_entries"`
 	// Opaque pagination token. This field is omitted when there are no more
 	// results.
@@ -2102,7 +2106,7 @@ func (m ListManagedMemoryEntriesResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListManagedMemoryEntriesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entries": reflect.TypeOf(ManagedMemoryEntry{}),
+		"managed_memory_entries": reflect.TypeFor[ManagedMemoryEntry](),
 	}
 }
 
@@ -2279,7 +2283,7 @@ func (m ListManagedMemoryStoresResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListManagedMemoryStoresResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_stores": reflect.TypeOf(ManagedMemoryStore{}),
+		"managed_memory_stores": reflect.TypeFor[ManagedMemoryStore](),
 	}
 }
 
@@ -2461,7 +2465,7 @@ func (m ListMemoryStorePermissionsResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListMemoryStorePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"memory_store_permissions": reflect.TypeOf(MemoryStorePermission{}),
+		"memory_store_permissions": reflect.TypeFor[MemoryStorePermission](),
 	}
 }
 
@@ -2650,7 +2654,7 @@ func (m ListSessionItemsResponse) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListSessionItemsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_items": reflect.TypeOf(SessionItem{}),
+		"session_items": reflect.TypeFor[SessionItem](),
 	}
 }
 
@@ -2832,7 +2836,7 @@ func (m ListSessionStorePermissionsResponse) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListSessionStorePermissionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store_permissions": reflect.TypeOf(SessionStorePermission{}),
+		"session_store_permissions": reflect.TypeFor[SessionStorePermission](),
 	}
 }
 
@@ -3007,7 +3011,7 @@ func (m ListSessionStoresResponse) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListSessionStoresResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_stores": reflect.TypeOf(SessionStore{}),
+		"session_stores": reflect.TypeFor[SessionStore](),
 	}
 }
 
@@ -3062,7 +3066,7 @@ func (m *ListSessionStoresResponse) SetSessionStores(ctx context.Context, v []Se
 }
 
 type ListSessionsRequest struct {
-	// Filter expression. Supported fields include `actor_id` and `metadata`;
+	// Filter expression. The only supported expression is `actor_id` equality;
 	// for example, `actor_id = "support-customer-123"`.
 	Filter types.String `tfsdk:"-"`
 	// Sort order. Defaults to `last_activity_time desc`. Page-token
@@ -3204,7 +3208,7 @@ func (m ListSessionsResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ListSessionsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sessions": reflect.TypeOf(Session{}),
+		"sessions": reflect.TypeFor[Session](),
 	}
 }
 
@@ -3258,7 +3262,9 @@ func (m *ListSessionsResponse) SetSessions(ctx context.Context, v []Session) {
 	m.Sessions = types.ListValueMust(t, vs)
 }
 
-// A workspace-scoped entry in a memory store.
+// A workspace-scoped entry in a memory store. Each entry belongs to one actor
+// and, optionally, one session, and its `path` is unique within that actor and
+// session.
 type ManagedMemoryEntry struct {
 	// Customer-provided identifier for the actor whose memory this entry
 	// represents.
@@ -3274,13 +3280,14 @@ type ManagedMemoryEntry struct {
 	// Required for updates; assigned by the service on creation.
 	Name types.String `tfsdk:"name"`
 	// Absolute, case-sensitive path identifying the entry within its actor and,
-	// until the deprecated `session_id` is ignored, its optional session. Paths
-	// must begin with `/` and must not contain empty, `.` or `..` segments.
+	// where the deprecated `session_id` is not ignored, its optional session.
+	// Paths must begin with `/` and must not contain empty, `.` or `..`
+	// segments.
 	Path types.String `tfsdk:"path"`
-	// Deprecated: memory entries will be identified by `(actor_id, path)`, and
-	// the service will ignore this field on writes and omit it from responses.
-	// Until then, an omitted value means the entry applies across the actor's
-	// sessions.
+	// Deprecated: memory entries are identified by `(actor_id, path)`. Where
+	// the service ignores this field, writes store no session and responses
+	// omit it. Otherwise, an omitted value means the entry applies across the
+	// actor's sessions.
 	SessionId types.String `tfsdk:"session_id"`
 	// Which writer created this entry. Caller sets this on Create; immutable
 	// after creation. The server may store an omitted or UNSPECIFIED value as
@@ -3408,7 +3415,7 @@ func (m ManagedMemoryEntrySearchResult) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ManagedMemoryEntrySearchResult) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry](),
 	}
 }
 
@@ -3539,7 +3546,7 @@ func (m ManagedMemoryStore) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ManagedMemoryStore) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"storage_backend": reflect.TypeOf(StorageBackend{}),
+		"storage_backend": reflect.TypeFor[StorageBackend](),
 	}
 }
 
@@ -3652,7 +3659,7 @@ func (m MemoryStorePermission) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m MemoryStorePermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -3755,7 +3762,7 @@ func (m PopSessionItemRequest) Type(ctx context.Context) attr.Type {
 
 // Response containing the popped item.
 type PopSessionItemResponse struct {
-	// Removed item, if any.
+	// Removed item, if any. Unset when the session has no items.
 	Item types.Object `tfsdk:"item"`
 }
 
@@ -3797,7 +3804,7 @@ func (m PopSessionItemResponse) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m PopSessionItemResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"item": reflect.TypeOf(SessionItem{}),
+		"item": reflect.TypeFor[SessionItem](),
 	}
 }
 
@@ -3894,7 +3901,7 @@ func (m RevokeMemoryStorePermissionRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m RevokeMemoryStorePermissionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -4035,7 +4042,7 @@ func (m RevokeSessionStorePermissionRequest) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m RevokeSessionStorePermissionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -4149,10 +4156,11 @@ type SearchManagedMemoryEntriesRequest struct {
 	// entries within the actor partition. The prefix must begin with `/` and
 	// must not contain empty, `.` or `..` segments.
 	PathPrefix types.String `tfsdk:"path_prefix"`
-	// Free-form search query.
+	// Free-form search query. Entries are ranked by how well their `content`
+	// and `description` match it.
 	Query types.String `tfsdk:"query"`
-	// Deprecated: the service will ignore this filter. Until then, when set,
-	// only entries with this exact `session_id` are searched, and
+	// Deprecated: ignored where the service ignores `session_id`. Otherwise,
+	// when set, only entries with this exact `session_id` are searched, and
 	// omitted-session (cross-session) entries are not included.
 	SessionId types.String `tfsdk:"session_id"`
 	// Controls whether each returned entry includes memory content. Search
@@ -4338,8 +4346,8 @@ func (m SearchManagedMemoryEntriesResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m SearchManagedMemoryEntriesResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entries": reflect.TypeOf(ManagedMemoryEntry{}),
-		"results":                reflect.TypeOf(ManagedMemoryEntrySearchResult{}),
+		"managed_memory_entries": reflect.TypeFor[ManagedMemoryEntry](),
+		"results":                reflect.TypeFor[ManagedMemoryEntrySearchResult](),
 	}
 }
 
@@ -4423,7 +4431,9 @@ func (m *SearchManagedMemoryEntriesResponse) SetResults(ctx context.Context, v [
 	m.Results = types.ListValueMust(t, vs)
 }
 
-// A durable logical interaction stored within a Session Store.
+// A durable interaction with an agent, stored as an ordered history of items in
+// a session store. A session can be a root, a child of another session, or an
+// independent fork.
 type Session struct {
 	// Opaque caller-provided identifier for the application actor associated
 	// with the session.
@@ -4499,7 +4509,7 @@ func (m Session) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Session) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4687,7 +4697,7 @@ func (m SessionStore) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m SessionStore) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(types.String{}),
+		"metadata": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4797,7 +4807,7 @@ func (m SessionStorePermission) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m SessionStorePermission) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"principal": reflect.TypeOf(StorePrincipal{}),
+		"principal": reflect.TypeFor[StorePrincipal](),
 	}
 }
 
@@ -5013,7 +5023,7 @@ func (m UpdateManagedMemoryEntryRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateManagedMemoryEntryRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_entry": reflect.TypeOf(ManagedMemoryEntry{}),
+		"managed_memory_entry": reflect.TypeFor[ManagedMemoryEntry](),
 	}
 }
 
@@ -5117,7 +5127,7 @@ func (m UpdateManagedMemoryStoreRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateManagedMemoryStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"managed_memory_store": reflect.TypeOf(ManagedMemoryStore{}),
+		"managed_memory_store": reflect.TypeFor[ManagedMemoryStore](),
 	}
 }
 
@@ -5177,7 +5187,8 @@ type UpdateSessionRequest struct {
 	// Session to update.
 	Session types.Object `tfsdk:"session"`
 	// Fields to update. Only `metadata` is mutable; any other path returns
-	// `INVALID_PARAMETER_VALUE`.
+	// `INVALID_PARAMETER_VALUE`. The supplied `metadata` map replaces the
+	// session's labels; an empty map clears them.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -5221,7 +5232,7 @@ func (m UpdateSessionRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateSessionRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session": reflect.TypeOf(Session{}),
+		"session": reflect.TypeFor[Session](),
 	}
 }
 
@@ -5324,7 +5335,7 @@ func (m UpdateSessionStoreRequest) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateSessionStoreRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"session_store": reflect.TypeOf(SessionStore{}),
+		"session_store": reflect.TypeFor[SessionStore](),
 	}
 }
 

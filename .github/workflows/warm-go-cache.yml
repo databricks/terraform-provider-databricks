@@ -12,10 +12,15 @@ name: Warm Go Cache
 #
 # Fork PR with a go.mod/go.sum change:
 #   The PR's tests job fails because the new module is not in the cache.
-#   After reviewing the dependency change, run this workflow manually with
-#   pr_number set to the PR's number. It fetches only go.mod and go.sum from
-#   the fork (never source code), rebuilds the cache, and the contributor can
-#   then re-run the failed check.
+#   After reviewing the dependency change and confirming that every new
+#   dependency is a public module, run this workflow manually with pr_number
+#   set to the PR's number. Dispatch it only for PRs whose new dependencies are
+#   public modules, because the warmed cache is restored by all fork PR runs.
+#   It checks out only go.mod and go.sum from the fork (never source code),
+#   verifies that every module required by go.mod (and local replacements) is
+#   logged in the public Go checksum database before authenticating to JFrog,
+#   audits the downloaded module cache against the same database before saving
+#   it, and the contributor can then re-run the failed check.
 
 on:
   push:
@@ -40,8 +45,8 @@ permissions:
 jobs:
   warm-cache:
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
 
     steps:
       - name: Checkout
@@ -73,6 +78,11 @@ jobs:
           git fetch --depth=1 fork "refs/heads/${fork_ref}"
           git checkout FETCH_HEAD -- go.mod go.sum
 
+      - name: Verify fork PR requires only public Go modules
+        if: inputs.pr_number != ''
+        shell: bash
+        run: python3 .github/scripts/check_public_go_modules.py --require-local-replaces go.mod
+
       - name: Setup Go build environment
         uses: ./.github/actions/setup-go-build-environment
         with:
@@ -93,9 +103,13 @@ jobs:
         shell: bash
         run: |
           export GOPROXY=file://$(go env GOMODCACHE)/cache/download
-          export GONOSUMCHECK=*
           export GONOSUMDB=*
           go mod vendor
+
+      - name: Verify warmed Go module cache contains only public modules
+        if: inputs.pr_number != ''
+        shell: bash
+        run: python3 .github/scripts/check_public_go_modules.py --cache-dir "$HOME/go/pkg/mod/cache/download"
 
       - name: Generate cache key
         id: cache-key

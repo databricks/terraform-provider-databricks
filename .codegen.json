@@ -19,6 +19,8 @@
             "**/*.md",
             "**/go.{mod,sum}",
             "**/testdata/**",
+            "products/model_serving/replay/testdata_compute_type/**",
+            "products/model_serving/replay/testdata_without_compute_type/**",
             "**/test-data/**",
             "**/native_testdata/**",
             "docs/**",
@@ -69,7 +71,8 @@
             "tagging.py.lock",
             "tagging.yml",
             "next-changelog.yml",
-            ".release_metadata.json"
+            ".release_metadata.json",
+            "diff-schema.sh"
         ],
         "rename_on_sync": {
             "CLAUDE.public.md": "CLAUDE.md"

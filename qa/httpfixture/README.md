@@ -26,6 +26,32 @@ Matching includes the method, escaped path, query parameters, JSON body, and
 listed request headers. JSON object key order and whitespace are ignored;
 array order and values matter. An absent body differs from JSON `null`.
 
+A listed header with an empty value, such as `X-Databricks-Workspace-Id: ""`,
+requires the request to omit that header, unless an `any_string` matcher
+overrides it. A request that sends the header, even with an empty value, fails
+it. Other listed values compare with the header's first value. To accept any
+single value, including an empty one, use an `any_string` matcher. A literal
+cannot require a header that is present and empty. `NewCaptureTransport`
+captures such a header as `""`, so its replay fails until an `any_string`
+matcher relaxes it. `Host`, `Transfer-Encoding` and `Trailer` cannot be listed
+or matched, because `net/http` moves them out of the request's headers before
+the handler runs.
+
+A capture never holds a header the provider omits, so `PreserveMatchers`, which
+refreshes calls from a capture, copies these absence expectations from the old
+call into the new one. A new call that takes an old call's matchers takes its
+absence checks too. Each other new call first takes the first old call that it
+matches as sent and that no other new call took, the order in which replay
+consumes them, so an extra identical read leaves a later call's checks to that
+call. A new call left over takes an old call that it matches once that call's
+absence checks are ignored, else one it matches as sent, preferring old calls
+that no other new call took. When it matches no old call,
+because a body or query changed, it keeps the absence checks that every old
+call with its method and path shares. When the new capture sends a header that
+its old call requires absent, even with an empty value, refresh fails with an
+error that names the call and the header. An empty value that an `any_string`
+matcher overrides is not an absence expectation.
+
 ## Volatile request values
 
 Use explicit `request.matchers` annotations rather than wildcard strings:

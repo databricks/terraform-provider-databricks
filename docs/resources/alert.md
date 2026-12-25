@@ -7,7 +7,7 @@ subcategory: "Databricks SQL"
 
 This resource allows you to manage [Databricks SQL Alerts](https://docs.databricks.com/en/sql/user/alerts/index.html).  It supersedes [databricks_sql_alert](sql_alert.md) resource - see migration guide below for more details.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example Usage
 
@@ -66,7 +66,7 @@ The following arguments are available:
 * `parent_path` - (Optional, String) The path to a workspace folder containing the alert. The default is the user's home folder.  If changed, the alert will be recreated.
 * `seconds_to_retrigger` - (Optional, Integer) Number of seconds an alert must wait after being triggered to rearm itself. After rearming, it can be triggered again. If 0 or not specified, the alert will not be triggered again.
 * `owner_user_name` - (Optional, String) Alert owner's username.
-* `notify_on_ok` - (Optional, Boolean) Whether to notify alert subscribers when alert returns back to normal.
+* `notify_on_ok` - (Optional, Boolean) Whether to notify alert subscribers when alert returns back to normal. Default is `true`.
 * `provider_config` - (Optional) Configure the provider for management through account provider. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 

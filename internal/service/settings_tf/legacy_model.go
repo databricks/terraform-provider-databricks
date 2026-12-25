@@ -135,12 +135,15 @@ func (m *AccountIpAccessEnable_SdkV2) GetAcctIpAclEnable(ctx context.Context) (B
 func (m *AccountIpAccessEnable_SdkV2) SetAcctIpAclEnable(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["acct_ip_acl_enable"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AcctIpAclEnable = types.ListValueMust(t, vs)
 }
 
 type AccountNetworkPolicy_SdkV2 struct {
 	// The associated account ID for this Network Policy object.
 	AccountId types.String `tfsdk:"account_id"`
+	// Access between workspaces, controlled independently from internet access.
+	CrossWorkspacePolicy types.List `tfsdk:"cross_workspace_policy"`
 	// The network policies applying for egress traffic.
 	Egress types.List `tfsdk:"egress"`
 	// The network policies applying for ingress traffic.
@@ -154,6 +157,15 @@ type AccountNetworkPolicy_SdkV2 struct {
 }
 
 func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AccountNetworkPolicy_SdkV2) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				// Recursively sync the fields of CrossWorkspacePolicy
+				toCrossWorkspacePolicy.SyncFieldsDuringCreateOrUpdate(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -184,6 +196,14 @@ func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context
 }
 
 func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AccountNetworkPolicy_SdkV2) {
+	if !from.CrossWorkspacePolicy.IsNull() && !from.CrossWorkspacePolicy.IsUnknown() {
+		if toCrossWorkspacePolicy, ok := to.GetCrossWorkspacePolicy(ctx); ok {
+			if fromCrossWorkspacePolicy, ok := from.GetCrossWorkspacePolicy(ctx); ok {
+				toCrossWorkspacePolicy.SyncFieldsDuringRead(ctx, fromCrossWorkspacePolicy)
+				to.SetCrossWorkspacePolicy(ctx, toCrossWorkspacePolicy)
+			}
+		}
+	}
 	if !from.Egress.IsNull() && !from.Egress.IsUnknown() {
 		if toEgress, ok := to.GetEgress(ctx); ok {
 			if fromEgress, ok := from.GetEgress(ctx); ok {
@@ -212,6 +232,8 @@ func (to *AccountNetworkPolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, 
 
 func (m AccountNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["account_id"] = attrs["account_id"].SetComputed()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].SetOptional()
+	attrs["cross_workspace_policy"] = attrs["cross_workspace_policy"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["egress"] = attrs["egress"].SetOptional()
 	attrs["egress"] = attrs["egress"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["ingress"] = attrs["ingress"].SetOptional()
@@ -232,9 +254,10 @@ func (m AccountNetworkPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m AccountNetworkPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"egress":          reflect.TypeFor[NetworkPolicyEgress_SdkV2](),
-		"ingress":         reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
-		"ingress_dry_run": reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
+		"cross_workspace_policy": reflect.TypeFor[CrossWorkspacePolicy_SdkV2](),
+		"egress":                 reflect.TypeFor[NetworkPolicyEgress_SdkV2](),
+		"ingress":                reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
+		"ingress_dry_run":        reflect.TypeFor[CustomerFacingIngressNetworkPolicy_SdkV2](),
 	}
 }
 
@@ -245,11 +268,12 @@ func (m AccountNetworkPolicy_SdkV2) ToObjectValue(ctx context.Context) basetypes
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"account_id":        m.AccountId,
-			"egress":            m.Egress,
-			"ingress":           m.Ingress,
-			"ingress_dry_run":   m.IngressDryRun,
-			"network_policy_id": m.NetworkPolicyId,
+			"account_id":             m.AccountId,
+			"cross_workspace_policy": m.CrossWorkspacePolicy,
+			"egress":                 m.Egress,
+			"ingress":                m.Ingress,
+			"ingress_dry_run":        m.IngressDryRun,
+			"network_policy_id":      m.NetworkPolicyId,
 		})
 }
 
@@ -258,6 +282,9 @@ func (m AccountNetworkPolicy_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"account_id": types.StringType,
+			"cross_workspace_policy": basetypes.ListType{
+				ElemType: CrossWorkspacePolicy_SdkV2{}.Type(ctx),
+			},
 			"egress": basetypes.ListType{
 				ElemType: NetworkPolicyEgress_SdkV2{}.Type(ctx),
 			},
@@ -270,6 +297,33 @@ func (m AccountNetworkPolicy_SdkV2) Type(ctx context.Context) attr.Type {
 			"network_policy_id": types.StringType,
 		},
 	}
+}
+
+// GetCrossWorkspacePolicy returns the value of the CrossWorkspacePolicy field in AccountNetworkPolicy_SdkV2 as
+// a CrossWorkspacePolicy_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AccountNetworkPolicy_SdkV2) GetCrossWorkspacePolicy(ctx context.Context) (CrossWorkspacePolicy_SdkV2, bool) {
+	var e CrossWorkspacePolicy_SdkV2
+	if m.CrossWorkspacePolicy.IsNull() || m.CrossWorkspacePolicy.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicy_SdkV2
+	d := m.CrossWorkspacePolicy.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetCrossWorkspacePolicy sets the value of the CrossWorkspacePolicy field in AccountNetworkPolicy_SdkV2.
+func (m *AccountNetworkPolicy_SdkV2) SetCrossWorkspacePolicy(ctx context.Context, v CrossWorkspacePolicy_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cross_workspace_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.CrossWorkspacePolicy = types.ListValueMust(t, vs)
 }
 
 // GetEgress returns the value of the Egress field in AccountNetworkPolicy_SdkV2 as
@@ -295,6 +349,7 @@ func (m *AccountNetworkPolicy_SdkV2) GetEgress(ctx context.Context) (NetworkPoli
 func (m *AccountNetworkPolicy_SdkV2) SetEgress(ctx context.Context, v NetworkPolicyEgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["egress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Egress = types.ListValueMust(t, vs)
 }
 
@@ -321,6 +376,7 @@ func (m *AccountNetworkPolicy_SdkV2) GetIngress(ctx context.Context) (CustomerFa
 func (m *AccountNetworkPolicy_SdkV2) SetIngress(ctx context.Context, v CustomerFacingIngressNetworkPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Ingress = types.ListValueMust(t, vs)
 }
 
@@ -347,6 +403,7 @@ func (m *AccountNetworkPolicy_SdkV2) GetIngressDryRun(ctx context.Context) (Cust
 func (m *AccountNetworkPolicy_SdkV2) SetIngressDryRun(ctx context.Context, v CustomerFacingIngressNetworkPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ingress_dry_run"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IngressDryRun = types.ListValueMust(t, vs)
 }
 
@@ -513,6 +570,7 @@ func (m *AibiDashboardEmbeddingAccessPolicySetting_SdkV2) GetAibiDashboardEmbedd
 func (m *AibiDashboardEmbeddingAccessPolicySetting_SdkV2) SetAibiDashboardEmbeddingAccessPolicy(ctx context.Context, v AibiDashboardEmbeddingAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aibi_dashboard_embedding_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AibiDashboardEmbeddingAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -720,6 +778,7 @@ func (m *AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) GetAibiDashboardEmb
 func (m *AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) SetAibiDashboardEmbeddingApprovedDomains(ctx context.Context, v AibiDashboardEmbeddingApprovedDomains_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aibi_dashboard_embedding_approved_domains"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AibiDashboardEmbeddingApprovedDomains = types.ListValueMust(t, vs)
 }
 
@@ -858,6 +917,7 @@ func (m *AsanaConfig_SdkV2) GetRuleTrigger(ctx context.Context) (AsanaRuleTrigge
 func (m *AsanaConfig_SdkV2) SetRuleTrigger(ctx context.Context, v AsanaRuleTriggerTarget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule_trigger"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RuleTrigger = types.ListValueMust(t, vs)
 }
 
@@ -884,6 +944,7 @@ func (m *AsanaConfig_SdkV2) GetTaskCreation(ctx context.Context) (AsanaTaskCreat
 func (m *AsanaConfig_SdkV2) SetTaskCreation(ctx context.Context, v AsanaTaskCreationTarget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_creation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TaskCreation = types.ListValueMust(t, vs)
 }
 
@@ -1106,6 +1167,7 @@ func (m *AutomaticClusterUpdateSetting_SdkV2) GetAutomaticClusterUpdateWorkspace
 func (m *AutomaticClusterUpdateSetting_SdkV2) SetAutomaticClusterUpdateWorkspace(ctx context.Context, v ClusterAutoRestartMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["automatic_cluster_update_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AutomaticClusterUpdateWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -1300,6 +1362,7 @@ func (m *ClusterAutoRestartMessage_SdkV2) GetEnablementDetails(ctx context.Conte
 func (m *ClusterAutoRestartMessage_SdkV2) SetEnablementDetails(ctx context.Context, v ClusterAutoRestartMessageEnablementDetails_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enablement_details"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnablementDetails = types.ListValueMust(t, vs)
 }
 
@@ -1326,6 +1389,7 @@ func (m *ClusterAutoRestartMessage_SdkV2) GetMaintenanceWindow(ctx context.Conte
 func (m *ClusterAutoRestartMessage_SdkV2) SetMaintenanceWindow(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindow_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["maintenance_window"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaintenanceWindow = types.ListValueMust(t, vs)
 }
 
@@ -1488,6 +1552,7 @@ func (m *ClusterAutoRestartMessageMaintenanceWindow_SdkV2) GetWeekDayBasedSchedu
 func (m *ClusterAutoRestartMessageMaintenanceWindow_SdkV2) SetWeekDayBasedSchedule(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["week_day_based_schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WeekDayBasedSchedule = types.ListValueMust(t, vs)
 }
 
@@ -1595,6 +1660,7 @@ func (m *ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) G
 func (m *ClusterAutoRestartMessageMaintenanceWindowWeekDayBasedSchedule_SdkV2) SetWindowStartTime(ctx context.Context, v ClusterAutoRestartMessageMaintenanceWindowWindowStartTime_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["window_start_time"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WindowStartTime = types.ListValueMust(t, vs)
 }
 
@@ -1861,6 +1927,7 @@ func (m *ComplianceSecurityProfileSetting_SdkV2) GetComplianceSecurityProfileWor
 func (m *ComplianceSecurityProfileSetting_SdkV2) SetComplianceSecurityProfileWorkspace(ctx context.Context, v ComplianceSecurityProfile_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compliance_security_profile_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ComplianceSecurityProfileWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -1877,6 +1944,8 @@ type Config_SdkV2 struct {
 	DatabricksAppTeams types.List `tfsdk:"databricks_app_teams"`
 	// Configures an email destination.
 	Email types.List `tfsdk:"email"`
+	// Configures an AWS EventBridge destination.
+	EventBridge types.List `tfsdk:"event_bridge"`
 	// Configures a generic HTTPS webhook destination.
 	GenericWebhook types.List `tfsdk:"generic_webhook"`
 	// Configures a Microsoft Teams incoming webhook destination.
@@ -1923,6 +1992,15 @@ func (to *Config_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from
 				// Recursively sync the fields of Email
 				toEmail.SyncFieldsDuringCreateOrUpdate(ctx, fromEmail)
 				to.SetEmail(ctx, toEmail)
+			}
+		}
+	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				// Recursively sync the fields of EventBridge
+				toEventBridge.SyncFieldsDuringCreateOrUpdate(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
 			}
 		}
 	}
@@ -2006,6 +2084,14 @@ func (to *Config_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Config_Sd
 			}
 		}
 	}
+	if !from.EventBridge.IsNull() && !from.EventBridge.IsUnknown() {
+		if toEventBridge, ok := to.GetEventBridge(ctx); ok {
+			if fromEventBridge, ok := from.GetEventBridge(ctx); ok {
+				toEventBridge.SyncFieldsDuringRead(ctx, fromEventBridge)
+				to.SetEventBridge(ctx, toEventBridge)
+			}
+		}
+	}
 	if !from.GenericWebhook.IsNull() && !from.GenericWebhook.IsUnknown() {
 		if toGenericWebhook, ok := to.GetGenericWebhook(ctx); ok {
 			if fromGenericWebhook, ok := from.GetGenericWebhook(ctx); ok {
@@ -2057,6 +2143,8 @@ func (m Config_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 	attrs["databricks_app_teams"] = attrs["databricks_app_teams"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["email"] = attrs["email"].SetOptional()
 	attrs["email"] = attrs["email"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["event_bridge"] = attrs["event_bridge"].SetOptional()
+	attrs["event_bridge"] = attrs["event_bridge"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["generic_webhook"] = attrs["generic_webhook"].SetOptional()
 	attrs["generic_webhook"] = attrs["generic_webhook"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["microsoft_teams"] = attrs["microsoft_teams"].SetOptional()
@@ -2084,6 +2172,7 @@ func (m Config_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]refle
 		"databricks_app_slack": reflect.TypeFor[DatabricksAppSlackConfig_SdkV2](),
 		"databricks_app_teams": reflect.TypeFor[DatabricksAppTeamsConfig_SdkV2](),
 		"email":                reflect.TypeFor[EmailConfig_SdkV2](),
+		"event_bridge":         reflect.TypeFor[EventBridgeConfig_SdkV2](),
 		"generic_webhook":      reflect.TypeFor[GenericWebhookConfig_SdkV2](),
 		"microsoft_teams":      reflect.TypeFor[MicrosoftTeamsConfig_SdkV2](),
 		"pagerduty":            reflect.TypeFor[PagerdutyConfig_SdkV2](),
@@ -2103,6 +2192,7 @@ func (m Config_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"databricks_app_slack": m.DatabricksAppSlack,
 			"databricks_app_teams": m.DatabricksAppTeams,
 			"email":                m.Email,
+			"event_bridge":         m.EventBridge,
 			"generic_webhook":      m.GenericWebhook,
 			"microsoft_teams":      m.MicrosoftTeams,
 			"pagerduty":            m.Pagerduty,
@@ -2126,6 +2216,9 @@ func (m Config_SdkV2) Type(ctx context.Context) attr.Type {
 			},
 			"email": basetypes.ListType{
 				ElemType: EmailConfig_SdkV2{}.Type(ctx),
+			},
+			"event_bridge": basetypes.ListType{
+				ElemType: EventBridgeConfig_SdkV2{}.Type(ctx),
 			},
 			"generic_webhook": basetypes.ListType{
 				ElemType: GenericWebhookConfig_SdkV2{}.Type(ctx),
@@ -2169,6 +2262,7 @@ func (m *Config_SdkV2) GetAsana(ctx context.Context) (AsanaConfig_SdkV2, bool) {
 func (m *Config_SdkV2) SetAsana(ctx context.Context, v AsanaConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["asana"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Asana = types.ListValueMust(t, vs)
 }
 
@@ -2195,6 +2289,7 @@ func (m *Config_SdkV2) GetDatabricksAppSlack(ctx context.Context) (DatabricksApp
 func (m *Config_SdkV2) SetDatabricksAppSlack(ctx context.Context, v DatabricksAppSlackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_app_slack"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksAppSlack = types.ListValueMust(t, vs)
 }
 
@@ -2221,6 +2316,7 @@ func (m *Config_SdkV2) GetDatabricksAppTeams(ctx context.Context) (DatabricksApp
 func (m *Config_SdkV2) SetDatabricksAppTeams(ctx context.Context, v DatabricksAppTeamsConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["databricks_app_teams"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DatabricksAppTeams = types.ListValueMust(t, vs)
 }
 
@@ -2247,7 +2343,35 @@ func (m *Config_SdkV2) GetEmail(ctx context.Context) (EmailConfig_SdkV2, bool) {
 func (m *Config_SdkV2) SetEmail(ctx context.Context, v EmailConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["email"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Email = types.ListValueMust(t, vs)
+}
+
+// GetEventBridge returns the value of the EventBridge field in Config_SdkV2 as
+// a EventBridgeConfig_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Config_SdkV2) GetEventBridge(ctx context.Context) (EventBridgeConfig_SdkV2, bool) {
+	var e EventBridgeConfig_SdkV2
+	if m.EventBridge.IsNull() || m.EventBridge.IsUnknown() {
+		return e, false
+	}
+	var v []EventBridgeConfig_SdkV2
+	d := m.EventBridge.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetEventBridge sets the value of the EventBridge field in Config_SdkV2.
+func (m *Config_SdkV2) SetEventBridge(ctx context.Context, v EventBridgeConfig_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["event_bridge"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EventBridge = types.ListValueMust(t, vs)
 }
 
 // GetGenericWebhook returns the value of the GenericWebhook field in Config_SdkV2 as
@@ -2273,6 +2397,7 @@ func (m *Config_SdkV2) GetGenericWebhook(ctx context.Context) (GenericWebhookCon
 func (m *Config_SdkV2) SetGenericWebhook(ctx context.Context, v GenericWebhookConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["generic_webhook"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenericWebhook = types.ListValueMust(t, vs)
 }
 
@@ -2299,6 +2424,7 @@ func (m *Config_SdkV2) GetMicrosoftTeams(ctx context.Context) (MicrosoftTeamsCon
 func (m *Config_SdkV2) SetMicrosoftTeams(ctx context.Context, v MicrosoftTeamsConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["microsoft_teams"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MicrosoftTeams = types.ListValueMust(t, vs)
 }
 
@@ -2325,6 +2451,7 @@ func (m *Config_SdkV2) GetPagerduty(ctx context.Context) (PagerdutyConfig_SdkV2,
 func (m *Config_SdkV2) SetPagerduty(ctx context.Context, v PagerdutyConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pagerduty"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Pagerduty = types.ListValueMust(t, vs)
 }
 
@@ -2351,6 +2478,7 @@ func (m *Config_SdkV2) GetServiceNow(ctx context.Context) (ServiceNowConfig_SdkV
 func (m *Config_SdkV2) SetServiceNow(ctx context.Context, v ServiceNowConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["service_now"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServiceNow = types.ListValueMust(t, vs)
 }
 
@@ -2377,6 +2505,7 @@ func (m *Config_SdkV2) GetSlack(ctx context.Context) (SlackConfig_SdkV2, bool) {
 func (m *Config_SdkV2) SetSlack(ctx context.Context, v SlackConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["slack"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Slack = types.ListValueMust(t, vs)
 }
 
@@ -2574,6 +2703,7 @@ func (m *CreateIpAccessListResponse_SdkV2) GetIpAccessList(ctx context.Context) 
 func (m *CreateIpAccessListResponse_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessListInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -2670,6 +2800,7 @@ func (m *CreateNetworkConnectivityConfigRequest_SdkV2) GetNetworkConnectivityCon
 func (m *CreateNetworkConnectivityConfigRequest_SdkV2) SetNetworkConnectivityConfig(ctx context.Context, v CreateNetworkConnectivityConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network_connectivity_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NetworkConnectivityConfig = types.ListValueMust(t, vs)
 }
 
@@ -2826,6 +2957,7 @@ func (m *CreateNetworkPolicyRequest_SdkV2) GetNetworkPolicy(ctx context.Context)
 func (m *CreateNetworkPolicyRequest_SdkV2) SetNetworkPolicy(ctx context.Context, v AccountNetworkPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NetworkPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2928,6 +3060,7 @@ func (m *CreateNotificationDestinationRequest_SdkV2) GetConfig(ctx context.Conte
 func (m *CreateNotificationDestinationRequest_SdkV2) SetConfig(ctx context.Context, v Config_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -2935,11 +3068,20 @@ func (m *CreateNotificationDestinationRequest_SdkV2) SetConfig(ctx context.Conte
 type CreateOboTokenRequest_SdkV2 struct {
 	// Application ID of the service principal.
 	ApplicationId types.String `tfsdk:"application_id"`
-	// Whether to enable autoscoping for this token. `disable_autoscoping`
-	// supersedes this field and is the one read when both are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Comment that describes the purpose of the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The number of seconds before the token expires.
 	LifetimeSeconds types.Int64 `tfsdk:"lifetime_seconds"`
 	// Optional scopes of the token.
@@ -2968,6 +3110,7 @@ func (m CreateOboTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 	attrs["application_id"] = attrs["application_id"].SetRequired()
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -2994,11 +3137,12 @@ func (m CreateOboTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetype
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"application_id":    m.ApplicationId,
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"application_id":      m.ApplicationId,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -3006,10 +3150,11 @@ func (m CreateOboTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetype
 func (m CreateOboTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"application_id":    types.StringType,
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"application_id":      types.StringType,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -3142,6 +3287,7 @@ func (m *CreateOboTokenResponse_SdkV2) GetTokenInfo(ctx context.Context) (TokenI
 func (m *CreateOboTokenResponse_SdkV2) SetTokenInfo(ctx context.Context, v TokenInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenInfo = types.ListValueMust(t, vs)
 }
 
@@ -3340,6 +3486,7 @@ func (m *CreatePrivateEndpointRule_SdkV2) GetGcpEndpoint(ctx context.Context) (G
 func (m *CreatePrivateEndpointRule_SdkV2) SetGcpEndpoint(ctx context.Context, v GcpEndpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpEndpoint = types.ListValueMust(t, vs)
 }
 
@@ -3468,17 +3615,25 @@ func (m *CreatePrivateEndpointRuleRequest_SdkV2) GetPrivateEndpointRule(ctx cont
 func (m *CreatePrivateEndpointRuleRequest_SdkV2) SetPrivateEndpointRule(ctx context.Context, v CreatePrivateEndpointRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["private_endpoint_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PrivateEndpointRule = types.ListValueMust(t, vs)
 }
 
 type CreateTokenRequest_SdkV2 struct {
-	// Whether to enable autoscoping for this token. When true, the token will
-	// automatically collect inferred API path scopes as it is used.
-	// `disable_autoscoping` supersedes this field and is the one read when both
-	// are set.
+	// Deprecated: use `disable_autoscoping` instead. True enables autoscoping
+	// for this token (the inverse of `disable_autoscoping`). When both are set,
+	// `disable_autoscoping` is the one read.
 	AutoscopeEnabled types.Bool `tfsdk:"autoscope_enabled"`
 	// Optional description to attach to the token.
 	Comment types.String `tfsdk:"comment"`
+	// Whether to opt this token out of autoscoping. When false, the token
+	// collects inferred API path scopes as it is used; when unset, the
+	// workspace default applies. Setting `scopes` also disables autoscoping,
+	// whatever this field's value. When `autoscope_enabled` is also set, this
+	// field wins. Applies only in workspaces with the PAT autoscoping preview
+	// enabled and to tokens whose lifetime is at least the scope-collection
+	// period; otherwise the field is ignored and the token is not autoscoped.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
 	// The lifetime of the token, in seconds.
 	//
 	// If the lifetime is not specified, this token remains valid for 2 years.
@@ -3508,6 +3663,7 @@ func (to *CreateTokenRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 func (m CreateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["autoscope_enabled"] = attrs["autoscope_enabled"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["lifetime_seconds"] = attrs["lifetime_seconds"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 
@@ -3534,10 +3690,11 @@ func (m CreateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_enabled": m.AutoscopeEnabled,
-			"comment":           m.Comment,
-			"lifetime_seconds":  m.LifetimeSeconds,
-			"scopes":            m.Scopes,
+			"autoscope_enabled":   m.AutoscopeEnabled,
+			"comment":             m.Comment,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"lifetime_seconds":    m.LifetimeSeconds,
+			"scopes":              m.Scopes,
 		})
 }
 
@@ -3545,9 +3702,10 @@ func (m CreateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m CreateTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"autoscope_enabled": types.BoolType,
-			"comment":           types.StringType,
-			"lifetime_seconds":  types.Int64Type,
+			"autoscope_enabled":   types.BoolType,
+			"comment":             types.StringType,
+			"disable_autoscoping": types.BoolType,
+			"lifetime_seconds":    types.Int64Type,
 			"scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -3679,7 +3837,775 @@ func (m *CreateTokenResponse_SdkV2) GetTokenInfo(ctx context.Context) (PublicTok
 func (m *CreateTokenResponse_SdkV2) SetTokenInfo(ctx context.Context, v PublicTokenInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenInfo = types.ListValueMust(t, vs)
+}
+
+// Cross-workspace controls for the workspaces bound to this account network
+// policy.
+type CrossWorkspacePolicy_SdkV2 struct {
+	// Evaluated in restricted mode; compatibility permits only its backfilled
+	// egress rule.
+	AllowRules types.List `tfsdk:"allow_rules"`
+	// Evaluated at ingress only, before allow rules.
+	DenyRules types.List `tfsdk:"deny_rules"`
+	// One mode for ingress and egress. Absent or unspecified means
+	// compatibility mode.
+	RestrictionMode types.String `tfsdk:"restriction_mode"`
+}
+
+func (to *CrossWorkspacePolicy_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicy_SdkV2) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				// Recursively sync the fields of each AllowRules element by position.
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				// Recursively sync the fields of each DenyRules element by position.
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringCreateOrUpdate(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicy_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicy_SdkV2) {
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() && to.AllowRules.IsNull() && len(from.AllowRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for AllowRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.AllowRules = from.AllowRules
+	}
+	if !from.AllowRules.IsNull() && !from.AllowRules.IsUnknown() {
+		if toAllowRules, ok := to.GetAllowRules(ctx); ok {
+			if fromAllowRules, ok := from.GetAllowRules(ctx); ok {
+				for i := range toAllowRules {
+					if i < len(fromAllowRules) {
+						toAllowRules[i].SyncFieldsDuringRead(ctx, fromAllowRules[i])
+					}
+				}
+				to.SetAllowRules(ctx, toAllowRules)
+			}
+		}
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() && to.DenyRules.IsNull() && len(from.DenyRules.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for DenyRules, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.DenyRules = from.DenyRules
+	}
+	if !from.DenyRules.IsNull() && !from.DenyRules.IsUnknown() {
+		if toDenyRules, ok := to.GetDenyRules(ctx); ok {
+			if fromDenyRules, ok := from.GetDenyRules(ctx); ok {
+				for i := range toDenyRules {
+					if i < len(fromDenyRules) {
+						toDenyRules[i].SyncFieldsDuringRead(ctx, fromDenyRules[i])
+					}
+				}
+				to.SetDenyRules(ctx, toDenyRules)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["allow_rules"] = attrs["allow_rules"].SetOptional()
+	attrs["deny_rules"] = attrs["deny_rules"].SetOptional()
+	attrs["restriction_mode"] = attrs["restriction_mode"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicy.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"allow_rules": reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule_SdkV2](),
+		"deny_rules":  reflect.TypeFor[CrossWorkspacePolicyCrossWorkspaceRule_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicy_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicy_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"allow_rules":      m.AllowRules,
+			"deny_rules":       m.DenyRules,
+			"restriction_mode": m.RestrictionMode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicy_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"allow_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule_SdkV2{}.Type(ctx),
+			},
+			"deny_rules": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyCrossWorkspaceRule_SdkV2{}.Type(ctx),
+			},
+			"restriction_mode": types.StringType,
+		},
+	}
+}
+
+// GetAllowRules returns the value of the AllowRules field in CrossWorkspacePolicy_SdkV2 as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy_SdkV2) GetAllowRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule_SdkV2, bool) {
+	if m.AllowRules.IsNull() || m.AllowRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+	d := m.AllowRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAllowRules sets the value of the AllowRules field in CrossWorkspacePolicy_SdkV2.
+func (m *CrossWorkspacePolicy_SdkV2) SetAllowRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["allow_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.AllowRules = types.ListValueMust(t, vs)
+}
+
+// GetDenyRules returns the value of the DenyRules field in CrossWorkspacePolicy_SdkV2 as
+// a slice of CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicy_SdkV2) GetDenyRules(ctx context.Context) ([]CrossWorkspacePolicyCrossWorkspaceRule_SdkV2, bool) {
+	if m.DenyRules.IsNull() || m.DenyRules.IsUnknown() {
+		return nil, false
+	}
+	var v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+	d := m.DenyRules.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetDenyRules sets the value of the DenyRules field in CrossWorkspacePolicy_SdkV2.
+func (m *CrossWorkspacePolicy_SdkV2) SetDenyRules(ctx context.Context, v []CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deny_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DenyRules = types.ListValueMust(t, vs)
+}
+
+// Matches a directed source-to-destination relationship with optional ingress
+// constraints.
+type CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 struct {
+	// Principal constraint, evaluated only at ingress.
+	Authentication types.List `tfsdk:"authentication"`
+	// API constraint, evaluated only at ingress.
+	DestinationScope types.List `tfsdk:"destination_scope"`
+	// Destination workspaces to which the rule applies.
+	DestinationWorkspaces types.List `tfsdk:"destination_workspaces"`
+	// Optional label identifying the rule in policy logs.
+	Label types.String `tfsdk:"label"`
+	// Source workspaces to which the rule applies.
+	SourceWorkspaces types.List `tfsdk:"source_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				// Recursively sync the fields of Authentication
+				toAuthentication.SyncFieldsDuringCreateOrUpdate(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				// Recursively sync the fields of DestinationScope
+				toDestinationScope.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				// Recursively sync the fields of DestinationWorkspaces
+				toDestinationWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				// Recursively sync the fields of SourceWorkspaces
+				toSourceWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) {
+	if !from.Authentication.IsNull() && !from.Authentication.IsUnknown() {
+		if toAuthentication, ok := to.GetAuthentication(ctx); ok {
+			if fromAuthentication, ok := from.GetAuthentication(ctx); ok {
+				toAuthentication.SyncFieldsDuringRead(ctx, fromAuthentication)
+				to.SetAuthentication(ctx, toAuthentication)
+			}
+		}
+	}
+	if !from.DestinationScope.IsNull() && !from.DestinationScope.IsUnknown() {
+		if toDestinationScope, ok := to.GetDestinationScope(ctx); ok {
+			if fromDestinationScope, ok := from.GetDestinationScope(ctx); ok {
+				toDestinationScope.SyncFieldsDuringRead(ctx, fromDestinationScope)
+				to.SetDestinationScope(ctx, toDestinationScope)
+			}
+		}
+	}
+	if !from.DestinationWorkspaces.IsNull() && !from.DestinationWorkspaces.IsUnknown() {
+		if toDestinationWorkspaces, ok := to.GetDestinationWorkspaces(ctx); ok {
+			if fromDestinationWorkspaces, ok := from.GetDestinationWorkspaces(ctx); ok {
+				toDestinationWorkspaces.SyncFieldsDuringRead(ctx, fromDestinationWorkspaces)
+				to.SetDestinationWorkspaces(ctx, toDestinationWorkspaces)
+			}
+		}
+	}
+	if !from.SourceWorkspaces.IsNull() && !from.SourceWorkspaces.IsUnknown() {
+		if toSourceWorkspaces, ok := to.GetSourceWorkspaces(ctx); ok {
+			if fromSourceWorkspaces, ok := from.GetSourceWorkspaces(ctx); ok {
+				toSourceWorkspaces.SyncFieldsDuringRead(ctx, fromSourceWorkspaces)
+				to.SetSourceWorkspaces(ctx, toSourceWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["authentication"] = attrs["authentication"].SetOptional()
+	attrs["authentication"] = attrs["authentication"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["destination_scope"] = attrs["destination_scope"].SetOptional()
+	attrs["destination_scope"] = attrs["destination_scope"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["destination_workspaces"] = attrs["destination_workspaces"].SetOptional()
+	attrs["destination_workspaces"] = attrs["destination_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["label"] = attrs["label"].SetOptional()
+	attrs["source_workspaces"] = attrs["source_workspaces"].SetOptional()
+	attrs["source_workspaces"] = attrs["source_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyCrossWorkspaceRule.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"authentication":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyAuthentication_SdkV2](),
+		"destination_scope":      reflect.TypeFor[CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2](),
+		"destination_workspaces": reflect.TypeFor[CrossWorkspacePolicyDestinationWorkspaces_SdkV2](),
+		"source_workspaces":      reflect.TypeFor[CrossWorkspacePolicySourceWorkspaces_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyCrossWorkspaceRule_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"authentication":         m.Authentication,
+			"destination_scope":      m.DestinationScope,
+			"destination_workspaces": m.DestinationWorkspaces,
+			"label":                  m.Label,
+			"source_workspaces":      m.SourceWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"authentication": basetypes.ListType{
+				ElemType: CustomerFacingIngressNetworkPolicyAuthentication_SdkV2{}.Type(ctx),
+			},
+			"destination_scope": basetypes.ListType{
+				ElemType: CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2{}.Type(ctx),
+			},
+			"destination_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyDestinationWorkspaces_SdkV2{}.Type(ctx),
+			},
+			"label": types.StringType,
+			"source_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicySourceWorkspaces_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetAuthentication returns the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CustomerFacingIngressNetworkPolicyAuthentication_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetAuthentication(ctx context.Context) (CustomerFacingIngressNetworkPolicyAuthentication_SdkV2, bool) {
+	var e CustomerFacingIngressNetworkPolicyAuthentication_SdkV2
+	if m.Authentication.IsNull() || m.Authentication.IsUnknown() {
+		return e, false
+	}
+	var v []CustomerFacingIngressNetworkPolicyAuthentication_SdkV2
+	d := m.Authentication.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetAuthentication sets the value of the Authentication field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["authentication"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Authentication = types.ListValueMust(t, vs)
+}
+
+// GetDestinationScope returns the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetDestinationScope(ctx context.Context) (CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2, bool) {
+	var e CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2
+	if m.DestinationScope.IsNull() || m.DestinationScope.IsUnknown() {
+		return e, false
+	}
+	var v []CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2
+	d := m.DestinationScope.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDestinationScope sets the value of the DestinationScope field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetDestinationScope(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_scope"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DestinationScope = types.ListValueMust(t, vs)
+}
+
+// GetDestinationWorkspaces returns the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CrossWorkspacePolicyDestinationWorkspaces_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetDestinationWorkspaces(ctx context.Context) (CrossWorkspacePolicyDestinationWorkspaces_SdkV2, bool) {
+	var e CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+	if m.DestinationWorkspaces.IsNull() || m.DestinationWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+	d := m.DestinationWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetDestinationWorkspaces sets the value of the DestinationWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetDestinationWorkspaces(ctx context.Context, v CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination_workspaces"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.DestinationWorkspaces = types.ListValueMust(t, vs)
+}
+
+// GetSourceWorkspaces returns the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2 as
+// a CrossWorkspacePolicySourceWorkspaces_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) GetSourceWorkspaces(ctx context.Context) (CrossWorkspacePolicySourceWorkspaces_SdkV2, bool) {
+	var e CrossWorkspacePolicySourceWorkspaces_SdkV2
+	if m.SourceWorkspaces.IsNull() || m.SourceWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicySourceWorkspaces_SdkV2
+	d := m.SourceWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSourceWorkspaces sets the value of the SourceWorkspaces field in CrossWorkspacePolicyCrossWorkspaceRule_SdkV2.
+func (m *CrossWorkspacePolicyCrossWorkspaceRule_SdkV2) SetSourceWorkspaces(ctx context.Context, v CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source_workspaces"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.SourceWorkspaces = types.ListValueMust(t, vs)
+}
+
+// Selects the destination workspaces matched by a rule.
+type CrossWorkspacePolicyDestinationWorkspaces_SdkV2 struct {
+	// Match all destination workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of destination workspaces.
+	SelectedWorkspaces types.List `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyDestinationWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyDestinationWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyDestinationWorkspaces_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyDestinationWorkspaces_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyWorkspaceIdList_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces_SdkV2 as
+// a CrossWorkspacePolicyWorkspaceIdList_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList_SdkV2, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	d := m.SelectedWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicyDestinationWorkspaces_SdkV2.
+func (m *CrossWorkspacePolicyDestinationWorkspaces_SdkV2) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selected_workspaces"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.SelectedWorkspaces = types.ListValueMust(t, vs)
+}
+
+// Selects the source workspaces matched by a rule.
+type CrossWorkspacePolicySourceWorkspaces_SdkV2 struct {
+	// Match all source workspaces. Must be true when selected.
+	AllWorkspaces types.Bool `tfsdk:"all_workspaces"`
+	// Match workspaces currently bound to this policy. Must be true when
+	// selected.
+	AttachedWorkspaces types.Bool `tfsdk:"attached_workspaces"`
+	// Match an explicit list of source workspaces.
+	SelectedWorkspaces types.List `tfsdk:"selected_workspaces"`
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				// Recursively sync the fields of SelectedWorkspaces
+				toSelectedWorkspaces.SyncFieldsDuringCreateOrUpdate(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (to *CrossWorkspacePolicySourceWorkspaces_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicySourceWorkspaces_SdkV2) {
+	if !from.SelectedWorkspaces.IsNull() && !from.SelectedWorkspaces.IsUnknown() {
+		if toSelectedWorkspaces, ok := to.GetSelectedWorkspaces(ctx); ok {
+			if fromSelectedWorkspaces, ok := from.GetSelectedWorkspaces(ctx); ok {
+				toSelectedWorkspaces.SyncFieldsDuringRead(ctx, fromSelectedWorkspaces)
+				to.SetSelectedWorkspaces(ctx, toSelectedWorkspaces)
+			}
+		}
+	}
+}
+
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["all_workspaces"] = attrs["all_workspaces"].SetOptional()
+	attrs["attached_workspaces"] = attrs["attached_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].SetOptional()
+	attrs["selected_workspaces"] = attrs["selected_workspaces"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicySourceWorkspaces.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"selected_workspaces": reflect.TypeFor[CrossWorkspacePolicyWorkspaceIdList_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicySourceWorkspaces_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"all_workspaces":      m.AllWorkspaces,
+			"attached_workspaces": m.AttachedWorkspaces,
+			"selected_workspaces": m.SelectedWorkspaces,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicySourceWorkspaces_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"all_workspaces":      types.BoolType,
+			"attached_workspaces": types.BoolType,
+			"selected_workspaces": basetypes.ListType{
+				ElemType: CrossWorkspacePolicyWorkspaceIdList_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetSelectedWorkspaces returns the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces_SdkV2 as
+// a CrossWorkspacePolicyWorkspaceIdList_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicySourceWorkspaces_SdkV2) GetSelectedWorkspaces(ctx context.Context) (CrossWorkspacePolicyWorkspaceIdList_SdkV2, bool) {
+	var e CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	if m.SelectedWorkspaces.IsNull() || m.SelectedWorkspaces.IsUnknown() {
+		return e, false
+	}
+	var v []CrossWorkspacePolicyWorkspaceIdList_SdkV2
+	d := m.SelectedWorkspaces.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSelectedWorkspaces sets the value of the SelectedWorkspaces field in CrossWorkspacePolicySourceWorkspaces_SdkV2.
+func (m *CrossWorkspacePolicySourceWorkspaces_SdkV2) SetSelectedWorkspaces(ctx context.Context, v CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selected_workspaces"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.SelectedWorkspaces = types.ListValueMust(t, vs)
+}
+
+// An explicit list of workspace IDs selected by a rule.
+type CrossWorkspacePolicyWorkspaceIdList_SdkV2 struct {
+	// Workspace IDs selected by this rule.
+	WorkspaceIds types.List `tfsdk:"workspace_ids"`
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (to *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CrossWorkspacePolicyWorkspaceIdList_SdkV2) {
+	if !from.WorkspaceIds.IsNull() && !from.WorkspaceIds.IsUnknown() && to.WorkspaceIds.IsNull() && len(from.WorkspaceIds.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for WorkspaceIds, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.WorkspaceIds = from.WorkspaceIds
+	}
+}
+
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["workspace_ids"] = attrs["workspace_ids"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CrossWorkspacePolicyWorkspaceIdList.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"workspace_ids": reflect.TypeFor[types.Int64](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CrossWorkspacePolicyWorkspaceIdList_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"workspace_ids": m.WorkspaceIds,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CrossWorkspacePolicyWorkspaceIdList_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"workspace_ids": basetypes.ListType{
+				ElemType: types.Int64Type,
+			},
+		},
+	}
+}
+
+// GetWorkspaceIds returns the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList_SdkV2 as
+// a slice of types.Int64 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CrossWorkspacePolicyWorkspaceIdList_SdkV2) GetWorkspaceIds(ctx context.Context) ([]types.Int64, bool) {
+	if m.WorkspaceIds.IsNull() || m.WorkspaceIds.IsUnknown() {
+		return nil, false
+	}
+	var v []types.Int64
+	d := m.WorkspaceIds.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWorkspaceIds sets the value of the WorkspaceIds field in CrossWorkspacePolicyWorkspaceIdList_SdkV2.
+func (m *CrossWorkspacePolicyWorkspaceIdList_SdkV2) SetWorkspaceIds(ctx context.Context, v []types.Int64) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_ids"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.WorkspaceIds = types.ListValueMust(t, vs)
 }
 
 // Account level policy for CSP
@@ -3891,6 +4817,7 @@ func (m *CspEnablementAccountSetting_SdkV2) GetCspEnablementAccount(ctx context.
 func (m *CspEnablementAccountSetting_SdkV2) SetCspEnablementAccount(ctx context.Context, v CspEnablementAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["csp_enablement_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CspEnablementAccount = types.ListValueMust(t, vs)
 }
 
@@ -4043,6 +4970,7 @@ func (m *CustomerFacingIngressNetworkPolicy_SdkV2) GetCrossWorkspaceAccess(ctx c
 func (m *CustomerFacingIngressNetworkPolicy_SdkV2) SetCrossWorkspaceAccess(ctx context.Context, v CustomerFacingIngressNetworkPolicyCrossWorkspaceAccess_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["cross_workspace_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.CrossWorkspaceAccess = types.ListValueMust(t, vs)
 }
 
@@ -4069,6 +4997,7 @@ func (m *CustomerFacingIngressNetworkPolicy_SdkV2) GetPrivateAccess(ctx context.
 func (m *CustomerFacingIngressNetworkPolicy_SdkV2) SetPrivateAccess(ctx context.Context, v CustomerFacingIngressNetworkPolicyPrivateAccess_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["private_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PrivateAccess = types.ListValueMust(t, vs)
 }
 
@@ -4095,6 +5024,7 @@ func (m *CustomerFacingIngressNetworkPolicy_SdkV2) GetPublicAccess(ctx context.C
 func (m *CustomerFacingIngressNetworkPolicy_SdkV2) SetPublicAccess(ctx context.Context, v CustomerFacingIngressNetworkPolicyPublicAccess_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["public_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PublicAccess = types.ListValueMust(t, vs)
 }
 
@@ -4864,6 +5794,7 @@ func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) GetA
 func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["authentication"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Authentication = types.ListValueMust(t, vs)
 }
 
@@ -4890,6 +5821,7 @@ func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) GetD
 func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) SetDestination(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Destination = types.ListValueMust(t, vs)
 }
 
@@ -4916,6 +5848,7 @@ func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) GetO
 func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceIngressRule_SdkV2) SetOrigin(ctx context.Context, v CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["origin"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Origin = types.ListValueMust(t, vs)
 }
 
@@ -5017,6 +5950,7 @@ func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2) Ge
 func (m *CustomerFacingIngressNetworkPolicyCrossWorkspaceRequestOrigin_SdkV2) SetSelectedWorkspaces(ctx context.Context, v CustomerFacingIngressNetworkPolicyWorkspaceIdList_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["selected_workspaces"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SelectedWorkspaces = types.ListValueMust(t, vs)
 }
 
@@ -5248,6 +6182,110 @@ func (m CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination_SdkV2) Type
 			"all_destinations": types.BoolType,
 		},
 	}
+}
+
+// A Databricks-managed partner platform identified by name (e.g.,
+// "databricks-slack-app", "powerbi"). Customers reference a partner by name;
+// Databricks keeps the underlying application identifiers or IP ranges current.
+type CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2 struct {
+	// Name of the partner platform. Examples include "databricks-slack-app" and
+	// "powerbi".
+	Name types.String `tfsdk:"name"`
+	// Partner regions to allow, e.g., ["EastUS", "WestEurope"]. Only supported
+	// for partners that connect from published IP ranges; must be empty for
+	// partners that connect through a Databricks-hosted integration, such as
+	// Slack and Microsoft Teams. Each region must belong to the partner named
+	// in `name`. Region casing matches the partner's source, so values are
+	// stored verbatim, not lowercased.
+	Regions types.List `tfsdk:"regions"`
+}
+
+func (to *CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) {
+	if !from.Regions.IsNull() && !from.Regions.IsUnknown() && to.Regions.IsNull() && len(from.Regions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Regions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Regions = from.Regions
+	}
+}
+
+func (to *CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) {
+	if !from.Regions.IsNull() && !from.Regions.IsUnknown() && to.Regions.IsNull() && len(from.Regions.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Regions, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Regions = from.Regions
+	}
+}
+
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetOptional()
+	attrs["regions"] = attrs["regions"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CustomerFacingIngressNetworkPolicyManagedClientApplication.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"regions": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":    m.Name,
+			"regions": m.Regions,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+			"regions": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetRegions returns the value of the Regions field in CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) GetRegions(ctx context.Context) ([]types.String, bool) {
+	if m.Regions.IsNull() || m.Regions.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Regions.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRegions sets the value of the Regions field in CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2.
+func (m *CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) SetRegions(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["regions"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Regions = types.ListValueMust(t, vs)
 }
 
 // Configures how requests arriving over private connectivity, such as
@@ -5605,6 +6643,7 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) GetAuthenti
 func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["authentication"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Authentication = types.ListValueMust(t, vs)
 }
 
@@ -5631,6 +6670,7 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) GetDestinat
 func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) SetDestination(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Destination = types.ListValueMust(t, vs)
 }
 
@@ -5657,11 +6697,13 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) GetOrigin(c
 func (m *CustomerFacingIngressNetworkPolicyPrivateIngressRule_SdkV2) SetOrigin(ctx context.Context, v CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["origin"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Origin = types.ListValueMust(t, vs)
 }
 
-// The origin of a private access request, identified by the endpoint through
-// which the request arrives.
+// A private access rule matches requests that arrive through a private
+// endpoint, or requests from the Databricks Slack App or Teams App that reach
+// the workspace through Databricks' own network.
 type CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2 struct {
 	// Matches requests arriving over any private connectivity, including
 	// registered endpoints and the workspace's Azure Private Link (ui-api)
@@ -5777,6 +6819,7 @@ func (m *CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2) GetEndpoi
 func (m *CustomerFacingIngressNetworkPolicyPrivateRequestOrigin_SdkV2) SetEndpoints(ctx context.Context, v CustomerFacingIngressNetworkPolicyEndpoints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoints"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Endpoints = types.ListValueMust(t, vs)
 }
 
@@ -6121,6 +7164,7 @@ func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) GetAuthentic
 func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) SetAuthentication(ctx context.Context, v CustomerFacingIngressNetworkPolicyAuthentication_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["authentication"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Authentication = types.ListValueMust(t, vs)
 }
 
@@ -6147,6 +7191,7 @@ func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) GetDestinati
 func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) SetDestination(ctx context.Context, v CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["destination"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Destination = types.ListValueMust(t, vs)
 }
 
@@ -6173,6 +7218,7 @@ func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) GetOrigin(ct
 func (m *CustomerFacingIngressNetworkPolicyPublicIngressRule_SdkV2) SetOrigin(ctx context.Context, v CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["origin"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Origin = types.ListValueMust(t, vs)
 }
 
@@ -6183,6 +7229,13 @@ type CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2 struct {
 	ExcludedIpRanges types.List `tfsdk:"excluded_ip_ranges"`
 	// Will not allow IP ranges with private IPs.
 	IncludedIpRanges types.List `tfsdk:"included_ip_ranges"`
+	// A Databricks-managed partner platform (e.g., Slack, Power BI), identified
+	// by name. OAuth-based partners (e.g., Slack, Microsoft Teams) are matched
+	// by their OAuth application and are supported in workspace-attached
+	// policies only. IP-based partners are matched by their published ranges
+	// and are supported in both workspace-attached policies and the
+	// account-policy. Supported in allow rules only.
+	ManagedClientApplication types.List `tfsdk:"managed_client_application"`
 }
 
 func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) {
@@ -6201,6 +7254,15 @@ func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SyncField
 				// Recursively sync the fields of IncludedIpRanges
 				toIncludedIpRanges.SyncFieldsDuringCreateOrUpdate(ctx, fromIncludedIpRanges)
 				to.SetIncludedIpRanges(ctx, toIncludedIpRanges)
+			}
+		}
+	}
+	if !from.ManagedClientApplication.IsNull() && !from.ManagedClientApplication.IsUnknown() {
+		if toManagedClientApplication, ok := to.GetManagedClientApplication(ctx); ok {
+			if fromManagedClientApplication, ok := from.GetManagedClientApplication(ctx); ok {
+				// Recursively sync the fields of ManagedClientApplication
+				toManagedClientApplication.SyncFieldsDuringCreateOrUpdate(ctx, fromManagedClientApplication)
+				to.SetManagedClientApplication(ctx, toManagedClientApplication)
 			}
 		}
 	}
@@ -6223,6 +7285,14 @@ func (to *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SyncField
 			}
 		}
 	}
+	if !from.ManagedClientApplication.IsNull() && !from.ManagedClientApplication.IsUnknown() {
+		if toManagedClientApplication, ok := to.GetManagedClientApplication(ctx); ok {
+			if fromManagedClientApplication, ok := from.GetManagedClientApplication(ctx); ok {
+				toManagedClientApplication.SyncFieldsDuringRead(ctx, fromManagedClientApplication)
+				to.SetManagedClientApplication(ctx, toManagedClientApplication)
+			}
+		}
+	}
 }
 
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -6231,6 +7301,8 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) ApplySchema
 	attrs["excluded_ip_ranges"] = attrs["excluded_ip_ranges"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["included_ip_ranges"] = attrs["included_ip_ranges"].SetOptional()
 	attrs["included_ip_ranges"] = attrs["included_ip_ranges"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["managed_client_application"] = attrs["managed_client_application"].SetOptional()
+	attrs["managed_client_application"] = attrs["managed_client_application"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -6244,8 +7316,9 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) ApplySchema
 // SDK values.
 func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
-		"included_ip_ranges": reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
+		"excluded_ip_ranges":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
+		"included_ip_ranges":         reflect.TypeFor[CustomerFacingIngressNetworkPolicyIpRanges_SdkV2](),
+		"managed_client_application": reflect.TypeFor[CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2](),
 	}
 }
 
@@ -6256,9 +7329,10 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) ToObjectVal
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"all_ip_ranges":      m.AllIpRanges,
-			"excluded_ip_ranges": m.ExcludedIpRanges,
-			"included_ip_ranges": m.IncludedIpRanges,
+			"all_ip_ranges":              m.AllIpRanges,
+			"excluded_ip_ranges":         m.ExcludedIpRanges,
+			"included_ip_ranges":         m.IncludedIpRanges,
+			"managed_client_application": m.ManagedClientApplication,
 		})
 }
 
@@ -6272,6 +7346,9 @@ func (m CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) Type(ctx co
 			},
 			"included_ip_ranges": basetypes.ListType{
 				ElemType: CustomerFacingIngressNetworkPolicyIpRanges_SdkV2{}.Type(ctx),
+			},
+			"managed_client_application": basetypes.ListType{
+				ElemType: CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2{}.Type(ctx),
 			},
 		},
 	}
@@ -6300,6 +7377,7 @@ func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) GetExclude
 func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SetExcludedIpRanges(ctx context.Context, v CustomerFacingIngressNetworkPolicyIpRanges_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["excluded_ip_ranges"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExcludedIpRanges = types.ListValueMust(t, vs)
 }
 
@@ -6326,7 +7404,35 @@ func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) GetInclude
 func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SetIncludedIpRanges(ctx context.Context, v CustomerFacingIngressNetworkPolicyIpRanges_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["included_ip_ranges"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IncludedIpRanges = types.ListValueMust(t, vs)
+}
+
+// GetManagedClientApplication returns the value of the ManagedClientApplication field in CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2 as
+// a CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) GetManagedClientApplication(ctx context.Context) (CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2, bool) {
+	var e CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2
+	if m.ManagedClientApplication.IsNull() || m.ManagedClientApplication.IsUnknown() {
+		return e, false
+	}
+	var v []CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2
+	d := m.ManagedClientApplication.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetManagedClientApplication sets the value of the ManagedClientApplication field in CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2.
+func (m *CustomerFacingIngressNetworkPolicyPublicRequestOrigin_SdkV2) SetManagedClientApplication(ctx context.Context, v CustomerFacingIngressNetworkPolicyManagedClientApplication_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["managed_client_application"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ManagedClientApplication = types.ListValueMust(t, vs)
 }
 
 type CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2 struct {
@@ -6587,6 +7693,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetAccountA
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetAccountApi(ctx context.Context, v CustomerFacingIngressNetworkPolicyAccountApiDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["account_api"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AccountApi = types.ListValueMust(t, vs)
 }
 
@@ -6613,6 +7720,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetAccountD
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetAccountDatabricksOne(ctx context.Context, v CustomerFacingIngressNetworkPolicyAccountDatabricksOneDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["account_databricks_one"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AccountDatabricksOne = types.ListValueMust(t, vs)
 }
 
@@ -6639,6 +7747,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetAccountU
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetAccountUi(ctx context.Context, v CustomerFacingIngressNetworkPolicyAccountUiDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["account_ui"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AccountUi = types.ListValueMust(t, vs)
 }
 
@@ -6665,6 +7774,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetAppsRunt
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetAppsRuntime(ctx context.Context, v CustomerFacingIngressNetworkPolicyAppsRuntimeDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["apps_runtime"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AppsRuntime = types.ListValueMust(t, vs)
 }
 
@@ -6691,6 +7801,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetLakebase
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetLakebaseRuntime(ctx context.Context, v CustomerFacingIngressNetworkPolicyLakebaseRuntimeDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["lakebase_runtime"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LakebaseRuntime = types.ListValueMust(t, vs)
 }
 
@@ -6717,6 +7828,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetWorkspac
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetWorkspaceApi(ctx context.Context, v CustomerFacingIngressNetworkPolicyWorkspaceApiDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_api"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceApi = types.ListValueMust(t, vs)
 }
 
@@ -6743,6 +7855,7 @@ func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) GetWorkspac
 func (m *CustomerFacingIngressNetworkPolicyRequestDestination_SdkV2) SetWorkspaceUi(ctx context.Context, v CustomerFacingIngressNetworkPolicyWorkspaceUiDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_ui"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceUi = types.ListValueMust(t, vs)
 }
 
@@ -7367,6 +8480,7 @@ func (m *DashboardEmailSubscriptions_SdkV2) GetBooleanVal(ctx context.Context) (
 func (m *DashboardEmailSubscriptions_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -7635,6 +8749,7 @@ func (m *DefaultNamespaceSetting_SdkV2) GetNamespace(ctx context.Context) (Strin
 func (m *DefaultNamespaceSetting_SdkV2) SetNamespace(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["namespace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Namespace = types.ListValueMust(t, vs)
 }
 
@@ -7751,6 +8866,7 @@ func (m *DefaultWarehouseId_SdkV2) GetStringVal(ctx context.Context) (StringMess
 func (m *DefaultWarehouseId_SdkV2) SetStringVal(ctx context.Context, v StringMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["string_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StringVal = types.ListValueMust(t, vs)
 }
 
@@ -9631,6 +10747,7 @@ func (m *DisableLegacyAccess_SdkV2) GetDisableLegacyAccess(ctx context.Context) 
 func (m *DisableLegacyAccess_SdkV2) SetDisableLegacyAccess(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disable_legacy_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DisableLegacyAccess = types.ListValueMust(t, vs)
 }
 
@@ -9746,6 +10863,7 @@ func (m *DisableLegacyDbfs_SdkV2) GetDisableLegacyDbfs(ctx context.Context) (Boo
 func (m *DisableLegacyDbfs_SdkV2) SetDisableLegacyDbfs(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disable_legacy_dbfs"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DisableLegacyDbfs = types.ListValueMust(t, vs)
 }
 
@@ -9861,6 +10979,7 @@ func (m *DisableLegacyFeatures_SdkV2) GetDisableLegacyFeatures(ctx context.Conte
 func (m *DisableLegacyFeatures_SdkV2) SetDisableLegacyFeatures(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["disable_legacy_features"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DisableLegacyFeatures = types.ListValueMust(t, vs)
 }
 
@@ -9961,6 +11080,7 @@ func (m *EgressNetworkPolicy_SdkV2) GetInternetAccess(ctx context.Context) (Egre
 func (m *EgressNetworkPolicy_SdkV2) SetInternetAccess(ctx context.Context, v EgressNetworkPolicyInternetAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["internet_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InternetAccess = types.ListValueMust(t, vs)
 }
 
@@ -10204,6 +11324,7 @@ func (m *EgressNetworkPolicyInternetAccessPolicy_SdkV2) GetLogOnlyMode(ctx conte
 func (m *EgressNetworkPolicyInternetAccessPolicy_SdkV2) SetLogOnlyMode(ctx context.Context, v EgressNetworkPolicyInternetAccessPolicyLogOnlyMode_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_only_mode"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogOnlyMode = types.ListValueMust(t, vs)
 }
 
@@ -10876,6 +11997,7 @@ func (m *EgressNetworkPolicyNetworkAccessPolicy_SdkV2) GetPolicyEnforcement(ctx 
 func (m *EgressNetworkPolicyNetworkAccessPolicy_SdkV2) SetPolicyEnforcement(ctx context.Context, v EgressNetworkPolicyNetworkAccessPolicyPolicyEnforcement_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy_enforcement"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PolicyEnforcement = types.ListValueMust(t, vs)
 }
 
@@ -11427,6 +12549,7 @@ func (m *EnableExportNotebook_SdkV2) GetBooleanVal(ctx context.Context) (Boolean
 func (m *EnableExportNotebook_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -11531,6 +12654,7 @@ func (m *EnableNotebookTableClipboard_SdkV2) GetBooleanVal(ctx context.Context) 
 func (m *EnableNotebookTableClipboard_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -11635,6 +12759,7 @@ func (m *EnableResultsDownloading_SdkV2) GetBooleanVal(ctx context.Context) (Boo
 func (m *EnableResultsDownloading_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -11800,6 +12925,7 @@ func (m *EnhancedSecurityMonitoringSetting_SdkV2) GetEnhancedSecurityMonitoringW
 func (m *EnhancedSecurityMonitoringSetting_SdkV2) SetEnhancedSecurityMonitoringWorkspace(ctx context.Context, v EnhancedSecurityMonitoring_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enhanced_security_monitoring_workspace"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnhancedSecurityMonitoringWorkspace = types.ListValueMust(t, vs)
 }
 
@@ -11963,7 +13089,66 @@ func (m *EsmEnablementAccountSetting_SdkV2) GetEsmEnablementAccount(ctx context.
 func (m *EsmEnablementAccountSetting_SdkV2) SetEsmEnablementAccount(ctx context.Context, v EsmEnablementAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["esm_enablement_account"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EsmEnablementAccount = types.ListValueMust(t, vs)
+}
+
+// Configures an AWS EventBridge destination. Databricks assumes the customer
+// IAM role to publish notifications to the event bus. Both ARNs must belong to
+// the same AWS account.
+type EventBridgeConfig_SdkV2 struct {
+	// ARN of the AWS EventBridge event bus that receives notifications. The
+	// region is derived from this ARN.
+	EventBusArn types.String `tfsdk:"event_bus_arn"`
+	// ARN of the customer IAM role Databricks assumes to publish to the event
+	// bus. Configure its trust policy before using the destination.
+	RoleArn types.String `tfsdk:"role_arn"`
+}
+
+func (to *EventBridgeConfig_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EventBridgeConfig_SdkV2) {
+}
+
+func (to *EventBridgeConfig_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EventBridgeConfig_SdkV2) {
+}
+
+func (m EventBridgeConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["event_bus_arn"] = attrs["event_bus_arn"].SetOptional()
+	attrs["role_arn"] = attrs["role_arn"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EventBridgeConfig.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EventBridgeConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EventBridgeConfig_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EventBridgeConfig_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"event_bus_arn": m.EventBusArn,
+			"role_arn":      m.RoleArn,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EventBridgeConfig_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"event_bus_arn": types.StringType,
+			"role_arn":      types.StringType,
+		},
+	}
 }
 
 // The exchange token is the result of the token exchange with the IdP
@@ -12188,6 +13373,7 @@ func (m *ExchangeTokenRequest_SdkV2) GetPartitionId(ctx context.Context) (Partit
 func (m *ExchangeTokenRequest_SdkV2) SetPartitionId(ctx context.Context, v PartitionId_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["partition_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PartitionId = types.ListValueMust(t, vs)
 }
 
@@ -12451,6 +13637,7 @@ func (m *FetchIpAccessListResponse_SdkV2) GetIpAccessList(ctx context.Context) (
 func (m *FetchIpAccessListResponse_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessListInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -12565,6 +13752,7 @@ func (m *GcpEndpoint_SdkV2) GetGoogleApiEndpoints(ctx context.Context) (GoogleAp
 func (m *GcpEndpoint_SdkV2) SetGoogleApiEndpoints(ctx context.Context, v GoogleApiEndpoints_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["google_api_endpoints"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GoogleApiEndpoints = types.ListValueMust(t, vs)
 }
 
@@ -13718,6 +14906,7 @@ func (m *GetIpAccessListResponse_SdkV2) GetIpAccessList(ctx context.Context) (Ip
 func (m *GetIpAccessListResponse_SdkV2) SetIpAccessList(ctx context.Context, v IpAccessListInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["ip_access_list"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.IpAccessList = types.ListValueMust(t, vs)
 }
 
@@ -14748,6 +15937,7 @@ func (m *GetTokenResponse_SdkV2) GetTokenInfo(ctx context.Context) (TokenInfo_Sd
 func (m *GetTokenResponse_SdkV2) SetTokenInfo(ctx context.Context, v TokenInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenInfo = types.ListValueMust(t, vs)
 }
 
@@ -16382,6 +17572,7 @@ func (m *LlmProxyPartnerPoweredAccount_SdkV2) GetBooleanVal(ctx context.Context)
 func (m *LlmProxyPartnerPoweredAccount_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -16497,6 +17688,7 @@ func (m *LlmProxyPartnerPoweredEnforce_SdkV2) GetBooleanVal(ctx context.Context)
 func (m *LlmProxyPartnerPoweredEnforce_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -16612,6 +17804,7 @@ func (m *LlmProxyPartnerPoweredWorkspace_SdkV2) GetBooleanVal(ctx context.Contex
 func (m *LlmProxyPartnerPoweredWorkspace_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -17244,6 +18437,7 @@ func (m *NccEgressConfig_SdkV2) GetDefaultRules(ctx context.Context) (NccEgressD
 func (m *NccEgressConfig_SdkV2) SetDefaultRules(ctx context.Context, v NccEgressDefaultRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultRules = types.ListValueMust(t, vs)
 }
 
@@ -17270,6 +18464,7 @@ func (m *NccEgressConfig_SdkV2) GetTargetRules(ctx context.Context) (NccEgressTa
 func (m *NccEgressConfig_SdkV2) SetTargetRules(ctx context.Context, v NccEgressTargetRules_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_rules"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TargetRules = types.ListValueMust(t, vs)
 }
 
@@ -17392,6 +18587,7 @@ func (m *NccEgressDefaultRules_SdkV2) GetAwsStableIpRule(ctx context.Context) (N
 func (m *NccEgressDefaultRules_SdkV2) SetAwsStableIpRule(ctx context.Context, v NccAwsStableIpRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aws_stable_ip_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AwsStableIpRule = types.ListValueMust(t, vs)
 }
 
@@ -17418,6 +18614,7 @@ func (m *NccEgressDefaultRules_SdkV2) GetAzureServiceEndpointRule(ctx context.Co
 func (m *NccEgressDefaultRules_SdkV2) SetAzureServiceEndpointRule(ctx context.Context, v NccAzureServiceEndpointRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["azure_service_endpoint_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AzureServiceEndpointRule = types.ListValueMust(t, vs)
 }
 
@@ -17879,6 +19076,7 @@ func (m *NccPrivateEndpointRule_SdkV2) GetGcpEndpoint(ctx context.Context) (GcpE
 func (m *NccPrivateEndpointRule_SdkV2) SetGcpEndpoint(ctx context.Context, v GcpEndpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpEndpoint = types.ListValueMust(t, vs)
 }
 
@@ -18046,6 +19244,7 @@ func (m *NetworkConnectivityConfiguration_SdkV2) GetEgressConfig(ctx context.Con
 func (m *NetworkConnectivityConfiguration_SdkV2) SetEgressConfig(ctx context.Context, v NccEgressConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["egress_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EgressConfig = types.ListValueMust(t, vs)
 }
 
@@ -18143,6 +19342,7 @@ func (m *NetworkPolicyEgress_SdkV2) GetNetworkAccess(ctx context.Context) (Egres
 func (m *NetworkPolicyEgress_SdkV2) SetNetworkAccess(ctx context.Context, v EgressNetworkPolicyNetworkAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network_access"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NetworkAccess = types.ListValueMust(t, vs)
 }
 
@@ -18266,6 +19466,7 @@ func (m *NotificationDestination_SdkV2) GetConfig(ctx context.Context) (Config_S
 func (m *NotificationDestination_SdkV2) SetConfig(ctx context.Context, v Config_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -18534,6 +19735,7 @@ func (m *PersonalComputeSetting_SdkV2) GetPersonalCompute(ctx context.Context) (
 func (m *PersonalComputeSetting_SdkV2) SetPersonalCompute(ctx context.Context, v PersonalComputeMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["personal_compute"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PersonalCompute = types.ListValueMust(t, vs)
 }
 
@@ -18546,13 +19748,28 @@ type PublicTokenInfo_SdkV2 struct {
 	Comment types.String `tfsdk:"comment"`
 	// Server time (in epoch milliseconds) when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateToken response, where it echoes the
+	// request's `disable_autoscoping` so a declarative client reads back
+	// exactly what it sent. ListTokens leaves it unset and reports
+	// `autoscope_state` instead: a token created with scopes and
+	// `disable_autoscoping` true is `AUTOSCOPE_STATE_USER_SELECTED`, so a value
+	// derived from the state would contradict the input. To change it, use the
+	// `disable_autoscoping` request field of UpdateToken; it is not accepted in
+	// `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Server time (in epoch milliseconds) when the token will expire, or -1 if
 	// not applicable.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
 	// autoscope is enabled.
 	InferredScopes types.List `tfsdk:"inferred_scopes"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// The ID of this token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -18564,6 +19781,12 @@ func (to *PublicTokenInfo_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Cont
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -18586,6 +19809,12 @@ func (to *PublicTokenInfo_SdkV2) SyncFieldsDuringRead(ctx context.Context, from 
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -18605,6 +19834,8 @@ func (m PublicTokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 	attrs["backfill_scopes"] = attrs["backfill_scopes"].SetOptional()
 	attrs["comment"] = attrs["comment"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
@@ -18622,9 +19853,10 @@ func (m PublicTokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PublicTokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18635,14 +19867,16 @@ func (m PublicTokenInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.Obje
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"autoscope_state": m.AutoscopeState,
-			"backfill_scopes": m.BackfillScopes,
-			"comment":         m.Comment,
-			"creation_time":   m.CreationTime,
-			"expiry_time":     m.ExpiryTime,
-			"inferred_scopes": m.InferredScopes,
-			"scopes":          m.Scopes,
-			"token_id":        m.TokenId,
+			"autoscope_state":     m.AutoscopeState,
+			"backfill_scopes":     m.BackfillScopes,
+			"comment":             m.Comment,
+			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
+			"expiry_time":         m.ExpiryTime,
+			"inferred_scopes":     m.InferredScopes,
+			"scopes":              m.Scopes,
+			"token_id":            m.TokenId,
 		})
 }
 
@@ -18654,9 +19888,13 @@ func (m PublicTokenInfo_SdkV2) Type(ctx context.Context) attr.Type {
 			"backfill_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"comment":       types.StringType,
-			"creation_time": types.Int64Type,
-			"expiry_time":   types.Int64Type,
+			"comment":             types.StringType,
+			"creation_time":       types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -18692,6 +19930,32 @@ func (m *PublicTokenInfo_SdkV2) SetBackfillScopes(ctx context.Context, v []types
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in PublicTokenInfo_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *PublicTokenInfo_SdkV2) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in PublicTokenInfo_SdkV2.
+func (m *PublicTokenInfo_SdkV2) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in PublicTokenInfo_SdkV2 as
@@ -18859,6 +20123,9 @@ func (m *ReplaceIpAccessList_SdkV2) SetIpAddresses(ctx context.Context, v []type
 }
 
 type RestrictWorkspaceAdminsMessage_SdkV2 struct {
+	// When true, workspace admins cannot create discovery domains. ALLOW_ALL
+	// status does not override this; they are independent.
+	DisableDomainCreation types.Bool `tfsdk:"disable_domain_creation"`
 	// When true, workspace admins cannot create governance tags. ALLOW_ALL
 	// status does not override this; they are independent.
 	DisableGovTagCreation types.Bool `tfsdk:"disable_gov_tag_creation"`
@@ -18881,6 +20148,7 @@ func (to *RestrictWorkspaceAdminsMessage_SdkV2) SyncFieldsDuringRead(ctx context
 }
 
 func (m RestrictWorkspaceAdminsMessage_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_domain_creation"] = attrs["disable_domain_creation"].SetOptional()
 	attrs["disable_gov_tag_creation"] = attrs["disable_gov_tag_creation"].SetOptional()
 	attrs["status"] = attrs["status"].SetRequired()
 
@@ -18905,6 +20173,7 @@ func (m RestrictWorkspaceAdminsMessage_SdkV2) ToObjectValue(ctx context.Context)
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"disable_domain_creation":  m.DisableDomainCreation,
 			"disable_gov_tag_creation": m.DisableGovTagCreation,
 			"status":                   m.Status,
 		})
@@ -18914,6 +20183,7 @@ func (m RestrictWorkspaceAdminsMessage_SdkV2) ToObjectValue(ctx context.Context)
 func (m RestrictWorkspaceAdminsMessage_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_domain_creation":  types.BoolType,
 			"disable_gov_tag_creation": types.BoolType,
 			"status":                   types.StringType,
 		},
@@ -19033,6 +20303,7 @@ func (m *RestrictWorkspaceAdminsSetting_SdkV2) GetRestrictWorkspaceAdmins(ctx co
 func (m *RestrictWorkspaceAdminsSetting_SdkV2) SetRestrictWorkspaceAdmins(ctx context.Context, v RestrictWorkspaceAdminsMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restrict_workspace_admins"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestrictWorkspaceAdmins = types.ListValueMust(t, vs)
 }
 
@@ -19412,6 +20683,7 @@ func (m *SqlResultsDownload_SdkV2) GetBooleanVal(ctx context.Context) (BooleanMe
 func (m *SqlResultsDownload_SdkV2) SetBooleanVal(ctx context.Context, v BooleanMessage_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["boolean_val"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.BooleanVal = types.ListValueMust(t, vs)
 }
 
@@ -19675,6 +20947,19 @@ type TokenInfo_SdkV2 struct {
 	CreatedByUsername types.String `tfsdk:"created_by_username"`
 	// Timestamp when the token was created.
 	CreationTime types.Int64 `tfsdk:"creation_time"`
+	// Output only. Set only in the CreateOnBehalfOfToken and UpdateToken
+	// responses, where it echoes the request's `disable_autoscoping` so a
+	// declarative client reads back exactly what it sent. GetToken, ListTokens
+	// and the account token report leave it unset and report `autoscope_state`
+	// instead: a token created with scopes and `disable_autoscoping` true is
+	// `AUTOSCOPE_STATE_USER_SELECTED`, so a value derived from the state would
+	// contradict the input. To change it, use the `disable_autoscoping` request
+	// field of UpdateToken; it is not accepted in `update_mask`.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+	// Output only. Scopes the server enforces for this token. Equal to `scopes`
+	// unless autoscoping has reduced the token's access, in which case `scopes`
+	// keeps what the user declared and this field holds the reduced set.
+	EffectiveScopes types.List `tfsdk:"effective_scopes"`
 	// Timestamp when the token expires.
 	ExpiryTime types.Int64 `tfsdk:"expiry_time"`
 	// Output only. Inferred API path scopes collected for this token when
@@ -19685,7 +20970,9 @@ type TokenInfo_SdkV2 struct {
 	LastUsedDay types.Int64 `tfsdk:"last_used_day"`
 	// User ID of the user that owns the token.
 	OwnerId types.Int64 `tfsdk:"owner_id"`
-	// Scope of the token was created with, if applicable.
+	// Scopes the user declared for the token, if applicable. Empty when
+	// autoscoping reduced the token's access; `effective_scopes` holds the
+	// scopes the server enforces.
 	Scopes types.List `tfsdk:"scopes"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"token_id"`
@@ -19699,6 +20986,12 @@ func (to *TokenInfo_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, f
 		// If a user specified a non-Null, empty list for BackfillScopes, and the deserialized field value is Null,
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
+	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
 	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
@@ -19721,6 +21014,12 @@ func (to *TokenInfo_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TokenI
 		// set the resulting resource state to the empty list to match the planned value.
 		to.BackfillScopes = from.BackfillScopes
 	}
+	if !from.EffectiveScopes.IsNull() && !from.EffectiveScopes.IsUnknown() && to.EffectiveScopes.IsNull() && len(from.EffectiveScopes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for EffectiveScopes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.EffectiveScopes = from.EffectiveScopes
+	}
 	if !from.InferredScopes.IsNull() && !from.InferredScopes.IsUnknown() && to.InferredScopes.IsNull() && len(from.InferredScopes.Elements()) == 0 {
 		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
 		// If a user specified a non-Null, empty list for InferredScopes, and the deserialized field value is Null,
@@ -19742,6 +21041,8 @@ func (m TokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 	attrs["created_by_id"] = attrs["created_by_id"].SetOptional()
 	attrs["created_by_username"] = attrs["created_by_username"].SetOptional()
 	attrs["creation_time"] = attrs["creation_time"].SetOptional()
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetComputed()
+	attrs["effective_scopes"] = attrs["effective_scopes"].SetComputed()
 	attrs["expiry_time"] = attrs["expiry_time"].SetOptional()
 	attrs["inferred_scopes"] = attrs["inferred_scopes"].SetOptional()
 	attrs["last_used_day"] = attrs["last_used_day"].SetOptional()
@@ -19762,9 +21063,10 @@ func (m TokenInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m TokenInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"backfill_scopes": reflect.TypeFor[types.String](),
-		"inferred_scopes": reflect.TypeFor[types.String](),
-		"scopes":          reflect.TypeFor[types.String](),
+		"backfill_scopes":  reflect.TypeFor[types.String](),
+		"effective_scopes": reflect.TypeFor[types.String](),
+		"inferred_scopes":  reflect.TypeFor[types.String](),
+		"scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19781,6 +21083,8 @@ func (m TokenInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValu
 			"created_by_id":       m.CreatedById,
 			"created_by_username": m.CreatedByUsername,
 			"creation_time":       m.CreationTime,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"effective_scopes":    m.EffectiveScopes,
 			"expiry_time":         m.ExpiryTime,
 			"inferred_scopes":     m.InferredScopes,
 			"last_used_day":       m.LastUsedDay,
@@ -19803,7 +21107,11 @@ func (m TokenInfo_SdkV2) Type(ctx context.Context) attr.Type {
 			"created_by_id":       types.Int64Type,
 			"created_by_username": types.StringType,
 			"creation_time":       types.Int64Type,
-			"expiry_time":         types.Int64Type,
+			"disable_autoscoping": types.BoolType,
+			"effective_scopes": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"expiry_time": types.Int64Type,
 			"inferred_scopes": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -19842,6 +21150,32 @@ func (m *TokenInfo_SdkV2) SetBackfillScopes(ctx context.Context, v []types.Strin
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["backfill_scopes"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.BackfillScopes = types.ListValueMust(t, vs)
+}
+
+// GetEffectiveScopes returns the value of the EffectiveScopes field in TokenInfo_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *TokenInfo_SdkV2) GetEffectiveScopes(ctx context.Context) ([]types.String, bool) {
+	if m.EffectiveScopes.IsNull() || m.EffectiveScopes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.EffectiveScopes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEffectiveScopes sets the value of the EffectiveScopes field in TokenInfo_SdkV2.
+func (m *TokenInfo_SdkV2) SetEffectiveScopes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_scopes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.EffectiveScopes = types.ListValueMust(t, vs)
 }
 
 // GetInferredScopes returns the value of the InferredScopes field in TokenInfo_SdkV2 as
@@ -20401,6 +21735,7 @@ func (m *UpdateAccountIpAccessEnableRequest_SdkV2) GetSetting(ctx context.Contex
 func (m *UpdateAccountIpAccessEnableRequest_SdkV2) SetSetting(ctx context.Context, v AccountIpAccessEnable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -20519,6 +21854,7 @@ func (m *UpdateAibiDashboardEmbeddingAccessPolicySettingRequest_SdkV2) GetSettin
 func (m *UpdateAibiDashboardEmbeddingAccessPolicySettingRequest_SdkV2) SetSetting(ctx context.Context, v AibiDashboardEmbeddingAccessPolicySetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -20637,6 +21973,7 @@ func (m *UpdateAibiDashboardEmbeddingApprovedDomainsSettingRequest_SdkV2) GetSet
 func (m *UpdateAibiDashboardEmbeddingApprovedDomainsSettingRequest_SdkV2) SetSetting(ctx context.Context, v AibiDashboardEmbeddingApprovedDomainsSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -20755,6 +22092,7 @@ func (m *UpdateAutomaticClusterUpdateSettingRequest_SdkV2) GetSetting(ctx contex
 func (m *UpdateAutomaticClusterUpdateSettingRequest_SdkV2) SetSetting(ctx context.Context, v AutomaticClusterUpdateSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -20873,6 +22211,7 @@ func (m *UpdateComplianceSecurityProfileSettingRequest_SdkV2) GetSetting(ctx con
 func (m *UpdateComplianceSecurityProfileSettingRequest_SdkV2) SetSetting(ctx context.Context, v ComplianceSecurityProfileSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -20992,6 +22331,7 @@ func (m *UpdateCspEnablementAccountSettingRequest_SdkV2) GetSetting(ctx context.
 func (m *UpdateCspEnablementAccountSettingRequest_SdkV2) SetSetting(ctx context.Context, v CspEnablementAccountSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21110,6 +22450,7 @@ func (m *UpdateDashboardEmailSubscriptionsRequest_SdkV2) GetSetting(ctx context.
 func (m *UpdateDashboardEmailSubscriptionsRequest_SdkV2) SetSetting(ctx context.Context, v DashboardEmailSubscriptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21228,6 +22569,7 @@ func (m *UpdateDefaultNamespaceSettingRequest_SdkV2) GetSetting(ctx context.Cont
 func (m *UpdateDefaultNamespaceSettingRequest_SdkV2) SetSetting(ctx context.Context, v DefaultNamespaceSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21346,6 +22688,7 @@ func (m *UpdateDefaultWarehouseIdRequest_SdkV2) GetSetting(ctx context.Context) 
 func (m *UpdateDefaultWarehouseIdRequest_SdkV2) SetSetting(ctx context.Context, v DefaultWarehouseId_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21464,6 +22807,7 @@ func (m *UpdateDisableLegacyAccessRequest_SdkV2) GetSetting(ctx context.Context)
 func (m *UpdateDisableLegacyAccessRequest_SdkV2) SetSetting(ctx context.Context, v DisableLegacyAccess_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21582,6 +22926,7 @@ func (m *UpdateDisableLegacyDbfsRequest_SdkV2) GetSetting(ctx context.Context) (
 func (m *UpdateDisableLegacyDbfsRequest_SdkV2) SetSetting(ctx context.Context, v DisableLegacyDbfs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21701,6 +23046,7 @@ func (m *UpdateDisableLegacyFeaturesRequest_SdkV2) GetSetting(ctx context.Contex
 func (m *UpdateDisableLegacyFeaturesRequest_SdkV2) SetSetting(ctx context.Context, v DisableLegacyFeatures_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21819,6 +23165,7 @@ func (m *UpdateEnableExportNotebookRequest_SdkV2) GetSetting(ctx context.Context
 func (m *UpdateEnableExportNotebookRequest_SdkV2) SetSetting(ctx context.Context, v EnableExportNotebook_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -21937,6 +23284,7 @@ func (m *UpdateEnableNotebookTableClipboardRequest_SdkV2) GetSetting(ctx context
 func (m *UpdateEnableNotebookTableClipboardRequest_SdkV2) SetSetting(ctx context.Context, v EnableNotebookTableClipboard_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22055,6 +23403,7 @@ func (m *UpdateEnableResultsDownloadingRequest_SdkV2) GetSetting(ctx context.Con
 func (m *UpdateEnableResultsDownloadingRequest_SdkV2) SetSetting(ctx context.Context, v EnableResultsDownloading_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22173,6 +23522,7 @@ func (m *UpdateEnhancedSecurityMonitoringSettingRequest_SdkV2) GetSetting(ctx co
 func (m *UpdateEnhancedSecurityMonitoringSettingRequest_SdkV2) SetSetting(ctx context.Context, v EnhancedSecurityMonitoringSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22292,6 +23642,7 @@ func (m *UpdateEsmEnablementAccountSettingRequest_SdkV2) GetSetting(ctx context.
 func (m *UpdateEsmEnablementAccountSettingRequest_SdkV2) SetSetting(ctx context.Context, v EsmEnablementAccountSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22523,6 +23874,7 @@ func (m *UpdateLlmProxyPartnerPoweredAccountRequest_SdkV2) GetSetting(ctx contex
 func (m *UpdateLlmProxyPartnerPoweredAccountRequest_SdkV2) SetSetting(ctx context.Context, v LlmProxyPartnerPoweredAccount_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22642,6 +23994,7 @@ func (m *UpdateLlmProxyPartnerPoweredEnforceRequest_SdkV2) GetSetting(ctx contex
 func (m *UpdateLlmProxyPartnerPoweredEnforceRequest_SdkV2) SetSetting(ctx context.Context, v LlmProxyPartnerPoweredEnforce_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22760,6 +24113,7 @@ func (m *UpdateLlmProxyPartnerPoweredWorkspaceRequest_SdkV2) GetSetting(ctx cont
 func (m *UpdateLlmProxyPartnerPoweredWorkspaceRequest_SdkV2) SetSetting(ctx context.Context, v LlmProxyPartnerPoweredWorkspace_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -22878,6 +24232,7 @@ func (m *UpdateNccPrivateEndpointRuleRequest_SdkV2) GetPrivateEndpointRule(ctx c
 func (m *UpdateNccPrivateEndpointRuleRequest_SdkV2) SetPrivateEndpointRule(ctx context.Context, v UpdatePrivateEndpointRule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["private_endpoint_rule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PrivateEndpointRule = types.ListValueMust(t, vs)
 }
 
@@ -22985,6 +24340,7 @@ func (m *UpdateNetworkConnectivityConfigRequest_SdkV2) GetNetworkConnectivityCon
 func (m *UpdateNetworkConnectivityConfigRequest_SdkV2) SetNetworkConnectivityConfig(ctx context.Context, v NetworkConnectivityConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network_connectivity_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NetworkConnectivityConfig = types.ListValueMust(t, vs)
 }
 
@@ -23087,6 +24443,7 @@ func (m *UpdateNetworkPolicyRequest_SdkV2) GetNetworkPolicy(ctx context.Context)
 func (m *UpdateNetworkPolicyRequest_SdkV2) SetNetworkPolicy(ctx context.Context, v AccountNetworkPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["network_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NetworkPolicy = types.ListValueMust(t, vs)
 }
 
@@ -23194,6 +24551,7 @@ func (m *UpdateNotificationDestinationRequest_SdkV2) GetConfig(ctx context.Conte
 func (m *UpdateNotificationDestinationRequest_SdkV2) SetConfig(ctx context.Context, v Config_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Config = types.ListValueMust(t, vs)
 }
 
@@ -23313,6 +24671,7 @@ func (m *UpdatePersonalComputeSettingRequest_SdkV2) GetSetting(ctx context.Conte
 func (m *UpdatePersonalComputeSettingRequest_SdkV2) SetSetting(ctx context.Context, v PersonalComputeSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -23498,6 +24857,7 @@ func (m *UpdatePrivateEndpointRule_SdkV2) GetGcpEndpoint(ctx context.Context) (G
 func (m *UpdatePrivateEndpointRule_SdkV2) SetGcpEndpoint(ctx context.Context, v GcpEndpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["gcp_endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GcpEndpoint = types.ListValueMust(t, vs)
 }
 
@@ -23642,6 +25002,7 @@ func (m *UpdateRestrictWorkspaceAdminsSettingRequest_SdkV2) GetSetting(ctx conte
 func (m *UpdateRestrictWorkspaceAdminsSettingRequest_SdkV2) SetSetting(ctx context.Context, v RestrictWorkspaceAdminsSetting_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
@@ -23760,12 +25121,24 @@ func (m *UpdateSqlResultsDownloadRequest_SdkV2) GetSetting(ctx context.Context) 
 func (m *UpdateSqlResultsDownloadRequest_SdkV2) SetSetting(ctx context.Context, v SqlResultsDownload_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["setting"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Setting = types.ListValueMust(t, vs)
 }
 
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenManagementRequest_SdkV2 struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.List `tfsdk:"token"`
 	// ID of the token.
 	TokenId types.String `tfsdk:"-"`
@@ -23810,6 +25183,7 @@ func (to *UpdateTokenManagementRequest_SdkV2) SyncFieldsDuringRead(ctx context.C
 }
 
 func (m UpdateTokenManagementRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["token"] = attrs["token"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
@@ -23838,9 +25212,10 @@ func (m UpdateTokenManagementRequest_SdkV2) ToObjectValue(ctx context.Context) b
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23848,6 +25223,7 @@ func (m UpdateTokenManagementRequest_SdkV2) ToObjectValue(ctx context.Context) b
 func (m UpdateTokenManagementRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_autoscoping": types.BoolType,
 			"token": basetypes.ListType{
 				ElemType: TokenInfo_SdkV2{}.Type(ctx),
 			},
@@ -23880,12 +25256,24 @@ func (m *UpdateTokenManagementRequest_SdkV2) GetToken(ctx context.Context) (Toke
 func (m *UpdateTokenManagementRequest_SdkV2) SetToken(ctx context.Context, v TokenInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Token = types.ListValueMust(t, vs)
 }
 
 // For the list of supported token scopes, see
 // https://docs.databricks.com/api/workspace/api/scopes.
 type UpdateTokenRequest_SdkV2 struct {
+	// Whether to opt this token out of autoscoping. Requires the PAT
+	// autoscoping preview for the workspace; otherwise the request fails with
+	// `PERMISSION_DENIED`. This field is not part of `token` or `update_mask`.
+	// True stops autoscoping; if `scopes` is also updated, the token keeps
+	// those scopes. True without `scopes` is rejected for a token whose scopes
+	// autoscoping already reduced. False is accepted but can't turn autoscoping
+	// back on, so it is rejected for a token whose autoscoping is disabled
+	// unless `scopes` is also updated. Setting `scopes` disables autoscoping on
+	// its own.
+	DisableAutoscoping types.Bool `tfsdk:"disable_autoscoping"`
+
 	Token types.List `tfsdk:"token"`
 	// The SHA-256 hash of the token to be updated.
 	TokenId types.String `tfsdk:"-"`
@@ -23930,6 +25318,7 @@ func (to *UpdateTokenRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 }
 
 func (m UpdateTokenRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["disable_autoscoping"] = attrs["disable_autoscoping"].SetOptional()
 	attrs["token"] = attrs["token"].SetRequired()
 	attrs["token"] = attrs["token"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
@@ -23958,9 +25347,10 @@ func (m UpdateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"token":       m.Token,
-			"token_id":    m.TokenId,
-			"update_mask": m.UpdateMask,
+			"disable_autoscoping": m.DisableAutoscoping,
+			"token":               m.Token,
+			"token_id":            m.TokenId,
+			"update_mask":         m.UpdateMask,
 		})
 }
 
@@ -23968,6 +25358,7 @@ func (m UpdateTokenRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m UpdateTokenRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"disable_autoscoping": types.BoolType,
 			"token": basetypes.ListType{
 				ElemType: PublicTokenInfo_SdkV2{}.Type(ctx),
 			},
@@ -24000,6 +25391,7 @@ func (m *UpdateTokenRequest_SdkV2) GetToken(ctx context.Context) (PublicTokenInf
 func (m *UpdateTokenRequest_SdkV2) SetToken(ctx context.Context, v PublicTokenInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Token = types.ListValueMust(t, vs)
 }
 
@@ -24143,6 +25535,7 @@ func (m *UpdateWorkspaceNetworkOptionRequest_SdkV2) GetWorkspaceNetworkOption(ct
 func (m *UpdateWorkspaceNetworkOptionRequest_SdkV2) SetWorkspaceNetworkOption(ctx context.Context, v WorkspaceNetworkOption_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_network_option"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceNetworkOption = types.ListValueMust(t, vs)
 }
 

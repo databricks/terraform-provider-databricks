@@ -4921,3 +4921,71 @@ func (_c *MockPostgresInterface_UpdateSnapshotSchedule_Call) RunAndReturn(run fu
 	_c.Call.Return(run)
 	return _c
 }
+
+// UpdateSyncedTable provides a mock function for the type MockPostgresInterface
+func (_mock *MockPostgresInterface) UpdateSyncedTable(ctx context.Context, request postgres.UpdateSyncedTableRequest) (postgres.UpdateSyncedTableOperationInterface, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateSyncedTable")
+	}
+
+	var r0 postgres.UpdateSyncedTableOperationInterface
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, postgres.UpdateSyncedTableRequest) (postgres.UpdateSyncedTableOperationInterface, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, postgres.UpdateSyncedTableRequest) postgres.UpdateSyncedTableOperationInterface); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(postgres.UpdateSyncedTableOperationInterface)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, postgres.UpdateSyncedTableRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockPostgresInterface_UpdateSyncedTable_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSyncedTable'
+type MockPostgresInterface_UpdateSyncedTable_Call struct {
+	*mock.Call
+}
+
+// UpdateSyncedTable is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request postgres.UpdateSyncedTableRequest
+func (_e *MockPostgresInterface_Expecter) UpdateSyncedTable(ctx any, request any) *MockPostgresInterface_UpdateSyncedTable_Call {
+	return &MockPostgresInterface_UpdateSyncedTable_Call{Call: _e.mock.On("UpdateSyncedTable", ctx, request)}
+}
+
+func (_c *MockPostgresInterface_UpdateSyncedTable_Call) Run(run func(ctx context.Context, request postgres.UpdateSyncedTableRequest)) *MockPostgresInterface_UpdateSyncedTable_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 postgres.UpdateSyncedTableRequest
+		if args[1] != nil {
+			arg1 = args[1].(postgres.UpdateSyncedTableRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPostgresInterface_UpdateSyncedTable_Call) Return(updateSyncedTableOperationInterface postgres.UpdateSyncedTableOperationInterface, err error) *MockPostgresInterface_UpdateSyncedTable_Call {
+	_c.Call.Return(updateSyncedTableOperationInterface, err)
+	return _c
+}
+
+func (_c *MockPostgresInterface_UpdateSyncedTable_Call) RunAndReturn(run func(ctx context.Context, request postgres.UpdateSyncedTableRequest) (postgres.UpdateSyncedTableOperationInterface, error)) *MockPostgresInterface_UpdateSyncedTable_Call {
+	_c.Call.Return(run)
+	return _c
+}

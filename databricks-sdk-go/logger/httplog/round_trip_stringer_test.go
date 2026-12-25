@@ -90,37 +90,88 @@ func TestDoNotPrintHeadersWhenNotConfigured(t *testing.T) {
 < response-hello`, res)
 }
 
-func TestHideAuthorizationHeaderWhenConfigured(t *testing.T) {
-	res := RoundTripStringer{
-		Request: &http.Request{
-			Method: "GET",
-			URL:    &url.URL{Path: "/"},
-			Header: http.Header{
+func TestRoundTripStringer_authorizationHeaders(t *testing.T) {
+	// The SDK's auth code sets these headers with Header.Set, which stores
+	// canonical names.
+	headerSetBySDK := http.Header{}
+	headerSetBySDK.Set("Foo", "bar")
+	headerSetBySDK.Set("Authorization", "baz")
+	headerSetBySDK.Set("X-Databricks-Azure-SP-Management-Token", "open sesame")
+	headerSetBySDK.Set("X-Databricks-GCP-SA-Access-Token", "alohamora")
+	testCases := []struct {
+		name                     string
+		header                   http.Header
+		debugAuthorizationHeader bool
+		want                     string
+	}{
+		{
+			name: "map literal names are redacted",
+			header: http.Header{
 				"Foo":                                    []string{"bar"},
 				"Authorization":                          []string{"baz"},
 				"X-Databricks-Azure-SP-Management-Token": []string{"open sesame"},
 				"X-Databricks-GCP-SA-Access-Token":       []string{"alohamora"},
 			},
-		},
-		Response: &http.Response{
-			Status: "200 OK",
-			Proto:  "HTTP/1.1",
-		},
-		RequestBody:              []byte("request-hello"),
-		ResponseBody:             []byte("response-hello"),
-		DebugHeaders:             true,
-		DebugTruncateBytes:       100,
-		DebugAuthorizationHeader: false,
-	}.String()
-	assert.Equal(t, `GET /
-> * Host: 
+			want: `GET /
+> * Host: example.com
 > * Authorization: REDACTED
 > * Foo: bar
 > * X-Databricks-Azure-SP-Management-Token: REDACTED
 > * X-Databricks-GCP-SA-Access-Token: REDACTED
 > request-hello
 < HTTP/1.1 200 OK
-< response-hello`, res)
+< response-hello`,
+		},
+		{
+			name:   "canonical names are redacted",
+			header: headerSetBySDK,
+			want: `GET /
+> * Host: example.com
+> * Authorization: REDACTED
+> * Foo: bar
+> * X-Databricks-Azure-Sp-Management-Token: REDACTED
+> * X-Databricks-Gcp-Sa-Access-Token: REDACTED
+> request-hello
+< HTTP/1.1 200 OK
+< response-hello`,
+		},
+		{
+			name:                     "canonical names are printed in the debug log",
+			header:                   headerSetBySDK,
+			debugAuthorizationHeader: true,
+			want: `GET /
+> * Host: example.com
+> * Authorization: baz
+> * Foo: bar
+> * X-Databricks-Azure-Sp-Management-Token: open sesame
+> * X-Databricks-Gcp-Sa-Access-Token: alohamora
+> request-hello
+< HTTP/1.1 200 OK
+< response-hello`,
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := RoundTripStringer{
+				Request: &http.Request{
+					Method: "GET",
+					URL:    &url.URL{Path: "/"},
+					Host:   "example.com",
+					Header: tc.header,
+				},
+				Response: &http.Response{
+					Status: "200 OK",
+					Proto:  "HTTP/1.1",
+				},
+				RequestBody:              []byte("request-hello"),
+				ResponseBody:             []byte("response-hello"),
+				DebugHeaders:             true,
+				DebugTruncateBytes:       100,
+				DebugAuthorizationHeader: tc.debugAuthorizationHeader,
+			}.String()
+			assert.Equal(t, tc.want, got)
+		})
+	}
 }
 
 func TestNilResponse(t *testing.T) {

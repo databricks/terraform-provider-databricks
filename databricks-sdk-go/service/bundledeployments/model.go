@@ -174,14 +174,11 @@ type Deployment struct {
 	// Git provenance of the deployment's source, derived from the latest
 	// version.
 	GitInfo *GitInfo `json:"git_info,omitempty"`
-	// The workspace path of the existing folder where the deployment is
-	// initially created. Must be absolute and canonical, with single
-	// separators, no `.` or `..` segments, and no trailing slash unless the
-	// path is `/`. It may contain at most 24 path segments, excluding an
-	// optional leading `/Workspace` segment. The complete path may contain up
-	// to 1,024 characters, and each segment may contain up to 511 characters.
-	// This field is input only and is not returned in create, get, or list
-	// responses.
+	// Absolute path of the existing parent folder. Repeated slashes collapse
+	// and a trailing slash is removed except for `/`. `.` and `..` segments are
+	// invalid. At most 24 segments are allowed, excluding a leading
+	// `/Workspace`. The limit is 1,024 characters total and 511 per segment.
+	// This is input only.
 	InitialParentPath string `json:"initial_parent_path,omitempty"`
 	// The version_id of the most recent version that completed successfully.
 	// Unset until a version has completed successfully. Unlike last_version_id,
@@ -202,7 +199,8 @@ type Deployment struct {
 	// name). Empty if authoritative deployment metadata does not identify a
 	// modifier or the principal cannot be resolved.
 	UpdatedBy string `json:"updated_by,omitempty"`
-	// Workspace location of the deployment.
+	// Workspace location of the deployment. Repeated slashes in absolute paths
+	// are collapsed, and a trailing slash is removed except for `/`.
 	WorkspaceInfo *WorkspaceInfo `json:"workspace_info,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -959,8 +957,9 @@ type UpdateDeploymentRequest struct {
 	// Resource name of the deployment. Format: deployments/{deployment_id}
 	Name string `json:"-" url:"-"`
 	// The fields to update; supported paths are `display_name`,
-	// `deployment_mode`, `target_name`, and `workspace_info`. An empty mask or
-	// any other path returns INVALID_PARAMETER_VALUE.
+	// `deployment_mode`, `target_name`, `workspace_info`, and
+	// `sibling_targets`. An empty mask or any other path returns
+	// INVALID_PARAMETER_VALUE.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 }
 
@@ -1047,6 +1046,10 @@ type Version struct {
 	// mismatch, so a deploy racing against a concurrent deploy is rejected
 	// rather than silently overwriting it.
 	PreviousVersionId string `json:"previous_version_id,omitempty"`
+	// What created this version, as the client reports it. Set by the client on
+	// creation and immutable thereafter. Unset when the client does not report
+	// it.
+	Source *VersionSource `json:"source,omitempty"`
 	// Status of the version: IN_PROGRESS or COMPLETED.
 	Status VersionStatus `json:"status,omitempty"`
 	// Target name of the deployment, captured at the time of this version.
@@ -1116,6 +1119,73 @@ func (f *VersionComplete) Values() []VersionComplete {
 // Type always returns VersionComplete to satisfy [pflag.Value] interface
 func (f *VersionComplete) Type() string {
 	return "VersionComplete"
+}
+
+// What created a version, as the client reports it.
+type VersionSource struct {
+	// The auto-deploy attempt that created the version, in the format
+	// `webhook-triggers/{trigger_id}/attempts/{attempt_id}`, where both IDs are
+	// lowercase UUIDs. Requires `kind` to be `VERSION_SOURCE_KIND_AUTO_DEPLOY`.
+	AutoDeployAttempt string `json:"auto_deploy_attempt,omitempty"`
+	// The kind of client that created the version.
+	Kind VersionSourceKind `json:"kind,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *VersionSource) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s VersionSource) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The kind of client that created a version.
+type VersionSourceKind string
+
+const VersionSourceKindVersionSourceKindAutoDeploy VersionSourceKind = `VERSION_SOURCE_KIND_AUTO_DEPLOY`
+
+const VersionSourceKindVersionSourceKindCiCd VersionSourceKind = `VERSION_SOURCE_KIND_CI_CD`
+
+const VersionSourceKindVersionSourceKindCliInteractive VersionSourceKind = `VERSION_SOURCE_KIND_CLI_INTERACTIVE`
+
+const VersionSourceKindVersionSourceKindWorkspaceUi VersionSourceKind = `VERSION_SOURCE_KIND_WORKSPACE_UI`
+
+const VersionSourceKindVersionSourceKindZeroOps VersionSourceKind = `VERSION_SOURCE_KIND_ZERO_OPS`
+
+// String representation for [fmt.Print]
+func (f *VersionSourceKind) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *VersionSourceKind) Set(v string) error {
+	switch v {
+	case `VERSION_SOURCE_KIND_AUTO_DEPLOY`, `VERSION_SOURCE_KIND_CI_CD`, `VERSION_SOURCE_KIND_CLI_INTERACTIVE`, `VERSION_SOURCE_KIND_WORKSPACE_UI`, `VERSION_SOURCE_KIND_ZERO_OPS`:
+		*f = VersionSourceKind(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "VERSION_SOURCE_KIND_AUTO_DEPLOY", "VERSION_SOURCE_KIND_CI_CD", "VERSION_SOURCE_KIND_CLI_INTERACTIVE", "VERSION_SOURCE_KIND_WORKSPACE_UI", "VERSION_SOURCE_KIND_ZERO_OPS"`, v)
+	}
+}
+
+// Values returns all possible values for VersionSourceKind.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *VersionSourceKind) Values() []VersionSourceKind {
+	return []VersionSourceKind{
+		VersionSourceKindVersionSourceKindAutoDeploy,
+		VersionSourceKindVersionSourceKindCiCd,
+		VersionSourceKindVersionSourceKindCliInteractive,
+		VersionSourceKindVersionSourceKindWorkspaceUi,
+		VersionSourceKindVersionSourceKindZeroOps,
+	}
+}
+
+// Type always returns VersionSourceKind to satisfy [pflag.Value] interface
+func (f *VersionSourceKind) Type() string {
+	return "VersionSourceKind"
 }
 
 // Status of a version.

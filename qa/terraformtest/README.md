@@ -57,11 +57,11 @@ Set `TEST_RECORDER_PROFILE_NAME` to a profile in `~/.databrickscfg` (or
 
 ```sh
 TEST_RECORDER_PROFILE_NAME=my-dev-profile \
-  go test ./qa/replay/resources/spark_version -count=1 \
+  go test ./products/spark_version/replay -count=1 \
   -run '^TestSparkVersion$/^TestAccSparkVersion$'
 ```
 
-The existing [Spark-version test](../replay/resources/spark_version/testdata/TestAccSparkVersion.yaml)
+The existing [Spark-version test](../../products/spark_version/replay/testdata/TestAccSparkVersion.yaml)
 lists available runtimes without creating or deleting live resources. Its fixtures
 were refreshed from Databricks using a workspace-host profile; its hostname is
 anonymized.
@@ -80,9 +80,11 @@ including destroy. A local replay verifies the captured data before saving;
 unexpected failures, failed cleanup or failed replay leave the source untouched.
 The recorder writes the finished YAML atomically and refuses concurrent edits.
 It refreshes calls and reusable host metadata, keeping HCL, checks, comments
-outside refreshed fields, matcher annotations, and `enforce_call_order` choices.
-An annotation that cannot be associated with a new call fails refresh instead
-of being discarded. Capture order alone does not enable ordered replay.
+outside refreshed fields, matcher annotations, request header absence checks
+and `enforce_call_order` choices. An annotation that cannot be associated with
+a new call fails refresh instead of being discarded, and so does a capture that
+sends a header its old call requires absent. See
+[header matching](../httpfixture/README.md#http-fixture-replay). Capture order alone does not enable ordered replay.
 
 The profile supplies host, authentication and real workspace/account IDs. Use
 stable replay IDs in `host_metadata` and literal provider fields; these must
@@ -171,7 +173,8 @@ TEST_RECORDER_PROFILE_NAME=my-dev-profile \
 ## Test definition
 
 Use `version: 1`, optional `initial_state`, followed by `steps` and `destroy`.
-Apply and plan steps have a human `name`, literal HCL under `config`, `calls`, and optional
+Apply and plan steps have a human `name`, literal HCL under `config` or a
+[`config_file`](#hcl-in-a-file), `calls`, and optional
 `state` expectations. State persists across steps. Destroy always runs using
 the last successful configuration;
 its HTTP exchanges belong under `destroy.calls`, and empty state is always
@@ -186,6 +189,11 @@ lines; see [slow and broken connections](AUTHORING.md#test-slow-and-broken-conne
 Optional call fields `times`, `min_gap` and `max_gap` repeat a call and bound the time between calls; see [repeated calls and retry timing](AUTHORING.md#test-repeated-calls-and-retry-timing).
 Use `body: null` for no HTTP body and `body: {json: null}` for JSON
 null. Other JSON values go under `body.json`; IDs are literal, without substitution.
+A request header listed with an empty value, such as
+`X-Databricks-Workspace-Id: ""`, asserts that the provider does not send that
+header, and a request that sends it with an empty value fails, unless an
+`any_string` matcher lists the same header. See
+[header matching](../httpfixture/README.md#http-fixture-replay).
 Non-JSON payloads use `body.text`, `body.base64`, or request-only
 `body.multipart`; see the [payload reference](../httpfixture/README.md#files-and-non-json-bodies).
 
@@ -288,6 +296,35 @@ values and response-to-state conversions, rather than snapshotting every field.
 Destroy always requires an empty resource inventory, including data sources in
 child modules. This is enforced by the engine; `destroy` accepts only `calls`,
 with no configurable final-state assertion.
+
+## HCL in a file
+
+A step can read its HCL from a file with `config_file` instead of writing it
+inline under `config`. Plan and state assertions stay in the YAML:
+
+```yaml
+steps:
+  - name: update_existing_group
+    config_file: configs/update_existing_group.tf
+    calls: [...]
+    state: {...}
+```
+
+The path is relative to the YAML file and must stay inside the YAML file's
+directory, so `../shared.tf` and absolute paths are rejected. A step sets
+either `config` or `config_file`, not both. The runner reads every step's file
+before replay begins, so a missing or empty file fails before any apply.
+
+The runner uses the file's contents as the step's `config`, so the rest of the
+step behaves as it would with the same HCL inline. Recording maps replay IDs in
+the file's HCL to the profile's IDs, as it does for inline HCL, and never
+rewrites the file. The runner doesn't copy the file into Terraform's working
+directory as a `.tf` file, because the testing framework rejects configuration
+files in a test that sets `ExternalProviders`, as a test of a provider that
+Terraform installs from a registry can.
+
+The [config-file example](testdata/config_file/group_update.yaml) replays the
+same fixtures as its [inline twin](testdata/plans/group_update.yaml).
 
 ## Schema validation
 
@@ -432,8 +469,9 @@ using ordinary HTTP fixtures. Every import must explicitly set `persist`:
 literal `id`. A nonpersistent import can omit `id` to use the resource's prior
 state ID; without prior state, it also requires an explicit ID. Composite IDs
 and alternate formats are literal strings, with no interpolation or state-editing
-expressions. The first import step requires `config`; subsequent imports may
-omit it to reuse the last successful lifecycle configuration.
+expressions. An import that is the journey's first step requires `config` or
+`config_file`. An import in a later step may omit both to reuse the last
+successful lifecycle configuration.
 
 For example, a resource already present remotely can be adopted as the first
 step without a create step or a checkpoint:
@@ -594,6 +632,161 @@ harness emptiness checks. Use a separate ordinary diagnostic step instead.
 Complete examples are in [testdata/plans](testdata/plans). They exercise
 checkpoint update/apply, empty and nonempty previews, multiple resource instances,
 known/unknown outputs, and automatic cleanup.
+
+## Live endpoint mode
+
+`RunLive` runs one journey file against a live API endpoint instead of the
+local fixture server. Use it to check that a real service and the provider
+agree across the same plan, apply, refresh, import and destroy lifecycle:
+
+```go
+func TestGroupLive(t *testing.T) {
+    terraformtest.RunLive(t, "testdata/live/group.yaml", terraformtest.LiveTarget{
+        Host:      endpointURL,
+        Variables: config.Variables{"name_prefix": config.StringVariable("live")},
+    })
+}
+```
+
+`LiveTarget` has these fields:
+
+- `Host` is the endpoint's base URL, with no path. It is required, and it must
+  use `https` unless it names a loopback host such as `127.0.0.1`. The runner
+  does not pin the provider's requests to `Host`, so the target the caller
+  starts decides where they go.
+- `Token` is the personal access token that the provider sends to `Host`,
+  whichever provider build runs. When it is empty, the provider sends a
+  placeholder token, for an endpoint that doesn't check it.
+- `Provider` selects the provider build, as
+  [Provider build selection](#provider-build-selection) describes. The zero
+  value runs the provider built from this checkout.
+- `Configure` customizes the client configuration of the provider that runs in
+  the test process. The runner first sets `Host`, a loader that keeps ambient
+  profiles and environment variables out, and `Token` or the placeholder
+  token. To authenticate another way, set `Credentials` and `AuthType` for
+  another strategy. `Configure` must not change `Host`, and must be nil when
+  `Provider` selects a released provider.
+- `Variables` are Terraform input variables, from
+  `github.com/hashicorp/terraform-plugin-testing/config`, passed to every step
+  and to the final destroy.
+- `OnExecutionID` receives the run's execution ID before the first step.
+
+Each run generates a fresh execution ID, logs it with every step label, and
+passes it as the `tf_test_execution_id` Terraform variable. Declare the
+variable in a step's HCL to use it, for example in a resource name, so that
+concurrent runs don't collide and a cleanup job can find what a failed run
+left behind. `LiveTarget.Variables` must not set `tf_test_execution_id`.
+
+```hcl
+variable "tf_test_execution_id" {
+  type = string
+}
+resource "databricks_group" "this" {
+  display_name = "example-${var.tf_test_execution_id}"
+}
+```
+
+Live journeys use the format described above, with the same `plan`,
+`plan_only`, `state`, `import`, `files`, `expect_error` and
+`provider_implementations` fields. State carries across steps, and the final
+destroy step runs with the last retained configuration. Plan and state check
+failures name the step, and checks of one resource also name its address.
+
+After an unexpected failure, the testing framework still destroys, but with
+the failed step's configuration, as in replay. If that configuration is
+invalid, cleanup can fail and leave objects behind. Put the execution ID in
+resource names so that leftovers can be found.
+
+HTTP calls are not checked, so features that need the fixture server are
+rejected before any request: step or `destroy` calls, `initial_state`,
+`host_metadata`, `recording` and `enforce_call_order`. An empty `calls: []`
+is allowed.
+
+Values that the endpoint assigns, such as IDs, differ from run to run unless
+the endpoint makes them predictable. Assert them in `state` or `plan` checks
+only when they are. The [live group journey](testdata/live/group.yaml) creates,
+renames, previews and destroys a group against an in-test server. That server
+assigns predictable IDs, so the journey's `id` checks hold only there.
+
+### Provider build selection
+
+`LiveTarget.Provider` selects which provider build runs the journey. Run the
+same journey once with each selection to check that a released provider and
+the code in this checkout behave the same against one endpoint. Each run has
+its own state.
+
+- The zero value, `checkout`, runs the provider built from this checkout in
+  the test process, with the client configuration that `LiveTarget` gives it.
+- `ReleaseVersion` with `MirrorDirectory` runs that exact released version,
+  such as `1.84.0`, from a local
+  [filesystem mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#filesystem_mirror)
+  that holds `registry.terraform.io/databricks/databricks` at that version.
+
+```go
+terraformtest.RunLive(t, journeyPath, terraformtest.LiveTarget{
+    Host:      endpointURL,
+    Token:     endpointToken,
+    Variables: config.Variables{"name_prefix": config.StringVariable("live")},
+    Provider: terraformtest.LiveProvider{
+        ReleaseVersion:  "1.84.0",
+        MirrorDirectory: mirrorPath,
+    },
+})
+```
+
+Terraform runs a released provider as a separate process, so the runner
+configures it through the environment only. It sets `DATABRICKS_HOST`,
+`DATABRICKS_TOKEN` and `DATABRICKS_AUTH_TYPE=pat`, points
+`DATABRICKS_CONFIG_FILE` at an empty file and `HOME` at a temporary
+directory, and clears every other `DATABRICKS_` variable and every other
+variable the SDK reads, such as `ARM_USE_MSI`. A developer's profiles and
+credentials are never used. The runner restores these variables when
+`RunLive` returns. A journey's `provider "databricks"` block would take
+precedence over the environment, so for a released provider it may set only
+`account_id`, `workspace_id`, `alias`, `http_timeout_seconds`, `rate_limit`,
+`retry_timeout_seconds`, `debug_headers` and `debug_truncate_bytes`.
+
+The runner writes a Terraform CLI configuration whose only provider
+installation method is the mirror, and points `TF_CLI_CONFIG_FILE` at it, so
+`terraform init` never downloads a provider. A version that the mirror lacks
+fails at init, before the provider sends any request. Init writes `.terraform.lock.hcl` in the run's working directory from the
+mirrored package. The runner clears the `TF_CLI_ARGS` and `TF_PLUGIN_CACHE_`
+variables and points `TF_DATA_DIR` at a fresh directory, so an ambient
+`-lockfile=readonly`, plugin cache or `.terraform` directory can't change what
+init installs or which workspace it selects. Don't check in a lock file for a
+released provider. A mirror that holds only the binary has a different `h1:`
+hash from the registry's package. That lock file records what the mirror holds,
+not that it is the published release, so the released provider gets the
+target's token only from a mirror that you trust.
+
+A released provider rejects, before Terraform starts, the journey features
+that need the in-process provider or a staged configuration directory:
+`files`, `provider_implementations` and `initial_state`. It also rejects
+what would reach the target's token without the runner checking it: `module`
+blocks, provisioners, JSON configuration, and every provider but `databricks`.
+Terraform passes its environment, with the token, to each provider it starts,
+so a journey may not name another provider in `required_providers`, in a
+`provider` block or in a `provider` argument, or use a resource or data source
+of another provider, such as `data "external"`. Terraform's own
+`terraform_data` and `terraform_remote_state` types are allowed. These checks read each step's
+HCL, inline or from its `config_file`. A step whose HCL has its own
+`terraform` block must declare `databricks` in `required_providers` with
+source `databricks/databricks` and the selected version, such as
+`version = "1.84.0"`, and write the block's header as `terraform {`.
+Otherwise the run fails before init. Every other step gets a `terraform` block
+that pins the selected version.
+
+With either selection, the runner clears the variables that choose between the
+SDKv2 and Plugin Framework implementations, `USE_SDK_V2_RESOURCES`,
+`USE_SDK_V2_DATA_SOURCES`, `DATABRICKS_TF_ENABLED_PF_RESOURCES` and
+`DATABRICKS_TF_ENABLED_PF_DATA_SOURCES`, so that a developer's shell doesn't
+change what either run exercises. Each build then uses its own default
+implementation of each resource, and a release from before a resource's
+migration can default to another implementation than the checkout. A checkout
+journey selects implementations with `provider_implementations`.
+
+The run logs the Terraform CLI version and the selection, `checkout` or
+`release <version>`, before the first step.
 
 ## Recording limitations
 

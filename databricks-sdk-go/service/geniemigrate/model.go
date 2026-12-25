@@ -16,11 +16,8 @@ type AddProjectFilesRequest struct {
 	// The resource name of the project, in the format `projects/{project_id}`.
 	// For example, `projects/123`.
 	Name string `json:"-" url:"-"`
-	// The files to add, each identified by `workspace.path` or
-	// `workspace.object_id`. Send at most 500 files per request. Duplicate
-	// files, and requests that exceed a file-count limit, return
-	// `INVALID_PARAMETER_VALUE`. Files already in the project aren't
-	// overwritten. An empty list changes nothing.
+	// The files to add, at most 500 per request. List each file once. Files
+	// already in the project are skipped and keep their conversion results.
 	Sources []SourceFileRef `json:"sources"`
 }
 
@@ -38,6 +35,23 @@ type AddProjectFilesResponse struct {
 
 func (s *AddProjectFilesResponse) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// A custom skill file that was read during the source file's conversion.
+type AppliedSkill struct {
+	// The workspace path of the skill file. For example,
+	// `/Workspace/Users/someone@example.com/.assistant/skills/my-skill/SKILL.md`.
+	Path string `json:"path,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *AppliedSkill) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s AppliedSkill) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 // The request message for `CancelOperation` method.
@@ -60,16 +74,15 @@ type ConversionRun struct {
 	// Why the run failed. Set only when `state` is
 	// `CONVERSION_RUN_STATE_FAILED`.
 	ErrorCode ConversionRunErrorCode `json:"error_code,omitempty"`
-	// The files in this run, at most 500, each with its status in this run.
-	// Later conversions and reviews can change `ProjectFile.status` but don't
-	// change this list.
+	// The files in this run, each with its status in this run. Later
+	// conversions and reviews change `ProjectFile.status`, not this list.
 	Files []ConversionRunFile `json:"files,omitempty"`
 	// The resource name of the project being converted, in the format
 	// `projects/{project_id}`.
 	Project string `json:"project,omitempty"`
-	// The skill folders that the run was started with. Empty if the run
-	// discovers skills automatically.
-	SkillPaths []string `json:"skill_paths,omitempty"`
+	// The custom skill selection for this run. `EXPLICIT` with no `paths` means
+	// the run used no custom skills.
+	SkillSelection *SkillSelection `json:"skill_selection,omitempty"`
 	// The state of the run.
 	State ConversionRunState `json:"state,omitempty"`
 
@@ -191,28 +204,22 @@ func (f *ConversionRunState) Type() string {
 
 // The request to convert files of a migration project.
 type ConvertProjectFilesRequest struct {
-	// The files to convert, in the format
+	// The files to convert, 1 to 500 per request, in the format
 	// `projects/{project_id}/files/{file_id}`. For example,
-	// `projects/123/files/789`. All files must belong to `parent`. At most 500
-	// files; a workspace can set a lower limit, and requests over it return
-	// `INVALID_PARAMETER_VALUE`.
+	// `projects/123/files/789`. All files must belong to `parent`.
 	Names []string `json:"names,omitempty"`
 	// The resource name of the project whose files to convert, in the format
 	// `projects/{project_id}`. For example, `projects/123`.
 	Parent string `json:"-" url:"-"`
-	// Custom skills that the conversion can use, as workspace paths of skill
-	// folders. Each folder must contain a `SKILL.md` file and be directly
-	// inside a skills folder: `<home>/.assistant/skills`,
-	// `/Workspace/.assistant/skills`, or another configured skills folder. At
-	// most 10 paths, which together must fit in 1000 bytes when encoded as a
-	// JSON array. Larger values return `INVALID_PARAMETER_VALUE`. If empty, the
-	// conversion discovers skills automatically.
-	SkillPaths []string `json:"skill_paths,omitempty"`
+	// Which custom skills the conversion uses. Omit it to discover skills
+	// automatically. To use only specific skills, or none, set `mode` to
+	// `EXPLICIT` and list the skill folders in `paths`.
+	SkillSelection *SkillSelection `json:"skill_selection,omitempty"`
 	// Whether to convert each selected file from scratch instead of continuing
 	// from its previous results (changes, to-do items, blockers, and notes).
-	// Supported only for projects whose target framework is
-	// `TARGET_FRAMEWORK_SQL`; other projects return `INVALID_PARAMETER_VALUE`.
-	// Defaults to `false`.
+	// Supported only for SQL-source projects with target framework
+	// `TARGET_FRAMEWORK_SQL` or `TARGET_FRAMEWORK_PYSPARK`. Defaults to
+	// `false`.
 	StartOver bool `json:"start_over,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -228,8 +235,7 @@ func (s ConvertProjectFilesRequest) MarshalJSON() ([]byte, error) {
 
 // The result of a completed conversion.
 type ConvertProjectFilesResponse struct {
-	// The completed conversion run. Each file's outcome is in `run.files`; a
-	// completed run can include files that failed to convert.
+	// The completed conversion run. Each file's outcome is in `run.files`.
 	Run *ConversionRun `json:"run,omitempty"`
 }
 
@@ -696,10 +702,8 @@ func (s *GetProjectRequest) UnmarshalJSON(b []byte) error {
 }
 
 type ListProjectFilesRequest struct {
-	// The maximum number of files to return, at most 500. If omitted, zero, or
-	// negative, the server chooses. The server can return a different number of
-	// files than requested, so keep requesting pages until `next_page_token` is
-	// empty.
+	// The maximum number of files to return. Defaults to 500 if omitted, zero,
+	// or negative.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// The `next_page_token` from a previous response. Omit it for the first
 	// page. Use it only with the same `parent`.
@@ -738,13 +742,12 @@ func (s ListProjectFilesResponse) MarshalJSON() ([]byte, error) {
 }
 
 type ListProjectsRequest struct {
-	// The folder to list, as `folder = "folders/{folder_id}"`. For example,
-	// `folder = "folders/456"`. No other filter is supported. Defaults to the
-	// caller's home folder.
+	// Lists only the projects directly in this folder, as `folder =
+	// "folders/{folder_id}"`. For example, `folder = "folders/456"`. No other
+	// filter is supported.
 	Filter string `json:"-" url:"filter,omitempty"`
 	// The maximum number of projects to return, at most 500. Defaults to 100 if
-	// omitted, zero, or negative. A page can have fewer projects than
-	// requested, or none, even when more pages follow.
+	// omitted, zero, or negative.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// The `next_page_token` from a previous response. Omit it for the first
 	// page. Use the same `filter` for every page.
@@ -830,28 +833,24 @@ type Project struct {
 	// after a conversion or analysis runs on the project. Other settings stay
 	// editable.
 	ChangesLocked bool `json:"changes_locked,omitempty"`
-	// The time the project was created, if available. Can be absent from
-	// `CreateProject` and `UpdateProject` responses.
+	// The time the project was created.
 	CreateTime *time.Time `json:"create_time,omitempty"`
 	// The display name of the project. Required on create, and can't be blank.
 	DisplayName string `json:"display_name"`
 	// The workspace folder that contains the project, in the format
 	// `folders/{folder_id}`. For example, `folders/456`. If omitted on create,
 	// defaults to the caller's home folder. `UpdateProject` can't change it,
-	// but moving the project in the workspace does. Returned when available.
-	// Converted files are written to `project_config.destination_location`,
-	// which can be a different folder.
+	// but moving the project in the workspace does. Converted files go to
+	// `project_config.destination_location`.
 	Folder string `json:"folder,omitempty"`
 	// The resource name of the project, in the format `projects/{project_id}`.
 	// For example, `projects/123`. The server assigns it when the project is
 	// created.
 	Name string `json:"name,omitempty"`
-	// The conversion settings of the project. Required on create. Returned by
-	// `CreateProject`, `GetProject`, and `UpdateProject`, but not by
-	// `ListProjects`.
+	// The conversion settings of the project. Required on create. Not returned
+	// by `ListProjects`.
 	ProjectConfig ProjectConfig `json:"project_config"`
-	// The time the project was last modified, if available. Can be absent from
-	// `CreateProject` and `UpdateProject` responses.
+	// The time the project was last modified.
 	UpdateTime *time.Time `json:"update_time,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -875,9 +874,10 @@ type ProjectConfig struct {
 	// Optional. To clear it, include `project_config.lineage_location` in
 	// `update_mask` and leave this field unset.
 	LineageLocation *Location `json:"lineage_location,omitempty"`
-	// The dialect of the project's source files. Can't be changed when
+	// The dialect of the project's source files. Required on create, and can't
+	// be `SOURCE_DIALECT_UNSPECIFIED`. Can't be changed when
 	// `Project.changes_locked` is `true`.
-	SourceDialect SourceDialect `json:"source_dialect,omitempty"`
+	SourceDialect SourceDialect `json:"source_dialect"`
 	// The framework that source files are converted to. Required on create, and
 	// can't be `TARGET_FRAMEWORK_UNSPECIFIED`. Can't be changed when
 	// `Project.changes_locked` is `true`.
@@ -888,41 +888,39 @@ func (s *ProjectConfig) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// A source file in a migration project, with its latest conversion results. The
-// service sets the conversion results. To accept the converted output, call
-// `ReviewProjectFiles`; to undo that, call `UnreviewProjectFiles`. Neither
-// method changes the conversion results.
+// A source file in a migration project, with its latest conversion results. To
+// accept the converted output, call `ReviewProjectFiles`.
 type ProjectFile struct {
-	// Issues that block the conversion. Returned only by `GetProjectFile`,
-	// which reads them from the converted file.
+	// The custom skill files that the conversion read for this file, in the
+	// order they were first read.
+	AppliedSkills []AppliedSkill `json:"applied_skills,omitempty"`
+	// Issues that block the conversion. Returned only by `GetProjectFile`.
 	Blockers []string `json:"blockers,omitempty"`
-	// The changes made during conversion. Returned only by `GetProjectFile`,
-	// which reads them from the converted file.
+	// The changes made during conversion. Returned only by `GetProjectFile`.
 	Changes []string `json:"changes,omitempty"`
 	// The location of the asset that this file was derived from. Absent if the
 	// file wasn't derived from another asset.
 	DerivedFrom *Location `json:"derived_from,omitempty"`
 	// The location of the converted file. Absent until a conversion writes it.
 	Destination *Location `json:"destination,omitempty"`
-	// The kind of the converted file, when recorded.
+	// The kind of the converted file.
 	DestinationKind DestinationKind `json:"destination_kind,omitempty"`
 	// The Databricks job or pipeline that conversion created for this file, if
 	// any.
 	DestinationResource *DestinationResource `json:"destination_resource,omitempty"`
 	// The error reported for this file, if any. `GetProjectFile` returns the
-	// error stored with the converted file when available, and otherwise the
-	// latest error recorded for the project file.
+	// error saved with the converted file when there is one.
 	ErrorMessage string `json:"error_message,omitempty"`
 	// Whether the file has conversion notes. Returned by `ListProjectFiles`;
 	// call `GetProjectFile` to read the notes.
 	HasNotes bool `json:"has_notes,omitempty"`
 	// The resource name of the file, in the format
 	// `projects/{project_id}/files/{file_id}`. For example,
-	// `projects/123/files/789`. The server assigns `file_id`, an opaque value
-	// of at most 63 characters.
+	// `projects/123/files/789`. The server assigns `file_id`; treat it as
+	// opaque.
 	Name string `json:"name,omitempty"`
 	// Informational notes about the conversion that need no decision. Returned
-	// only by `GetProjectFile`, which reads them from the converted file.
+	// only by `GetProjectFile`.
 	Notes []string `json:"notes,omitempty"`
 	// The location of the source file.
 	Source *Location `json:"source,omitempty"`
@@ -931,7 +929,7 @@ type ProjectFile struct {
 	// metadata.
 	Status FileStatus `json:"status,omitempty"`
 	// Follow-up work (to-do items) identified during conversion. Returned only
-	// by `GetProjectFile`, which reads them from the converted file.
+	// by `GetProjectFile`.
 	Todos []string `json:"todos,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -950,11 +948,9 @@ type RemoveProjectFilesRequest struct {
 	// The resource name of the project, in the format `projects/{project_id}`.
 	// For example, `projects/123`.
 	Name string `json:"-" url:"-"`
-	// The files to remove, by `ProjectFile.name`. For example,
-	// `projects/123/files/789`. Every file must belong to the project in
-	// `name`. An empty list changes nothing. Send at most 10 files per request,
-	// the default limit. Requests over a project's limit return
-	// `INVALID_PARAMETER_VALUE`.
+	// The files to remove, by `ProjectFile.name`, at most 10 per request. For
+	// example, `projects/123/files/789`. Every file must belong to the project
+	// in `name`.
 	Names []string `json:"names,omitempty"`
 }
 
@@ -989,15 +985,69 @@ func (s *ReviewProjectFilesRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// The files reviewed by `ReviewProjectFiles`, in request order.
+// The response to `ReviewProjectFiles`.
 type ReviewProjectFilesResponse struct {
-	// The reviewed files, in request order. To read a file's changes, to-do
-	// items, blockers, and notes, call `GetProjectFile`.
+	// The reviewed files, in request order.
 	ProjectFiles []ProjectFile `json:"project_files,omitempty"`
 }
 
 func (s *ReviewProjectFilesResponse) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// How a conversion chooses custom skills.
+type SkillSelection struct {
+	// Defaults to automatic discovery. `paths` must be empty unless the mode is
+	// `EXPLICIT`.
+	Mode SkillSelectionMode `json:"mode,omitempty"`
+	// Custom skills to use in `EXPLICIT` mode, as workspace paths of skill
+	// folders. Each folder must contain a `SKILL.md` file and be directly
+	// inside a skills folder, such as `<home>/.assistant/skills` or
+	// `/Workspace/.assistant/skills`. At most 10 paths. An empty list selects
+	// no custom skills.
+	Paths []string `json:"paths,omitempty"`
+}
+
+func (s *SkillSelection) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// Whether skills are discovered automatically or selected explicitly.
+type SkillSelectionMode string
+
+const SkillSelectionModeAuto SkillSelectionMode = `AUTO`
+
+const SkillSelectionModeExplicit SkillSelectionMode = `EXPLICIT`
+
+// String representation for [fmt.Print]
+func (f *SkillSelectionMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SkillSelectionMode) Set(v string) error {
+	switch v {
+	case `AUTO`, `EXPLICIT`:
+		*f = SkillSelectionMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "AUTO", "EXPLICIT"`, v)
+	}
+}
+
+// Values returns all possible values for SkillSelectionMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SkillSelectionMode) Values() []SkillSelectionMode {
+	return []SkillSelectionMode{
+		SkillSelectionModeAuto,
+		SkillSelectionModeExplicit,
+	}
+}
+
+// Type always returns SkillSelectionMode to satisfy [pflag.Value] interface
+func (f *SkillSelectionMode) Type() string {
+	return "SkillSelectionMode"
 }
 
 // Source dialect of the files in a migration project.
@@ -1054,8 +1104,8 @@ func (f *SourceDialect) Type() string {
 // `workspace.object_id`. For example, `{"workspace": {"path":
 // "/Workspace/Shared/migration/source.sql"}}`.
 type SourceFileRef struct {
-	// The location of the asset that this file was derived from, if any. Used
-	// only by `AddProjectFiles`, and can't be changed after the file is added.
+	// The location of the asset that this file was derived from, if any. Can't
+	// be changed after the file is added.
 	DerivedFrom *Location `json:"derived_from,omitempty"`
 	// The source file in the workspace. Must identify an existing file the
 	// caller can read.
@@ -1120,10 +1170,9 @@ func (s *UnreviewProjectFilesRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
-// The files unreviewed by `UnreviewProjectFiles`, in request order.
+// The response to `UnreviewProjectFiles`.
 type UnreviewProjectFilesResponse struct {
-	// The unreviewed files, in request order. To read a file's changes, to-do
-	// items, blockers, and notes, call `GetProjectFile`.
+	// The unreviewed files, in request order.
 	ProjectFiles []ProjectFile `json:"project_files,omitempty"`
 }
 

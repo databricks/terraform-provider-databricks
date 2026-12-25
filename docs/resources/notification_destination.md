@@ -7,7 +7,7 @@ subcategory: "Workspace"
 
 This resource allows you to manage [Notification Destinations](https://docs.databricks.com/api/workspace/notificationdestinations). Notification destinations are used to send notifications for query alerts and jobs to destinations outside of Databricks. Only workspace admins can create, update, and delete notification destinations.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 -> **Note** Write-only arguments (`url_wo`, `username_wo`, `password_wo`, `oauth_token_wo`, `auth_secret_wo` and `integration_key_wo`) are available to supply webhook URLs, credentials and keys without storing them in the Terraform plan or state. Write-only arguments are supported in HashiCorp Terraform 1.11.0 and later. [Learn more](https://developer.hashicorp.com/terraform/language/manage-sensitive-data/ephemeral#write-only-arguments).
 

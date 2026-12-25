@@ -178,6 +178,7 @@ func (m *AnomalyDetectionConfig_SdkV2) GetNotificationSettings(ctx context.Conte
 func (m *AnomalyDetectionConfig_SdkV2) SetNotificationSettings(ctx context.Context, v NotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -348,6 +349,7 @@ func (m *CancelRefreshResponse_SdkV2) GetRefresh(ctx context.Context) (Refresh_S
 func (m *CancelRefreshResponse_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }
 
@@ -444,6 +446,7 @@ func (m *CreateMonitorRequest_SdkV2) GetMonitor(ctx context.Context) (Monitor_Sd
 func (m *CreateMonitorRequest_SdkV2) SetMonitor(ctx context.Context, v Monitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Monitor = types.ListValueMust(t, vs)
 }
 
@@ -564,6 +567,7 @@ func (m *CreateRefreshRequest_SdkV2) GetRefresh(ctx context.Context) (Refresh_Sd
 func (m *CreateRefreshRequest_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }
 
@@ -1044,6 +1048,7 @@ func (m *DataProfilingConfig_SdkV2) GetInferenceLog(ctx context.Context) (Infere
 func (m *DataProfilingConfig_SdkV2) SetInferenceLog(ctx context.Context, v InferenceLogConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["inference_log"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InferenceLog = types.ListValueMust(t, vs)
 }
 
@@ -1070,6 +1075,7 @@ func (m *DataProfilingConfig_SdkV2) GetNotificationSettings(ctx context.Context)
 func (m *DataProfilingConfig_SdkV2) SetNotificationSettings(ctx context.Context, v NotificationSettings_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification_settings"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NotificationSettings = types.ListValueMust(t, vs)
 }
 
@@ -1096,6 +1102,7 @@ func (m *DataProfilingConfig_SdkV2) GetSchedule(ctx context.Context) (CronSchedu
 func (m *DataProfilingConfig_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -1148,6 +1155,7 @@ func (m *DataProfilingConfig_SdkV2) GetSnapshot(ctx context.Context) (SnapshotCo
 func (m *DataProfilingConfig_SdkV2) SetSnapshot(ctx context.Context, v SnapshotConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["snapshot"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Snapshot = types.ListValueMust(t, vs)
 }
 
@@ -1174,6 +1182,7 @@ func (m *DataProfilingConfig_SdkV2) GetTimeSeries(ctx context.Context) (TimeSeri
 func (m *DataProfilingConfig_SdkV2) SetTimeSeries(ctx context.Context, v TimeSeriesConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["time_series"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TimeSeries = types.ListValueMust(t, vs)
 }
 
@@ -2194,6 +2203,7 @@ func (m *Monitor_SdkV2) GetAnomalyDetectionConfig(ctx context.Context) (AnomalyD
 func (m *Monitor_SdkV2) SetAnomalyDetectionConfig(ctx context.Context, v AnomalyDetectionConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["anomaly_detection_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AnomalyDetectionConfig = types.ListValueMust(t, vs)
 }
 
@@ -2220,6 +2230,7 @@ func (m *Monitor_SdkV2) GetDataProfilingConfig(ctx context.Context) (DataProfili
 func (m *Monitor_SdkV2) SetDataProfilingConfig(ctx context.Context, v DataProfilingConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["data_profiling_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DataProfilingConfig = types.ListValueMust(t, vs)
 }
 
@@ -2539,6 +2550,7 @@ func (m *NotificationSettings_SdkV2) GetOnFailure(ctx context.Context) (Notifica
 func (m *NotificationSettings_SdkV2) SetOnFailure(ctx context.Context, v NotificationDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_failure"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnFailure = types.ListValueMust(t, vs)
 }
 
@@ -2565,6 +2577,7 @@ func (m *NotificationSettings_SdkV2) GetOnUnhealthyTable(ctx context.Context) (N
 func (m *NotificationSettings_SdkV2) SetOnUnhealthyTable(ctx context.Context, v NotificationDestination_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["on_unhealthy_table"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OnUnhealthyTable = types.ListValueMust(t, vs)
 }
 
@@ -2921,6 +2934,7 @@ func (m *UpdateMonitorRequest_SdkV2) GetMonitor(ctx context.Context) (Monitor_Sd
 func (m *UpdateMonitorRequest_SdkV2) SetMonitor(ctx context.Context, v Monitor_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["monitor"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Monitor = types.ListValueMust(t, vs)
 }
 
@@ -3051,5 +3065,6 @@ func (m *UpdateRefreshRequest_SdkV2) GetRefresh(ctx context.Context) (Refresh_Sd
 func (m *UpdateRefreshRequest_SdkV2) SetRefresh(ctx context.Context, v Refresh_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["refresh"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Refresh = types.ListValueMust(t, vs)
 }

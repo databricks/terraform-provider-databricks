@@ -111,7 +111,7 @@ func WithUrlEncodedData(body any) DoOption {
 	}
 }
 
-func makeQueryString(data interface{}) (string, error) {
+func makeQueryString(data any) (string, error) {
 	inputVal := reflect.ValueOf(data)
 	inputType := reflect.TypeOf(data)
 	if inputType.Kind() == reflect.Map {
@@ -268,7 +268,7 @@ func EncodeMultiSegmentPathParameter(p string) string {
 // * GET/DELETE/HEAD requests are sent with query parameters serialized from data using the `url` tag as before (no change).
 // * The rest of the requests are sent with query parameters serialized from explicitQueryParams, which does not use the `url` tag.
 // TODO: For SDK-Mod, refactor this and remove the `url` tag completely.
-func makeRequestBody(method string, requestURL *string, data interface{}, contentType string, explicitQueryParams map[string]any) (common.RequestBody, error) {
+func makeRequestBody(method string, requestURL *string, data any, contentType string, explicitQueryParams map[string]any) (common.RequestBody, error) {
 	if data == nil && len(explicitQueryParams) == 0 {
 		return common.RequestBody{}, nil
 	}

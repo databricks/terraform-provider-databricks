@@ -27,7 +27,7 @@ func TestInterfaceValue(t *testing.T) {
 			jsonString:   `{"interface":{"childint":3},"childfs":{},"childnofs":{}}`,
 			matchClassic: true,
 			unmarshalResult: &customStruct{ //Reflect can't determine the original type, so unmarshal returns this instead.
-				Interface: map[string]interface{}{
+				Interface: map[string]any{
 					"childint": 3.0,
 				},
 			},

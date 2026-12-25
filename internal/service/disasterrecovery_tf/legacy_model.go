@@ -135,6 +135,7 @@ func (m *CreateFailoverGroupRequest_SdkV2) GetFailoverGroup(ctx context.Context)
 func (m *CreateFailoverGroupRequest_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailoverGroup = types.ListValueMust(t, vs)
 }
 
@@ -146,7 +147,10 @@ type CreateStableUrlRequest_SdkV2 struct {
 	// Client-provided identifier for the stable URL. Used to construct the
 	// resource name as {parent}/stable-urls/{stable_url_id}.
 	StableUrlId types.String `tfsdk:"-"`
-	// When true, validates the request without creating the stable URL.
+	// When true, validates the request without creating the stable URL. The
+	// response previews the stable URL that would be created; for Private Link
+	// workspaces `url` is empty because the hostname is assigned only on
+	// creation.
 	ValidateOnly types.Bool `tfsdk:"-"`
 }
 
@@ -247,6 +251,7 @@ func (m *CreateStableUrlRequest_SdkV2) GetStableUrl(ctx context.Context) (Stable
 func (m *CreateStableUrlRequest_SdkV2) SetStableUrl(ctx context.Context, v StableUrl_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["stable_url"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.StableUrl = types.ListValueMust(t, vs)
 }
 
@@ -671,6 +676,7 @@ func (m *FailoverGroup_SdkV2) GetInitialReplicationProgress(ctx context.Context)
 func (m *FailoverGroup_SdkV2) SetInitialReplicationProgress(ctx context.Context, v InitialReplicationProgress_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["initial_replication_progress"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.InitialReplicationProgress = types.ListValueMust(t, vs)
 }
 
@@ -723,6 +729,7 @@ func (m *FailoverGroup_SdkV2) GetUnityCatalogAssets(ctx context.Context) (UcRepl
 func (m *FailoverGroup_SdkV2) SetUnityCatalogAssets(ctx context.Context, v UcReplicationConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["unity_catalog_assets"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UnityCatalogAssets = types.ListValueMust(t, vs)
 }
 
@@ -1441,6 +1448,161 @@ func (m LocationMappingEntry_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Request to add the default asset types that a failover group doesn't have
+// yet.
+type RefreshAssetReplicationConfigRequest_SdkV2 struct {
+	// The fully qualified resource name of the failover group to refresh.
+	// Format: accounts/{account_id}/failover-groups/{failover_group_id}.
+	Name types.String `tfsdk:"-"`
+	// When true, checks the request without applying the change.
+	ValidateOnly types.Bool `tfsdk:"validate_only"`
+}
+
+func (to *RefreshAssetReplicationConfigRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshAssetReplicationConfigRequest_SdkV2) {
+}
+
+func (to *RefreshAssetReplicationConfigRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from RefreshAssetReplicationConfigRequest_SdkV2) {
+}
+
+func (m RefreshAssetReplicationConfigRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["validate_only"] = attrs["validate_only"].SetOptional()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshAssetReplicationConfigRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshAssetReplicationConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshAssetReplicationConfigRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m RefreshAssetReplicationConfigRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":          m.Name,
+			"validate_only": m.ValidateOnly,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshAssetReplicationConfigRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name":          types.StringType,
+			"validate_only": types.BoolType,
+		},
+	}
+}
+
+// The result of RefreshAssetReplicationConfig.
+type RefreshAssetReplicationConfigResponse_SdkV2 struct {
+	// The failover group after the call. With validate_only, the group as it is
+	// now.
+	FailoverGroup types.List `tfsdk:"failover_group"`
+}
+
+func (to *RefreshAssetReplicationConfigResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RefreshAssetReplicationConfigResponse_SdkV2) {
+	if !from.FailoverGroup.IsNull() && !from.FailoverGroup.IsUnknown() {
+		if toFailoverGroup, ok := to.GetFailoverGroup(ctx); ok {
+			if fromFailoverGroup, ok := from.GetFailoverGroup(ctx); ok {
+				// Recursively sync the fields of FailoverGroup
+				toFailoverGroup.SyncFieldsDuringCreateOrUpdate(ctx, fromFailoverGroup)
+				to.SetFailoverGroup(ctx, toFailoverGroup)
+			}
+		}
+	}
+}
+
+func (to *RefreshAssetReplicationConfigResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from RefreshAssetReplicationConfigResponse_SdkV2) {
+	if !from.FailoverGroup.IsNull() && !from.FailoverGroup.IsUnknown() {
+		if toFailoverGroup, ok := to.GetFailoverGroup(ctx); ok {
+			if fromFailoverGroup, ok := from.GetFailoverGroup(ctx); ok {
+				toFailoverGroup.SyncFieldsDuringRead(ctx, fromFailoverGroup)
+				to.SetFailoverGroup(ctx, toFailoverGroup)
+			}
+		}
+	}
+}
+
+func (m RefreshAssetReplicationConfigResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["failover_group"] = attrs["failover_group"].SetOptional()
+	attrs["failover_group"] = attrs["failover_group"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RefreshAssetReplicationConfigResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RefreshAssetReplicationConfigResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"failover_group": reflect.TypeFor[FailoverGroup_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RefreshAssetReplicationConfigResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m RefreshAssetReplicationConfigResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"failover_group": m.FailoverGroup,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RefreshAssetReplicationConfigResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"failover_group": basetypes.ListType{
+				ElemType: FailoverGroup_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetFailoverGroup returns the value of the FailoverGroup field in RefreshAssetReplicationConfigResponse_SdkV2 as
+// a FailoverGroup_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *RefreshAssetReplicationConfigResponse_SdkV2) GetFailoverGroup(ctx context.Context) (FailoverGroup_SdkV2, bool) {
+	var e FailoverGroup_SdkV2
+	if m.FailoverGroup.IsNull() || m.FailoverGroup.IsUnknown() {
+		return e, false
+	}
+	var v []FailoverGroup_SdkV2
+	d := m.FailoverGroup.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetFailoverGroup sets the value of the FailoverGroup field in RefreshAssetReplicationConfigResponse_SdkV2.
+func (m *RefreshAssetReplicationConfigResponse_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.FailoverGroup = types.ListValueMust(t, vs)
+}
+
 // A stable URL provides a failover-aware endpoint for accessing a workspace.
 // Its lifecycle is independent of any failover group.
 type StableUrl_SdkV2 struct {
@@ -1461,7 +1623,9 @@ type StableUrl_SdkV2 struct {
 	// responses.
 	InitialWorkspaceId types.String `tfsdk:"initial_workspace_id"`
 	// Fully qualified resource name. Format:
-	// accounts/{account_id}/stable-urls/{stable_url_id}.
+	// accounts/{account_id}/stable-urls/{stable_url_id}. The server builds the
+	// name from `stable_url_id` on create and ignores any value set in the
+	// create request.
 	Name types.String `tfsdk:"name"`
 	// The stable workspace ID for this stable URL. Generated on creation and
 	// immutable thereafter; identifies the URL across failovers and is the same
@@ -1897,6 +2061,7 @@ func (m *UpdateFailoverGroupRequest_SdkV2) GetFailoverGroup(ctx context.Context)
 func (m *UpdateFailoverGroupRequest_SdkV2) SetFailoverGroup(ctx context.Context, v FailoverGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failover_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailoverGroup = types.ListValueMust(t, vs)
 }
 

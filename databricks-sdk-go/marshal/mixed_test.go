@@ -137,7 +137,7 @@ func TestNotDefault(t *testing.T) {
 		BasicMap: map[string]string{
 			"key": "value",
 		},
-		MapToArray: map[string][]interface{}{
+		MapToArray: map[string][]any{
 			"key": {2.0, "field"},
 		},
 

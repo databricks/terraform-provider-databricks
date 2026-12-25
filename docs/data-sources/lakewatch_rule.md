@@ -117,7 +117,8 @@ The following attributes are exported:
 
 ### ResourceStatus
 * `create_time` (string)
-* `job_id` (string) - Databricks Jobs API job ID. Unset for a pure ingestion pipeline
+* `job_id` (string) - ID of the Databricks Job behind this status. When `pipeline_id` is also set, this is the Job
+  that starts the pipeline
 * `last_complete_time` (string) - When the most recent run completed. Pairs with `run_state = SUCCEEDED`
 * `last_error_message` (string) - Most recent error message or inactive event recovery capture diagnostic, if any.
   A capture diagnostic does not change the job or pipeline's `run_state`
@@ -126,8 +127,7 @@ The following attributes are exported:
 * `lifecycle_state` (string) - Scheduling lifecycle of the resource's underlying job/pipeline: whether it
   is unscheduled, scheduled, stopped, or deleted. Distinct from `run_state`,
   which reports the outcome of the most recent run. Possible values are: `DELETED`, `SCHEDULED`, `STOPPED`, `UNSCHEDULED`
-* `pipeline_id` (string) - DLT ingestion-pipeline ID. Set only when this status represents the
-  datasource's ingestion pipeline (unset for job statuses)
+* `pipeline_id` (string) - ID of the pipeline behind this status. Unset when only a Job backs it
 * `run_state` (string) - Possible values are: `CANCELED`, `FAILED`, `RUNNING`, `SUCCEEDED`
 
 ### RuleInputBatch
@@ -175,7 +175,8 @@ The following attributes are exported:
   for days, hours, minutes, and seconds (e.g. `5d`, `5d3h`, `3d2h5m12s`,
   `12m16s`)
 * `cron_expression` (string) - Defines the schedule using a Quartz cron expression
-* `enabled` (boolean) - Sets whether the job is scheduled to run. Defaults to true
+* `enabled` (boolean, deprecated) - Deprecated: use the rule's top-level `enabled`. Whether the rule is active; defaults to true.
+  While both are accepted, the two always hold the same value
 
 ### RuleTimeRange
 * `extend_lookback` (string) - Extends the start of the execution time range by a compact duration with integer

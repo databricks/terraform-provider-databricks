@@ -688,6 +688,133 @@ func (_c *MockAiSearchInterface_ListIndexesAll_Call) RunAndReturn(run func(ctx c
 	return _c
 }
 
+// MetricsEndpoint provides a mock function for the type MockAiSearchInterface
+func (_mock *MockAiSearchInterface) MetricsEndpoint(ctx context.Context, request aisearch.MetricsEndpointRequest) listing.Iterator[aisearch.EndpointMetricSeries] {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MetricsEndpoint")
+	}
+
+	var r0 listing.Iterator[aisearch.EndpointMetricSeries]
+	if returnFunc, ok := ret.Get(0).(func(context.Context, aisearch.MetricsEndpointRequest) listing.Iterator[aisearch.EndpointMetricSeries]); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(listing.Iterator[aisearch.EndpointMetricSeries])
+		}
+	}
+	return r0
+}
+
+// MockAiSearchInterface_MetricsEndpoint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MetricsEndpoint'
+type MockAiSearchInterface_MetricsEndpoint_Call struct {
+	*mock.Call
+}
+
+// MetricsEndpoint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request aisearch.MetricsEndpointRequest
+func (_e *MockAiSearchInterface_Expecter) MetricsEndpoint(ctx any, request any) *MockAiSearchInterface_MetricsEndpoint_Call {
+	return &MockAiSearchInterface_MetricsEndpoint_Call{Call: _e.mock.On("MetricsEndpoint", ctx, request)}
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpoint_Call) Run(run func(ctx context.Context, request aisearch.MetricsEndpointRequest)) *MockAiSearchInterface_MetricsEndpoint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 aisearch.MetricsEndpointRequest
+		if args[1] != nil {
+			arg1 = args[1].(aisearch.MetricsEndpointRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpoint_Call) Return(iterator listing.Iterator[aisearch.EndpointMetricSeries]) *MockAiSearchInterface_MetricsEndpoint_Call {
+	_c.Call.Return(iterator)
+	return _c
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpoint_Call) RunAndReturn(run func(ctx context.Context, request aisearch.MetricsEndpointRequest) listing.Iterator[aisearch.EndpointMetricSeries]) *MockAiSearchInterface_MetricsEndpoint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// MetricsEndpointAll provides a mock function for the type MockAiSearchInterface
+func (_mock *MockAiSearchInterface) MetricsEndpointAll(ctx context.Context, request aisearch.MetricsEndpointRequest) ([]aisearch.EndpointMetricSeries, error) {
+	ret := _mock.Called(ctx, request)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MetricsEndpointAll")
+	}
+
+	var r0 []aisearch.EndpointMetricSeries
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, aisearch.MetricsEndpointRequest) ([]aisearch.EndpointMetricSeries, error)); ok {
+		return returnFunc(ctx, request)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, aisearch.MetricsEndpointRequest) []aisearch.EndpointMetricSeries); ok {
+		r0 = returnFunc(ctx, request)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]aisearch.EndpointMetricSeries)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, aisearch.MetricsEndpointRequest) error); ok {
+		r1 = returnFunc(ctx, request)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAiSearchInterface_MetricsEndpointAll_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MetricsEndpointAll'
+type MockAiSearchInterface_MetricsEndpointAll_Call struct {
+	*mock.Call
+}
+
+// MetricsEndpointAll is a helper method to define mock.On call
+//   - ctx context.Context
+//   - request aisearch.MetricsEndpointRequest
+func (_e *MockAiSearchInterface_Expecter) MetricsEndpointAll(ctx any, request any) *MockAiSearchInterface_MetricsEndpointAll_Call {
+	return &MockAiSearchInterface_MetricsEndpointAll_Call{Call: _e.mock.On("MetricsEndpointAll", ctx, request)}
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpointAll_Call) Run(run func(ctx context.Context, request aisearch.MetricsEndpointRequest)) *MockAiSearchInterface_MetricsEndpointAll_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 aisearch.MetricsEndpointRequest
+		if args[1] != nil {
+			arg1 = args[1].(aisearch.MetricsEndpointRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpointAll_Call) Return(endpointMetricSeriess []aisearch.EndpointMetricSeries, err error) *MockAiSearchInterface_MetricsEndpointAll_Call {
+	_c.Call.Return(endpointMetricSeriess, err)
+	return _c
+}
+
+func (_c *MockAiSearchInterface_MetricsEndpointAll_Call) RunAndReturn(run func(ctx context.Context, request aisearch.MetricsEndpointRequest) ([]aisearch.EndpointMetricSeries, error)) *MockAiSearchInterface_MetricsEndpointAll_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // QueryIndex provides a mock function for the type MockAiSearchInterface
 func (_mock *MockAiSearchInterface) QueryIndex(ctx context.Context, request aisearch.QueryIndexRequest) (*aisearch.QueryIndexResponse, error) {
 	ret := _mock.Called(ctx, request)

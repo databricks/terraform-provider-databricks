@@ -1,0 +1,462 @@
+# All Jobs API calls were recorded against a live workspace. Job and user IDs are anonymized.
+# Annual schedules keep the test job from running during the recording.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: create_empty_overrides_block_and_empty_map
+    config: &initial |
+      resource "databricks_job" "this" {
+        name = "trigger-plan-convergence"
+        task {
+          task_key = "ingest"
+          notebook_task {
+            notebook_path = "/Shared/trigger-plan-convergence-fixture"
+          }
+        }
+        parameter {
+          name    = "region"
+          default = "inherited"
+        }
+        triggers {
+          pause_status = "UNPAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 12 31 12 ?"
+            timezone_id            = "UTC"
+          }
+          overrides {}
+        }
+        triggers {
+          pause_status = "PAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 13 31 12 ?"
+            timezone_id            = "UTC"
+          }
+          overrides {
+            job_parameters = {}
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.2/jobs/create
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              max_concurrent_runs: 1
+              name: trigger-plan-convergence
+              parameters:
+                - default: inherited
+                  name: region
+              queue:
+                enabled: false
+              tasks:
+                - notebook_task:
+                    notebook_path: /Shared/trigger-plan-convergence-fixture
+                  task_key: ingest
+              triggers:
+                - pause_status: UNPAUSED
+                  schedule:
+                    quartz_cron_expression: 0 0 12 31 12 ?
+                    timezone_id: UTC
+                - pause_status: PAUSED
+                  schedule:
+                    quartz_cron_expression: 0 0 13 31 12 ?
+                    timezone_id: UTC
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              job_id: 101
+      - &read_created
+        request:
+          method: GET
+          path: /api/2.2/jobs/get
+          query:
+            job_id:
+              - "101"
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_time: 1797600530315
+              creator_user_name: test@example.com
+              job_id: 101
+              run_as_owner: true
+              run_as_user_name: test@example.com
+              settings:
+                email_notifications: {}
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                name: trigger-plan-convergence
+                parameters:
+                  - default: inherited
+                    name: region
+                queue:
+                  enabled: false
+                tasks:
+                  - disabled: false
+                    email_notifications: {}
+                    notebook_task:
+                      notebook_path: /Shared/trigger-plan-convergence-fixture
+                      source: WORKSPACE
+                    run_if: ALL_SUCCESS
+                    task_key: ingest
+                    timeout_seconds: 0
+                timeout_seconds: 0
+                triggers:
+                  - pause_status: UNPAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 12 31 12 ?
+                      timezone_id: UTC
+                  - pause_status: PAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 13 31 12 ?
+                      timezone_id: UTC
+                webhook_notifications: {}
+      - *read_created
+    state:
+      resources:
+        databricks_job.this:
+          attributes:
+            - path: [triggers, 0, pause_status]
+              equals: UNPAUSED
+            - path: [triggers, 1, pause_status]
+              equals: PAUSED
+  - name: plan_empty_for_bare_overrides_and_empty_map
+    config: *initial
+    plan_only: true
+    plan:
+      expect: empty
+    calls:
+      - *read_created
+  - name: add_nonempty_overrides
+    config: |
+      resource "databricks_job" "this" {
+        name = "trigger-plan-convergence"
+        task {
+          task_key = "ingest"
+          notebook_task {
+            notebook_path = "/Shared/trigger-plan-convergence-fixture"
+          }
+        }
+        parameter {
+          name    = "region"
+          default = "inherited"
+        }
+        triggers {
+          pause_status = "UNPAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 12 31 12 ?"
+            timezone_id            = "UTC"
+          }
+          overrides {
+            job_parameters = { region = "" }
+          }
+        }
+        triggers {
+          pause_status = "PAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 13 31 12 ?"
+            timezone_id            = "UTC"
+          }
+          overrides {
+            job_parameters = { region = "eu" }
+          }
+        }
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_job.this:
+          actions: [update]
+          after:
+            - path: [triggers, 0, overrides, 0, job_parameters, region]
+              equals: ""
+            - path: [triggers, 1, overrides, 0, job_parameters, region]
+              equals: eu
+    calls:
+      - *read_created
+      - request:
+          method: POST
+          path: /api/2.2/jobs/reset
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              job_id: 101
+              new_settings:
+                email_notifications: {}
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                name: trigger-plan-convergence
+                parameters:
+                  - default: inherited
+                    name: region
+                queue:
+                  enabled: false
+                run_as:
+                  user_name: test@example.com
+                tasks:
+                  - email_notifications: {}
+                    notebook_task:
+                      notebook_path: /Shared/trigger-plan-convergence-fixture
+                      source: WORKSPACE
+                    run_if: ALL_SUCCESS
+                    task_key: ingest
+                triggers:
+                  - overrides:
+                      job_parameters:
+                        region: ""
+                    pause_status: UNPAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 12 31 12 ?
+                      timezone_id: UTC
+                  - overrides:
+                      job_parameters:
+                        region: eu
+                    pause_status: PAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 13 31 12 ?
+                      timezone_id: UTC
+                webhook_notifications: {}
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json: {}
+      - &read_with_overrides
+        request:
+          method: GET
+          path: /api/2.2/jobs/get
+          query:
+            job_id:
+              - "101"
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_time: 1797600530315
+              creator_user_name: test@example.com
+              job_id: 101
+              run_as_owner: false
+              run_as_user_name: test@example.com
+              settings:
+                email_notifications: {}
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                name: trigger-plan-convergence
+                parameters:
+                  - default: inherited
+                    name: region
+                queue:
+                  enabled: false
+                run_as:
+                  user_name: test@example.com
+                tasks:
+                  - disabled: false
+                    email_notifications: {}
+                    notebook_task:
+                      notebook_path: /Shared/trigger-plan-convergence-fixture
+                      source: WORKSPACE
+                    run_if: ALL_SUCCESS
+                    task_key: ingest
+                    timeout_seconds: 0
+                timeout_seconds: 0
+                triggers:
+                  - overrides:
+                      job_parameters:
+                        region: ""
+                    pause_status: UNPAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 12 31 12 ?
+                      timezone_id: UTC
+                  - overrides:
+                      job_parameters:
+                        region: eu
+                    pause_status: PAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 13 31 12 ?
+                      timezone_id: UTC
+                webhook_notifications: {}
+      - *read_with_overrides
+  - name: clear_nonempty_overrides_with_empty_map_and_absent_block
+    config: &cleared |
+      resource "databricks_job" "this" {
+        name = "trigger-plan-convergence"
+        task {
+          task_key = "ingest"
+          notebook_task {
+            notebook_path = "/Shared/trigger-plan-convergence-fixture"
+          }
+        }
+        parameter {
+          name    = "region"
+          default = "inherited"
+        }
+        triggers {
+          pause_status = "UNPAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 12 31 12 ?"
+            timezone_id            = "UTC"
+          }
+          overrides {
+            job_parameters = {}
+          }
+        }
+        triggers {
+          pause_status = "PAUSED"
+          schedule {
+            quartz_cron_expression = "0 0 13 31 12 ?"
+            timezone_id            = "UTC"
+          }
+        }
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_job.this:
+          actions: [update]
+          before:
+            - path: [triggers, 0, overrides, 0, job_parameters, region]
+              equals: ""
+            - path: [triggers, 1, overrides, 0, job_parameters, region]
+              equals: eu
+    calls:
+      - *read_with_overrides
+      - request:
+          method: POST
+          path: /api/2.2/jobs/reset
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              job_id: 101
+              new_settings:
+                email_notifications: {}
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                name: trigger-plan-convergence
+                parameters:
+                  - default: inherited
+                    name: region
+                queue:
+                  enabled: false
+                run_as:
+                  user_name: test@example.com
+                tasks:
+                  - email_notifications: {}
+                    notebook_task:
+                      notebook_path: /Shared/trigger-plan-convergence-fixture
+                      source: WORKSPACE
+                    run_if: ALL_SUCCESS
+                    task_key: ingest
+                triggers:
+                  - pause_status: UNPAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 12 31 12 ?
+                      timezone_id: UTC
+                  - pause_status: PAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 13 31 12 ?
+                      timezone_id: UTC
+                webhook_notifications: {}
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json: {}
+      - &read_cleared
+        request:
+          method: GET
+          path: /api/2.2/jobs/get
+          query:
+            job_id:
+              - "101"
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_time: 1797600530315
+              creator_user_name: test@example.com
+              job_id: 101
+              run_as_owner: false
+              run_as_user_name: test@example.com
+              settings:
+                email_notifications: {}
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                name: trigger-plan-convergence
+                parameters:
+                  - default: inherited
+                    name: region
+                queue:
+                  enabled: false
+                run_as:
+                  user_name: test@example.com
+                tasks:
+                  - disabled: false
+                    email_notifications: {}
+                    notebook_task:
+                      notebook_path: /Shared/trigger-plan-convergence-fixture
+                      source: WORKSPACE
+                    run_if: ALL_SUCCESS
+                    task_key: ingest
+                    timeout_seconds: 0
+                timeout_seconds: 0
+                triggers:
+                  - pause_status: UNPAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 12 31 12 ?
+                      timezone_id: UTC
+                  - pause_status: PAUSED
+                    schedule:
+                      quartz_cron_expression: 0 0 13 31 12 ?
+                      timezone_id: UTC
+                webhook_notifications: {}
+      - *read_cleared
+  - name: plan_empty_after_clearing_overrides
+    config: *cleared
+    plan_only: true
+    plan:
+      expect: empty
+    calls:
+      - *read_cleared
+destroy:
+  calls:
+    - *read_cleared
+    - request:
+        method: POST
+        path: /api/2.2/jobs/delete
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            job_id: 101
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

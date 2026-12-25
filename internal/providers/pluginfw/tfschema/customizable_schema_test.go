@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -237,7 +238,7 @@ func (m mockPlanModifier) PlanModifyList(context.Context, planmodifier.ListReque
 	panic("unimplemented")
 }
 
-// PlanModifyList implements planmodifier.List.
+// PlanModifyObject implements planmodifier.Object.
 func (m mockPlanModifier) PlanModifyObject(context.Context, planmodifier.ObjectRequest, *planmodifier.ObjectResponse) {
 	panic("unimplemented")
 }
@@ -262,7 +263,7 @@ func (m mockValidator) ValidateList(context.Context, validator.ListRequest, *val
 	panic("unimplemented")
 }
 
-// ValidateList implements validator.Object.
+// ValidateObject implements validator.Object.
 func (m mockValidator) ValidateObject(context.Context, validator.ObjectRequest, *validator.ObjectResponse) {
 	panic("unimplemented")
 }
@@ -273,6 +274,30 @@ var _ validator.Object = mockValidator{}
 func TestCustomizeSchema_ConfigureAsSdkV2Compatible(t *testing.T) {
 	v := mockValidator{}
 	pm := mockPlanModifier{}
+	computedList := func() ListNestedAttributeBuilder {
+		return ListNestedAttributeBuilder{
+			Computed: true,
+			NestedObject: NestedAttributeObject{Attributes: map[string]AttributeBuilder{
+				"child": ListNestedAttributeBuilder{
+					Optional: true,
+					NestedObject: NestedAttributeObject{Attributes: map[string]AttributeBuilder{
+						"value": StringAttributeBuilder{Computed: true},
+					}},
+				},
+			}},
+			DeprecationMessage: "deprecated",
+			Validators:         []validator.List{v},
+			PlanModifiers:      []planmodifier.List{pm},
+		}
+	}
+	computedSingle := func() SingleNestedAttributeBuilder {
+		return SingleNestedAttributeBuilder{
+			Computed: true,
+			Attributes: map[string]AttributeBuilder{
+				"child": ListNestedAttributeBuilder{Optional: true},
+			},
+		}
+	}
 	testCases := []struct {
 		name        string
 		baseSchema  NestedBlockObject
@@ -348,6 +373,72 @@ func TestCustomizeSchema_ConfigureAsSdkV2Compatible(t *testing.T) {
 			},
 		},
 		{
+			name: "ListNestedAttribute/ComputedOnly",
+			baseSchema: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"list": computedList(),
+			}},
+			want: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"list": computedList(),
+			}},
+		},
+		{
+			name: "ListNestedAttribute/ComputedOnlyInsideBlock",
+			baseSchema: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"outer": ListNestedAttributeBuilder{
+					Optional: true,
+					NestedObject: NestedAttributeObject{Attributes: map[string]AttributeBuilder{
+						"computed": computedList(),
+						"single":   computedSingle(),
+					}},
+				},
+			}},
+			want: NestedBlockObject{Blocks: map[string]BlockBuilder{
+				"outer": ListNestedBlockBuilder{NestedObject: NestedBlockObject{
+					Attributes: map[string]AttributeBuilder{
+						"computed": computedList(),
+						"single":   computedSingle(),
+					},
+				}},
+			}},
+		},
+		{
+			name: "ListNestedAttribute/Configurable",
+			baseSchema: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"optional":          ListNestedAttributeBuilder{Optional: true},
+				"required":          ListNestedAttributeBuilder{Required: true},
+				"optional_computed": ListNestedAttributeBuilder{Optional: true, Computed: true},
+			}},
+			want: NestedBlockObject{Blocks: map[string]BlockBuilder{
+				"optional":          ListNestedBlockBuilder{},
+				"required":          ListNestedBlockBuilder{},
+				"optional_computed": ListNestedBlockBuilder{},
+			}},
+		},
+		{
+			name: "SingleNestedAttribute/ComputedOnly",
+			baseSchema: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"single": computedSingle(),
+			}},
+			want: NestedBlockObject{Attributes: map[string]AttributeBuilder{
+				"single": computedSingle(),
+			}},
+		},
+		{
+			name:        "SingleNestedAttribute/OptionalPanics",
+			baseSchema:  NestedBlockObject{Attributes: map[string]AttributeBuilder{"single": SingleNestedAttributeBuilder{Optional: true}}},
+			expectPanic: true,
+		},
+		{
+			name:        "SingleNestedAttribute/RequiredPanics",
+			baseSchema:  NestedBlockObject{Attributes: map[string]AttributeBuilder{"single": SingleNestedAttributeBuilder{Required: true}}},
+			expectPanic: true,
+		},
+		{
+			name:        "SingleNestedAttribute/OptionalComputedPanics",
+			baseSchema:  NestedBlockObject{Attributes: map[string]AttributeBuilder{"single": SingleNestedAttributeBuilder{Optional: true, Computed: true}}},
+			expectPanic: true,
+		},
+		{
 			name: "SingleNestedBlock/Panics",
 			baseSchema: NestedBlockObject{
 				Attributes: map[string]AttributeBuilder{
@@ -368,11 +459,20 @@ func TestCustomizeSchema_ConfigureAsSdkV2Compatible(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			if c.expectPanic {
 				assert.Panics(t, func() {
+					convertAttributesToBlocks(c.baseSchema.Attributes, c.baseSchema.Blocks)
+				})
+				assert.Panics(t, func() {
 					ConstructCustomizableSchema(c.baseSchema).ConfigureAsSdkV2Compatible()
 				})
 			} else {
-				got := ConstructCustomizableSchema(c.baseSchema).ConfigureAsSdkV2Compatible()
-				assert.Equal(t, c.want, got.attr.(SingleNestedBlockBuilder).NestedObject)
+				got := convertAttributesToBlocks(c.baseSchema.Attributes, c.baseSchema.Blocks)
+				if diff := cmp.Diff(c.want, got); diff != "" {
+					t.Errorf("convertAttributesToBlocks() mismatch (-want +got):\n%s", diff)
+				}
+				gotSchema := ConstructCustomizableSchema(c.baseSchema).ConfigureAsSdkV2Compatible()
+				if diff := cmp.Diff(c.want, gotSchema.attr.(SingleNestedBlockBuilder).NestedObject); diff != "" {
+					t.Errorf("ConfigureAsSdkV2Compatible() mismatch (-want +got):\n%s", diff)
+				}
 			}
 		})
 	}

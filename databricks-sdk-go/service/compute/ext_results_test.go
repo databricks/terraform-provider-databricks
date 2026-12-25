@@ -28,9 +28,9 @@ func TestResults_Error(t *testing.T) {
 func TestResults_Scan(t *testing.T) {
 	cr := Results{
 		ResultType: "table",
-		Data: []interface{}{
-			[]interface{}{"foo", 1, true},
-			[]interface{}{"bar", 2, false},
+		Data: []any{
+			[]any{"foo", 1, true},
+			[]any{"bar", 2, false},
 		},
 	}
 	a := ""

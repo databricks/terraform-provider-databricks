@@ -381,6 +381,25 @@ func (s *AvgFunction) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Backfill state of a range of output dates.
+type BackfillDateRangeStatus struct {
+	// Output dates, not source data. Unlike in a request, an unset start or end
+	// means that side is unbounded.
+	DateRange *BackfillRange `json:"date_range,omitempty"`
+	// For PENDING, RUNNING and CANCELLED ranges, the earliest phase that still
+	// has pending work; for FAILED, the phase it failed in. Unset for
+	// SUCCEEDED.
+	Phase BackfillOperationMetadataPhase `json:"phase,omitempty"`
+	// Backfill state of these dates: PENDING (queued, not started yet), RUNNING
+	// (a chunk covering these dates has started, and their offline write isn't
+	// done yet), SUCCEEDED, FAILED or CANCELLED.
+	State BackfillOperationMetadataState `json:"state,omitempty"`
+}
+
+func (s *BackfillDateRangeStatus) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 type BackfillFeaturesRequest struct {
 	// Time ranges of source data to backfill. Ranges must not overlap.
 	BackfillRanges []BackfillRange `json:"backfill_ranges"`
@@ -431,14 +450,85 @@ type BackfillOperationMetadata struct {
 	// combined into one. The backfill stops at the most recent materialized
 	// values, so a range may extend past the values that it recomputed.
 	BackfillRanges []BackfillRange `json:"backfill_ranges,omitempty"`
+	// Estimated completion time of offline feature computation. Unset before
+	// any progress is made, after offline computation finishes, once the
+	// backfill ends, or when feature_statuses is empty or the total amount of
+	// work is unknown.
+	EstimatedEndTime *time.Time `json:"estimated_end_time,omitempty"`
 	// Full names of the features targeted by the backfill.
 	FeatureFullNames []string `json:"feature_full_names,omitempty"`
+	// One entry per requested feature (feature_full_names). Empty when no
+	// requested feature has offline output (e.g. a column-selection-only
+	// backfill).
+	FeatureStatuses []FeatureBackfillStatus `json:"feature_statuses,omitempty"`
+	// When the backfill last recorded progress. Unset before the first progress
+	// report or when feature_statuses is empty.
+	LastProgressTime *time.Time `json:"last_progress_time,omitempty"`
+	// Rows written to offline tables so far, summed over all offline table
+	// writes. Unset until an offline write succeeds or when feature_statuses is
+	// empty.
+	OfflineRowsWritten int64 `json:"offline_rows_written,omitempty"`
+	// Overall completion percentage across all features, from 0 to 100: 0
+	// before it starts, 100 once SUCCEEDED, and the share finished once FAILED
+	// or CANCELLED. Unset when feature_statuses is empty or the total amount of
+	// work is unknown.
+	PercentComplete float64 `json:"percent_complete,omitempty"`
+	// The phase the backfill is in now. Unset when the backfill isn't running
+	// or when feature_statuses is empty.
+	Phase BackfillOperationMetadataPhase `json:"phase,omitempty"`
 	// Current state of the backfill.
 	State BackfillOperationMetadataState `json:"state,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *BackfillOperationMetadata) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s BackfillOperationMetadata) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Execution phase of a backfill.
+type BackfillOperationMetadataPhase string
+
+const BackfillOperationMetadataPhasePublishingOnline BackfillOperationMetadataPhase = `PUBLISHING_ONLINE`
+
+const BackfillOperationMetadataPhaseRefreshingUpstream BackfillOperationMetadataPhase = `REFRESHING_UPSTREAM`
+
+const BackfillOperationMetadataPhaseWritingOffline BackfillOperationMetadataPhase = `WRITING_OFFLINE`
+
+// String representation for [fmt.Print]
+func (f *BackfillOperationMetadataPhase) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *BackfillOperationMetadataPhase) Set(v string) error {
+	switch v {
+	case `PUBLISHING_ONLINE`, `REFRESHING_UPSTREAM`, `WRITING_OFFLINE`:
+		*f = BackfillOperationMetadataPhase(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "PUBLISHING_ONLINE", "REFRESHING_UPSTREAM", "WRITING_OFFLINE"`, v)
+	}
+}
+
+// Values returns all possible values for BackfillOperationMetadataPhase.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *BackfillOperationMetadataPhase) Values() []BackfillOperationMetadataPhase {
+	return []BackfillOperationMetadataPhase{
+		BackfillOperationMetadataPhasePublishingOnline,
+		BackfillOperationMetadataPhaseRefreshingUpstream,
+		BackfillOperationMetadataPhaseWritingOffline,
+	}
+}
+
+// Type always returns BackfillOperationMetadataPhase to satisfy [pflag.Value] interface
+func (f *BackfillOperationMetadataPhase) Type() string {
+	return "BackfillOperationMetadataPhase"
 }
 
 // Lifecycle state of a backfill.
@@ -549,6 +639,32 @@ type BatchCreateMaterializedFeaturesResponse struct {
 }
 
 func (s *BatchCreateMaterializedFeaturesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// A request to cancel one of an experiment's issue detection runs.
+type CancelIssueDetectionRunRequest struct {
+	// The run to cancel, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *CancelIssueDetectionRunRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+// The issue detection run after the cancellation request. A run that had
+// already ended is returned unchanged.
+type CancelIssueDetectionRunResponse struct {
+	// The run, which reaches CANCELED once its agent's session ends, unless it
+	// had already ended.
+	IssueDetectionRun *IssueDetectionRun `json:"issue_detection_run,omitempty"`
+}
+
+func (s *CancelIssueDetectionRunResponse) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
@@ -1413,6 +1529,31 @@ func (s *DatasetInput) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Optional pruning hint relating a source column to event time.
+type DatePartition struct {
+	// Name of a DATE, TIMESTAMP, TIMESTAMP_NTZ, or formatted STRING column
+	// exposed after the source transformation. Specify a date column that
+	// partitions the source to enable data pruning, making training set
+	// generation and feature materialization more efficient.
+	Column string `json:"column"`
+	// Spark datetime pattern. Required for STRING columns; omit for DATE,
+	// TIMESTAMP, and TIMESTAMP_NTZ columns. Pruning uses a single contiguous
+	// range of partition values. For formats with recurring values, such as
+	// MM-dd, this range may include additional partitions or retain all
+	// partitions. Exact event-time filters still apply.
+	SparkDatetimeFormat string `json:"spark_datetime_format,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *DatePartition) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s DatePartition) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
 // A reference to a Feature.
 type DeclarativeFeature struct {
 	// Three-part Unity Catalog name (catalog.schema.feature) of the Feature.
@@ -1490,6 +1631,30 @@ type DeleteFeatureTagRequest struct {
 
 func (s *DeleteFeatureTagRequest) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+type DeleteIssueRequest struct {
+	// Whether to also delete the assessments that reference the Issue on the
+	// experiment's Unity Catalog traces. Defaults to false.
+	Force bool `json:"-" url:"force,omitempty"`
+	// The Issue to delete, as `experiments/{experiment}/issues/{issue}`, where
+	// `{experiment}` is the experiment ID and `{issue}` is the Issue ID: `iss-`
+	// followed by 32 lowercase hex digits. For example,
+	// `experiments/1234567890/issues/iss-0123456789abcdef0123456789abcdef`.
+	Name string `json:"-" url:"-"`
+	// The SQL warehouse that searches and deletes the Issue's assessments.
+	// Required when the experiment's traces are stored in Unity Catalog.
+	SqlWarehouseId string `json:"-" url:"sql_warehouse_id,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *DeleteIssueRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s DeleteIssueRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type DeleteKafkaConfigRequest struct {
@@ -1741,6 +1906,10 @@ type DeltaTableSource struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema string `json:"dataframe_schema,omitempty"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition *DatePartition `json:"date_partition,omitempty"`
 
 	EntityColumns []string `json:"entity_columns,omitempty"`
 	// A single WHERE clause to filter the Delta table before applying
@@ -1765,6 +1934,71 @@ func (s *DeltaTableSource) UnmarshalJSON(b []byte) error {
 
 func (s DeltaTableSource) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// A request to start an issue detection run over an experiment's traces.
+type DetectIssuesRequest struct {
+	// Restricts the run to traces that match this filter, written in MLflow's
+	// trace search syntax: conditions joined with AND, on fields such as
+	// trace.status, trace.name, trace.timestamp_ms, trace.execution_time_ms,
+	// tags.<key> and metadata.<key>. For example: `trace.timestamp_ms >
+	// 1711089570679 AND tags.env = 'prod'`. DetectIssues doesn't parse the
+	// filter, so a filter that MLflow rejects fails the run. The filter can be
+	// at most 2048 UTF-8 bytes, with no control characters.
+	//
+	// The run has no default time window. When the filter has no bounds on
+	// trace.timestamp_ms, or is unset, the run's agent chooses which matching
+	// traces to analyze. It starts with a broad search of the most recent
+	// traces, and adds targeted searches, such as for traces with errors, slow
+	// traces and particular trace names. Each search returns at most 100
+	// traces. That limit applies to each search rather than to the run, and the
+	// run doesn't promise to cover every matching trace: it analyzes the traces
+	// its searches return, without sampling them at random.
+	FilterString string `json:"filter_string,omitempty"`
+	// A token the caller generates to make the request safe to retry. Generate
+	// a new token, such as a random UUID, for each run to start, and send the
+	// same token when retrying that request. A request with the same token as
+	// the caller's earlier request in the experiment returns the run that
+	// request started, instead of starting another. Requests with different
+	// tokens, or without one, each start a run. The token can be any string of
+	// at most 64 characters, with no control characters. For example,
+	// `6b2d1c7e-4f3a-4e8b-9a1d-2c5e7f9b0a13`.
+	IdempotencyToken string `json:"idempotency_token,omitempty"`
+	// The experiment whose traces the run analyzes, as
+	// `experiments/{experiment}`, where `{experiment}` is the experiment ID.
+	// For example, `experiments/1234567890`.
+	Parent string `json:"-" url:"-"`
+	// The SQL warehouse the run reads the experiment's traces through. If set,
+	// every trace read uses this warehouse; when unset, the run uses the
+	// compute the experiment's traces page would choose for the caller.
+	SqlWarehouseId string `json:"sql_warehouse_id,omitempty"`
+	// Restricts the run to exactly these traces, such as the traces a user
+	// selected. When set, the run's agent reads only these traces, and the
+	// request can't also set `filter_string`. Each ID is a Unity Catalog trace
+	// ID: 32 lowercase hex digits, with no `tr-` prefix. The list can hold at
+	// most 100 distinct IDs. For example, `5b8aedc3e2a4f1b09c7d6e5f4a3b2c1d`.
+	TraceIds []string `json:"trace_ids,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *DetectIssuesRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s DetectIssuesRequest) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The issue detection run that the request started, or that an earlier request
+// with the same `idempotency_token` started.
+type DetectIssuesResponse struct {
+	// The run DetectIssues started.
+	IssueDetectionRun *IssueDetectionRun `json:"issue_detection_run,omitempty"`
+}
+
+func (s *DetectIssuesResponse) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
 }
 
 // Direct connection configs for mTLS, as Kafka Connections do not support mTLS
@@ -2386,6 +2620,27 @@ func (s *Feature) UnmarshalJSON(b []byte) error {
 }
 
 func (s Feature) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Backfill status of one requested feature.
+type FeatureBackfillStatus struct {
+	// Status of each output date range, covering each requested range plus one
+	// window after its end; adjacent ranges with the same state and phase are
+	// merged. Failed ranges appear while the backfill is still running and turn
+	// SUCCEEDED if a retry succeeds; empty for column-selection features.
+	DateStatuses []BackfillDateRangeStatus `json:"date_statuses,omitempty"`
+	// Full name of the feature.
+	FeatureFullName string `json:"feature_full_name,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *FeatureBackfillStatus) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s FeatureBackfillStatus) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
@@ -3040,6 +3295,19 @@ func (s GetHistoryRequest) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
+type GetIssueDetectionRunRequest struct {
+	// The run to get, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name string `json:"-" url:"-"`
+}
+
+func (s *GetIssueDetectionRunRequest) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 type GetIssueRequest struct {
 	// The Issue to get, as `experiments/{experiment}/issues/{issue}`, where
 	// `{experiment}` is the experiment ID and `{issue}` is the Issue ID: `iss-`
@@ -3349,6 +3617,10 @@ type IcebergTableSource struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema string `json:"dataframe_schema,omitempty"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition *DatePartition `json:"date_partition,omitempty"`
 	// A single WHERE clause to filter the Iceberg table before applying
 	// transformations. The predicate is evaluated for each row.
 	FilterCondition string `json:"filter_condition,omitempty"`
@@ -3545,6 +3817,83 @@ func (s *Issue) UnmarshalJSON(b []byte) error {
 
 func (s Issue) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// An issue detection run, which a Genie Code agent carries out as a Jobs run.
+type IssueDetectionRun struct {
+	// The time the run ended. It is set once the run is SUCCEEDED, FAILED or
+	// CANCELED.
+	EndTime *time.Time `json:"end_time,omitempty"`
+	// The reason the run FAILED. It is unset otherwise.
+	ErrorMessage string `json:"error_message,omitempty"`
+	// The run's Jobs run ID. The Issues the run files have source_type
+	// ADHOC_RUN and source_id `jobs:<job_run_id>`.
+	JobRunId string `json:"job_run_id,omitempty"`
+	// The run's resource name, as
+	// `experiments/{experiment}/issue-detection-runs/{job_run_id}`, where
+	// `{experiment}` is the experiment ID and `{job_run_id}` is the run's Jobs
+	// run ID. For example,
+	// `experiments/1234567890/issue-detection-runs/987654321`.
+	Name string `json:"name,omitempty"`
+	// The time the run started, which can be before its agent begins analyzing
+	// traces.
+	StartTime *time.Time `json:"start_time,omitempty"`
+	// The run's current state.
+	State IssueDetectionRunState `json:"state,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *IssueDetectionRun) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s IssueDetectionRun) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// The state of an issue detection run. The names follow MLflow's job statuses.
+type IssueDetectionRunState string
+
+const IssueDetectionRunStateIssueDetectionRunStateCanceled IssueDetectionRunState = `ISSUE_DETECTION_RUN_STATE_CANCELED`
+
+const IssueDetectionRunStateIssueDetectionRunStateFailed IssueDetectionRunState = `ISSUE_DETECTION_RUN_STATE_FAILED`
+
+const IssueDetectionRunStateIssueDetectionRunStateRunning IssueDetectionRunState = `ISSUE_DETECTION_RUN_STATE_RUNNING`
+
+const IssueDetectionRunStateIssueDetectionRunStateSucceeded IssueDetectionRunState = `ISSUE_DETECTION_RUN_STATE_SUCCEEDED`
+
+// String representation for [fmt.Print]
+func (f *IssueDetectionRunState) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *IssueDetectionRunState) Set(v string) error {
+	switch v {
+	case `ISSUE_DETECTION_RUN_STATE_CANCELED`, `ISSUE_DETECTION_RUN_STATE_FAILED`, `ISSUE_DETECTION_RUN_STATE_RUNNING`, `ISSUE_DETECTION_RUN_STATE_SUCCEEDED`:
+		*f = IssueDetectionRunState(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "ISSUE_DETECTION_RUN_STATE_CANCELED", "ISSUE_DETECTION_RUN_STATE_FAILED", "ISSUE_DETECTION_RUN_STATE_RUNNING", "ISSUE_DETECTION_RUN_STATE_SUCCEEDED"`, v)
+	}
+}
+
+// Values returns all possible values for IssueDetectionRunState.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *IssueDetectionRunState) Values() []IssueDetectionRunState {
+	return []IssueDetectionRunState{
+		IssueDetectionRunStateIssueDetectionRunStateCanceled,
+		IssueDetectionRunStateIssueDetectionRunStateFailed,
+		IssueDetectionRunStateIssueDetectionRunStateRunning,
+		IssueDetectionRunStateIssueDetectionRunStateSucceeded,
+	}
+}
+
+// Type always returns IssueDetectionRunState to satisfy [pflag.Value] interface
+func (f *IssueDetectionRunState) Type() string {
+	return "IssueDetectionRunState"
 }
 
 // How serious an Issue is, ordered LOW < MEDIUM < HIGH.
@@ -4801,6 +5150,22 @@ func (s *Lookup) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Who to notify when a materialization run takes longer than `threshold`.
+type MaterializationDurationWarningNotification struct {
+	// IDs of the notification destinations (for example Slack, Microsoft Teams,
+	// PagerDuty, or a generic webhook) to notify.
+	DestinationIds []string `json:"destination_ids,omitempty"`
+	// Email addresses to notify.
+	EmailAddresses []string `json:"email_addresses,omitempty"`
+	// How long a run can take before the notification is sent, in whole seconds
+	// and greater than zero.
+	Threshold duration.Duration `json:"threshold"`
+}
+
+func (s *MaterializationDurationWarningNotification) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
 // Recipients to notify when a materialization run fails.
 type MaterializationFailureNotification struct {
 	// IDs of the notification destinations (for example Slack, Microsoft Teams,
@@ -4818,6 +5183,9 @@ func (s *MaterializationFailureNotification) UnmarshalJSON(b []byte) error {
 // Notifications for the jobs and pipelines that materialize features, one field
 // per trigger.
 type MaterializationNotifications struct {
+	// Who to notify when a run takes longer than a threshold. Not supported for
+	// streaming materialized features.
+	OnDurationWarning *MaterializationDurationWarningNotification `json:"on_duration_warning,omitempty"`
 	// Who to notify when a run fails.
 	OnFailure *MaterializationFailureNotification `json:"on_failure,omitempty"`
 	// Who to notify when a run succeeds.
@@ -5012,13 +5380,22 @@ func (f *MaterializationSetOperationMetadataState) Type() string {
 // Otherwise, it is cancelled if any run was cancelled, and succeeds if all runs
 // succeeded.
 type MaterializationSetTriggerProgress struct {
+	// The requested materialization time at millisecond precision. Unset if no
+	// time was specified in the request.
+	MaterializationTime *time.Time `json:"materialization_time,omitempty"`
 	// One entry per requested run, including runs that fail or are cancelled
 	// before submission.
 	Runs []MaterializationRunProgress `json:"runs,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *MaterializationSetTriggerProgress) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s MaterializationSetTriggerProgress) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 // Progress and outcomes of an `UpdateMaterializationSet` operation.
@@ -5649,6 +6026,8 @@ type OnlineStoreConfig struct {
 	// schema name under the database. Quoting is handled by the backend where
 	// needed, do not pre-quote it.
 	SchemaName string `json:"schema_name"`
+	// Read optimizations for the online table.
+	ServingOptimizations *OnlineStoreConfigServingOptimizations `json:"serving_optimizations,omitempty"`
 	// Prefix for Unity Catalog table name. The materialized feature will be
 	// stored in a Lakebase table with this prefix and a generated postfix.
 	TableNamePrefix string `json:"table_name_prefix"`
@@ -5656,6 +6035,28 @@ type OnlineStoreConfig struct {
 
 func (s *OnlineStoreConfig) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+// How the online table is tuned for the reads it will serve. Only supported for
+// streaming materializations.
+type OnlineStoreConfigServingOptimizations struct {
+	// Adds a covering index so SecondaryKeys Features can read all of an
+	// entity's rows from the index alone. The index holds every Feature value,
+	// so Postgres's index limits apply: at most 32 key and value columns in
+	// total, and Features with ARRAY, MAP, STRUCT, APPROX_COUNT_DISTINCT or
+	// APPROX_PERCENTILE values cannot be materialized to a table with this
+	// optimization.
+	SecondaryKeyIndex bool `json:"secondary_key_index,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *OnlineStoreConfigServingOptimizations) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s OnlineStoreConfigServingOptimizations) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type OnlineStoreState string
@@ -6876,11 +7277,29 @@ func (s RunTag) MarshalJSON() ([]byte, error) {
 type SawtoothWindow struct {
 	// Delay is not currently supported for Sawtooth windows.
 	Delay *duration.Duration `json:"delay,omitempty"`
-	// The duration of the window. Must be positive and span more than two days
-	// when set, so that both the batch (N-1 day) and stale-path (N-2 day)
-	// partial aggregates are well defined. The duration need not be a whole
-	// number of days (e.g. 3 days 15 minutes is allowed). Absent means lifetime
-	// (aggregate over the entity's entire history).
+	// The step in use, resolved when the feature was created. Always populated
+	// on read. Features created before this field existed report their
+	// step_duration, or 24 hours when that is unset.
+	EffectiveStepDuration *duration.Duration `json:"effective_step_duration,omitempty"`
+	// When serving switches to a step's batch value, relative to the start of
+	// that step; before then it serves the previous step's. Resolved from
+	// effective_step_duration on every read: 18 hours for a 24-hour step.
+	// Training sets use it to match serving.
+	RefreshCutoffOffset *duration.Duration `json:"refresh_cutoff_offset,omitempty"`
+	// How often the batch-computed part of the window refreshes. The served
+	// window covers between window_duration - step_duration and window_duration
+	// of data. Must be one of 1h, 2h, 3h, 4h, 6h, 8h, 12h or 24h, and
+	// window_duration must be more than twice the step. Defaults to 24h.
+	StepDuration *duration.Duration `json:"step_duration,omitempty"`
+	// How the step is chosen. The value is returned exactly as it was sent at
+	// creation.
+	StepPolicy SawtoothWindowStepPolicy `json:"step_policy,omitempty"`
+	// The duration of the window. Must be positive and span more than twice the
+	// step (two days at the default 24h step) when set, so that both the batch
+	// (N-1 day) and stale-path (N-2 day) partial aggregates are well defined.
+	// The duration need not be a whole number of days (e.g. 3 days 15 minutes
+	// is allowed). Absent means lifetime (aggregate over the entity's entire
+	// history).
 	WindowDuration *duration.Duration `json:"window_duration,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -6892,6 +7311,41 @@ func (s *SawtoothWindow) UnmarshalJSON(b []byte) error {
 
 func (s SawtoothWindow) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// Controls how the sawtooth window's refresh step is selected.
+type SawtoothWindowStepPolicy string
+
+const SawtoothWindowStepPolicyAuto SawtoothWindowStepPolicy = `AUTO`
+
+// String representation for [fmt.Print]
+func (f *SawtoothWindowStepPolicy) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *SawtoothWindowStepPolicy) Set(v string) error {
+	switch v {
+	case `AUTO`:
+		*f = SawtoothWindowStepPolicy(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "AUTO"`, v)
+	}
+}
+
+// Values returns all possible values for SawtoothWindowStepPolicy.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *SawtoothWindowStepPolicy) Values() []SawtoothWindowStepPolicy {
+	return []SawtoothWindowStepPolicy{
+		SawtoothWindowStepPolicyAuto,
+	}
+}
+
+// Type always returns SawtoothWindowStepPolicy to satisfy [pflag.Value] interface
+func (f *SawtoothWindowStepPolicy) Type() string {
+	return "SawtoothWindowStepPolicy"
 }
 
 // Scalar data types for request-time field definitions. Only flat (non-nested)
@@ -7086,6 +7540,11 @@ type SdpSource struct {
 	// transformation_sql is specified. Example:
 	// {"type":"struct","fields":[{"name":"col_a","type":"integer","nullable":true,"metadata":{}},{"name":"col_c","type":"integer","nullable":true,"metadata":{}}]}
 	DataframeSchema string `json:"dataframe_schema,omitempty"`
+	// Optional date or ingestion-time pruning configuration for the output
+	// table. Exact event-time filters still apply. Retained even before the
+	// output table exists. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition *DatePartition `json:"date_partition,omitempty"`
 	// Single WHERE clause to filter the pipeline's output table before applying
 	// transformations. Will be row-wise evaluated, so should only include
 	// conditionals and projections.
@@ -7930,6 +8389,10 @@ type StreamSource struct {
 	// StructType JSON format (from df.schema.json()). Any subsequent functions
 	// operate against this dataframe.
 	DataframeSchema string `json:"dataframe_schema,omitempty"`
+	// Optional date or ingestion-time pruning configuration. Exact event-time
+	// filters still apply. Partition/event-time skew must be within the
+	// source's settling delay.
+	DatePartition *DatePartition `json:"date_partition,omitempty"`
 	// The filter condition applied to the source data before aggregation.
 	FilterCondition string `json:"filter_condition,omitempty"`
 	// Three-part full name of the Stream (catalog.schema.stream).
@@ -7966,6 +8429,12 @@ type StreamingMode struct {
 	// The desired data freshness for feature materialization, expressed as a
 	// duration string (e.g. "1 minute").
 	FreshnessTarget string `json:"freshness_target,omitempty"`
+	// Maximum rows per second written to the online store by this feature's
+	// streaming flow. Unset means no cap. Rolling-window and sawtooth-window
+	// aggregation features support it on their streaming leg; column-selection
+	// features do not. Materialized features which are computed together use
+	// the smallest value set among them.
+	MaxRowsPerSecond int `json:"max_rows_per_second,omitempty"`
 	// The type of streaming mode used by the materialization pipeline.
 	Mode StreamingModeStreamingModeType `json:"mode,omitempty"`
 	// Number of shuffle partitions for streaming materialization of this
@@ -8297,6 +8766,19 @@ func (s *TransitionStageResponse) UnmarshalJSON(b []byte) error {
 type TriggerMaterializationSetRequest struct {
 	// The ID of the materialization set to trigger.
 	MaterializationSetId string `json:"-" url:"-"`
+	// Time used to evaluate feature values. If omitted, materialization uses
+	// the current time. Configured windows and delays still apply. Precision is
+	// milliseconds; sub-millisecond fractions are truncated.
+	//
+	// Must not be in the future. Batch jobs reject a time earlier than a target
+	// snapshot's retained evaluation time. That check occurs during execution:
+	// the affected run fails with "materialization_time ... precedes the
+	// snapshot evaluation time ...", and the failure is reported in the
+	// operation's run progress.
+	//
+	// Uses source data available at execution time. Does not guarantee
+	// recomputation of previously materialized values.
+	MaterializationTime *time.Time `json:"materialization_time,omitempty"`
 	// Idempotency token in UUID format. Reusing it returns the original
 	// operation without starting additional runs, even if the request differs
 	// or the operation has finished. If omitted, each request triggers
@@ -8495,8 +8977,10 @@ type UpdateMaterializationSetRequest struct {
 	// The desired state of the materialization set. `materialization_set_id`
 	// identifies the set.
 	//
-	// A request that changes pause settings must request the same `paused`
-	// value for all retained members with a cron schedule or table trigger.
+	// A request that changes pause settings must leave the same effective
+	// `paused` value for all retained eligible batch members with a cron
+	// schedule or table trigger. Streaming and sawtooth materializations retain
+	// their existing pause settings.
 	MaterializationSet MaterializationSet `json:"materialization_set"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId string `json:"-" url:"-"`
@@ -8507,17 +8991,40 @@ type UpdateMaterializationSetRequest struct {
 	// independently.
 	RequestId string `json:"-" url:"request_id,omitempty"`
 	// The fields to update, relative to the materialization set. Supported
-	// values are `materialized_features` and `*`.
+	// values are `materialized_features`, `*`, the notifications-only path
+	// `materialized_features.*.notifications`, and the pause-only paths
+	// `materialized_features.*.cron_schedule_trigger.paused` and
+	// `materialized_features.*.table_trigger.paused`.
 	//
 	// The `materialized_features` mask updates retained members and deletes
 	// omitted materialized features. The `*` mask selects all fields of the set
 	// and follows the same membership rules. Adding members is not supported.
 	//
-	// To change pause settings without changing membership, include every
-	// member of the set. An omitted `paused` is reset to `false`.
+	// Broad masks support changing pause and notifications together. Include
+	// every member to preserve membership. An omitted `paused` is reset to
+	// `false`.
 	//
-	// Fields outside the mask are unchanged. Trigger types and settings other
-	// than `paused` must remain unchanged.
+	// The notifications-only path updates the batch jobs for the supplied
+	// members. Identify each member by feature name, online store name (for
+	// online destinations), and streaming mode, as for pause-only paths.
+	// Omitted notifications clear them for the affected job. Omitted members
+	// stay in the set. Other fields are ignored. This path cannot be combined
+	// with broad or pause-only paths.
+	//
+	// Pause-only paths may be combined with each other, but cannot be mixed
+	// with `materialized_features` or `*`, whose omitted-member semantics
+	// differ. Each supplied member identifies an existing member by feature
+	// name, online store name (for online destinations), and streaming mode.
+	// Supply its matching cron or table trigger with `paused`; other settings
+	// need not be supplied and are ignored. The wildcard addresses supplied
+	// members, not array positions. Omitted members are unchanged, never
+	// deleted. Adding members or changing trigger types is not supported. A
+	// selected, omitted `paused` means `false`. Eligible automatic batch
+	// members must have a uniform pause value. Streaming and sawtooth members
+	// are unchanged by pause updates.
+	//
+	// Fields outside the mask are unchanged. With broad masks, trigger types
+	// and settings other than `paused` must remain unchanged in the request.
 	UpdateMask fieldmask.FieldMask `json:"-" url:"update_mask"`
 
 	ForceSendFields []string `json:"-" url:"-"`

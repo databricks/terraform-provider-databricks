@@ -198,9 +198,9 @@ func TestImportingAccessControlRuleSet(t *testing.T) {
 			d.SetId(expectedRuleSetID)
 			d.Set("name", expectedRuleSetID)
 			d.Set("etag", "test-etag-123")
-			d.Set("grant_rules", []interface{}{
-				map[string]interface{}{
-					"principals": []interface{}{
+			d.Set("grant_rules", []any{
+				map[string]any{
+					"principals": []any{
 						"users/test@example.com",
 						"groups/TestGroup",
 						"servicePrincipals/12345678-1234-1234-1234-123456789012",
@@ -280,7 +280,7 @@ func TestImportingAccessControlRuleSetWithoutGrantRules(t *testing.T) {
 			d.SetId(expectedRuleSetID)
 			d.Set("name", expectedRuleSetID)
 			d.Set("etag", "test-etag-123")
-			d.Set("grant_rules", []interface{}{}) // Empty grant rules
+			d.Set("grant_rules", []any{}) // Empty grant rules
 
 			r := &resource{
 				Resource: "databricks_access_control_rule_set",

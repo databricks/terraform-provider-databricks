@@ -214,6 +214,7 @@ func (s CreateGcpKeyInfo) MarshalJSON() ([]byte, error) {
 }
 
 type CreateNetworkRequest struct {
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo *GcpNetworkInfo `json:"gcp_network_info,omitempty"`
 	// The human-readable name of the network configuration.
 	NetworkName string `json:"network_name,omitempty"`
@@ -335,10 +336,13 @@ type CreateWorkspaceRequest struct {
 	CloudResourceContainer *CloudResourceContainer `json:"cloud_resource_container,omitempty"`
 	// If the compute mode is `SERVERLESS`, a serverless workspace is created
 	// that comes pre-configured with serverless compute and default storage,
-	// providing a fully-managed, enterprise-ready SaaS experience. This means
-	// you don't need to provide any resources managed by you, such as
-	// credentials, storage, or network. If the compute mode is `HYBRID` (which
-	// is the default option), a classic workspace is created that uses
+	// providing a fully-managed, enterprise-ready SaaS experience. You don't
+	// need to provide any resources managed by you, such as credentials,
+	// storage, or network. On AWS, you can optionally set
+	// `storage_configuration_id` to use your own S3 bucket for workspace
+	// storage instead of default storage. When you do, `credentials_id` and
+	// `network_id` are not supported. If the compute mode is `HYBRID` (which is
+	// the default option), a classic workspace is created that uses
 	// customer-managed resources.
 	ComputeMode CustomerFacingComputeMode `json:"compute_mode,omitempty"`
 	// ID of the workspace's credential configuration object.
@@ -402,7 +406,9 @@ type CreateWorkspaceRequest struct {
 	// [AWS PrivateLink]: https://aws.amazon.com/privatelink/
 	// [Databricks article about PrivateLink]: https://docs.databricks.com/administration-guide/cloud-configurations/aws/privatelink.html
 	PrivateAccessSettingsId string `json:"private_access_settings_id,omitempty"`
-	// ID of the workspace's storage configuration object.
+	// ID of the workspace's storage configuration object. For `SERVERLESS`
+	// workspaces this is optional: if set, workspace storage uses your S3
+	// bucket instead of default storage.
 	StorageConfigurationId string `json:"storage_configuration_id,omitempty"`
 	// The ID of the workspace's storage encryption key configuration object.
 	// This is used to encrypt the workspace's root S3 bucket (root DBFS and
@@ -782,8 +788,7 @@ type GcpNetworkInfo struct {
 	// and subnet resides.
 	NetworkProjectId string `json:"network_project_id"`
 	// Name of the secondary range within the subnet that will be used by GKE as
-	// Pod IP range. This is BYO VPC specific. DB VPC uses
-	// network.getGcpManagedNetworkConfig.getGkeClusterPodIpRange
+	// Pod IP range.
 	PodIpRangeName string `json:"pod_ip_range_name"`
 	// Name of the secondary range within the subnet that will be used by GKE as
 	// Service IP range.
@@ -791,7 +796,8 @@ type GcpNetworkInfo struct {
 	// The customer-provided Subnet ID that will be available to Clusters in
 	// Workspaces using this Network.
 	SubnetId string `json:"subnet_id"`
-
+	// The region of the subnet. It must match the region of the workspace that
+	// uses this network configuration.
 	SubnetRegion string `json:"subnet_region"`
 	// The customer-provided VPC ID.
 	VpcId string `json:"vpc_id"`
@@ -1014,6 +1020,12 @@ func (f *KeyUseCase) Type() string {
 	return "KeyUseCase"
 }
 
+// A network configuration registers a customer-managed VPC with Databricks. On
+// AWS, it holds the VPC, subnets, and security groups. On Google Cloud, it
+// holds the VPC and subnet in `gcp_network_info`. To deploy a workspace's
+// compute resources into the VPC, pass the `network_id` when you create the
+// workspace. See
+// https://docs.databricks.com/aws/en/security/network/classic/customer-managed-vpc.
 type Network struct {
 	// The Databricks account ID associated with this network configuration.
 	AccountId string `json:"account_id,omitempty"`
@@ -1021,7 +1033,7 @@ type Network struct {
 	CreationTime int64 `json:"creation_time,omitempty"`
 	// Array of error messages about the network configuration.
 	ErrorMessages []NetworkHealth `json:"error_messages,omitempty"`
-
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo *GcpNetworkInfo `json:"gcp_network_info,omitempty"`
 	// The Databricks network configuration ID.
 	NetworkId string `json:"network_id,omitempty"`
@@ -1038,11 +1050,15 @@ type Network struct {
 	// The ID of the VPC associated with this network configuration. VPC IDs can
 	// be used in multiple networks.
 	VpcId string `json:"vpc_id,omitempty"`
-
+	// The validation status of the network configuration. A new network
+	// configuration is `UNATTACHED` until a workspace uses it. `BROKEN` means
+	// that `error_messages` lists the validation errors, and `WARNED` means
+	// that `warning_messages` lists the warnings.
 	VpcStatus VpcStatus `json:"vpc_status,omitempty"`
 	// Array of warning messages about the network configuration.
 	WarningMessages []NetworkWarning `json:"warning_messages,omitempty"`
-	// Workspace ID associated with this network configuration.
+	// The ID of the workspace that uses this network configuration. It is empty
+	// until a workspace uses the network configuration.
 	WorkspaceId int64 `json:"workspace_id,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1059,7 +1075,7 @@ func (s Network) MarshalJSON() ([]byte, error) {
 type NetworkHealth struct {
 	// Details of the error.
 	ErrorMessage string `json:"error_message,omitempty"`
-
+	// The type of the network validation error.
 	ErrorType ErrorType `json:"error_type,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1089,7 +1105,7 @@ func (s *NetworkVpcEndpoints) UnmarshalJSON(b []byte) error {
 type NetworkWarning struct {
 	// Details of the warning.
 	WarningMessage string `json:"warning_message,omitempty"`
-
+	// The type of the network validation warning.
 	WarningType WarningType `json:"warning_type,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`

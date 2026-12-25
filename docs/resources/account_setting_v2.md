@@ -217,6 +217,8 @@ The following arguments are supported:
   RESTRICT_TOKENS_AND_JOB_RUN_AS, they can only create tokens for service principals they have the
   Service Principal User role on, change a job owner to themselves, and set run_as to themselves
   or to a service principal they have that role on. Possible values are: `ALLOW_ALL`, `RESTRICT_TOKENS_AND_JOB_RUN_AS`
+* `disable_domain_creation` (boolean, optional) - When true, workspace admins cannot create discovery domains.
+  ALLOW_ALL status does not override this; they are independent
 * `disable_gov_tag_creation` (boolean, optional) - When true, workspace admins cannot create governance tags.
   ALLOW_ALL status does not override this; they are independent
 

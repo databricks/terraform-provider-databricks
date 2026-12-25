@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
-
-	"golang.org/x/exp/slices"
 )
 
 type RoundTripStringer struct {
@@ -20,10 +19,12 @@ type RoundTripStringer struct {
 	DebugTruncateBytes       int
 }
 
+// authorizationHeaders holds canonical header names, because [http.Header.Set]
+// stores names in canonical form, such as X-Databricks-Azure-Sp-Management-Token.
 var authorizationHeaders = map[string]bool{
-	"Authorization":                          true,
-	"X-Databricks-Azure-SP-Management-Token": true,
-	"X-Databricks-GCP-SA-Access-Token":       true,
+	http.CanonicalHeaderKey("Authorization"):                          true,
+	http.CanonicalHeaderKey("X-Databricks-Azure-SP-Management-Token"): true,
+	http.CanonicalHeaderKey("X-Databricks-GCP-SA-Access-Token"):       true,
 }
 
 func (r RoundTripStringer) writeHeaders(sb *strings.Builder, prefix string, headers http.Header) {
@@ -37,7 +38,8 @@ func (r RoundTripStringer) writeHeaders(sb *strings.Builder, prefix string, head
 			sb.WriteString("\n")
 		}
 		v := headers[k]
-		if _, ok := authorizationHeaders[k]; ok && !r.DebugAuthorizationHeader {
+		_, isAuthorization := authorizationHeaders[http.CanonicalHeaderKey(k)]
+		if isAuthorization && !r.DebugAuthorizationHeader {
 			v = []string{"REDACTED"}
 		}
 		trunc := onlyNBytes(strings.Join(v, ""), r.DebugTruncateBytes)

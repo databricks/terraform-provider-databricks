@@ -8,8 +8,8 @@ import (
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/repo"
 	"github.com/databricks/terraform-provider-databricks/qa"
-	"github.com/databricks/terraform-provider-databricks/repos"
 	"github.com/databricks/terraform-provider-databricks/workspace"
 	"github.com/stretchr/testify/assert"
 )
@@ -48,7 +48,7 @@ func TestEmitFilesFromMap(t *testing.T) {
 
 func TestRepoName(t *testing.T) {
 	ic := importContextForTest()
-	d := repos.ResourceRepo().ToResource().TestResourceData()
+	d := repo.ResourceRepo().ToResource().TestResourceData()
 	d.SetId("12345")
 	// Repo without path
 	assert.Equal(t, "repo_12345", resourcesMap["databricks_repo"].Name(ic, d))
@@ -59,7 +59,7 @@ func TestRepoName(t *testing.T) {
 
 func TestRepoIgnore(t *testing.T) {
 	ic := importContextForTest()
-	d := repos.ResourceRepo().ToResource().TestResourceData()
+	d := repo.ResourceRepo().ToResource().TestResourceData()
 	d.SetId("12345")
 	d.Set("path", "/Repos/user/test")
 	r := &resource{ID: "12345", Data: d}
@@ -72,7 +72,7 @@ func TestRepoIgnore(t *testing.T) {
 }
 
 func TestShouldOmitFoRepos(t *testing.T) {
-	d := repos.ResourceRepo().ToResource().TestResourceData()
+	d := repo.ResourceRepo().ToResource().TestResourceData()
 	d.SetId("1234")
 	d.Set("path", "/Repos/Test/repo")
 	r := &resource{
@@ -81,17 +81,17 @@ func TestShouldOmitFoRepos(t *testing.T) {
 		Data:      d,
 	}
 	assert.False(t, resourcesMap["databricks_repo"].ShouldOmitField(nil, "path",
-		repos.ResourceRepo().Schema["path"], d, r))
+		repo.ResourceRepo().Schema["path"], d, r))
 	assert.True(t, resourcesMap["databricks_repo"].ShouldOmitField(nil, "branch",
-		repos.ResourceRepo().Schema["branch"], d, r))
+		repo.ResourceRepo().Schema["branch"], d, r))
 	assert.True(t, resourcesMap["databricks_repo"].ShouldOmitField(nil, "tag",
-		repos.ResourceRepo().Schema["tag"], d, r))
+		repo.ResourceRepo().Schema["tag"], d, r))
 	d.Set("branch", "test")
 	assert.False(t, resourcesMap["databricks_repo"].ShouldOmitField(nil, "branch",
-		repos.ResourceRepo().Schema["branch"], d, r))
+		repo.ResourceRepo().Schema["branch"], d, r))
 	d.Set("tag", "v123")
 	assert.False(t, resourcesMap["databricks_repo"].ShouldOmitField(nil, "tag",
-		repos.ResourceRepo().Schema["tag"], d, r))
+		repo.ResourceRepo().Schema["tag"], d, r))
 }
 
 func TestRepoListFails(t *testing.T) {

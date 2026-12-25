@@ -5,7 +5,7 @@ import (
 	"log"
 
 	"github.com/databricks/databricks-sdk-go/service/sharing"
-	pluginfw_sharing "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/sharing"
+	pluginfw_sharing "github.com/databricks/terraform-provider-databricks/products/share"
 )
 
 func listUcShares(ic *importContext) error {

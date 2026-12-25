@@ -16,8 +16,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/converters"
-	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_datasource"
-	lakewatch_rule_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_rule"
+	lakewatch_datasource_resource "github.com/databricks/terraform-provider-databricks/products/lakewatch_datasource"
+	lakewatch_rule_resource "github.com/databricks/terraform-provider-databricks/products/lakewatch_rule"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -166,12 +166,28 @@ func TestLakewatchExport(t *testing.T) {
 			Method:       "GET",
 			Resource:     "/api/2.0/lakewatch/catalogs/sec/alertConfig?",
 			ReuseRequest: true,
-			Response: lakewatch.AlertConfig{
-				Name:                                "catalogs/sec/alertConfig",
-				DefaultSecurityAlertCollationWindow: "2h",
-				Version:                             3,
-				UpdateTime:                          updateTime,
+			Response: map[string]any{
+				"name": "catalogs/sec/alertConfig",
+				"default_security_alert_collation_window": "2h",
+				"version":     3,
+				"update_time": updateTime,
+				"security_alert_export_config": map[string]any{
+					"jira": map[string]any{
+						"instance_url":        "https://acme.atlassian.net",
+						"project_key":         "SEC",
+						"user_email":          "bot@example.com",
+						"default_issue_type":  "Task",
+						"api_token_uc_secret": "sec.raw.jira_token",
+					},
+				},
 			},
+		},
+		{
+			Method:       "GET",
+			Resource:     "/api/2.1/unity-catalog/secrets/sec.raw.jira_token?",
+			ReuseRequest: true,
+			Response: sdk_uc.Secret{FullName: "sec.raw.jira_token", CatalogName: "sec",
+				SchemaName: "raw", Name: "jira_token"},
 		},
 		{
 			Method:       "GET",
@@ -362,7 +378,7 @@ func TestLakewatchExport(t *testing.T) {
 		ic.noFormat = true
 		ic.Directory = tmpDir
 		ic.enableListing("uc-catalogs")
-		ic.enableServices("uc-catalogs,uc-schemas,uc-volumes,lakewatch")
+		ic.enableServices("uc-catalogs,uc-schemas,uc-volumes,uc-secrets,lakewatch")
 
 		err := ic.Run()
 		assert.NoError(t, err)
@@ -374,6 +390,8 @@ func TestLakewatchExport(t *testing.T) {
 		assert.Contains(t, contentStr, `resource "databricks_lakewatch_alert_config" "sec_alert_config"`)
 		assert.Contains(t, contentStr, `parent = "catalogs/${databricks_catalog.sec_test_managed_catalog.id}"`)
 		assert.Contains(t, contentStr, `default_security_alert_collation_window = "2h"`)
+		assert.Contains(t, contentStr, `api_token_uc_secret = databricks_secret_uc.sec_raw_jira_token.full_name`)
+		assert.Contains(t, contentStr, `project_key = "SEC"`)
 		assert.Contains(t, contentStr, `resource "databricks_lakewatch_common_config" "sec_common_config"`)
 		assert.Contains(t, contentStr, `per_resource_permissions_enabled = true`)
 		assert.Contains(t, contentStr, `resource "databricks_lakewatch_datasource_config" "sec_datasource_config"`)

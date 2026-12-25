@@ -25,7 +25,7 @@ import (
 
 // Databricks app. Supported app: custom mcp, custom agent.
 type App struct {
-	// App name
+	// The name of the Databricks app.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -266,10 +266,11 @@ type CreateToolRequest struct {
 	// Parent resource where this tool will be created. Format:
 	// supervisor-agents/{supervisor_agent_id}
 	Parent types.String `tfsdk:"-"`
-
+	// The tool to create.
 	Tool types.Object `tfsdk:"tool"`
-	// The ID to use for the tool, which will become the final component of the
-	// tool's resource name.
+	// The ID to use for the tool. It becomes the final component of the tool's
+	// resource name. It can contain letters, digits, underscores, periods and
+	// hyphens, and must be 4 to 63 characters long.
 	ToolId types.String `tfsdk:"-"`
 }
 
@@ -513,17 +514,21 @@ func (m DeleteToolRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// An example associated with a Supervisor Agent. Contains a question and
-// guidelines for how the agent should respond.
+// An example associated with a Supervisor Agent. An example is a sample
+// question with guidelines for answering it. The agent uses its examples to
+// steer how it answers matching questions.
 type Example struct {
-	// The universally unique identifier (UUID) of the example.
+	// The universally unique identifier (UUID) of the example. It is the last
+	// segment of `name`.
 	ExampleId types.String `tfsdk:"example_id"`
-	// Guidelines for answering the question.
+	// Guidelines for answering the question, such as which tool to use or how
+	// to cite sources.
 	Guidelines types.List `tfsdk:"guidelines"`
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/examples/{example_id}
+	// The resource name of the example. Format:
+	// supervisor-agents/{supervisor_agent_id}/examples/{example_id} The server
+	// assigns the name when the example is created.
 	Name types.String `tfsdk:"name"`
-	// The example question.
+	// The sample question the example teaches the agent to answer.
 	Question types.String `tfsdk:"question"`
 }
 
@@ -610,8 +615,7 @@ func (m *Example) SetGuidelines(ctx context.Context, v []types.String) {
 }
 
 type GenieSpace struct {
-	// Deprecated: use space_id instead. Still REQUIRED for backward
-	// compatibility until a future API version removes it.
+	// Deprecated: The ID of the Genie space to attach.
 	Id types.String `tfsdk:"id"`
 }
 
@@ -1135,7 +1139,8 @@ func (m ListExamplesRequest) Type(ctx context.Context) attr.Type {
 // A list of Supervisor Agent examples.
 type ListExamplesResponse struct {
 	Examples types.List `tfsdk:"examples"`
-
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -1431,8 +1436,13 @@ func (m *ListSupervisorAgentsResponse) SetSupervisorAgents(ctx context.Context, 
 }
 
 type ListToolsRequest struct {
+	// The maximum number of tools to return. If unspecified, at most 100 tools
+	// will be returned. The maximum value is 100; values above 100 will be
+	// coerced to 100.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// A page token, received from a previous `ListTools` call. Provide this to
+	// retrieve the subsequent page. If unspecified, the first page will be
+	// returned.
 	PageToken types.String `tfsdk:"-"`
 	// Parent resource to list from. Format:
 	// supervisor-agents/{supervisor_agent_id}
@@ -1489,6 +1499,8 @@ func (m ListToolsRequest) Type(ctx context.Context) attr.Type {
 }
 
 type ListToolsResponse struct {
+	// A token that can be sent as `page_token` to retrieve the next page. If
+	// this field is omitted, there are no subsequent pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 
 	Tools types.List `tfsdk:"tools"`
@@ -2311,7 +2323,8 @@ func (m *SupervisorAgentPermissionsRequest) SetAccessControlList(ctx context.Con
 
 type Tool struct {
 	App types.Object `tfsdk:"app"`
-	// Description of what this tool does (user-facing).
+	// A description of what the tool does. It is shown to users of the
+	// Supervisor Agent.
 	Description types.String `tfsdk:"description"`
 
 	GenieSpace types.Object `tfsdk:"genie_space"`
@@ -2319,19 +2332,15 @@ type Tool struct {
 	Id types.String `tfsdk:"id"`
 
 	KnowledgeAssistant types.Object `tfsdk:"knowledge_assistant"`
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
+	// The resource name of the Tool. Format:
+	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id} The server builds
+	// the name from the parent agent and the tool ID.
 	Name types.String `tfsdk:"name"`
-	// User specified id of the Tool.
+	// The ID of the tool. It is the last segment of `name`.
 	ToolId types.String `tfsdk:"tool_id"`
-	// Tool type. Must be one of: "genie_space", "knowledge_assistant",
-	// "uc_function", "uc_connection", "uc_mcp", "app", "volume", "dashboard",
-	// "serving_endpoint", "table", "vector_search_index", "catalog", "schema",
-	// "supervisor_agent", "databricks_web_search", "skill". The legacy values
-	// "lakeview_dashboard", "uc_table", and "web_search" are also accepted and
-	// remain equivalent to "dashboard", "table", and "databricks_web_search"
-	// respectively. The "databricks_web_search" tool_type maps to the
-	// `web_search` spec field.
+	// The type of tool to attach. It must match the spec field that is set in
+	// the same request: "genie_space", "knowledge_assistant", "uc_function",
+	// "uc_connection", "app", or "volume".
 	ToolType types.String `tfsdk:"tool_type"`
 
 	UcConnection types.Object `tfsdk:"uc_connection"`
@@ -2675,6 +2684,7 @@ func (m *Tool) SetVolume(ctx context.Context, v Volume) {
 
 // Databricks UC connection. Supported connection: external mcp server.
 type UcConnection struct {
+	// The name of the Unity Catalog connection.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -2722,7 +2732,8 @@ func (m UcConnection) Type(ctx context.Context) attr.Type {
 }
 
 type UcFunction struct {
-	// Full uc function name
+	// The full name of the Unity Catalog function, in the format
+	// catalog.schema.function_name.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -2980,12 +2991,15 @@ func (m *UpdateSupervisorAgentRequest) SetSupervisorAgent(ctx context.Context, v
 }
 
 type UpdateToolRequest struct {
-	// Full resource name:
-	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id}
+	// The resource name of the Tool. Format:
+	// supervisor-agents/{supervisor_agent_id}/tools/{tool_id} The server builds
+	// the name from the parent agent and the tool ID.
 	Name types.String `tfsdk:"-"`
 	// The Tool to update.
 	Tool types.Object `tfsdk:"tool"`
-	// Field mask for fields to be updated.
+	// Comma-separated list of fields to update. The only supported value is
+	// `description`. The request fails if the mask is empty or names any other
+	// field.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -3083,7 +3097,8 @@ func (m *UpdateToolRequest) SetTool(ctx context.Context, v Tool) {
 }
 
 type Volume struct {
-	// Full uc volume name
+	// The full name of the Unity Catalog volume, in the format
+	// catalog.schema.volume_name.
 	Name types.String `tfsdk:"name"`
 }
 

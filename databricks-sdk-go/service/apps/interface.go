@@ -82,6 +82,12 @@ type AppsService interface {
 	// Lists all app spaces in the workspace.
 	ListSpaces(ctx context.Context, request ListSpacesRequest) (*ListSpacesResponse, error)
 
+	// Rolls back an app to a previously succeeded deployment. For
+	// scalable/container apps this relaunches the image the target deployment
+	// already built, skipping the source download and build phases, so a
+	// rollback is significantly faster than a fresh deployment.
+	Rollback(ctx context.Context, request RollbackAppDeploymentRequest) (*AppDeployment, error)
+
 	// Sets permissions on an object, replacing existing permissions if they
 	// exist. Deletes all direct permissions if none are specified. Objects can
 	// inherit permissions from their root object.
@@ -93,8 +99,14 @@ type AppsService interface {
 	// Stops the active deployment of the app in the workspace.
 	Stop(ctx context.Context, request StopAppRequest) (*App, error)
 
-	// Updates the app with the supplied name. This is a full replacement:
-	// fields omitted from the request are cleared, so send the complete app.
+	// Updates the app with the supplied name. Omitted `description`,
+	// `resources`, `user_api_scopes`, `telemetry_export_destinations`, and
+	// `git_repository` are cleared. Include their current values to preserve
+	// them. Clearing `git_repository` also resets the default git source and
+	// source code path, and the request is rejected when git-backed apps are
+	// enforced for the workspace. Omission behavior for other fields is
+	// field-specific. For partial updates, use the Create an app update API
+	// (`POST /api/2.0/apps/{app_name}/update`) with an explicit `update_mask`.
 	Update(ctx context.Context, request UpdateAppRequest) (*App, error)
 
 	// Updates the triage status (resolved / ignored / in-progress) of a single

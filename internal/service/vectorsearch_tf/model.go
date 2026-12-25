@@ -2058,7 +2058,7 @@ type EndpointScalingInfo struct {
 	// Estimated time at which the in-progress scaling change will complete, in
 	// milliseconds since the Unix epoch. The estimate may change as the scaling
 	// change progresses. Unset when no scaling change is in progress, when no
-	// estimate is available, or when the change is delayed (see
+	// current estimate is available, or when the change is delayed (see
 	// `delayed_reason`).
 	EstimatedCompletionTimestamp types.Int64 `tfsdk:"estimated_completion_timestamp"`
 	// Percentage of index initialization completed, from 0 to 100. Set only
@@ -3241,11 +3241,12 @@ type Metric struct {
 	// single index. Endpoint-level metrics do not accept labels.
 	Labels types.List `tfsdk:"labels"`
 	// Metric name. Supported metrics include: `EndpointHealthStatus`,
-	// `EndpointConcurrency`, `IndexRequestCount`, `IndexRequestLatency`,
+	// `IndexRequestCount`, `IndexRequestLatency`,
 	// `IndexRequestErrorSourceCount`, `IndexRequestGuidanceCount`,
 	// `IndexRequestGuidancePeakRate`, `IndexIngestedRows`, and
-	// `IndexEmbeddedRows`. An unknown name is rejected with an error that lists
-	// the available metric names.
+	// `IndexEmbeddedRows`. Availability depends on the endpoint type and
+	// region. An unknown name is rejected with an error that lists the
+	// available metric names.
 	Name types.String `tfsdk:"name"`
 	// Percentile for latency metrics, such as `IndexRequestLatency`, which
 	// require it. One of 0.5, 0.75, 0.9, 0.95, or 0.99.

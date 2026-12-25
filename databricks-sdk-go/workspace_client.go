@@ -29,6 +29,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/iam"
 	"github.com/databricks/databricks-sdk-go/service/iamv2"
 	"github.com/databricks/databricks-sdk-go/service/jobs"
+	"github.com/databricks/databricks-sdk-go/service/knowledge"
 	"github.com/databricks/databricks-sdk-go/service/knowledgeassistants"
 	"github.com/databricks/databricks-sdk-go/service/lakewatch"
 	"github.com/databricks/databricks-sdk-go/service/marketplace"
@@ -49,6 +50,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/tags"
 	"github.com/databricks/databricks-sdk-go/service/vectorsearch"
 	"github.com/databricks/databricks-sdk-go/service/workspace"
+	"github.com/databricks/databricks-sdk-go/service/workspacefilesv2"
+	"github.com/databricks/databricks-sdk-go/service/zeroops"
 )
 
 type WorkspaceClient struct {
@@ -596,6 +599,11 @@ type WorkspaceClient struct {
 	// [Secrets utility]: https://docs.databricks.com/dev-tools/databricks-utils.html#dbutils-secrets
 	Jobs jobs.JobsInterface
 
+	// Create and manage knowledge pages — business terms and concepts
+	// organized by domain and linked to tables, dashboards, notebooks, and
+	// other assets so users can discover trusted, governed definitions.
+	Knowledge knowledge.KnowledgeInterface
+
 	// Manage legacy Knowledge Assistants and related resources.
 	KnowledgeAssistants knowledgeassistants.KnowledgeAssistantsInterface
 
@@ -1007,7 +1015,7 @@ type WorkspaceClient struct {
 	// monitor your current usage and limits. For more information on resource
 	// quotas see the [Unity Catalog documentation].
 	//
-	// [Unity Catalog documentation]: https://docs.databricks.com/en/data-governance/unity-catalog/index.html#resource-quotas
+	// [Unity Catalog documentation]: https://docs.databricks.com/aws/en/resources/manage-resource-quotas
 	ResourceQuotas catalog.ResourceQuotasInterface
 
 	// Request for Access enables users to request access for Unity Catalog
@@ -1406,9 +1414,9 @@ type WorkspaceClient struct {
 	// **Endpoint**: Represents the compute resources to host AI Search indexes.
 	VectorSearchEndpoints vectorsearch.VectorSearchEndpointsInterface
 
-	// **Index**: An efficient representation of your embedding vectors that
-	// supports real-time and efficient approximate nearest neighbor (ANN)
-	// search queries.
+	// **Index**: An efficient representation of your data that supports
+	// real-time vector (approximate nearest neighbor, ANN), full-text keyword,
+	// and hybrid search queries.
 	//
 	// There are 2 types of AI Search indexes: - **Delta Sync Index**: An index
 	// that automatically syncs with a source Delta Table, automatically and
@@ -1473,12 +1481,20 @@ type WorkspaceClient struct {
 	// Manage tag assignments on workspace-scoped objects.
 	WorkspaceEntityTagAssignments tags.WorkspaceEntityTagAssignmentsInterface
 
+	// Lists the objects in a workspace directory, one page at a time.
+	WorkspaceFilesV2 workspacefilesv2.WorkspaceFilesV2Interface
+
 	// These APIs are used to manage identities and the workspace access of
 	// these identities in Databricks.
 	WorkspaceIamV2 iamv2.WorkspaceIamV2Interface
 
 	// APIs to manage workspace level settings
 	WorkspaceSettingsV2 settingsv2.WorkspaceSettingsV2Interface
+
+	// Manage Genie ZeroOps Agents. ZeroOps Agents run in the background to
+	// discover issues, investigate root causes, and propose fixes to keep data
+	// and AI assets healthy.
+	ZeroOps zeroops.ZeroOpsInterface
 
 	// Groups simplify identity management, making it easier to assign access to
 	// Databricks workspace, data, and other securable objects.
@@ -1613,6 +1629,7 @@ func NewWorkspaceClient(c ...*Config) (*WorkspaceClient, error) {
 		InstanceProfiles:                    compute.NewInstanceProfiles(databricksClient),
 		IpAccessLists:                       settings.NewIpAccessLists(databricksClient),
 		Jobs:                                jobs.NewJobs(databricksClient),
+		Knowledge:                           knowledge.NewKnowledge(databricksClient),
 		KnowledgeAssistants:                 knowledgeassistants.NewKnowledgeAssistants(databricksClient),
 		Lakeview:                            dashboards.NewLakeview(databricksClient),
 		LakeviewEmbedded:                    dashboards.NewLakeviewEmbedded(databricksClient),
@@ -1689,8 +1706,10 @@ func NewWorkspaceClient(c ...*Config) (*WorkspaceClient, error) {
 		WorkspaceBindings:                   catalog.NewWorkspaceBindings(databricksClient),
 		WorkspaceConf:                       settings.NewWorkspaceConf(databricksClient),
 		WorkspaceEntityTagAssignments:       tags.NewWorkspaceEntityTagAssignments(databricksClient),
+		WorkspaceFilesV2:                    workspacefilesv2.NewWorkspaceFilesV2(databricksClient),
 		WorkspaceIamV2:                      iamv2.NewWorkspaceIamV2(databricksClient),
 		WorkspaceSettingsV2:                 settingsv2.NewWorkspaceSettingsV2(databricksClient),
+		ZeroOps:                             zeroops.NewZeroOps(databricksClient),
 		Groups:                              iam.NewGroups(databricksClient),
 		ServicePrincipals:                   iam.NewServicePrincipals(databricksClient),
 		Users:                               iam.NewUsers(databricksClient),

@@ -1,5 +1,194 @@
 # Version changelog
 
+## Release v0.215.0 (2026-12-22)
+
+### API Changes
+* Add `ComputeType` and `EffectiveComputeType` fields for [apps.App](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#App).
+* Add `DetectDataChangesColumn` and `IncrementalRefreshDatetimeColumn` fields for [jobs.PowerBiTable](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#PowerBiTable).
+* Add `IncrementalRefreshConfig` field for [jobs.PowerBiTask](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#PowerBiTask).
+* Add `DisableDomainCreation` field for [settings.RestrictWorkspaceAdminsMessage](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#RestrictWorkspaceAdminsMessage).
+* Add `DisableDomainCreation` field for [settingsv2.RestrictWorkspaceAdminsMessage](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settingsv2#RestrictWorkspaceAdminsMessage).
+* [Breaking] Remove `Finalizing` enum value for [aifunctions.BatchStatus](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aifunctions#BatchStatus).
+
+## Release v0.214.0 (2026-12-21)
+
+### Bug Fixes
+* Redact the `X-Databricks-Azure-SP-Management-Token` and `X-Databricks-GCP-SA-Access-Token` headers in the request log that the SDK adds to the error for an unexpected response. Azure service principal and Google service account authentication set these headers, and the log printed their tokens in plain text.
+* Close the response body of the `/aad/auth` request that resolves the Azure tenant ID. Each Azure configuration without `azure_tenant_id` leaked one HTTP connection when it was resolved.
+
+### API Changes
+* Add [knowledge](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/knowledge) package.
+* Add [w.Knowledge](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/knowledge#KnowledgeAPI) workspace-level service.
+* Add `TargetQpsIncrease` and `TargetQpsRecommendation` fields for [aisearch.EndpointGuidance](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aisearch#EndpointGuidance).
+* Add `IncludeWarnings` and `IncludeTargetQpsRecommendation` fields for [aisearch.GetEndpointRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aisearch#GetEndpointRequest).
+* Add `ScanIntegrityProtected`, `ScanSuppressedFindingsCount` and `ScanVulnerabilityDbUpdateTime` fields for [apps.AppDeployment](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#AppDeployment).
+* Add `Aliases`, `Category`, `CvssScore`, `CvssVector`, `FixedVersion`, `InstalledVersion`, `Purl` and `SuppressedInSource` fields for [apps.AppDeploymentScanFinding](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#AppDeploymentScanFinding).
+* Add `ServingEndpointIds` field for [dashboards.GetPublishedDashboardTokenInfoRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/dashboards#GetPublishedDashboardTokenInfoRequest).
+* Add `EffectiveEventRecoveryQueue`, `EffectiveHealthChecks`, `EventRecoveryQueue` and `HealthChecks` fields for [lakewatch.Datasource](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#Datasource).
+* Add `ManagedClientApplication` field for [settings.CustomerFacingIngressNetworkPolicyPublicRequestOrigin](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#CustomerFacingIngressNetworkPolicyPublicRequestOrigin).
+* Add `UsePath` enum value for [catalog.Privilege](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#Privilege).
+* Add `CostOptimized` enum value for [jobs.PerformanceTarget](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#PerformanceTarget).
+* [Breaking] Change `State` field for [sharing.AssetGlobalDistributionStatus](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#AssetGlobalDistributionStatus) to type [sharing.AssetGlobalDistributionStatusState](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#AssetGlobalDistributionStatusState).
+* [Breaking] Change `State` field for [sharing.ProviderShareAssetGlobalDistributionStatus](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#ProviderShareAssetGlobalDistributionStatus) to type [sharing.AssetGlobalDistributionStatusState](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#AssetGlobalDistributionStatusState).
+* [Breaking] Change `RunAs` field for [zeroops.ZeroOpsAgent](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/zeroops#ZeroOpsAgent) to no longer be required.
+* Change `RunAs` field for [zeroops.ZeroOpsAgent](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/zeroops#ZeroOpsAgent) to no longer be required.
+
+## Release v0.213.0 (2026-12-17)
+
+### Bug Fixes
+* Fix a data race in `useragent.InContext`: contexts derived concurrently from the same parent could overwrite each other's user agent entries.
+
+### API Changes
+* Add `Rollback` method for [w.Apps](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#AppsAPI) workspace-level service.
+* Add `Warnings` field for [aisearch.Endpoint](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aisearch#Endpoint).
+* Add `Source` field for [bundledeployments.Version](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/bundledeployments#Version).
+* Add `Overrides` field for [jobs.TriggerConfiguration](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#TriggerConfiguration).
+* Add `RefreshCutoffOffset` field for [ml.SawtoothWindow](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#SawtoothWindow).
+* Add `CrossWorkspacePolicy` field for [settings.AccountNetworkPolicy](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#AccountNetworkPolicy).
+* [Breaking] Remove `ReleaseNotes` and `Revision` fields for [lakewatch.ContentLibraryRule](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#ContentLibraryRule).
+
+## Release v0.212.0 (2026-12-16)
+
+### Breaking Changes
+* Restore the `experimental/api` retry loop and remove the SDK's dependency on `github.com/databricks/sdk-go/core`. The `Option`, `Options`, `Retrier`, `BackoffPolicy`, and `Limiter` types in `experimental/api` are no longer aliases of the `core/ops` types: pass `api.WithTimeout`, `api.WithRetrier`, `api.WithLimiter`, and `api.BackoffPolicy` values instead of their `ops` counterparts. `Retrier` and `Limiter` implementations work with both packages. If your build used `core` v0.2.0 or later, an interrupted retry now returns the cancellation or limiter error without the last attempt's error, so `ops.LastError` returns nil. The minimum Go version stays at 1.26.
+
+### API Changes
+* Add [zeroops](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/zeroops) package.
+* Add [w.ZeroOps](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/zeroops#ZeroOpsAPI) workspace-level service.
+* Add `MetricsEndpoint` method for [w.AiSearch](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aisearch#AiSearchAPI) workspace-level service.
+* Add `RefreshAssetReplicationConfig` method for [a.DisasterRecovery](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/disasterrecovery#DisasterRecoveryAPI) account-level service.
+* Add `GetContentLibraryRule` and `ListContentLibraryRules` methods for [w.Lakewatch](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#LakewatchAPI) workspace-level service.
+* Add `ListProviderShareAssetGlobalDistributionStatuses` method for [w.Providers](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#ProvidersAPI) workspace-level service.
+* Add `ListAssetGlobalDistributionStatuses`, `ListShareGlobalDistributionRegions` and `RefreshGlobalDistribution` methods for [w.Shares](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#SharesAPI) workspace-level service.
+* Add `Guidance` field for [aisearch.Endpoint](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/aisearch#Endpoint).
+* Add `CleanRoomSecureConnectEnablement` and `DeltaSharingSecureConnectEnablement` fields for [catalog.GetMetastoreSummaryResponse](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#GetMetastoreSummaryResponse).
+* Add `CleanRoomSecureConnectEnablement` and `DeltaSharingSecureConnectEnablement` fields for [catalog.MetastoreInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#MetastoreInfo).
+* Add `CleanRoomSecureConnectEnablement` and `DeltaSharingSecureConnectEnablement` fields for [catalog.UpdateAccountsMetastore](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#UpdateAccountsMetastore).
+* Add `CleanRoomSecureConnectEnablement` and `DeltaSharingSecureConnectEnablement` fields for [catalog.UpdateMetastore](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#UpdateMetastore).
+* Add `Attachment`, `CustomSubject` and `Filters` fields for [dashboards.Schedule](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/dashboards#Schedule).
+* Add `MaxRowsPerSecond` field for [ml.StreamingMode](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#StreamingMode).
+* Add `RepairRequests` field for [pipelines.StartUpdate](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#StartUpdate).
+* Add `Identity` field for [sandbox.SandboxSpec](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sandbox#SandboxSpec).
+* Add `AllowedAcceptanceTypes`, `AllowedDataRecipientGlobalMetastoreIds`, `Email` and `SecureConnectEnablement` fields for [sharing.CreateRecipient](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#CreateRecipient).
+* Add `ParentRecipientName` field for [sharing.ListRecipientsRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#ListRecipientsRequest).
+* Add `EffectiveSecureConnectEnablement` field for [sharing.ProviderInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#ProviderInfo).
+* Add `AllowedAcceptanceTypes`, `AllowedDataRecipientGlobalMetastoreIds`, `Email` and `SecureConnectEnablement` fields for [sharing.RecipientInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#RecipientInfo).
+* Add `SecureConnectEnablement` field for [sharing.UpdateRecipient](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#UpdateRecipient).
+* Add `Email` enum value for [sharing.AuthenticationType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sharing#AuthenticationType).
+* [Breaking] Remove `InternetAccess` field for [sandbox.NetworkSpec](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sandbox#NetworkSpec).
+
+## Release v0.211.0 (2026-12-14)
+
+### Breaking Changes
+* Raise the minimum supported Go version from 1.25 to 1.26. The `experimental/api` package now delegates to `github.com/databricks/sdk-go/core/ops`, which requires Go 1.26.
+
+### API Changes
+* Add `GetMeProxy`, `GetMeTransitiveParentGroupProxy` and `ListMeTransitiveParentGroupsProxy` methods for [w.WorkspaceIamV2](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/iamv2#WorkspaceIamV2API) workspace-level service.
+* Add `ListGraphElements` method for [w.Pipelines](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#PipelinesAPI) workspace-level service.
+* Add `UpdateSyncedTable` method for [w.Postgres](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/postgres#PostgresAPI) workspace-level service.
+* Add `Cribl` field for [lakewatch.Envelope](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#Envelope).
+* Add `IngestHistoricalData` field for [lakewatch.UnityCatalogConnection](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#UnityCatalogConnection).
+* Add `AdobeAnalyticsOptions` field for [pipelines.ConnectorOptions](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#ConnectorOptions).
+* Add `AdobeAnalytics` enum value for [pipelines.IngestionSourceType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#IngestionSourceType).
+* Change `JobId` field for [jobs.JobCompletionTriggerConfigurationMonitoredJob](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#JobCompletionTriggerConfigurationMonitoredJob) to no longer be required.
+* [Breaking] Change `JobId` field for [jobs.JobCompletionTriggerConfigurationMonitoredJob](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#JobCompletionTriggerConfigurationMonitoredJob) to no longer be required.
+* Change `Path` field for [lakewatch.JsonArrayEnvelope](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#JsonArrayEnvelope) to no longer be required.
+* [Breaking] Change `Path` field for [lakewatch.JsonArrayEnvelope](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#JsonArrayEnvelope) to no longer be required.
+* [Breaking] Remove `Slack` field for [lakewatch.ExportConfig](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#ExportConfig).
+
+## Release v0.210.0 (2026-12-10)
+
+### API Changes
+* Add [workspacefilesv2](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/workspacefilesv2) package.
+* Add [w.WorkspaceFilesV2](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/workspacefilesv2#WorkspaceFilesV2API) workspace-level service.
+* Add `FileArrival` field for [lakewatch.Schedule](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/lakewatch#Schedule).
+* Add `EffectiveStepDuration`, `StepDuration` and `StepPolicy` fields for [ml.SawtoothWindow](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#SawtoothWindow).
+
+## Release v0.209.0 (2026-12-09)
+
+### API Changes
+* Add `ClientSecretExpireTime` and `PrincipalId` fields for [oauth2.CreateCustomAppIntegrationOutput](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/oauth2#CreateCustomAppIntegrationOutput).
+* Add `PrincipalId` field for [oauth2.GetCustomAppIntegrationOutput](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/oauth2#GetCustomAppIntegrationOutput).
+* Add `CanEdit` enum value for [jobs.JobPermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#JobPermissionLevel).
+* Add `CanEdit` enum value for [pipelines.PipelinePermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#PipelinePermissionLevel).
+* [Breaking] Remove `Step` field for [ml.SawtoothWindow](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#SawtoothWindow).
+
+## Release v0.208.0 (2026-12-07)
+
+### API Changes
+* Add `CancelIssueDetectionRun`, `DeleteIssue`, `DetectIssues` and `GetIssueDetectionRun` methods for [w.Experiments](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#ExperimentsAPI) workspace-level service.
+* Add `SecretStorage` field for [catalog.CreateSchema](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#CreateSchema).
+* Add `SecretStorage` field for [catalog.SchemaInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#SchemaInfo).
+* Add `SecretStorage` field for [catalog.UpdateSchema](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#UpdateSchema).
+* Add `SkillSelection` field for [geniemigrate.ConvertProjectFilesRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#ConvertProjectFilesRequest).
+* Add `AppliedSkills` field for [geniemigrate.ProjectFile](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#ProjectFile).
+* Add `AcceleratorPoolId` field for [jobs.ComputeSpec](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#ComputeSpec).
+* Add `File` field for [jobs.SqlConditionConfiguration](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#SqlConditionConfiguration).
+* Add `DatePartition` field for [ml.DeltaTableSource](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#DeltaTableSource).
+* Add `DatePartition` field for [ml.IcebergTableSource](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#IcebergTableSource).
+* Add `OnDurationWarning` field for [ml.MaterializationNotifications](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#MaterializationNotifications).
+* Add `DatePartition` field for [ml.SdpSource](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#SdpSource).
+* Add `DatePartition` field for [ml.StreamSource](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#StreamSource).
+* Add `MaterializationTime` field for [ml.TriggerMaterializationSetRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#TriggerMaterializationSetRequest).
+* Add `MaxReplicas` and `MinReplicas` fields for [serving.ServedEntityInput](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/serving#ServedEntityInput).
+* Add `MaxReplicas` and `MinReplicas` fields for [serving.ServedEntityOutput](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/serving#ServedEntityOutput).
+* Add `EventBridge` field for [settings.Config](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#Config).
+* Add `DisableAutoscoping` field for [settings.CreateOboTokenRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#CreateOboTokenRequest).
+* Add `DisableAutoscoping` field for [settings.CreateTokenRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#CreateTokenRequest).
+* Add `DisableAutoscoping` and `EffectiveScopes` fields for [settings.PublicTokenInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#PublicTokenInfo).
+* Add `DisableAutoscoping` and `EffectiveScopes` fields for [settings.TokenInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#TokenInfo).
+* Add `DisableAutoscoping` field for [settings.UpdateTokenManagementRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#UpdateTokenManagementRequest).
+* Add `DisableAutoscoping` field for [settings.UpdateTokenRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#UpdateTokenRequest).
+* Add `DbtPlatform` enum value for [catalog.ConnectionType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#ConnectionType).
+* Add `Outlook` enum value for [pipelines.IngestionSourceType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/pipelines#IngestionSourceType).
+* Add `EventBridge` enum value for [settings.DestinationType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#DestinationType).
+* Change `Phases` field for [catalog.ServiceOptions](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#ServiceOptions) to no longer be required.
+* [Breaking] Change `Phases` field for [catalog.ServiceOptions](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#ServiceOptions) to no longer be required.
+* [Breaking] Remove `SkillPaths` field for [geniemigrate.ConvertProjectFilesRequest](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#ConvertProjectFilesRequest).
+
+## Release v0.207.0 (2026-12-03)
+
+### API Changes
+* Add `GetMe`, `GetMeTransitiveParentGroup` and `ListMeTransitiveParentGroups` methods for [a.AccountIamV2](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/iamv2#AccountIamV2API) account-level service.
+* Add `Gpu1xRtx6000` enum value for [jobs.ComputeSpecAcceleratorType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/jobs#ComputeSpecAcceleratorType).
+* Change `SourceDialect` field for [geniemigrate.ProjectConfig](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#ProjectConfig) to be required.
+* [Breaking] Change `SourceDialect` field for [geniemigrate.ProjectConfig](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#ProjectConfig) to be required.
+* [Breaking] Remove `SharingPolicy` field for [apps.Space](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#Space).
+* [Breaking] Remove `CanBuild` enum value for [apps.AppPermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#AppPermissionLevel).
+* [Breaking] Remove `CanBuild` enum value for [iam.PermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/iam#PermissionLevel).
+
+## Release v0.206.0 (2026-12-02)
+
+### API Changes
+* Add `Service` field for [catalog.PolicyInfo](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#PolicyInfo).
+* Add `ServingOptimizations` field for [ml.OnlineStoreConfig](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#OnlineStoreConfig).
+* Add `Step` field for [ml.SawtoothWindow](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#SawtoothWindow).
+* Add `PolicyTypeService` enum value for [catalog.PolicyType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#PolicyType).
+
+## Release v0.205.0 (2026-12-02)
+
+### API Changes
+* Add `BatchUpdateOperations` and `CheckEnrollments` methods for [w.BundleDeployments](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/bundledeployments#BundleDeploymentsAPI) workspace-level service.
+* Add `SharingPolicy` and `SpaceType` fields for [apps.Space](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#Space).
+* Add `Disabled` field for [catalog.InferenceTableConfig](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/catalog#InferenceTableConfig).
+* Add `IgnoreNulls` field for [ml.FirstDistinctFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#FirstDistinctFunction).
+* Add `IgnoreNulls` field for [ml.FirstFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#FirstFunction).
+* Add `IgnoreNulls` field for [ml.FirstNFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#FirstNFunction).
+* Add `IgnoreNulls` field for [ml.LastDistinctFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#LastDistinctFunction).
+* Add `IgnoreNulls` field for [ml.LastFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#LastFunction).
+* Add `IgnoreNulls` field for [ml.LastNFunction](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#LastNFunction).
+* Add `Cpu` and `MemoryMib` fields for [sandbox.ComputeSpec](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sandbox#ComputeSpec).
+* Add `Storage` field for [sandbox.SandboxSpec](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/sandbox#SandboxSpec).
+* Add `Asana` and `ServiceNow` fields for [settings.Config](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#Config).
+* Add `EffectiveRepoAllowlistPermission` and `RepoAllowlistPermission` fields for [settingsv2.Setting](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settingsv2#Setting).
+* Add `CanBuild` enum value for [apps.AppPermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/apps#AppPermissionLevel).
+* Add `CanBuild` enum value for [iam.PermissionLevel](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/iam#PermissionLevel).
+* Add `Asana` and `ServiceNow` enum values for [settings.DestinationType](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/settings#DestinationType).
+* [Breaking] Remove `FinalAttemptOnly` field for [ml.MaterializationFailureNotification](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/ml#MaterializationFailureNotification).
+* [Breaking] Remove `DestinationKindDesignerFile` enum value for [geniemigrate.DestinationKind](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#DestinationKind).
+* [Breaking] Remove `SourceDialectInformatica`, `SourceDialectSsis` and `SourceDialectAlteryx` enum values for [geniemigrate.SourceDialect](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#SourceDialect).
+* [Breaking] Remove `TargetFrameworkSparkDeclarativePipelines` and `TargetFrameworkDesigner` enum values for [geniemigrate.TargetFramework](https://pkg.go.dev/github.com/databricks/databricks-sdk-go/service/geniemigrate#TargetFramework).
+
 ## Release v0.204.0 (2026-11-25)
 
 ### Bug Fixes

@@ -460,6 +460,7 @@ func (m *AccountGroup_SdkV2) GetMeta(ctx context.Context) (ResourceMeta_SdkV2, b
 func (m *AccountGroup_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -888,6 +889,7 @@ func (m *AccountUser_SdkV2) GetName(ctx context.Context) (Name_SdkV2, bool) {
 func (m *AccountUser_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 
@@ -1064,6 +1066,7 @@ func (m *CheckPolicyResponse_SdkV2) GetConsistencyToken(ctx context.Context) (Co
 func (m *CheckPolicyResponse_SdkV2) SetConsistencyToken(ctx context.Context, v ConsistencyToken_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["consistency_token"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConsistencyToken = types.ListValueMust(t, vs)
 }
 
@@ -1409,6 +1412,7 @@ func (m *CreateAccountGroupRequest_SdkV2) GetMeta(ctx context.Context) (Resource
 func (m *CreateAccountGroupRequest_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -1822,6 +1826,7 @@ func (m *CreateAccountUserRequest_SdkV2) GetName(ctx context.Context) (Name_SdkV
 func (m *CreateAccountUserRequest_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 
@@ -2240,6 +2245,7 @@ func (m *CreateGroupRequest_SdkV2) GetMeta(ctx context.Context) (ResourceMeta_Sd
 func (m *CreateGroupRequest_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -2395,6 +2401,7 @@ func (m *CreateRestrictedSharingGroupRequest_SdkV2) GetRestrictedSharingGroup(ct
 func (m *CreateRestrictedSharingGroupRequest_SdkV2) SetRestrictedSharingGroup(ctx context.Context, v RestrictedSharingGroup_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["restricted_sharing_group"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RestrictedSharingGroup = types.ListValueMust(t, vs)
 }
 
@@ -3133,6 +3140,7 @@ func (m *CreateUserRequest_SdkV2) GetName(ctx context.Context) (Name_SdkV2, bool
 func (m *CreateUserRequest_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 
@@ -5265,6 +5273,7 @@ func (m *Group_SdkV2) GetMeta(ctx context.Context) (ResourceMeta_SdkV2, bool) {
 func (m *Group_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -9229,6 +9238,7 @@ func (m *PermissionAssignment_SdkV2) GetPrincipal(ctx context.Context) (Principa
 func (m *PermissionAssignment_SdkV2) SetPrincipal(ctx context.Context, v PrincipalOutput_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["principal"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Principal = types.ListValueMust(t, vs)
 }
 
@@ -10646,6 +10656,7 @@ func (m *UpdateAccountGroupRequest_SdkV2) GetMeta(ctx context.Context) (Resource
 func (m *UpdateAccountGroupRequest_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -11062,6 +11073,7 @@ func (m *UpdateAccountUserRequest_SdkV2) GetName(ctx context.Context) (Name_SdkV
 func (m *UpdateAccountUserRequest_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 
@@ -11480,6 +11492,7 @@ func (m *UpdateGroupRequest_SdkV2) GetMeta(ctx context.Context) (ResourceMeta_Sd
 func (m *UpdateGroupRequest_SdkV2) SetMeta(ctx context.Context, v ResourceMeta_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["meta"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Meta = types.ListValueMust(t, vs)
 }
 
@@ -11769,6 +11782,7 @@ func (m *UpdateRuleSetRequest_SdkV2) GetRuleSet(ctx context.Context) (RuleSetUpd
 func (m *UpdateRuleSetRequest_SdkV2) SetRuleSet(ctx context.Context, v RuleSetUpdateRequest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["rule_set"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RuleSet = types.ListValueMust(t, vs)
 }
 
@@ -12510,6 +12524,7 @@ func (m *UpdateUserRequest_SdkV2) GetName(ctx context.Context) (Name_SdkV2, bool
 func (m *UpdateUserRequest_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 
@@ -13078,6 +13093,7 @@ func (m *User_SdkV2) GetName(ctx context.Context) (Name_SdkV2, bool) {
 func (m *User_SdkV2) SetName(ctx context.Context, v Name_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["name"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Name = types.ListValueMust(t, vs)
 }
 

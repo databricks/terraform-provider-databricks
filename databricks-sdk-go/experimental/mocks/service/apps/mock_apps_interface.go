@@ -2242,6 +2242,161 @@ func (_c *MockAppsInterface_ListSpacesAll_Call) RunAndReturn(run func(ctx contex
 	return _c
 }
 
+// Rollback provides a mock function for the type MockAppsInterface
+func (_mock *MockAppsInterface) Rollback(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest) (*apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment], error) {
+	ret := _mock.Called(ctx, rollbackAppDeploymentRequest)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Rollback")
+	}
+
+	var r0 *apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, apps.RollbackAppDeploymentRequest) (*apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment], error)); ok {
+		return returnFunc(ctx, rollbackAppDeploymentRequest)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, apps.RollbackAppDeploymentRequest) *apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment]); ok {
+		r0 = returnFunc(ctx, rollbackAppDeploymentRequest)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment])
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, apps.RollbackAppDeploymentRequest) error); ok {
+		r1 = returnFunc(ctx, rollbackAppDeploymentRequest)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAppsInterface_Rollback_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Rollback'
+type MockAppsInterface_Rollback_Call struct {
+	*mock.Call
+}
+
+// Rollback is a helper method to define mock.On call
+//   - ctx context.Context
+//   - rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest
+func (_e *MockAppsInterface_Expecter) Rollback(ctx any, rollbackAppDeploymentRequest any) *MockAppsInterface_Rollback_Call {
+	return &MockAppsInterface_Rollback_Call{Call: _e.mock.On("Rollback", ctx, rollbackAppDeploymentRequest)}
+}
+
+func (_c *MockAppsInterface_Rollback_Call) Run(run func(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest)) *MockAppsInterface_Rollback_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 apps.RollbackAppDeploymentRequest
+		if args[1] != nil {
+			arg1 = args[1].(apps.RollbackAppDeploymentRequest)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAppsInterface_Rollback_Call) Return(waitGetDeploymentAppSucceeded *apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment], err error) *MockAppsInterface_Rollback_Call {
+	_c.Call.Return(waitGetDeploymentAppSucceeded, err)
+	return _c
+}
+
+func (_c *MockAppsInterface_Rollback_Call) RunAndReturn(run func(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest) (*apps.WaitGetDeploymentAppSucceeded[apps.AppDeployment], error)) *MockAppsInterface_Rollback_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RollbackAndWait provides a mock function for the type MockAppsInterface
+func (_mock *MockAppsInterface) RollbackAndWait(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest, options ...retries.Option[apps.AppDeployment]) (*apps.AppDeployment, error) {
+	// retries.Option[apps.AppDeployment]
+	_va := make([]any, len(options))
+	for _i := range options {
+		_va[_i] = options[_i]
+	}
+	var _ca []any
+	_ca = append(_ca, ctx, rollbackAppDeploymentRequest)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RollbackAndWait")
+	}
+
+	var r0 *apps.AppDeployment
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, apps.RollbackAppDeploymentRequest, ...retries.Option[apps.AppDeployment]) (*apps.AppDeployment, error)); ok {
+		return returnFunc(ctx, rollbackAppDeploymentRequest, options...)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, apps.RollbackAppDeploymentRequest, ...retries.Option[apps.AppDeployment]) *apps.AppDeployment); ok {
+		r0 = returnFunc(ctx, rollbackAppDeploymentRequest, options...)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*apps.AppDeployment)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, apps.RollbackAppDeploymentRequest, ...retries.Option[apps.AppDeployment]) error); ok {
+		r1 = returnFunc(ctx, rollbackAppDeploymentRequest, options...)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAppsInterface_RollbackAndWait_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RollbackAndWait'
+type MockAppsInterface_RollbackAndWait_Call struct {
+	*mock.Call
+}
+
+// RollbackAndWait is a helper method to define mock.On call
+//   - ctx context.Context
+//   - rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest
+//   - options ...retries.Option[apps.AppDeployment]
+func (_e *MockAppsInterface_Expecter) RollbackAndWait(ctx any, rollbackAppDeploymentRequest any, options ...any) *MockAppsInterface_RollbackAndWait_Call {
+	return &MockAppsInterface_RollbackAndWait_Call{Call: _e.mock.On("RollbackAndWait",
+		append([]any{ctx, rollbackAppDeploymentRequest}, options...)...)}
+}
+
+func (_c *MockAppsInterface_RollbackAndWait_Call) Run(run func(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest, options ...retries.Option[apps.AppDeployment])) *MockAppsInterface_RollbackAndWait_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 apps.RollbackAppDeploymentRequest
+		if args[1] != nil {
+			arg1 = args[1].(apps.RollbackAppDeploymentRequest)
+		}
+		var arg2 []retries.Option[apps.AppDeployment]
+		variadicArgs := make([]retries.Option[apps.AppDeployment], len(args)-2)
+		for i, a := range args[2:] {
+			if a != nil {
+				variadicArgs[i] = a.(retries.Option[apps.AppDeployment])
+			}
+		}
+		arg2 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAppsInterface_RollbackAndWait_Call) Return(appDeployment *apps.AppDeployment, err error) *MockAppsInterface_RollbackAndWait_Call {
+	_c.Call.Return(appDeployment, err)
+	return _c
+}
+
+func (_c *MockAppsInterface_RollbackAndWait_Call) RunAndReturn(run func(ctx context.Context, rollbackAppDeploymentRequest apps.RollbackAppDeploymentRequest, options ...retries.Option[apps.AppDeployment]) (*apps.AppDeployment, error)) *MockAppsInterface_RollbackAndWait_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetPermissions provides a mock function for the type MockAppsInterface
 func (_mock *MockAppsInterface) SetPermissions(ctx context.Context, request apps.AppPermissionsRequest) (*apps.AppPermissions, error) {
 	ret := _mock.Called(ctx, request)

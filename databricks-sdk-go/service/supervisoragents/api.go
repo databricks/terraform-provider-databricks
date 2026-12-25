@@ -20,14 +20,9 @@ type SupervisorAgentsInterface interface {
 	// Tool methods.
 	CreateSupervisorAgent(ctx context.Context, request CreateSupervisorAgentRequest) (*SupervisorAgent, error)
 
-	// Creates a Tool under a Supervisor Agent. Specify one of "genie_space",
-	// "knowledge_assistant", "uc_function", "uc_connection", "app", "volume",
-	// "dashboard", "table", "vector_search_index", "catalog", "schema",
-	// "supervisor_agent", "databricks_web_search", "skill" in the request body. The
-	// legacy values "lakeview_dashboard", "uc_table", and "web_search" are also
-	// accepted and remain equivalent to "dashboard", "table", and
-	// "databricks_web_search" respectively. The "databricks_web_search" tool_type
-	// maps to the `web_search` spec field.
+	// Creates a Tool under a Supervisor Agent. Set tool_type and the matching spec
+	// field in the same request, for example tool_type "genie_space" with the
+	// genie_space field.
 	CreateTool(ctx context.Context, request CreateToolRequest) (*Tool, error)
 
 	// Deletes an example from a Supervisor Agent.

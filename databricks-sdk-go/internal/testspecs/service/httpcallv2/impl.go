@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/client"
-	"golang.org/x/exp/slices"
 )
 
 // unexported type that holds implementations of just HttpCallV2 API methods

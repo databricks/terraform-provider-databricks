@@ -17,6 +17,7 @@ import (
 	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -125,6 +126,7 @@ func (m *CreateAccountFederationPolicyRequest_SdkV2) GetPolicy(ctx context.Conte
 func (m *CreateAccountFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -354,6 +356,7 @@ func (m *CreateCustomAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.Cont
 func (m *CreateCustomAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -390,8 +393,13 @@ type CreateCustomAppIntegrationOutput_SdkV2 struct {
 	// for public apps. It is only returned in this response and cannot be
 	// retrieved later, so store it securely.
 	ClientSecret types.String `tfsdk:"client_secret"`
+	// The expiration time of the client secret. If not present, the secret does
+	// not expire.
+	ClientSecretExpireTime timetypes.RFC3339 `tfsdk:"client_secret_expire_time"`
 	// Unique integration id for the custom OAuth app
 	IntegrationId types.String `tfsdk:"integration_id"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId types.Int64 `tfsdk:"principal_id"`
 }
 
 func (to *CreateCustomAppIntegrationOutput_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CreateCustomAppIntegrationOutput_SdkV2) {
@@ -403,7 +411,9 @@ func (to *CreateCustomAppIntegrationOutput_SdkV2) SyncFieldsDuringRead(ctx conte
 func (m CreateCustomAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["client_id"] = attrs["client_id"].SetOptional()
 	attrs["client_secret"] = attrs["client_secret"].SetOptional()
+	attrs["client_secret_expire_time"] = attrs["client_secret_expire_time"].SetOptional()
 	attrs["integration_id"] = attrs["integration_id"].SetOptional()
+	attrs["principal_id"] = attrs["principal_id"].SetOptional()
 
 	return attrs
 }
@@ -426,9 +436,11 @@ func (m CreateCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Contex
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"client_id":      m.ClientId,
-			"client_secret":  m.ClientSecret,
-			"integration_id": m.IntegrationId,
+			"client_id":                 m.ClientId,
+			"client_secret":             m.ClientSecret,
+			"client_secret_expire_time": m.ClientSecretExpireTime,
+			"integration_id":            m.IntegrationId,
+			"principal_id":              m.PrincipalId,
 		})
 }
 
@@ -436,9 +448,11 @@ func (m CreateCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Contex
 func (m CreateCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"client_id":      types.StringType,
-			"client_secret":  types.StringType,
-			"integration_id": types.StringType,
+			"client_id":                 types.StringType,
+			"client_secret":             types.StringType,
+			"client_secret_expire_time": timetypes.RFC3339{}.Type(ctx),
+			"integration_id":            types.StringType,
+			"principal_id":              types.Int64Type,
 		},
 	}
 }
@@ -546,6 +560,7 @@ func (m *CreatePublishedAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *CreatePublishedAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -702,6 +717,7 @@ func (m *CreateServicePrincipalFederationPolicyRequest_SdkV2) GetPolicy(ctx cont
 func (m *CreateServicePrincipalFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -1414,6 +1430,7 @@ func (m *FederationPolicy_SdkV2) GetOidcPolicy(ctx context.Context) (OidcFederat
 func (m *FederationPolicy_SdkV2) SetOidcPolicy(ctx context.Context, v OidcFederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["oidc_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OidcPolicy = types.ListValueMust(t, vs)
 }
 
@@ -1483,6 +1500,8 @@ type GetCustomAppIntegrationOutput_SdkV2 struct {
 	IntegrationId types.String `tfsdk:"integration_id"`
 	// The display name of the custom OAuth app
 	Name types.String `tfsdk:"name"`
+	// The principal id of the service principal associated with this OAuth app.
+	PrincipalId types.Int64 `tfsdk:"principal_id"`
 	// OAuth redirect URLs the application is allowed to use in the
 	// authorization flow.
 	RedirectUrls types.List `tfsdk:"redirect_urls"`
@@ -1563,6 +1582,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) ApplySchemaCustomizations(attrs map
 	attrs["creator_username"] = attrs["creator_username"].SetOptional()
 	attrs["integration_id"] = attrs["integration_id"].SetOptional()
 	attrs["name"] = attrs["name"].SetOptional()
+	attrs["principal_id"] = attrs["principal_id"].SetOptional()
 	attrs["redirect_urls"] = attrs["redirect_urls"].SetOptional()
 	attrs["scopes"] = attrs["scopes"].SetOptional()
 	attrs["token_access_policy"] = attrs["token_access_policy"].SetOptional()
@@ -1602,6 +1622,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) ToObjectValue(ctx context.Context) 
 			"creator_username":       m.CreatorUsername,
 			"integration_id":         m.IntegrationId,
 			"name":                   m.Name,
+			"principal_id":           m.PrincipalId,
 			"redirect_urls":          m.RedirectUrls,
 			"scopes":                 m.Scopes,
 			"token_access_policy":    m.TokenAccessPolicy,
@@ -1620,6 +1641,7 @@ func (m GetCustomAppIntegrationOutput_SdkV2) Type(ctx context.Context) attr.Type
 			"creator_username": types.StringType,
 			"integration_id":   types.StringType,
 			"name":             types.StringType,
+			"principal_id":     types.Int64Type,
 			"redirect_urls": basetypes.ListType{
 				ElemType: types.StringType,
 			},
@@ -1711,6 +1733,7 @@ func (m *GetCustomAppIntegrationOutput_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *GetCustomAppIntegrationOutput_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2035,6 +2058,7 @@ func (m *GetPublishedAppIntegrationOutput_SdkV2) GetTokenAccessPolicy(ctx contex
 func (m *GetPublishedAppIntegrationOutput_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -2783,6 +2807,14 @@ func (m ListServicePrincipalFederationPoliciesRequest_SdkV2) Type(ctx context.Co
 }
 
 type ListServicePrincipalSecretsRequest_SdkV2 struct {
+	// The maximum number of entries in one page of an account-wide (`-`)
+	// listing. On the account endpoint, it counts secrets: omitted or zero
+	// selects the default of 100, and values above 1000 are reduced to 1000. On
+	// the workspace endpoint, it counts service principals scanned: omitted or
+	// zero selects the default of 25, and values above 100 are reduced to 100.
+	// A negative value is rejected with INVALID_PARAMETER_VALUE on both
+	// endpoints. A page may hold fewer secrets than this, even none, while more
+	// pages remain. A single service principal's listing ignores it.
 	PageSize types.Int64 `tfsdk:"-"`
 	// An opaque page token which was the `next_page_token` in the response of
 	// the previous request to list the secrets for this service principal.
@@ -2792,9 +2824,21 @@ type ListServicePrincipalSecretsRequest_SdkV2 struct {
 	// principal, it is necessary to continue requesting pages of entries until
 	// the response contains no `next_page_token`. Note that the number of
 	// entries returned must not be used to determine when the listing is
-	// complete.
+	// complete. Pagination applies only when `service_principal` is `-`. A
+	// request for a single service principal rejects a page token. On the
+	// workspace endpoint, a page may hold no secrets while `next_page_token` is
+	// set, because the page scans service principals and a principal the caller
+	// may not list contributes nothing.
 	PageToken types.String `tfsdk:"-"`
-	// The service principal ID.
+	// The service principal ID. On the account endpoint, `-` lists the secrets
+	// of every service principal in the account; that form is account-admin
+	// only and returns each secret with service_principal_id set to its owner.
+	// On the workspace endpoint, `-` lists the secrets of the service
+	// principals in the workspace that the caller may list secrets for, one
+	// page at a time, and also sets service_principal_id on each secret. The
+	// caller must be a user, not the system. Where the workspace listing is not
+	// enabled, the workspace endpoint rejects `-`. The workspace form of `-` is
+	// in development; the per-principal form is GA.
 	ServicePrincipalId types.String `tfsdk:"-"`
 }
 
@@ -3575,6 +3619,7 @@ func (m *UpdateAccountFederationPolicyRequest_SdkV2) GetPolicy(ctx context.Conte
 func (m *UpdateAccountFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -3796,6 +3841,7 @@ func (m *UpdateCustomAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.Cont
 func (m *UpdateCustomAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -3968,6 +4014,7 @@ func (m *UpdatePublishedAppIntegration_SdkV2) GetTokenAccessPolicy(ctx context.C
 func (m *UpdatePublishedAppIntegration_SdkV2) SetTokenAccessPolicy(ctx context.Context, v TokenAccessPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["token_access_policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TokenAccessPolicy = types.ListValueMust(t, vs)
 }
 
@@ -4125,5 +4172,6 @@ func (m *UpdateServicePrincipalFederationPolicyRequest_SdkV2) GetPolicy(ctx cont
 func (m *UpdateServicePrincipalFederationPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v FederationPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }

@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/databricks/databricks-sdk-go/client"
 	"github.com/databricks/databricks-sdk-go/listing"
 	"github.com/databricks/databricks-sdk-go/useragent"
-	"golang.org/x/exp/slices"
 )
 
 // unexported type that holds implementations of just AiSearch API methods
@@ -200,6 +200,66 @@ func (a *aiSearchImpl) internalListIndexes(ctx context.Context, request ListInde
 	}
 	err := a.client.Do(ctx, http.MethodGet, path, headers, queryParams, request, &listIndexesResponse)
 	return &listIndexesResponse, err
+}
+
+// Read the metrics of an AI Search endpoint over a time range. A series for an
+// index is returned only if the caller can access that index: series for
+// indexes the caller cannot access or that no longer exist are omitted, and so
+// can series for an index created in the last minute. Series whose `index_name`
+// is `UNKNOWN` or empty are returned. The request fails if access cannot be
+// determined. Series not split by `index_name` cover every index on the
+// endpoint. Series are returned in pages, ordered by metric name, percentile
+// and labels.
+func (a *aiSearchImpl) MetricsEndpoint(ctx context.Context, request MetricsEndpointRequest) listing.Iterator[EndpointMetricSeries] {
+
+	getNextPage := func(ctx context.Context, req MetricsEndpointRequest) (*MetricsEndpointResponse, error) {
+		ctx = useragent.InContext(ctx, "sdk-feature", "pagination")
+		return a.internalMetricsEndpoint(ctx, req)
+	}
+	getItems := func(resp *MetricsEndpointResponse) []EndpointMetricSeries {
+		return resp.Series
+	}
+	getNextReq := func(resp *MetricsEndpointResponse) *MetricsEndpointRequest {
+		if resp.NextPageToken == "" {
+			return nil
+		}
+		request.PageToken = resp.NextPageToken
+		return &request
+	}
+	iterator := listing.NewIterator(
+		&request,
+		getNextPage,
+		getItems,
+		getNextReq)
+	return iterator
+}
+
+// Read the metrics of an AI Search endpoint over a time range. A series for an
+// index is returned only if the caller can access that index: series for
+// indexes the caller cannot access or that no longer exist are omitted, and so
+// can series for an index created in the last minute. Series whose `index_name`
+// is `UNKNOWN` or empty are returned. The request fails if access cannot be
+// determined. Series not split by `index_name` cover every index on the
+// endpoint. Series are returned in pages, ordered by metric name, percentile
+// and labels.
+func (a *aiSearchImpl) MetricsEndpointAll(ctx context.Context, request MetricsEndpointRequest) ([]EndpointMetricSeries, error) {
+	iterator := a.MetricsEndpoint(ctx, request)
+	return listing.ToSlice[EndpointMetricSeries](ctx, iterator)
+}
+
+func (a *aiSearchImpl) internalMetricsEndpoint(ctx context.Context, request MetricsEndpointRequest) (*MetricsEndpointResponse, error) {
+	var metricsEndpointResponse MetricsEndpointResponse
+	path := fmt.Sprintf("/api/2.0/ai-search/%v/metrics", request.Name)
+	queryParams := make(map[string]any)
+	headers := make(map[string]string)
+	headers["Accept"] = "application/json"
+	headers["Content-Type"] = "application/json"
+	cfg := a.client.Config
+	if cfg.WorkspaceID != "" {
+		headers["X-Databricks-Workspace-Id"] = cfg.WorkspaceID
+	}
+	err := a.client.Do(ctx, http.MethodPost, path, headers, queryParams, request, &metricsEndpointResponse)
+	return &metricsEndpointResponse, err
 }
 
 func (a *aiSearchImpl) QueryIndex(ctx context.Context, request QueryIndexRequest) (*QueryIndexResponse, error) {

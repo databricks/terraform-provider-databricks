@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -128,11 +130,8 @@ func (h *Handler) StartStep(label string, calls []Call) error {
 func compileCalls(calls []Call) ([]exchange, error) {
 	result := make([]exchange, len(calls))
 	for i, call := range calls {
-		if call.Request.Method == "" || !strings.HasPrefix(call.Request.Path, "/") {
-			return nil, fmt.Errorf("call %d requires a method and absolute path", i+1)
-		}
-		if strings.ContainsAny(call.Request.Path, "?#") {
-			return nil, fmt.Errorf("call %d: query parameters must use query", i+1)
+		if err := validateRequest(call.Request); err != nil {
+			return nil, fmt.Errorf("call %d: %w", i+1, err)
 		}
 		if call.Response.writesStatus() && (call.Response.Status < 100 || call.Response.Status > 599) {
 			return nil, fmt.Errorf("call %d: invalid response status %d", i+1, call.Response.Status)
@@ -168,6 +167,25 @@ func compileCalls(calls []Call) ([]exchange, error) {
 		result[i] = e
 	}
 	return result, nil
+}
+
+// validateRequest rejects signatures that no served request can match.
+func validateRequest(r Request) error {
+	if r.Method == "" || !strings.HasPrefix(r.Path, "/") {
+		return errors.New("requires a method and absolute path")
+	}
+	if strings.ContainsAny(r.Path, "?#") {
+		return errors.New("query parameters must use query")
+	}
+	for _, key := range slices.Concat(slices.Collect(maps.Keys(r.Headers)), slices.Collect(maps.Keys(r.Matchers.Headers))) {
+		// net/http moves these out of Request.Header, so the handler never sees
+		// them and an empty expectation would pass even when they are sent.
+		switch http.CanonicalHeaderKey(key) {
+		case "Host", "Transfer-Encoding", "Trailer":
+			return fmt.Errorf("request header %q cannot be matched", key)
+		}
+	}
+	return nil
 }
 
 // normalizedValue gives YAML fixture values the same representation as HTTP JSON.
@@ -218,21 +236,8 @@ func (e *exchange) matches(req *http.Request, body requestBody) bool {
 	if expected.Method != req.Method || expected.Path != req.URL.EscapedPath() {
 		return false
 	}
-	if !matchesQuery(expected.Query, e.matchers.Query, req.URL.Query()) {
+	if !matchesQuery(expected.Query, e.matchers.Query, req.URL.Query()) || !e.matchesHeaders(req.Header) {
 		return false
-	}
-	for key, header := range expected.Headers {
-		if _, overridden := e.matchers.Headers[http.CanonicalHeaderKey(key)]; overridden {
-			continue
-		}
-		if req.Header.Get(key) != header {
-			return false
-		}
-	}
-	for key := range e.matchers.Headers {
-		if len(req.Header.Values(key)) != 1 {
-			return false
-		}
 	}
 	if expected.Body == nil {
 		return len(body.raw) == 0
@@ -245,6 +250,26 @@ func (e *exchange) matches(req *http.Request, body requestBody) bool {
 	default:
 		return bytes.Equal(e.expectedBody.([]byte), body.raw)
 	}
+}
+
+// matchesHeaders reads an empty expected value as "header absent", because
+// Header.Get also returns "" for a header sent with an empty value, so a
+// literal comparison could not tell the two apart.
+func (e *exchange) matchesHeaders(actual http.Header) bool {
+	for key, header := range e.call.Request.Headers {
+		if _, overridden := e.matchers.Headers[http.CanonicalHeaderKey(key)]; overridden {
+			continue
+		}
+		if header == "" && len(actual.Values(key)) != 0 || header != "" && actual.Get(key) != header {
+			return false
+		}
+	}
+	for key := range e.matchers.Headers {
+		if len(actual.Values(key)) != 1 {
+			return false
+		}
+	}
+	return true
 }
 
 // ServeHTTP prefers consumable step fixtures over reusable fallbacks.

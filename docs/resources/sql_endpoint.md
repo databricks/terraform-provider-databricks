@@ -8,7 +8,7 @@ subcategory: "Databricks SQL"
 
 This resource is used to manage [Databricks SQL warehouses](https://docs.databricks.com/sql/admin/sql-endpoints.html). To create [SQL warehouses](https://docs.databricks.com/sql/get-started/concepts.html) you must have `databricks_sql_access` on your [databricks_group](group.md#databricks_sql_access) or [databricks_user](user.md#databricks_sql_access).
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example usage
 
@@ -55,6 +55,8 @@ The following arguments are supported:
 * `no_wait` - (Optional) Skip waiting for `RUNNING` after creation. Defaults to `false`. Has no effect for REALTIME warehouses, which are created stopped.
 * `provider_config` - (Optional) Configure the provider for management through account provider. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
+
+For `REALTIME` warehouses, you can omit `enable_photon`, `enable_serverless_compute`, `min_num_clusters`, `max_num_clusters`, and `spot_instance_policy` from your configuration. If the API omits them during refresh, Terraform records `true` for both booleans, `1` for both cluster counts, and `COST_OPTIMIZED` for the spot policy. Existing configurations that specify these values also produce an empty plan for an unchanged warehouse.
 
 ## Attribute reference
 

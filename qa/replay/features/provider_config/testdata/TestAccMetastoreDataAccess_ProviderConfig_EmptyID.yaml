@@ -1,4 +1,4 @@
-# Source: catalog/metastore_data_access_provider_config_test.go#TestAccMetastoreDataAccess_ProviderConfig_EmptyID
+# Source: products/metastore_data_access/metastore_data_access_provider_config_test.go#TestAccMetastoreDataAccess_ProviderConfig_EmptyID
 # Generic provider_config validation; the resource is only a schema carrier.
 # Random names are fixed because replay has no shared server.
 # The original plan-only case fails in validation, before any apply or API call.

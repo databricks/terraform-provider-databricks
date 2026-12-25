@@ -10,7 +10,7 @@ To work with external tables, Unity Catalog introduces two new objects to access
 - [databricks_storage_credential](storage_credential.md) represent authentication methods to access cloud storage (e.g. an IAM role for Amazon S3 or a service principal for Azure Storage). Storage credentials are access-controlled to determine which users can use the credential.
 - `databricks_external_location` are objects that combine a cloud storage path with a Storage Credential that can be used to access the location.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example Usage
 
@@ -124,6 +124,19 @@ encryption_details {
 }
 ```
 
+To disable managed file events on an existing location, including one where the workspace enabled them by default, set `enable_file_events` explicitly:
+
+```hcl
+resource "databricks_external_location" "example" {
+  name               = "example"
+  url                = "s3://example-bucket/data"
+  credential_name    = "example-credential"
+  enable_file_events = false
+}
+```
+
+If file events are enabled, the plan shows an in-place update with `effective_enable_file_events` becoming known after apply. Databricks handles the teardown of managed queue resources asynchronously.
+
 ## Argument Reference
 
 The following arguments are required:
@@ -136,7 +149,7 @@ The following arguments are required:
 - `skip_validation` - (Optional) Suppress validation errors if any & force save the external location
 - `fallback` - (Optional) Indicates whether fallback mode is enabled for this external location. When fallback mode is enabled (disabled by default), the access to the location falls back to cluster credentials if UC credentials are not sufficient.
 - `read_only` - (Optional) Indicates whether the external location is read-only.
-- `enable_file_events` - (Optional) indicates if managed file events are enabled for this external location.  Requires `file_event_queue` block.
+- `enable_file_events` - (Optional) Indicates whether managed file events are enabled for this external location. When omitted, the workspace may enable them by default. Set it explicitly to `false` to disable them, including after refresh or import of a location where they were enabled by default. Disabling does not require a `file_event_queue` block. When enabling file events, provide the required `file_event_queue` configuration. See `effective_enable_file_events` for the actual server-side status.
 - `force_destroy` - (Optional) Destroy external location regardless of its dependents.
 - `force_update` - (Optional) Update external location regardless of its dependents.
 - `access_point` - (Optional) The ARN of the s3 access point to use with the external location (AWS).
@@ -179,6 +192,7 @@ In addition to all arguments above, the following attributes are exported:
 - `created_at` - Time at which this external location was created, in epoch milliseconds.
 - `created_by` -  Username of external location creator.
 - `credential_id` - Unique ID of the location's storage credential.
+- `effective_enable_file_events` - Whether file events are actually enabled, including when the workspace enabled them by default.
 - `updated_at` - Time at which external location this was last modified, in epoch milliseconds.
 - `updated_by` - Username of user who last modified the external location.
 

@@ -8,8 +8,8 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/settingsv2"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/notification_destination"
 	"github.com/databricks/terraform-provider-databricks/qa"
-	tf_settings "github.com/databricks/terraform-provider-databricks/settings"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -564,7 +564,7 @@ func TestWorkspaceSettingV2ExportWithZeroIntegerValue(t *testing.T) {
 }
 
 func TestNotificationDestinationImport(t *testing.T) {
-	d := tf_settings.ResourceNotificationDestination().ToResource().TestResourceData()
+	d := notification_destination.ResourceNotificationDestination().ToResource().TestResourceData()
 	d.SetId("test-notification")
 	d.Set("display_name", "Test Notification")
 	d.Set("destination_type", "EMAIL")
@@ -591,7 +591,7 @@ func TestNotificationDestinationImport(t *testing.T) {
 }
 
 func TestNotificationDestinationShouldOmitField(t *testing.T) {
-	d := tf_settings.ResourceNotificationDestination().ToResource().TestResourceData()
+	d := notification_destination.ResourceNotificationDestination().ToResource().TestResourceData()
 	d.SetId("test-notification")
 
 	// Test webhook configuration
@@ -611,7 +611,7 @@ func TestNotificationDestinationShouldOmitField(t *testing.T) {
 	d.Set("config", []map[string]any{config})
 
 	ic := importContextForTest()
-	schema := tf_settings.ResourceNotificationDestination().Schema
+	schema := notification_destination.ResourceNotificationDestination().Schema
 	r := &resource{
 		Attribute: "databricks_notification_destination",
 		Value:     "test-notification",
@@ -629,7 +629,7 @@ func TestNotificationDestinationShouldOmitField(t *testing.T) {
 
 func TestNotificationDestinationName(t *testing.T) {
 	ic := importContextForTest()
-	d := tf_settings.ResourceNotificationDestination().ToResource().TestResourceData()
+	d := notification_destination.ResourceNotificationDestination().ToResource().TestResourceData()
 
 	// Test with display name
 	d.SetId("abcdef1234567890")

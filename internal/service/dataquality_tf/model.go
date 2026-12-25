@@ -27,6 +27,7 @@ import (
 // Anomaly Detection Configurations.
 type AnomalyDetectionConfig struct {
 	// List of fully qualified table names to exclude from anomaly detection.
+	// Format: `catalog.schema.table_name`.
 	ExcludedTableFullNames types.List `tfsdk:"excluded_table_full_names"`
 	// Who to alert when anomaly detection finds unhealthy tables in this
 	// schema. Applicable to `schema` monitors only. This is the same schema
@@ -95,8 +96,8 @@ func (m AnomalyDetectionConfig) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AnomalyDetectionConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"excluded_table_full_names": reflect.TypeOf(types.String{}),
-		"notification_settings":     reflect.TypeOf(NotificationSettings{}),
+		"excluded_table_full_names": reflect.TypeFor[types.String](),
+		"notification_settings":     reflect.TypeFor[NotificationSettings](),
 	}
 }
 
@@ -292,7 +293,7 @@ func (m CancelRefreshResponse) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m CancelRefreshResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh{}),
+		"refresh": reflect.TypeFor[Refresh](),
 	}
 }
 
@@ -384,7 +385,7 @@ func (m CreateMonitorRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateMonitorRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor{}),
+		"monitor": reflect.TypeFor[Monitor](),
 	}
 }
 
@@ -496,7 +497,7 @@ func (m CreateRefreshRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateRefreshRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh{}),
+		"refresh": reflect.TypeFor[Refresh](),
 	}
 }
 
@@ -557,11 +558,10 @@ type CronSchedule struct {
 	//
 	// [examples]: https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html
 	QuartzCronExpression types.String `tfsdk:"quartz_cron_expression"`
-	// A Java timezone id. The schedule for a job will be resolved with respect
-	// to this timezone. See `Java TimeZone
-	// <http://docs.oracle.com/javase/7/docs/api/java/util/TimeZone.html>`_ for
-	// details. The timezone id (e.g., ``America/Los_Angeles``) in which to
-	// evaluate the quartz expression.
+	// The Java timezone ID in which the cron expression is evaluated. See [Java
+	// TimeZone] for the supported IDs.
+	//
+	// [Java TimeZone]: https://docs.oracle.com/javase/8/docs/api/java/util/TimeZone.html
 	TimezoneId types.String `tfsdk:"timezone_id"`
 }
 
@@ -616,25 +616,32 @@ func (m CronSchedule) Type(ctx context.Context) attr.Type {
 
 // Data Profiling Configurations.
 type DataProfilingConfig struct {
-	// Field for specifying the absolute path to a custom directory to store
-	// data-monitoring assets. Normally prepopulated to a default user location
-	// via UI and Python APIs.
+	// The absolute workspace path of the directory where the monitor's assets,
+	// such as the dashboard, are stored. The UI and the Python APIs normally
+	// prepopulate a default user location.
 	AssetsDir types.String `tfsdk:"assets_dir"`
-	// Baseline table name. Baseline data is used to compute drift from the data
-	// in the monitored `table_name`. The baseline table and the monitored table
-	// shall have the same schema.
+	// The fully qualified name of a baseline table. Format:
+	// `catalog.schema.table_name`. Drift metrics compare the monitored table
+	// against the baseline data, so the two tables must have the same schema.
 	BaselineTableName types.String `tfsdk:"baseline_table_name"`
-	// Custom metrics.
+	// Custom metrics to compute in addition to the built-in ones. See [custom
+	// metrics].
+	//
+	// [custom metrics]: https://docs.databricks.com/aws/en/data-governance/unity-catalog/data-quality-monitoring/data-profiling/custom-metrics
 	CustomMetrics types.List `tfsdk:"custom_metrics"`
-	// Id of dashboard that visualizes the computed metrics. This can be empty
-	// if the monitor is in PENDING state.
+	// The ID of the dashboard that visualizes the computed metrics. It is empty
+	// while the monitor is pending, when the dashboard was skipped with
+	// `skip_builtin_dashboard`, or when the caller is in a different workspace
+	// from the one where the monitor was created.
 	DashboardId types.String `tfsdk:"dashboard_id"`
 	// Table that stores drift metrics data. Format:
 	// `catalog.schema.table_name`.
 	DriftMetricsTableName types.String `tfsdk:"drift_metrics_table_name"`
 	// The warehouse for dashboard creation
 	EffectiveWarehouseId types.String `tfsdk:"effective_warehouse_id"`
-	// `Analysis Configuration` for monitoring inference log tables.
+	// Profiles an inference log table, which stores the requests and
+	// predictions of a model. Metrics are computed per time window and include
+	// model quality metrics.
 	InferenceLog types.Object `tfsdk:"inference_log"`
 	// The latest error message for a monitor failure.
 	LatestMonitorFailureMessage types.String `tfsdk:"latest_monitor_failure_message"`
@@ -643,16 +650,20 @@ type DataProfilingConfig struct {
 	// flexibility to take on negative values, which can indicate corrupted
 	// monitor_version numbers.
 	MonitorVersion types.Int64 `tfsdk:"monitor_version"`
-	// Unity Catalog table to monitor. Format: `catalog.schema.table_name`
+	// The fully qualified name of the monitored table. Format:
+	// `catalog.schema.table_name`.
 	MonitoredTableName types.String `tfsdk:"monitored_table_name"`
-	// Field for specifying notification settings.
+	// Who to notify about this monitor's refreshes. Only `on_failure` with
+	// `email_addresses` is supported here.
 	NotificationSettings types.Object `tfsdk:"notification_settings"`
-	// ID of the schema where output tables are created.
+	// The UUID of the Unity Catalog schema where the profile and drift metrics
+	// tables are created.
 	OutputSchemaId types.String `tfsdk:"output_schema_id"`
 	// Table that stores profile metrics data. Format:
 	// `catalog.schema.table_name`.
 	ProfileMetricsTableName types.String `tfsdk:"profile_metrics_table_name"`
-	// The cron schedule.
+	// The schedule on which the monitor refreshes its metrics. Refreshes can
+	// also be triggered on demand through the Refresh resource.
 	Schedule types.Object `tfsdk:"schedule"`
 	// Whether to skip creating a default dashboard summarizing data quality
 	// metrics.
@@ -660,19 +671,28 @@ type DataProfilingConfig struct {
 	// List of column expressions to slice data with for targeted analysis. The
 	// data is grouped by each expression independently, resulting in a separate
 	// slice for each predicate and its complements. For example
-	// `slicing_exprs=[“col_1”, “col_2 > 10”]` will generate the
-	// following slices: two slices for `col_2 > 10` (True and False), and one
-	// slice per unique value in `col1`. For high-cardinality columns, only the
-	// top 100 unique values by frequency will generate slices.
+	// `slicing_exprs=["col_1", "col_2 > 10"]` will generate the following
+	// slices: two slices for `col_2 > 10` (True and False), and one slice per
+	// unique value in `col_1`. For high-cardinality columns, only the top 100
+	// unique values by frequency will generate slices.
 	SlicingExprs types.List `tfsdk:"slicing_exprs"`
-	// `Analysis Configuration` for monitoring snapshot tables.
+	// Profiles the full contents of the table. Metrics are computed over all
+	// rows at each refresh.
 	Snapshot types.Object `tfsdk:"snapshot"`
-	// The data profiling monitor status.
+	// The status of the monitor. `DATA_PROFILING_STATUS_PENDING` means the
+	// monitor's assets are being created or updated.
+	// `DATA_PROFILING_STATUS_ACTIVE` means the monitor is ready and can be
+	// refreshed. `DATA_PROFILING_STATUS_FAILED` and
+	// `DATA_PROFILING_STATUS_ERROR` mean the monitor is not operational, and
+	// `latest_monitor_failure_message` describes the cause when one was
+	// recorded. `DATA_PROFILING_STATUS_DELETE_PENDING` means the monitor is
+	// being deleted.
 	Status types.String `tfsdk:"status"`
-	// `Analysis Configuration` for monitoring time series tables.
+	// Profiles a time series table. Metrics are computed per time window, as
+	// defined by `timestamp_column` and `granularities`.
 	TimeSeries types.Object `tfsdk:"time_series"`
-	// Optional argument to specify the warehouse for dashboard creation. If not
-	// specified, the first running warehouse will be used.
+	// The ID of the SQL warehouse used to create the dashboard. If not
+	// specified, the first running warehouse the caller can access is used.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -871,13 +891,13 @@ func (m DataProfilingConfig) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m DataProfilingConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_metrics":        reflect.TypeOf(DataProfilingCustomMetric{}),
-		"inference_log":         reflect.TypeOf(InferenceLogConfig{}),
-		"notification_settings": reflect.TypeOf(NotificationSettings{}),
-		"schedule":              reflect.TypeOf(CronSchedule{}),
-		"slicing_exprs":         reflect.TypeOf(types.String{}),
-		"snapshot":              reflect.TypeOf(SnapshotConfig{}),
-		"time_series":           reflect.TypeOf(TimeSeriesConfig{}),
+		"custom_metrics":        reflect.TypeFor[DataProfilingCustomMetric](),
+		"inference_log":         reflect.TypeFor[InferenceLogConfig](),
+		"notification_settings": reflect.TypeFor[NotificationSettings](),
+		"schedule":              reflect.TypeFor[CronSchedule](),
+		"slicing_exprs":         reflect.TypeFor[types.String](),
+		"snapshot":              reflect.TypeFor[SnapshotConfig](),
+		"time_series":           reflect.TypeFor[TimeSeriesConfig](),
 	}
 }
 
@@ -1128,14 +1148,20 @@ type DataProfilingCustomMetric struct {
 	// [create metric definition]: https://docs.databricks.com/en/lakehouse-monitoring/custom-metrics.html#create-definition
 	Definition types.String `tfsdk:"definition"`
 	// A list of column names in the input table the metric should be computed
-	// for. Can use ``":table"`` to indicate that the metric needs information
+	// for. Can use `":table"` to indicate that the metric needs information
 	// from multiple columns.
 	InputColumns types.List `tfsdk:"input_columns"`
 	// Name of the metric in the output tables.
 	Name types.String `tfsdk:"name"`
-	// The output type of the custom metric.
+	// Specifies the Spark SQL data type of the metric value, either as a plain
+	// type name or as a JSON-encoded StructField.
 	OutputDataType types.String `tfsdk:"output_data_type"`
 	// The type of the custom metric.
+	// `DATA_PROFILING_CUSTOM_METRIC_TYPE_AGGREGATE` metrics depend only on the
+	// columns of the input table, `DATA_PROFILING_CUSTOM_METRIC_TYPE_DERIVED`
+	// metrics depend only on previously computed aggregate metrics, and
+	// `DATA_PROFILING_CUSTOM_METRIC_TYPE_DRIFT` metrics depend on previously
+	// computed aggregate or derived metrics.
 	Type_ types.String `tfsdk:"type"`
 }
 
@@ -1164,7 +1190,7 @@ func (m DataProfilingCustomMetric) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m DataProfilingCustomMetric) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"input_columns": reflect.TypeOf(types.String{}),
+		"input_columns": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1507,15 +1533,18 @@ type InferenceLogConfig struct {
 	// List of granularities to use when aggregating data into time windows
 	// based on their timestamp.
 	Granularities types.List `tfsdk:"granularities"`
-	// Column for the label.
+	// Column containing the ground truth for the model's predictions.
 	LabelColumn types.String `tfsdk:"label_column"`
-	// Column for the model identifier.
+	// Column containing the ID of the model that produced each prediction. A
+	// slice is created automatically for each distinct model ID.
 	ModelIdColumn types.String `tfsdk:"model_id_column"`
-	// Column for the prediction.
+	// Column containing the model's predicted values.
 	PredictionColumn types.String `tfsdk:"prediction_column"`
-	// Problem type the model aims to solve.
+	// The type of problem the model solves. It determines which model quality
+	// metrics are computed.
 	ProblemType types.String `tfsdk:"problem_type"`
-	// Column for the timestamp.
+	// Column containing the timestamp of each inference request. Its type must
+	// be TIMESTAMP or convertible to a timestamp.
 	TimestampColumn types.String `tfsdk:"timestamp_column"`
 }
 
@@ -1545,7 +1574,7 @@ func (m InferenceLogConfig) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m InferenceLogConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1608,8 +1637,9 @@ func (m *InferenceLogConfig) SetGranularities(ctx context.Context, v []types.Str
 }
 
 type ListMonitorRequest struct {
+	// The maximum number of monitors to return in one page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Pagination token from a previous response, used to fetch the next page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -1661,8 +1691,9 @@ func (m ListMonitorRequest) Type(ctx context.Context) attr.Type {
 
 // Response for listing Monitors.
 type ListMonitorResponse struct {
+	// The monitors on this page.
 	Monitors types.List `tfsdk:"monitors"`
-
+	// Pagination token to pass as `page_token` to fetch the next page.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -1725,7 +1756,7 @@ func (m ListMonitorResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListMonitorResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitors": reflect.TypeOf(Monitor{}),
+		"monitors": reflect.TypeFor[Monitor](),
 	}
 }
 
@@ -1922,7 +1953,7 @@ func (m ListRefreshResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ListRefreshResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refreshes": reflect.TypeOf(Refresh{}),
+		"refreshes": reflect.TypeFor[Refresh](),
 	}
 }
 
@@ -1976,13 +2007,17 @@ func (m *ListRefreshResponse) SetRefreshes(ctx context.Context, v []Refresh) {
 	m.Refreshes = types.ListValueMust(t, vs)
 }
 
-// Monitor for the data quality of unity catalog entities such as schema or
-// table.
+// A data quality monitor on a Unity Catalog object. A `schema` monitor runs
+// anomaly detection on the tables in the schema and is configured through
+// `anomaly_detection_config`. A `table` monitor profiles a single table and is
+// configured through `data_profiling_config`.
 type Monitor struct {
-	// Anomaly Detection Configuration, applicable to `schema` object types.
+	// Anomaly detection settings. Required when `object_type` is `schema`. When
+	// reading a `table` monitor, this holds the settings of the parent schema's
+	// monitor if the schema has one.
 	AnomalyDetectionConfig types.Object `tfsdk:"anomaly_detection_config"`
-	// Data Profiling Configuration, applicable to `table` object types. Exactly
-	// one `Analysis Configuration` must be present.
+	// Data profiling settings. Required when `object_type` is `table`. Exactly
+	// one of `inference_log`, `time_series` or `snapshot` must be set.
 	DataProfilingConfig types.Object `tfsdk:"data_profiling_config"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -2062,8 +2097,8 @@ func (m Monitor) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Monitor) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"anomaly_detection_config": reflect.TypeOf(AnomalyDetectionConfig{}),
-		"data_profiling_config":    reflect.TypeOf(DataProfilingConfig{}),
+		"anomaly_detection_config": reflect.TypeFor[AnomalyDetectionConfig](),
+		"data_profiling_config":    reflect.TypeFor[DataProfilingConfig](),
 	}
 }
 
@@ -2157,7 +2192,8 @@ type NotificationDestination struct {
 	// `anomaly_detection_config`; rejected on table monitors.
 	DestinationUserIds types.List `tfsdk:"destination_user_ids"`
 	// The list of email addresses to send the notification to. A maximum of 5
-	// email addresses is supported.
+	// email addresses is supported. Only supported on table monitors, via
+	// `data_profiling_config`; rejected on schema monitors.
 	EmailAddresses types.List `tfsdk:"email_addresses"`
 }
 
@@ -2220,9 +2256,9 @@ func (m NotificationDestination) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m NotificationDestination) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"destination_ids":      reflect.TypeOf(types.String{}),
-		"destination_user_ids": reflect.TypeOf(types.Int64{}),
-		"email_addresses":      reflect.TypeOf(types.String{}),
+		"destination_ids":      reflect.TypeFor[types.String](),
+		"destination_user_ids": reflect.TypeFor[types.Int64](),
+		"email_addresses":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2336,7 +2372,9 @@ func (m *NotificationDestination) SetEmailAddresses(ctx context.Context, v []typ
 
 // Settings for sending notifications on the data quality monitoring.
 type NotificationSettings struct {
-	// Destinations to send notifications on failure/timeout.
+	// Recipients to notify when a refresh of the monitor fails or times out.
+	// Only supported on table monitors, via `data_profiling_config`, and only
+	// `email_addresses` is accepted there.
 	OnFailure types.Object `tfsdk:"on_failure"`
 	// Recipients to notify when anomaly detection finds unhealthy tables in the
 	// schema. Each recipient gets one notification per important unhealthy
@@ -2400,8 +2438,8 @@ func (m NotificationSettings) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m NotificationSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"on_failure":         reflect.TypeOf(NotificationDestination{}),
-		"on_unhealthy_table": reflect.TypeOf(NotificationDestination{}),
+		"on_failure":         reflect.TypeFor[NotificationDestination](),
+		"on_unhealthy_table": reflect.TypeFor[NotificationDestination](),
 	}
 }
 
@@ -2624,7 +2662,8 @@ type TimeSeriesConfig struct {
 	// List of granularities to use when aggregating data into time windows
 	// based on their timestamp.
 	Granularities types.List `tfsdk:"granularities"`
-	// Column for the timestamp.
+	// Column containing the timestamp of each row. Its type must be TIMESTAMP
+	// or convertible to a timestamp.
 	TimestampColumn types.String `tfsdk:"timestamp_column"`
 }
 
@@ -2650,7 +2689,7 @@ func (m TimeSeriesConfig) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m TimeSeriesConfig) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"granularities": reflect.TypeOf(types.String{}),
+		"granularities": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2705,7 +2744,8 @@ func (m *TimeSeriesConfig) SetGranularities(ctx context.Context, v []types.Strin
 }
 
 type UpdateMonitorRequest struct {
-	// The monitor to update.
+	// The new values for the monitor. Only the fields named in `update_mask`
+	// are applied.
 	Monitor types.Object `tfsdk:"monitor"`
 	// The UUID of the request object. It is `schema_id` for `schema`, and
 	// `table_id` for `table`.
@@ -2772,7 +2812,7 @@ func (m UpdateMonitorRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateMonitorRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"monitor": reflect.TypeOf(Monitor{}),
+		"monitor": reflect.TypeFor[Monitor](),
 	}
 }
 
@@ -2896,7 +2936,7 @@ func (m UpdateRefreshRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m UpdateRefreshRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"refresh": reflect.TypeOf(Refresh{}),
+		"refresh": reflect.TypeFor[Refresh](),
 	}
 }
 

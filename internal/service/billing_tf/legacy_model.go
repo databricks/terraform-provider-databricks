@@ -27,9 +27,14 @@ import (
 type ActionConfiguration_SdkV2 struct {
 	// Databricks action configuration ID.
 	ActionConfigurationId types.String `tfsdk:"action_configuration_id"`
-	// The type of the action.
+	// The action to take when the alert enters a triggered state.
+	// `EMAIL_NOTIFICATION` sends an email and `BLOCK_USAGE` blocks further
+	// usage. `BLOCK_USAGE` is only supported on Unity AI Gateway budgets, with
+	// `resource_type` set to `BUDGET_RESOURCE_TYPE_UNITY_AI_GATEWAY`.
 	ActionType types.String `tfsdk:"action_type"`
-	// Target for the action. For example, an email address.
+	// Target of the action. For `EMAIL_NOTIFICATION`, the email address that
+	// receives the alert, up to 256 characters. Must be omitted for
+	// `BLOCK_USAGE`.
 	Target types.String `tfsdk:"target"`
 }
 
@@ -84,7 +89,7 @@ func (m ActionConfiguration_SdkV2) Type(ctx context.Context) attr.Type {
 
 type AlertConfiguration_SdkV2 struct {
 	// Configured actions for this alert. These define what happens when an
-	// alert enters a triggered state.
+	// alert enters a triggered state. An alert can have up to 10 actions.
 	ActionConfigurations types.List `tfsdk:"action_configurations"`
 	// Databricks alert configuration ID.
 	AlertConfigurationId types.String `tfsdk:"alert_configuration_id"`
@@ -93,10 +98,13 @@ type AlertConfiguration_SdkV2 struct {
 	// `ALERT_CONFIGURATION_SCOPE_TYPE_PER_USER`); ignored for shared alerts.
 	PrincipalOverrides types.List `tfsdk:"principal_overrides"`
 	// The threshold for the budget alert to determine if it is in a triggered
-	// state. The number is evaluated based on `quantity_type`.
+	// state. The number is evaluated based on `quantity_type`. A decimal number
+	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold types.String `tfsdk:"quantity_threshold"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType types.String `tfsdk:"quantity_type"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.
@@ -210,8 +218,8 @@ func (m AlertConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m AlertConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_configurations": reflect.TypeOf(ActionConfiguration_SdkV2{}),
-		"principal_overrides":   reflect.TypeOf(PrincipalOverride_SdkV2{}),
+		"action_configurations": reflect.TypeFor[ActionConfiguration_SdkV2](),
+		"principal_overrides":   reflect.TypeFor[PrincipalOverride_SdkV2](),
 	}
 }
 
@@ -387,6 +395,10 @@ func (m AlertSpendStatus_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A budget tracks the spend of your account, or of the workspaces and custom
+// tags selected by its filter, against one or more alert thresholds. Spend is
+// measured in US dollars at list price. For an overview, see
+// https://docs.databricks.com/en/admin/account-settings/budgets.html.
 type BudgetConfiguration_SdkV2 struct {
 	// Databricks account ID.
 	AccountId types.String `tfsdk:"account_id"`
@@ -405,14 +417,16 @@ type BudgetConfiguration_SdkV2 struct {
 	AlertConfigurations types.List `tfsdk:"alert_configurations"`
 	// Databricks budget configuration ID.
 	BudgetConfigurationId types.String `tfsdk:"budget_configuration_id"`
-	// Creation time of this budget configuration.
+	// Creation time of this budget configuration, in milliseconds since the
+	// Unix epoch.
 	CreateTime types.Int64 `tfsdk:"create_time"`
 	// Human-readable name of budget configuration. Max Length: 128
 	DisplayName types.String `tfsdk:"display_name"`
 	// Configured filters for this budget. These are applied to your account's
 	// usage to limit the scope of what is considered for this budget. Leave
 	// empty to include all usage for this account. All provided filters must be
-	// matched for usage to be included.
+	// matched for usage to be included. The filter cannot be changed after the
+	// budget is created. To change it, delete the budget and create a new one.
 	Filter types.List `tfsdk:"filter"`
 	// Whether this budget tracks external pass-through spend (third-party costs
 	// billed through a Databricks product) in addition to internal Databricks
@@ -423,7 +437,8 @@ type BudgetConfiguration_SdkV2 struct {
 	// The resource scope for this budget. Determines whether the budget tracks
 	// all resources or a specific resource.
 	ResourceType types.String `tfsdk:"resource_type"`
-	// Update time of this budget configuration.
+	// Time of the most recent update to this budget configuration, in
+	// milliseconds since the Unix epoch.
 	UpdateTime types.Int64 `tfsdk:"update_time"`
 }
 
@@ -511,8 +526,8 @@ func (m BudgetConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m BudgetConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(AlertConfiguration_SdkV2{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter_SdkV2{}),
+		"alert_configurations": reflect.TypeFor[AlertConfiguration_SdkV2](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter_SdkV2](),
 	}
 }
 
@@ -605,6 +620,7 @@ func (m *BudgetConfiguration_SdkV2) GetFilter(ctx context.Context) (BudgetConfig
 func (m *BudgetConfiguration_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
@@ -694,8 +710,8 @@ func (m BudgetConfigurationFilter_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m BudgetConfigurationFilter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags":         reflect.TypeOf(BudgetConfigurationFilterTagClause_SdkV2{}),
-		"workspace_id": reflect.TypeOf(BudgetConfigurationFilterWorkspaceIdClause_SdkV2{}),
+		"tags":         reflect.TypeFor[BudgetConfigurationFilterTagClause_SdkV2](),
+		"workspace_id": reflect.TypeFor[BudgetConfigurationFilterWorkspaceIdClause_SdkV2](),
 	}
 }
 
@@ -774,12 +790,15 @@ func (m *BudgetConfigurationFilter_SdkV2) GetWorkspaceId(ctx context.Context) (B
 func (m *BudgetConfigurationFilter_SdkV2) SetWorkspaceId(ctx context.Context, v BudgetConfigurationFilterWorkspaceIdClause_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceId = types.ListValueMust(t, vs)
 }
 
 type BudgetConfigurationFilterClause_SdkV2 struct {
+	// How usage is compared with `values`. `IN` matches usage whose value is
+	// one of `values`.
 	Operator types.String `tfsdk:"operator"`
-
+	// Values to match. A clause can list up to 30 values.
 	Values types.List `tfsdk:"values"`
 }
 
@@ -817,7 +836,7 @@ func (m BudgetConfigurationFilterClause_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m BudgetConfigurationFilterClause_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.String{}),
+		"values": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -872,8 +891,11 @@ func (m *BudgetConfigurationFilterClause_SdkV2) SetValues(ctx context.Context, v
 }
 
 type BudgetConfigurationFilterTagClause_SdkV2 struct {
+	// The custom tag key to match, exactly as it appears in your usage data. A
+	// key can appear in at most one clause per operator.
 	Key types.String `tfsdk:"key"`
-
+	// The tag values to match for `key`. Usage is included when its value for
+	// `key` is one of the listed values.
 	Value types.List `tfsdk:"value"`
 }
 
@@ -917,7 +939,7 @@ func (m BudgetConfigurationFilterTagClause_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m BudgetConfigurationFilterTagClause_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(BudgetConfigurationFilterClause_SdkV2{}),
+		"value": reflect.TypeFor[BudgetConfigurationFilterClause_SdkV2](),
 	}
 }
 
@@ -968,12 +990,16 @@ func (m *BudgetConfigurationFilterTagClause_SdkV2) GetValue(ctx context.Context)
 func (m *BudgetConfigurationFilterTagClause_SdkV2) SetValue(ctx context.Context, v BudgetConfigurationFilterClause_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
 type BudgetConfigurationFilterWorkspaceIdClause_SdkV2 struct {
+	// How usage is compared with `values`. `IN` matches usage from any of the
+	// listed workspaces.
 	Operator types.String `tfsdk:"operator"`
-
+	// IDs of the workspaces whose usage is included. A clause can list up to 30
+	// workspaces, all of which must belong to this account.
 	Values types.List `tfsdk:"values"`
 }
 
@@ -1011,7 +1037,7 @@ func (m BudgetConfigurationFilterWorkspaceIdClause_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m BudgetConfigurationFilterWorkspaceIdClause_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"values": reflect.TypeOf(types.Int64{}),
+		"values": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -1065,7 +1091,10 @@ func (m *BudgetConfigurationFilterWorkspaceIdClause_SdkV2) SetValues(ctx context
 	m.Values = types.ListValueMust(t, vs)
 }
 
-// Contains the BudgetPolicy details.
+// A serverless usage policy is a set of tags that are applied to the serverless
+// usage of the workloads that use the policy. Each usage record in the billable
+// usage system table carries the policy ID and these tags, so that serverless
+// usage can be attributed to the policy.
 type BudgetPolicy_SdkV2 struct {
 	// List of workspaces that this budget policy will be exclusively bound to.
 	// An empty binding implies that this budget policy is open to any workspace
@@ -1156,8 +1185,8 @@ func (m BudgetPolicy_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m BudgetPolicy_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"binding_workspace_ids": reflect.TypeOf(types.Int64{}),
-		"custom_tags":           reflect.TypeOf(compute_tf.CustomPolicyTag_SdkV2{}),
+		"binding_workspace_ids": reflect.TypeFor[types.Int64](),
+		"custom_tags":           reflect.TypeFor[compute_tf.CustomPolicyTag_SdkV2](),
 	}
 }
 
@@ -1315,7 +1344,7 @@ func (m BudgetSpendStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m BudgetSpendStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_spend_statuses": reflect.TypeOf(AlertSpendStatus_SdkV2{}),
+		"alert_spend_statuses": reflect.TypeFor[AlertSpendStatus_SdkV2](),
 	}
 }
 
@@ -1372,13 +1401,14 @@ func (m *BudgetSpendStatus_SdkV2) SetAlertSpendStatuses(ctx context.Context, v [
 type CreateBillingUsageDashboardRequest_SdkV2 struct {
 	// Workspace level usage dashboard shows usage data for the specified
 	// workspace ID. Global level usage dashboard shows usage data for all
-	// workspaces in the account.
+	// workspaces in the account. The request fails if the type is not set.
 	DashboardType types.String `tfsdk:"dashboard_type"`
-	// The major version of the usage dashboard template to use. Defaults to
-	// VERSION_1.
+	// The major version of the usage dashboard template to import. Version 2
+	// adds cost forecasting and object-level cost drill-down.
 	MajorVersion types.String `tfsdk:"major_version"`
-	// The workspace ID of the workspace in which the usage dashboard is
-	// created.
+	// The ID of the workspace to import the usage dashboard into. The workspace
+	// must be running, belong to the account, and not be a disaster recovery
+	// secondary.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`
 }
 
@@ -1433,7 +1463,7 @@ func (m CreateBillingUsageDashboardRequest_SdkV2) Type(ctx context.Context) attr
 }
 
 type CreateBillingUsageDashboardResponse_SdkV2 struct {
-	// The unique id of the usage dashboard.
+	// The ID of the AI/BI dashboard that was created.
 	DashboardId types.String `tfsdk:"dashboard_id"`
 }
 
@@ -1480,6 +1510,10 @@ func (m CreateBillingUsageDashboardResponse_SdkV2) Type(ctx context.Context) att
 	}
 }
 
+// A budget tracks the spend of your account, or of the workspaces and custom
+// tags selected by its filter, against one or more alert thresholds. Spend is
+// measured in US dollars at list price. For an overview, see
+// https://docs.databricks.com/en/admin/account-settings/budgets.html.
 type CreateBudgetConfigurationBudget_SdkV2 struct {
 	// Databricks account ID.
 	AccountId types.String `tfsdk:"account_id"`
@@ -1501,7 +1535,8 @@ type CreateBudgetConfigurationBudget_SdkV2 struct {
 	// Configured filters for this budget. These are applied to your account's
 	// usage to limit the scope of what is considered for this budget. Leave
 	// empty to include all usage for this account. All provided filters must be
-	// matched for usage to be included.
+	// matched for usage to be included. The filter cannot be changed after the
+	// budget is created. To change it, delete the budget and create a new one.
 	Filter types.List `tfsdk:"filter"`
 	// Whether this budget tracks external pass-through spend (third-party costs
 	// billed through a Databricks product) in addition to internal Databricks
@@ -1595,8 +1630,8 @@ func (m CreateBudgetConfigurationBudget_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateBudgetConfigurationBudget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter_SdkV2{}),
+		"alert_configurations": reflect.TypeFor[CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter_SdkV2](),
 	}
 }
 
@@ -1683,13 +1718,19 @@ func (m *CreateBudgetConfigurationBudget_SdkV2) GetFilter(ctx context.Context) (
 func (m *CreateBudgetConfigurationBudget_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
 type CreateBudgetConfigurationBudgetActionConfigurations_SdkV2 struct {
-	// The type of the action.
+	// The action to take when the alert enters a triggered state.
+	// `EMAIL_NOTIFICATION` sends an email and `BLOCK_USAGE` blocks further
+	// usage. `BLOCK_USAGE` is only supported on Unity AI Gateway budgets, with
+	// `resource_type` set to `BUDGET_RESOURCE_TYPE_UNITY_AI_GATEWAY`.
 	ActionType types.String `tfsdk:"action_type"`
-	// Target for the action. For example, an email address.
+	// Target of the action. For `EMAIL_NOTIFICATION`, the email address that
+	// receives the alert, up to 256 characters. Must be omitted for
+	// `BLOCK_USAGE`.
 	Target types.String `tfsdk:"target"`
 }
 
@@ -1741,17 +1782,20 @@ func (m CreateBudgetConfigurationBudgetActionConfigurations_SdkV2) Type(ctx cont
 
 type CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2 struct {
 	// Configured actions for this alert. These define what happens when an
-	// alert enters a triggered state.
+	// alert enters a triggered state. An alert can have up to 10 actions.
 	ActionConfigurations types.List `tfsdk:"action_configurations"`
 	// Per-principal threshold overrides for this alert. Only applies to
 	// per-user alerts (`scope_type` =
 	// `ALERT_CONFIGURATION_SCOPE_TYPE_PER_USER`); ignored for shared alerts.
 	PrincipalOverrides types.List `tfsdk:"principal_overrides"`
 	// The threshold for the budget alert to determine if it is in a triggered
-	// state. The number is evaluated based on `quantity_type`.
+	// state. The number is evaluated based on `quantity_type`. A decimal number
+	// passed as a string, from 0 to 1,000,000,000.
 	QuantityThreshold types.String `tfsdk:"quantity_threshold"`
-	// The way to calculate cost for this budget alert. This is what
-	// `quantity_threshold` is measured in.
+	// The unit `quantity_threshold` is measured in. `LIST_PRICE_DOLLARS_USD`
+	// means US dollars, for budgets of any `pricing_basis`: the budget's
+	// `pricing_basis` determines whether spend is calculated at list or
+	// contract prices.
 	QuantityType types.String `tfsdk:"quantity_type"`
 	// How the alert threshold is evaluated. Determines whether spend is tracked
 	// in aggregate or per individual user.
@@ -1864,8 +1908,8 @@ func (m CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2) ApplySchemaCus
 // SDK values.
 func (m CreateBudgetConfigurationBudgetAlertConfigurations_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"action_configurations": reflect.TypeOf(CreateBudgetConfigurationBudgetActionConfigurations_SdkV2{}),
-		"principal_overrides":   reflect.TypeOf(PrincipalOverride_SdkV2{}),
+		"action_configurations": reflect.TypeFor[CreateBudgetConfigurationBudgetActionConfigurations_SdkV2](),
+		"principal_overrides":   reflect.TypeFor[PrincipalOverride_SdkV2](),
 	}
 }
 
@@ -2002,7 +2046,7 @@ func (m CreateBudgetConfigurationRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateBudgetConfigurationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(CreateBudgetConfigurationBudget_SdkV2{}),
+		"budget": reflect.TypeFor[CreateBudgetConfigurationBudget_SdkV2](),
 	}
 }
 
@@ -2051,6 +2095,7 @@ func (m *CreateBudgetConfigurationRequest_SdkV2) GetBudget(ctx context.Context) 
 func (m *CreateBudgetConfigurationRequest_SdkV2) SetBudget(ctx context.Context, v CreateBudgetConfigurationBudget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -2098,7 +2143,7 @@ func (m CreateBudgetConfigurationResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m CreateBudgetConfigurationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration_SdkV2{}),
+		"budget": reflect.TypeFor[BudgetConfiguration_SdkV2](),
 	}
 }
 
@@ -2147,14 +2192,15 @@ func (m *CreateBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context)
 func (m *CreateBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
 // A request to create a BudgetPolicy.
 type CreateBudgetPolicyRequest_SdkV2 struct {
-	// The policy to create. `policy_id` needs to be empty as it will be
-	// generated `policy_name` must be provided, custom_tags may need to be
-	// provided depending on the cloud provider. All other fields are optional.
+	// The policy to create. `policy_name` must be provided, and `custom_tags`
+	// may be required depending on the cloud provider. Leave `policy_id` empty
+	// because Databricks generates it. All other fields are optional.
 	Policy types.List `tfsdk:"policy"`
 	// A unique identifier for this request. Restricted to 36 ASCII characters.
 	// A random UUID is recommended. This request is only idempotent if a
@@ -2203,7 +2249,7 @@ func (m CreateBudgetPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateBudgetPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policy": reflect.TypeOf(BudgetPolicy_SdkV2{}),
+		"policy": reflect.TypeFor[BudgetPolicy_SdkV2](),
 	}
 }
 
@@ -2254,6 +2300,7 @@ func (m *CreateBudgetPolicyRequest_SdkV2) GetPolicy(ctx context.Context) (Budget
 func (m *CreateBudgetPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v BudgetPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -2367,7 +2414,7 @@ func (m CreateLogDeliveryConfigurationParams_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m CreateLogDeliveryConfigurationParams_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_ids_filter": reflect.TypeOf(types.Int64{}),
+		"workspace_ids_filter": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -2689,15 +2736,15 @@ func (m DownloadResponse_SdkV2) Type(ctx context.Context) attr.Type {
 // Structured representation of a filter to be applied to a list of policies.
 // All specified filters will be applied in conjunction.
 type Filter_SdkV2 struct {
-	// The policy creator user id to be filtered on. If unspecified, all
-	// policies will be returned.
+	// Deprecated: This field is ignored. Creator filtering will be removed in a
+	// future version.
 	CreatorUserId types.Int64 `tfsdk:"creator_user_id"`
 	// Deprecated: Do not use this field in new integrations. Creator filtering
 	// will be removed in a future version. The policy creator user name to be
 	// filtered on. If unspecified, all policies will be returned.
 	CreatorUserName types.String `tfsdk:"creator_user_name"`
-	// The partial name of policies to be filtered on. If unspecified, all
-	// policies will be returned.
+	// Only policies whose name contains this string are returned. Matching is
+	// case-insensitive. If unspecified, all policies are returned.
 	PolicyName types.String `tfsdk:"policy_name"`
 }
 
@@ -2753,10 +2800,11 @@ func (m Filter_SdkV2) Type(ctx context.Context) attr.Type {
 type GetBillingUsageDashboardRequest_SdkV2 struct {
 	// Workspace level usage dashboard shows usage data for the specified
 	// workspace ID. Global level usage dashboard shows usage data for all
-	// workspaces in the account.
+	// workspaces in the account. The request fails if the type is not set.
 	DashboardType types.String `tfsdk:"-"`
-	// The workspace ID of the workspace in which the usage dashboard is
-	// created.
+	// The ID of the workspace that contains the usage dashboard. If omitted,
+	// the most recently created dashboard of the given type across all
+	// workspaces in the account is returned.
 	WorkspaceId types.Int64 `tfsdk:"-"`
 }
 
@@ -2808,9 +2856,11 @@ func (m GetBillingUsageDashboardRequest_SdkV2) Type(ctx context.Context) attr.Ty
 }
 
 type GetBillingUsageDashboardResponse_SdkV2 struct {
-	// The unique id of the usage dashboard.
+	// The ID of the AI/BI dashboard. The ID is empty if no matching dashboard
+	// is found.
 	DashboardId types.String `tfsdk:"dashboard_id"`
-	// The URL of the usage dashboard.
+	// The URL of the dashboard in its workspace. The URL is empty if no
+	// matching dashboard is found.
 	DashboardUrl types.String `tfsdk:"dashboard_url"`
 }
 
@@ -2910,6 +2960,7 @@ func (m GetBudgetConfigurationRequest_SdkV2) Type(ctx context.Context) attr.Type
 }
 
 type GetBudgetConfigurationResponse_SdkV2 struct {
+	// The requested budget configuration.
 	Budget types.List `tfsdk:"budget"`
 }
 
@@ -2952,7 +3003,7 @@ func (m GetBudgetConfigurationResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetBudgetConfigurationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration_SdkV2{}),
+		"budget": reflect.TypeFor[BudgetConfiguration_SdkV2](),
 	}
 }
 
@@ -3001,6 +3052,7 @@ func (m *GetBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context) (B
 func (m *GetBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -3147,7 +3199,7 @@ func (m GetLogDeliveryConfigurationResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m GetLogDeliveryConfigurationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(LogDeliveryConfiguration_SdkV2{}),
+		"log_delivery_configuration": reflect.TypeFor[LogDeliveryConfiguration_SdkV2](),
 	}
 }
 
@@ -3196,6 +3248,7 @@ func (m *GetLogDeliveryConfigurationResponse_SdkV2) GetLogDeliveryConfiguration(
 func (m *GetLogDeliveryConfigurationResponse_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v LogDeliveryConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -3408,7 +3461,7 @@ func (m ListBudgetConfigurationsResponse_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListBudgetConfigurationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budgets": reflect.TypeOf(BudgetConfiguration_SdkV2{}),
+		"budgets": reflect.TypeFor[BudgetConfiguration_SdkV2](),
 	}
 }
 
@@ -3469,15 +3522,15 @@ type ListBudgetPoliciesRequest_SdkV2 struct {
 	// 100 budget policies will be returned. The maximum value is 1000; values
 	// above 1000 will be coerced to 1000.
 	PageSize types.Int64 `tfsdk:"-"`
-	// A page token, received from a previous `ListServerlessPolicies` call.
-	// Provide this to retrieve the subsequent page. If unspecified, the first
-	// page will be returned.
+	// A page token, received from a previous `ListBudgetPolicies` call. Provide
+	// this to retrieve the subsequent page. If unspecified, the first page will
+	// be returned.
 	//
-	// When paginating, all other parameters provided to
-	// `ListServerlessPoliciesRequest` must match the call that provided the
-	// page token.
+	// When paginating, all other parameters provided to `ListBudgetPolicies`
+	// must match the call that provided the page token.
 	PageToken types.String `tfsdk:"-"`
-	// The sort specification.
+	// How to sort the returned policies. If unspecified, policies are sorted by
+	// name in ascending order.
 	SortSpec types.List `tfsdk:"-"`
 }
 
@@ -3542,8 +3595,8 @@ func (m ListBudgetPoliciesRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ListBudgetPoliciesRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(Filter_SdkV2{}),
-		"sort_spec": reflect.TypeOf(SortSpec_SdkV2{}),
+		"filter_by": reflect.TypeFor[Filter_SdkV2](),
+		"sort_spec": reflect.TypeFor[SortSpec_SdkV2](),
 	}
 }
 
@@ -3600,6 +3653,7 @@ func (m *ListBudgetPoliciesRequest_SdkV2) GetFilterBy(ctx context.Context) (Filt
 func (m *ListBudgetPoliciesRequest_SdkV2) SetFilterBy(ctx context.Context, v Filter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FilterBy = types.ListValueMust(t, vs)
 }
 
@@ -3626,6 +3680,7 @@ func (m *ListBudgetPoliciesRequest_SdkV2) GetSortSpec(ctx context.Context) (Sort
 func (m *ListBudgetPoliciesRequest_SdkV2) SetSortSpec(ctx context.Context, v SortSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sort_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SortSpec = types.ListValueMust(t, vs)
 }
 
@@ -3701,7 +3756,7 @@ func (m ListBudgetPoliciesResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListBudgetPoliciesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"policies": reflect.TypeOf(BudgetPolicy_SdkV2{}),
+		"policies": reflect.TypeFor[BudgetPolicy_SdkV2](),
 	}
 }
 
@@ -3905,7 +3960,7 @@ func (m ListBudgetSpendStatusesResponse_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListBudgetSpendStatusesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget_spend_statuses": reflect.TypeOf(BudgetSpendStatus_SdkV2{}),
+		"budget_spend_statuses": reflect.TypeFor[BudgetSpendStatus_SdkV2](),
 	}
 }
 
@@ -4170,8 +4225,8 @@ func (m LogDeliveryConfiguration_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m LogDeliveryConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_status":  reflect.TypeOf(LogDeliveryStatus_SdkV2{}),
-		"workspace_ids_filter": reflect.TypeOf(types.Int64{}),
+		"log_delivery_status":  reflect.TypeFor[LogDeliveryStatus_SdkV2](),
+		"workspace_ids_filter": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -4248,6 +4303,7 @@ func (m *LogDeliveryConfiguration_SdkV2) GetLogDeliveryStatus(ctx context.Contex
 func (m *LogDeliveryConfiguration_SdkV2) SetLogDeliveryStatus(ctx context.Context, v LogDeliveryStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryStatus = types.ListValueMust(t, vs)
 }
 
@@ -4451,7 +4507,7 @@ func (m PrincipalOverride_SdkV2) Type(ctx context.Context) attr.Type {
 type SortSpec_SdkV2 struct {
 	// Whether to sort in descending order.
 	Descending types.Bool `tfsdk:"descending"`
-	// The filed to sort by
+	// The field to sort by. If unspecified, policies are sorted by name.
 	Field types.String `tfsdk:"field"`
 }
 
@@ -4501,6 +4557,10 @@ func (m SortSpec_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A budget tracks the spend of your account, or of the workspaces and custom
+// tags selected by its filter, against one or more alert thresholds. Spend is
+// measured in US dollars at list price. For an overview, see
+// https://docs.databricks.com/en/admin/account-settings/budgets.html.
 type UpdateBudgetConfigurationBudget_SdkV2 struct {
 	// Databricks account ID.
 	AccountId types.String `tfsdk:"account_id"`
@@ -4524,7 +4584,8 @@ type UpdateBudgetConfigurationBudget_SdkV2 struct {
 	// Configured filters for this budget. These are applied to your account's
 	// usage to limit the scope of what is considered for this budget. Leave
 	// empty to include all usage for this account. All provided filters must be
-	// matched for usage to be included.
+	// matched for usage to be included. The filter cannot be changed after the
+	// budget is created. To change it, delete the budget and create a new one.
 	Filter types.List `tfsdk:"filter"`
 	// Whether this budget tracks external pass-through spend (third-party costs
 	// billed through a Databricks product) in addition to internal Databricks
@@ -4619,8 +4680,8 @@ func (m UpdateBudgetConfigurationBudget_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateBudgetConfigurationBudget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert_configurations": reflect.TypeOf(AlertConfiguration_SdkV2{}),
-		"filter":               reflect.TypeOf(BudgetConfigurationFilter_SdkV2{}),
+		"alert_configurations": reflect.TypeFor[AlertConfiguration_SdkV2](),
+		"filter":               reflect.TypeFor[BudgetConfigurationFilter_SdkV2](),
 	}
 }
 
@@ -4709,12 +4770,14 @@ func (m *UpdateBudgetConfigurationBudget_SdkV2) GetFilter(ctx context.Context) (
 func (m *UpdateBudgetConfigurationBudget_SdkV2) SetFilter(ctx context.Context, v BudgetConfigurationFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Filter = types.ListValueMust(t, vs)
 }
 
 type UpdateBudgetConfigurationRequest_SdkV2 struct {
 	// The updated budget. This will overwrite the budget specified by the
-	// budget ID.
+	// budget ID. Alerts and actions are matched by ID: those omitted from the
+	// request are removed, and those without an ID are created.
 	Budget types.List `tfsdk:"budget"`
 	// The Databricks budget configuration ID.
 	BudgetId types.String `tfsdk:"-"`
@@ -4761,7 +4824,7 @@ func (m UpdateBudgetConfigurationRequest_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateBudgetConfigurationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(UpdateBudgetConfigurationBudget_SdkV2{}),
+		"budget": reflect.TypeFor[UpdateBudgetConfigurationBudget_SdkV2](),
 	}
 }
 
@@ -4812,6 +4875,7 @@ func (m *UpdateBudgetConfigurationRequest_SdkV2) GetBudget(ctx context.Context) 
 func (m *UpdateBudgetConfigurationRequest_SdkV2) SetBudget(ctx context.Context, v UpdateBudgetConfigurationBudget_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
@@ -4859,7 +4923,7 @@ func (m UpdateBudgetConfigurationResponse_SdkV2) ApplySchemaCustomizations(attrs
 // SDK values.
 func (m UpdateBudgetConfigurationResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"budget": reflect.TypeOf(BudgetConfiguration_SdkV2{}),
+		"budget": reflect.TypeFor[BudgetConfiguration_SdkV2](),
 	}
 }
 
@@ -4908,12 +4972,12 @@ func (m *UpdateBudgetConfigurationResponse_SdkV2) GetBudget(ctx context.Context)
 func (m *UpdateBudgetConfigurationResponse_SdkV2) SetBudget(ctx context.Context, v BudgetConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["budget"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Budget = types.ListValueMust(t, vs)
 }
 
 type UpdateBudgetPolicyRequest_SdkV2 struct {
-	// DEPRECATED. This is redundant field as LimitConfig is part of the
-	// BudgetPolicy
+	// Deprecated: This field is ignored.
 	LimitConfig types.List `tfsdk:"-"`
 	// The policy to update. `creator_user_id` cannot be specified in the
 	// request. All other fields must be specified even if not changed. The
@@ -4984,8 +5048,8 @@ func (m UpdateBudgetPolicyRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateBudgetPolicyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"limit_config": reflect.TypeOf(LimitConfig_SdkV2{}),
-		"policy":       reflect.TypeOf(BudgetPolicy_SdkV2{}),
+		"limit_config": reflect.TypeFor[LimitConfig_SdkV2](),
+		"policy":       reflect.TypeFor[BudgetPolicy_SdkV2](),
 	}
 }
 
@@ -5040,6 +5104,7 @@ func (m *UpdateBudgetPolicyRequest_SdkV2) GetLimitConfig(ctx context.Context) (L
 func (m *UpdateBudgetPolicyRequest_SdkV2) SetLimitConfig(ctx context.Context, v LimitConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["limit_config"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LimitConfig = types.ListValueMust(t, vs)
 }
 
@@ -5066,6 +5131,7 @@ func (m *UpdateBudgetPolicyRequest_SdkV2) GetPolicy(ctx context.Context) (Budget
 func (m *UpdateBudgetPolicyRequest_SdkV2) SetPolicy(ctx context.Context, v BudgetPolicy_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["policy"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Policy = types.ListValueMust(t, vs)
 }
 
@@ -5173,7 +5239,7 @@ func (m WrappedCreateLogDeliveryConfiguration_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m WrappedCreateLogDeliveryConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(CreateLogDeliveryConfigurationParams_SdkV2{}),
+		"log_delivery_configuration": reflect.TypeFor[CreateLogDeliveryConfigurationParams_SdkV2](),
 	}
 }
 
@@ -5222,6 +5288,7 @@ func (m *WrappedCreateLogDeliveryConfiguration_SdkV2) GetLogDeliveryConfiguratio
 func (m *WrappedCreateLogDeliveryConfiguration_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v CreateLogDeliveryConfigurationParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -5269,7 +5336,7 @@ func (m WrappedLogDeliveryConfiguration_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m WrappedLogDeliveryConfiguration_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configuration": reflect.TypeOf(LogDeliveryConfiguration_SdkV2{}),
+		"log_delivery_configuration": reflect.TypeFor[LogDeliveryConfiguration_SdkV2](),
 	}
 }
 
@@ -5318,6 +5385,7 @@ func (m *WrappedLogDeliveryConfiguration_SdkV2) GetLogDeliveryConfiguration(ctx 
 func (m *WrappedLogDeliveryConfiguration_SdkV2) SetLogDeliveryConfiguration(ctx context.Context, v LogDeliveryConfiguration_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["log_delivery_configuration"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LogDeliveryConfiguration = types.ListValueMust(t, vs)
 }
 
@@ -5388,7 +5456,7 @@ func (m WrappedLogDeliveryConfigurations_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m WrappedLogDeliveryConfigurations_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"log_delivery_configurations": reflect.TypeOf(LogDeliveryConfiguration_SdkV2{}),
+		"log_delivery_configurations": reflect.TypeFor[LogDeliveryConfiguration_SdkV2](),
 	}
 }
 

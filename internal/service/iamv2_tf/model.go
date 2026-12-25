@@ -17,6 +17,7 @@ import (
 	pluginfwcommon "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/common"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/tfschema"
 
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
@@ -72,7 +73,7 @@ func (m CreateDirectGroupMemberProxyRequest) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m CreateDirectGroupMemberProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_member": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_member": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -170,7 +171,7 @@ func (m CreateDirectGroupMemberRequest) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateDirectGroupMemberRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_member": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_member": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -269,7 +270,7 @@ func (m CreateGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -367,7 +368,7 @@ func (m CreateGroupRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -471,7 +472,7 @@ func (m CreateIdentityVisibilityFilterRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateIdentityVisibilityFilterRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"identity_visibility_filter": reflect.TypeOf(IdentityVisibilityFilter{}),
+		"identity_visibility_filter": reflect.TypeFor[IdentityVisibilityFilter](),
 	}
 }
 
@@ -572,7 +573,7 @@ func (m CreateServicePrincipalProxyRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreateServicePrincipalProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -670,7 +671,7 @@ func (m CreateServicePrincipalRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateServicePrincipalRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -769,7 +770,7 @@ func (m CreateUserProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateUserProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -867,7 +868,7 @@ func (m CreateUserRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateUserRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -961,7 +962,7 @@ func (m CreateWorkspaceAssignmentDetailProxyRequest) ApplySchemaCustomizations(a
 // SDK values.
 func (m CreateWorkspaceAssignmentDetailProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -1058,7 +1059,7 @@ func (m CreateWorkspaceAssignmentDetailRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m CreateWorkspaceAssignmentDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -1157,7 +1158,7 @@ func (m CreateWorkspaceAssignmentProxyRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m CreateWorkspaceAssignmentProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -1255,7 +1256,7 @@ func (m CreateWorkspaceAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateWorkspaceAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -1947,7 +1948,13 @@ func (m DeleteWorkspaceAssignmentRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A user, service principal, or group that's a direct member of a group.
+// A user, service principal, or group in your Databricks account that's a
+// direct member of a group. To address a membership, put its resource name in
+// the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/groups/{group_id}/direct-members/{principal_id}`
+// in account APIs, or `GET
+// /api/2.0/identity/groups/{group_id}/direct-members/{principal_id}` in
+// workspace APIs.
 type DirectGroupMember struct {
 	// The member's display name.
 	DisplayName types.String `tfsdk:"display_name"`
@@ -1955,7 +1962,9 @@ type DirectGroupMember struct {
 	ExternalId types.String `tfsdk:"external_id"`
 	// The Databricks ID of the group.
 	GroupId types.Int64 `tfsdk:"group_id"`
-	// Where the membership comes from.
+	// Where the membership comes from: added in Databricks (in the UI, through
+	// the API, or through SCIM provisioning), or synced from your IdP by
+	// automatic identity management.
 	MembershipSource types.String `tfsdk:"membership_source"`
 	// The resource name of the membership, in one of these formats: - Account
 	// APIs:
@@ -2093,7 +2102,10 @@ func (m ExactMatchRule) Type(ctx context.Context) attr.Type {
 // This resource is read-only. Getting an external group syncs its name and
 // parent groups from your IdP, and adds it to your account if it isn't already
 // there. If your account has group visibility filters, the group must match
-// them.
+// them. To address an external group, put its resource name in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/external-groups/{external_group_id}`
+// in account APIs, or `GET
+// /api/2.0/identity/external-groups/{external_group_id}` in workspace APIs.
 type ExternalGroup struct {
 	// The ID of the account that contains the group.
 	AccountId types.String `tfsdk:"account_id"`
@@ -2170,7 +2182,12 @@ func (m ExternalGroup) Type(ctx context.Context) attr.Type {
 // in your IdP. This resource is read-only and requires Microsoft Entra ID as
 // your IdP. Getting an external service principal syncs its details and group
 // memberships from your IdP, and adds it to your account if it isn't already
-// there.
+// there. To address an external service principal, put its resource name in the
+// URL: `GET
+// /api/2.0/identity/accounts/{account_id}/external-service-principals/{external_service_principal_id}`
+// in account APIs, or `GET
+// /api/2.0/identity/external-service-principals/{external_service_principal_id}`
+// in workspace APIs.
 type ExternalServicePrincipal struct {
 	// The ID of the account that contains the service principal.
 	AccountId types.String `tfsdk:"account_id"`
@@ -2257,7 +2274,11 @@ func (m ExternalServicePrincipal) Type(ctx context.Context) attr.Type {
 // A user from your identity provider (IdP), identified by their ID in your IdP.
 // This resource is read-only. Getting an external user syncs the user's details
 // and group memberships from your IdP, and adds the user to your account if
-// they aren't already there.
+// they aren't already there. To address an external user, put its resource name
+// in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/external-users/{external_user_id}` in
+// account APIs, or `GET /api/2.0/identity/external-users/{external_user_id}` in
+// workspace APIs.
 type ExternalUser struct {
 	// The ID of the account that contains the user.
 	AccountId types.String `tfsdk:"account_id"`
@@ -2324,7 +2345,7 @@ func (m ExternalUser) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ExternalUser) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_name": reflect.TypeOf(FullName{}),
+		"full_name": reflect.TypeFor[FullName](),
 	}
 }
 
@@ -2979,6 +3000,199 @@ func (m GetIdentityVisibilityFilterRequest) Type(ctx context.Context) attr.Type 
 	}
 }
 
+type GetMeProxyRequest struct {
+	// The Me resource name: me.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeProxyRequest) {
+}
+
+func (to *GetMeProxyRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeProxyRequest) {
+}
+
+func (m GetMeProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeProxyRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type GetMeRequest struct {
+	// The Me resource name: accounts/{account_id}/me.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeRequest) {
+}
+
+func (to *GetMeRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeRequest) {
+}
+
+func (m GetMeRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type GetMeTransitiveParentGroupProxyRequest struct {
+	// The parent group name: me/transitive-parent-groups/{group_id}.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeTransitiveParentGroupProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeTransitiveParentGroupProxyRequest) {
+}
+
+func (to *GetMeTransitiveParentGroupProxyRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeTransitiveParentGroupProxyRequest) {
+}
+
+func (m GetMeTransitiveParentGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeTransitiveParentGroupProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeTransitiveParentGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeTransitiveParentGroupProxyRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeTransitiveParentGroupProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeTransitiveParentGroupProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
+type GetMeTransitiveParentGroupRequest struct {
+	// The parent group name:
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id}.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *GetMeTransitiveParentGroupRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMeTransitiveParentGroupRequest) {
+}
+
+func (to *GetMeTransitiveParentGroupRequest) SyncFieldsDuringRead(ctx context.Context, from GetMeTransitiveParentGroupRequest) {
+}
+
+func (m GetMeTransitiveParentGroupRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in GetMeTransitiveParentGroupRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m GetMeTransitiveParentGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, GetMeTransitiveParentGroupRequest
+// only implements ToObjectValue() and Type().
+func (m GetMeTransitiveParentGroupRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name": m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m GetMeTransitiveParentGroupRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name": types.StringType,
+		},
+	}
+}
+
 type GetServicePrincipalProxyRequest struct {
 	// The resource name of the service principal, in the format
 	// `service-principals/{service_principal_id}`.
@@ -3534,15 +3748,23 @@ func (m GetWorkspaceIdentityDetailRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A group in your Databricks account.
+// A group in your Databricks account. To address a group, put its resource name
+// in the URL: `GET /api/2.0/identity/accounts/{account_id}/groups/{group_id}`
+// in account APIs, or `GET /api/2.0/identity/groups/{group_id}` in workspace
+// APIs.
 type Group struct {
 	// The ID of the account that contains the group.
 	AccountId types.String `tfsdk:"account_id"`
 	// The ID of the group in your identity provider (IdP).
 	ExternalId types.String `tfsdk:"external_id"`
-	// The Databricks ID of the group.
+	// The Databricks ID of the group. It is a numeric string that Databricks
+	// assigns when the group is created, and it is the `{group_id}` segment of
+	// `name`.
 	GroupId types.String `tfsdk:"group_id"`
-	// The name of the group.
+	// The display name of the group. It must be unique in the account, must not
+	// be blank, and must be shorter than 255 characters. Databricks trims
+	// surrounding whitespace. You can't use the name of a group that Databricks
+	// manages, such as `admins` or `users`.
 	GroupName types.String `tfsdk:"group_name"`
 	// The resource name of the group, in one of these formats: - Account APIs:
 	// `accounts/{account_id}/groups/{group_id}` - Workspace APIs:
@@ -3626,6 +3848,9 @@ func (m Group) Type(ctx context.Context) attr.Type {
 // You can only create group filters. Filters don't affect provisioning or
 // sign-in for users and service principals. You can't change a filter: to
 // change a rule, delete it and create a new one.
+//
+// To address a filter, put its resource name in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/identity-visibility-filters/{identity_visibility_filter_id}`.
 type IdentityVisibilityFilter struct {
 	// Matches a group by its ID in your IdP.
 	Exact types.Object `tfsdk:"exact"`
@@ -3707,6 +3932,7 @@ func (m IdentityVisibilityFilter) ApplySchemaCustomizations(attrs map[string]tfs
 	attrs["principal_type"] = attrs["principal_type"].SetRequired()
 	attrs["principal_type"] = attrs["principal_type"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["regex"] = attrs["regex"].SetOptional()
+	attrs["regex"] = attrs["regex"].(tfschema.SingleNestedAttributeBuilder).AddPlanModifier(objectplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -3720,9 +3946,9 @@ func (m IdentityVisibilityFilter) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m IdentityVisibilityFilter) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"exact":  reflect.TypeOf(ExactMatchRule{}),
-		"prefix": reflect.TypeOf(PrefixMatchRule{}),
-		"regex":  reflect.TypeOf(RegexMatchRule{}),
+		"exact":  reflect.TypeFor[ExactMatchRule](),
+		"prefix": reflect.TypeFor[PrefixMatchRule](),
+		"regex":  reflect.TypeFor[RegexMatchRule](),
 	}
 }
 
@@ -4015,7 +4241,7 @@ func (m ListDirectGroupMembersResponse) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListDirectGroupMembersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"direct_group_members": reflect.TypeOf(DirectGroupMember{}),
+		"direct_group_members": reflect.TypeFor[DirectGroupMember](),
 	}
 }
 
@@ -4269,7 +4495,7 @@ func (m ListGroupsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"groups": reflect.TypeOf(Group{}),
+		"groups": reflect.TypeFor[Group](),
 	}
 }
 
@@ -4449,7 +4675,7 @@ func (m ListIdentityVisibilityFiltersResponse) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m ListIdentityVisibilityFiltersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"identity_visibility_filters": reflect.TypeOf(IdentityVisibilityFilter{}),
+		"identity_visibility_filters": reflect.TypeFor[IdentityVisibilityFilter](),
 	}
 }
 
@@ -4501,6 +4727,248 @@ func (m *ListIdentityVisibilityFiltersResponse) SetIdentityVisibilityFilters(ctx
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["identity_visibility_filters"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.IdentityVisibilityFilters = types.ListValueMust(t, vs)
+}
+
+type ListMeTransitiveParentGroupsProxyRequest struct {
+	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
+	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Cursor from a prior page. Use it with the same parent and request context
+	// to continue the listing; the page size may change between requests.
+	PageToken types.String `tfsdk:"-"`
+	// The parent Me view: me.
+	Parent types.String `tfsdk:"-"`
+}
+
+func (to *ListMeTransitiveParentGroupsProxyRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListMeTransitiveParentGroupsProxyRequest) {
+}
+
+func (to *ListMeTransitiveParentGroupsProxyRequest) SyncFieldsDuringRead(ctx context.Context, from ListMeTransitiveParentGroupsProxyRequest) {
+}
+
+func (m ListMeTransitiveParentGroupsProxyRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["parent"] = attrs["parent"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListMeTransitiveParentGroupsProxyRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListMeTransitiveParentGroupsProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListMeTransitiveParentGroupsProxyRequest
+// only implements ToObjectValue() and Type().
+func (m ListMeTransitiveParentGroupsProxyRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+			"parent":     m.Parent,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListMeTransitiveParentGroupsProxyRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"parent":     types.StringType,
+		},
+	}
+}
+
+type ListMeTransitiveParentGroupsRequest struct {
+	// Omitted or zero defaults to 1,000. Values above 1,000 are clamped to
+	// 1,000. Negative values return an INVALID_PARAMETER_VALUE error.
+	PageSize types.Int64 `tfsdk:"-"`
+	// Cursor from a prior page. Use it with the same parent and request context
+	// to continue the listing; the page size may change between requests.
+	PageToken types.String `tfsdk:"-"`
+	// The parent Me view: accounts/{account_id}/me.
+	Parent types.String `tfsdk:"-"`
+}
+
+func (to *ListMeTransitiveParentGroupsRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListMeTransitiveParentGroupsRequest) {
+}
+
+func (to *ListMeTransitiveParentGroupsRequest) SyncFieldsDuringRead(ctx context.Context, from ListMeTransitiveParentGroupsRequest) {
+}
+
+func (m ListMeTransitiveParentGroupsRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["parent"] = attrs["parent"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListMeTransitiveParentGroupsRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListMeTransitiveParentGroupsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListMeTransitiveParentGroupsRequest
+// only implements ToObjectValue() and Type().
+func (m ListMeTransitiveParentGroupsRequest) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"page_size":  m.PageSize,
+			"page_token": m.PageToken,
+			"parent":     m.Parent,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListMeTransitiveParentGroupsRequest) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"parent":     types.StringType,
+		},
+	}
+}
+
+// Response to listing the principal's transitive parent groups.
+type ListMeTransitiveParentGroupsResponse struct {
+	// The direct and inherited parent groups visible in the current request
+	// context.
+	MeTransitiveParentGroups types.List `tfsdk:"me_transitive_parent_groups"`
+	// A token for the next page. Omitted when there are no more groups.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+}
+
+func (to *ListMeTransitiveParentGroupsResponse) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListMeTransitiveParentGroupsResponse) {
+	if !from.MeTransitiveParentGroups.IsNull() && !from.MeTransitiveParentGroups.IsUnknown() && to.MeTransitiveParentGroups.IsNull() && len(from.MeTransitiveParentGroups.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MeTransitiveParentGroups, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MeTransitiveParentGroups = from.MeTransitiveParentGroups
+	}
+	if !from.MeTransitiveParentGroups.IsNull() && !from.MeTransitiveParentGroups.IsUnknown() {
+		if toMeTransitiveParentGroups, ok := to.GetMeTransitiveParentGroups(ctx); ok {
+			if fromMeTransitiveParentGroups, ok := from.GetMeTransitiveParentGroups(ctx); ok {
+				// Recursively sync the fields of each MeTransitiveParentGroups element by position.
+				for i := range toMeTransitiveParentGroups {
+					if i < len(fromMeTransitiveParentGroups) {
+						toMeTransitiveParentGroups[i].SyncFieldsDuringCreateOrUpdate(ctx, fromMeTransitiveParentGroups[i])
+					}
+				}
+				to.SetMeTransitiveParentGroups(ctx, toMeTransitiveParentGroups)
+			}
+		}
+	}
+}
+
+func (to *ListMeTransitiveParentGroupsResponse) SyncFieldsDuringRead(ctx context.Context, from ListMeTransitiveParentGroupsResponse) {
+	if !from.MeTransitiveParentGroups.IsNull() && !from.MeTransitiveParentGroups.IsUnknown() && to.MeTransitiveParentGroups.IsNull() && len(from.MeTransitiveParentGroups.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for MeTransitiveParentGroups, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.MeTransitiveParentGroups = from.MeTransitiveParentGroups
+	}
+	if !from.MeTransitiveParentGroups.IsNull() && !from.MeTransitiveParentGroups.IsUnknown() {
+		if toMeTransitiveParentGroups, ok := to.GetMeTransitiveParentGroups(ctx); ok {
+			if fromMeTransitiveParentGroups, ok := from.GetMeTransitiveParentGroups(ctx); ok {
+				for i := range toMeTransitiveParentGroups {
+					if i < len(fromMeTransitiveParentGroups) {
+						toMeTransitiveParentGroups[i].SyncFieldsDuringRead(ctx, fromMeTransitiveParentGroups[i])
+					}
+				}
+				to.SetMeTransitiveParentGroups(ctx, toMeTransitiveParentGroups)
+			}
+		}
+	}
+}
+
+func (m ListMeTransitiveParentGroupsResponse) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["me_transitive_parent_groups"] = attrs["me_transitive_parent_groups"].SetOptional()
+	attrs["next_page_token"] = attrs["next_page_token"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in ListMeTransitiveParentGroupsResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m ListMeTransitiveParentGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"me_transitive_parent_groups": reflect.TypeFor[MeTransitiveParentGroup](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, ListMeTransitiveParentGroupsResponse
+// only implements ToObjectValue() and Type().
+func (m ListMeTransitiveParentGroupsResponse) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"me_transitive_parent_groups": m.MeTransitiveParentGroups,
+			"next_page_token":             m.NextPageToken,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m ListMeTransitiveParentGroupsResponse) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"me_transitive_parent_groups": basetypes.ListType{
+				ElemType: MeTransitiveParentGroup{}.Type(ctx),
+			},
+			"next_page_token": types.StringType,
+		},
+	}
+}
+
+// GetMeTransitiveParentGroups returns the value of the MeTransitiveParentGroups field in ListMeTransitiveParentGroupsResponse as
+// a slice of MeTransitiveParentGroup values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *ListMeTransitiveParentGroupsResponse) GetMeTransitiveParentGroups(ctx context.Context) ([]MeTransitiveParentGroup, bool) {
+	if m.MeTransitiveParentGroups.IsNull() || m.MeTransitiveParentGroups.IsUnknown() {
+		return nil, false
+	}
+	var v []MeTransitiveParentGroup
+	d := m.MeTransitiveParentGroups.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMeTransitiveParentGroups sets the value of the MeTransitiveParentGroups field in ListMeTransitiveParentGroupsResponse.
+func (m *ListMeTransitiveParentGroupsResponse) SetMeTransitiveParentGroups(ctx context.Context, v []MeTransitiveParentGroup) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["me_transitive_parent_groups"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.MeTransitiveParentGroups = types.ListValueMust(t, vs)
 }
 
 type ListServicePrincipalsProxyRequest struct {
@@ -4703,7 +5171,7 @@ func (m ListServicePrincipalsResponse) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListServicePrincipalsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principals": reflect.TypeOf(ServicePrincipal{}),
+		"service_principals": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -4944,7 +5412,7 @@ func (m ListTransitiveParentGroupsResponse) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m ListTransitiveParentGroupsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"transitive_parent_groups": reflect.TypeOf(TransitiveParentGroup{}),
+		"transitive_parent_groups": reflect.TypeFor[TransitiveParentGroup](),
 	}
 }
 
@@ -5198,7 +5666,7 @@ func (m ListUsersResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m ListUsersResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"users": reflect.TypeOf(User{}),
+		"users": reflect.TypeFor[User](),
 	}
 }
 
@@ -5441,7 +5909,7 @@ func (m ListWorkspaceAssignmentDetailsResponse) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m ListWorkspaceAssignmentDetailsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_details": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_details": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -5683,7 +6151,7 @@ func (m ListWorkspaceAssignmentsResponse) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListWorkspaceAssignmentsResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignments": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignments": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -5735,6 +6203,334 @@ func (m *ListWorkspaceAssignmentsResponse) SetWorkspaceAssignments(ctx context.C
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_assignments"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceAssignments = types.ListValueMust(t, vs)
+}
+
+// This API allows retrieving information about the current user, service
+// principal, or group whose permissions are being used to make the request.
+type Me struct {
+	// The user's given and family names joined with a space, when available.
+	// This field is absent for groups and service principals.
+	DisplayName types.String `tfsdk:"display_name"`
+	// The principal is a group.
+	Group types.Object `tfsdk:"group"`
+	// Identity attributes for a user or service principal, with each key mapped
+	// to a list of strings. Includes allowed predefined and custom attributes
+	// with stored values. Unset attributes are omitted; groups have an empty
+	// map. Country uses an ISO 3166-1 alpha-2 code, and manager contains the
+	// IdP-provided value without user resolution.
+	IdentityAttributes types.Map `tfsdk:"identity_attributes"`
+	// The Me resource name, in the format accounts/{account_id}/me on an
+	// account host or me on a workspace host.
+	Name types.String `tfsdk:"name"`
+	// The principal is a service principal.
+	ServicePrincipal types.Object `tfsdk:"service_principal"`
+	// The principal is a user.
+	User types.Object `tfsdk:"user"`
+}
+
+func (to *Me) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Me) {
+	if !from.Group.IsNull() && !from.Group.IsUnknown() {
+		if toGroup, ok := to.GetGroup(ctx); ok {
+			if fromGroup, ok := from.GetGroup(ctx); ok {
+				// Recursively sync the fields of Group
+				toGroup.SyncFieldsDuringCreateOrUpdate(ctx, fromGroup)
+				to.SetGroup(ctx, toGroup)
+			}
+		}
+	}
+	if !from.IdentityAttributes.IsNull() && !from.IdentityAttributes.IsUnknown() && to.IdentityAttributes.IsNull() && len(from.IdentityAttributes.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for IdentityAttributes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.IdentityAttributes = from.IdentityAttributes
+	}
+	if !from.ServicePrincipal.IsNull() && !from.ServicePrincipal.IsUnknown() {
+		if toServicePrincipal, ok := to.GetServicePrincipal(ctx); ok {
+			if fromServicePrincipal, ok := from.GetServicePrincipal(ctx); ok {
+				// Recursively sync the fields of ServicePrincipal
+				toServicePrincipal.SyncFieldsDuringCreateOrUpdate(ctx, fromServicePrincipal)
+				to.SetServicePrincipal(ctx, toServicePrincipal)
+			}
+		}
+	}
+	if !from.User.IsNull() && !from.User.IsUnknown() {
+		if toUser, ok := to.GetUser(ctx); ok {
+			if fromUser, ok := from.GetUser(ctx); ok {
+				// Recursively sync the fields of User
+				toUser.SyncFieldsDuringCreateOrUpdate(ctx, fromUser)
+				to.SetUser(ctx, toUser)
+			}
+		}
+	}
+}
+
+func (to *Me) SyncFieldsDuringRead(ctx context.Context, from Me) {
+	if !from.Group.IsNull() && !from.Group.IsUnknown() {
+		if toGroup, ok := to.GetGroup(ctx); ok {
+			if fromGroup, ok := from.GetGroup(ctx); ok {
+				toGroup.SyncFieldsDuringRead(ctx, fromGroup)
+				to.SetGroup(ctx, toGroup)
+			}
+		}
+	}
+	if !from.IdentityAttributes.IsNull() && !from.IdentityAttributes.IsUnknown() && to.IdentityAttributes.IsNull() && len(from.IdentityAttributes.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for IdentityAttributes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.IdentityAttributes = from.IdentityAttributes
+	}
+	if !from.ServicePrincipal.IsNull() && !from.ServicePrincipal.IsUnknown() {
+		if toServicePrincipal, ok := to.GetServicePrincipal(ctx); ok {
+			if fromServicePrincipal, ok := from.GetServicePrincipal(ctx); ok {
+				toServicePrincipal.SyncFieldsDuringRead(ctx, fromServicePrincipal)
+				to.SetServicePrincipal(ctx, toServicePrincipal)
+			}
+		}
+	}
+	if !from.User.IsNull() && !from.User.IsUnknown() {
+		if toUser, ok := to.GetUser(ctx); ok {
+			if fromUser, ok := from.GetUser(ctx); ok {
+				toUser.SyncFieldsDuringRead(ctx, fromUser)
+				to.SetUser(ctx, toUser)
+			}
+		}
+	}
+}
+
+func (m Me) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["display_name"] = attrs["display_name"].SetComputed()
+	attrs["group"] = attrs["group"].SetComputed()
+	attrs["identity_attributes"] = attrs["identity_attributes"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
+	attrs["service_principal"] = attrs["service_principal"].SetComputed()
+	attrs["user"] = attrs["user"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in Me.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m Me) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"group":               reflect.TypeFor[Group](),
+		"identity_attributes": reflect.TypeFor[types.Object](),
+		"service_principal":   reflect.TypeFor[ServicePrincipal](),
+		"user":                reflect.TypeFor[User](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, Me
+// only implements ToObjectValue() and Type().
+func (m Me) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"display_name":        m.DisplayName,
+			"group":               m.Group,
+			"identity_attributes": m.IdentityAttributes,
+			"name":                m.Name,
+			"service_principal":   m.ServicePrincipal,
+			"user":                m.User,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m Me) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"display_name": types.StringType,
+			"group":        Group{}.Type(ctx),
+			"identity_attributes": basetypes.MapType{
+				ElemType: basetypes.ListType{
+					ElemType: jsontypes.NormalizedType{},
+				},
+			},
+			"name":              types.StringType,
+			"service_principal": ServicePrincipal{}.Type(ctx),
+			"user":              User{}.Type(ctx),
+		},
+	}
+}
+
+// GetGroup returns the value of the Group field in Me as
+// a Group value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Me) GetGroup(ctx context.Context) (Group, bool) {
+	var e Group
+	if m.Group.IsNull() || m.Group.IsUnknown() {
+		return e, false
+	}
+	var v Group
+	d := m.Group.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetGroup sets the value of the Group field in Me.
+func (m *Me) SetGroup(ctx context.Context, v Group) {
+	vs := v.ToObjectValue(ctx)
+	m.Group = vs
+}
+
+// GetIdentityAttributes returns the value of the IdentityAttributes field in Me as
+// a map of string to types.Object values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Me) GetIdentityAttributes(ctx context.Context) (map[string]types.Object, bool) {
+	if m.IdentityAttributes.IsNull() || m.IdentityAttributes.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.Object
+	d := m.IdentityAttributes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetIdentityAttributes sets the value of the IdentityAttributes field in Me.
+func (m *Me) SetIdentityAttributes(ctx context.Context, v map[string]types.Object) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["identity_attributes"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.IdentityAttributes = types.MapValueMust(t, vs)
+}
+
+// GetServicePrincipal returns the value of the ServicePrincipal field in Me as
+// a ServicePrincipal value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Me) GetServicePrincipal(ctx context.Context) (ServicePrincipal, bool) {
+	var e ServicePrincipal
+	if m.ServicePrincipal.IsNull() || m.ServicePrincipal.IsUnknown() {
+		return e, false
+	}
+	var v ServicePrincipal
+	d := m.ServicePrincipal.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetServicePrincipal sets the value of the ServicePrincipal field in Me.
+func (m *Me) SetServicePrincipal(ctx context.Context, v ServicePrincipal) {
+	vs := v.ToObjectValue(ctx)
+	m.ServicePrincipal = vs
+}
+
+// GetUser returns the value of the User field in Me as
+// a User value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Me) GetUser(ctx context.Context) (User, bool) {
+	var e User
+	if m.User.IsNull() || m.User.IsUnknown() {
+		return e, false
+	}
+	var v User
+	d := m.User.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetUser sets the value of the User field in Me.
+func (m *Me) SetUser(ctx context.Context, v User) {
+	vs := v.ToObjectValue(ctx)
+	m.User = vs
+}
+
+// A direct or inherited parent group of the principal in the current request
+// context.
+type MeTransitiveParentGroup struct {
+	// The account ID of the parent group.
+	AccountId types.String `tfsdk:"account_id"`
+	// The external ID of the parent group in the customer's identity provider,
+	// if present.
+	ExternalId types.String `tfsdk:"external_id"`
+	// The internal ID of the parent group.
+	GroupId types.String `tfsdk:"group_id"`
+	// The name of the parent group.
+	GroupName types.String `tfsdk:"group_name"`
+	// The parent group resource name, in the format
+	// accounts/{account_id}/me/transitive-parent-groups/{group_id} on an
+	// account host or me/transitive-parent-groups/{group_id} on a workspace
+	// host.
+	Name types.String `tfsdk:"name"`
+}
+
+func (to *MeTransitiveParentGroup) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MeTransitiveParentGroup) {
+}
+
+func (to *MeTransitiveParentGroup) SyncFieldsDuringRead(ctx context.Context, from MeTransitiveParentGroup) {
+}
+
+func (m MeTransitiveParentGroup) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["account_id"] = attrs["account_id"].SetComputed()
+	attrs["external_id"] = attrs["external_id"].SetComputed()
+	attrs["group_id"] = attrs["group_id"].SetComputed()
+	attrs["group_name"] = attrs["group_name"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in MeTransitiveParentGroup.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m MeTransitiveParentGroup) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, MeTransitiveParentGroup
+// only implements ToObjectValue() and Type().
+func (m MeTransitiveParentGroup) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"account_id":  m.AccountId,
+			"external_id": m.ExternalId,
+			"group_id":    m.GroupId,
+			"group_name":  m.GroupName,
+			"name":        m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m MeTransitiveParentGroup) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"account_id":  types.StringType,
+			"external_id": types.StringType,
+			"group_id":    types.StringType,
+			"group_name":  types.StringType,
+			"name":        types.StringType,
+		},
+	}
 }
 
 // A rule that matches groups whose display name starts with a prefix. Matching
@@ -5806,6 +6602,7 @@ func (to *RegexMatchRule) SyncFieldsDuringRead(ctx context.Context, from RegexMa
 
 func (m RegexMatchRule) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["display_name_regex"] = attrs["display_name_regex"].SetRequired()
+	attrs["display_name_regex"] = attrs["display_name_regex"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 
 	return attrs
 }
@@ -5984,7 +6781,7 @@ func (m ResolveGroupResponse) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResolveGroupResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6178,7 +6975,7 @@ func (m ResolveServicePrincipalResponse) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m ResolveServicePrincipalResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -6370,7 +7167,7 @@ func (m ResolveUserResponse) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m ResolveUserResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -6419,7 +7216,12 @@ func (m *ResolveUserResponse) SetUser(ctx context.Context, v User) {
 	m.User = vs
 }
 
-// A service principal in your Databricks account.
+// A service principal in your Databricks account. To address a service
+// principal, put its resource name in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/service-principals/{service_principal_id}`
+// in account APIs, or `GET
+// /api/2.0/identity/service-principals/{service_principal_id}` in workspace
+// APIs.
 type ServicePrincipal struct {
 	// The ID of the account that contains the service principal.
 	AccountId types.String `tfsdk:"account_id"`
@@ -6514,8 +7316,13 @@ func (m ServicePrincipal) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// A group that a principal belongs to, either directly or through another
-// group.
+// A group in your Databricks account that a principal belongs to, either
+// directly or through another group. To list a principal's parent groups, put
+// the principal's resource name in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/principals/{principal_id}/transitive-parent-groups`
+// in account APIs, or `GET
+// /api/2.0/identity/principals/{principal_id}/transitive-parent-groups` in
+// workspace APIs.
 type TransitiveParentGroup struct {
 	// The ID of the account that contains the group.
 	AccountId types.String `tfsdk:"account_id"`
@@ -6635,7 +7442,7 @@ func (m UpdateGroupProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m UpdateGroupProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6740,7 +7547,7 @@ func (m UpdateGroupRequest) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m UpdateGroupRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"group": reflect.TypeOf(Group{}),
+		"group": reflect.TypeFor[Group](),
 	}
 }
 
@@ -6847,7 +7654,7 @@ func (m UpdateServicePrincipalProxyRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m UpdateServicePrincipalProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -6954,7 +7761,7 @@ func (m UpdateServicePrincipalRequest) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateServicePrincipalRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"service_principal": reflect.TypeOf(ServicePrincipal{}),
+		"service_principal": reflect.TypeFor[ServicePrincipal](),
 	}
 }
 
@@ -7060,7 +7867,7 @@ func (m UpdateUserProxyRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateUserProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -7166,7 +7973,7 @@ func (m UpdateUserRequest) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m UpdateUserRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"user": reflect.TypeOf(User{}),
+		"user": reflect.TypeFor[User](),
 	}
 }
 
@@ -7268,7 +8075,7 @@ func (m UpdateWorkspaceAssignmentDetailProxyRequest) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateWorkspaceAssignmentDetailProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -7375,7 +8182,7 @@ func (m UpdateWorkspaceAssignmentDetailRequest) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m UpdateWorkspaceAssignmentDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment_detail": reflect.TypeOf(WorkspaceAssignmentDetail{}),
+		"workspace_assignment_detail": reflect.TypeFor[WorkspaceAssignmentDetail](),
 	}
 }
 
@@ -7482,7 +8289,7 @@ func (m UpdateWorkspaceAssignmentProxyRequest) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m UpdateWorkspaceAssignmentProxyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -7587,7 +8394,7 @@ func (m UpdateWorkspaceAssignmentRequest) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateWorkspaceAssignmentRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_assignment": reflect.TypeOf(WorkspaceAssignment{}),
+		"workspace_assignment": reflect.TypeFor[WorkspaceAssignment](),
 	}
 }
 
@@ -7692,7 +8499,7 @@ func (m UpdateWorkspaceIdentityDetailRequest) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m UpdateWorkspaceIdentityDetailRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_identity_detail": reflect.TypeOf(WorkspaceIdentityDetail{}),
+		"workspace_identity_detail": reflect.TypeFor[WorkspaceIdentityDetail](),
 	}
 }
 
@@ -7745,7 +8552,9 @@ func (m *UpdateWorkspaceIdentityDetailRequest) SetWorkspaceIdentityDetail(ctx co
 	m.WorkspaceIdentityDetail = vs
 }
 
-// A user in your Databricks account.
+// A user in your Databricks account. To address a user, put its resource name
+// in the URL: `GET /api/2.0/identity/accounts/{account_id}/users/{user_id}` in
+// account APIs, or `GET /api/2.0/identity/users/{user_id}` in workspace APIs.
 type User struct {
 	// The ID of the account that contains the user.
 	AccountId types.String `tfsdk:"account_id"`
@@ -7819,7 +8628,7 @@ func (m User) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuild
 // SDK values.
 func (m User) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"full_name": reflect.TypeOf(UserFullName{}),
+		"full_name": reflect.TypeFor[UserFullName](),
 	}
 }
 
@@ -7938,6 +8747,7 @@ func (m UserFullName) Type(ctx context.Context) attr.Type {
 
 // The details of a principal's access to a workspace.
 type WorkspaceAccessDetail struct {
+	// Whether access is direct or inherited through a group.
 	AccessType types.String `tfsdk:"access_type"`
 	// The account ID parent of the workspace where the principal has access.
 	AccountId types.String `tfsdk:"account_id"`
@@ -7950,7 +8760,7 @@ type WorkspaceAccessDetail struct {
 	Permissions types.List `tfsdk:"permissions"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The activity status of the principal in the workspace. Not applicable for
 	// groups at the moment.
@@ -7999,7 +8809,7 @@ func (m WorkspaceAccessDetail) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m WorkspaceAccessDetail) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permissions": reflect.TypeOf(types.String{}),
+		"permissions": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8080,6 +8890,11 @@ func (m *WorkspaceAccessDetail) SetPermissions(ctx context.Context, v []types.St
 // includes the entitlements the principal gets through its groups. An
 // assignment must grant at least one entitlement. To remove a principal's
 // direct access, delete the assignment.
+//
+// To address an assignment, put its resource name in the URL: `GET
+// /api/2.0/identity/accounts/{account_id}/workspaces/{workspace_id}/workspace-assignments/{principal_id}`
+// in account APIs, or `GET
+// /api/2.0/identity/workspace-assignments/{principal_id}` in workspace APIs.
 type WorkspaceAssignment struct {
 	// The ID of the account that contains the workspace.
 	AccountId types.String `tfsdk:"account_id"`
@@ -8164,8 +8979,8 @@ func (m WorkspaceAssignment) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m WorkspaceAssignment) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_entitlements": reflect.TypeOf(types.String{}),
-		"entitlements":           reflect.TypeOf(types.String{}),
+		"effective_entitlements": reflect.TypeFor[types.String](),
+		"entitlements":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8297,7 +9112,7 @@ type WorkspaceAssignmentDetail struct {
 	Entitlements types.Set `tfsdk:"entitlements"`
 	// The internal ID of the principal (user/sp/group) in Databricks.
 	PrincipalId types.Int64 `tfsdk:"principal_id"`
-
+	// Whether the principal is a user, service principal, or group.
 	PrincipalType types.String `tfsdk:"principal_type"`
 	// The workspace ID where the principal is assigned.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`
@@ -8353,8 +9168,8 @@ func (m WorkspaceAssignmentDetail) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m WorkspaceAssignmentDetail) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_entitlements": reflect.TypeOf(types.String{}),
-		"entitlements":           reflect.TypeOf(types.String{}),
+		"effective_entitlements": reflect.TypeFor[types.String](),
+		"entitlements":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8446,7 +9261,9 @@ func (m *WorkspaceAssignmentDetail) SetEntitlements(ctx context.Context, v []typ
 
 // A user, service principal, or group's status in a workspace, and whether it
 // has access to the workspace directly or through a group. Update it to
-// activate or deactivate a user or service principal in the workspace.
+// activate or deactivate a user or service principal in the workspace. To
+// address it, put its resource name in the URL: `GET
+// /api/2.0/identity/principals/{principal_id}/workspace-identity-detail`.
 type WorkspaceIdentityDetail struct {
 	// Whether the principal is assigned to the workspace directly or has access
 	// through a group.

@@ -80,5 +80,4 @@ runs:
       shell: bash
       run: |
         echo "GOPROXY=file://$(go env GOMODCACHE)/cache/download" >> $GITHUB_ENV
-        echo "GONOSUMCHECK=*" >> $GITHUB_ENV
         echo "GONOSUMDB=*" >> $GITHUB_ENV

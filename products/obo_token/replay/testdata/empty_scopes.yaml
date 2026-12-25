@@ -1,0 +1,29 @@
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud: AWS
+  workspace_id: "12345"
+steps:
+  - name: reject_empty_scopes
+    config: |
+      resource "databricks_obo_token" "this" {
+        application_id = "11111111-1111-4111-8111-000000000001"
+        scopes         = []
+      }
+    expect_error: 'scopes must contain at least one scope'
+    calls: []
+  - name: reject_empty_variable
+    config: |
+      variable "allowed_scopes" {
+        type    = set(string)
+        default = []
+      }
+
+      resource "databricks_obo_token" "this" {
+        application_id = "11111111-1111-4111-8111-000000000001"
+        scopes         = var.allowed_scopes
+      }
+    expect_error: 'scopes must contain at least one scope'
+    calls: []
+destroy:
+  calls: []

@@ -26,7 +26,9 @@ resource "databricks_workspace_iam_group_v2" "this" {
 ## Arguments
 The following arguments are supported:
 * `external_id` (string, optional) - The ID of the group in your identity provider (IdP)
-* `group_name` (string, optional) - The name of the group
+* `group_name` (string, optional) - The display name of the group. It must be unique in the account, must not be blank, and must be
+  shorter than 255 characters. Databricks trims surrounding whitespace. You can't use the name of a
+  group that Databricks manages, such as `admins` or `users`
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -35,7 +37,8 @@ The following arguments are supported:
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
 * `account_id` (string) - The ID of the account that contains the group
-* `group_id` (string) - The Databricks ID of the group
+* `group_id` (string) - The Databricks ID of the group. It is a numeric string that Databricks assigns when the group
+  is created, and it is the `{group_id}` segment of `name`
 * `name` (string) - The resource name of the group, in one of these formats:
   - Account APIs: `accounts/{account_id}/groups/{group_id}`
   - Workspace APIs: `groups/{group_id}`
@@ -54,4 +57,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_workspace_iam_group_v2.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_workspace_iam_group_v2.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_workspace_iam_group_v2" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

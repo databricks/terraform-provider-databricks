@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/databricks/terraform-provider-databricks/storage"
+	"github.com/databricks/terraform-provider-databricks/products/dbfs_file"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/zclconf/go-cty/cty"
@@ -110,7 +110,7 @@ func generateMountBody(ic *importContext, body *hclwrite.Body, r *resource) erro
 }
 
 func importDbfsFile(ic *importContext, r *resource) error {
-	dbfsAPI := storage.NewDbfsAPI(ic.Context, ic.Client)
+	dbfsAPI := dbfs_file.NewDbfsAPI(ic.Context, ic.Client)
 	content, err := dbfsAPI.Read(r.ID)
 	if err != nil {
 		return err

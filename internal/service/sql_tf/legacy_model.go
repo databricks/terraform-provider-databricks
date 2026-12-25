@@ -82,44 +82,57 @@ func (m AccessControl_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type Alert_SdkV2 struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.List `tfsdk:"condition"`
 	// The timestamp indicating when the alert was created.
 	CreateTime types.String `tfsdk:"create_time"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
 	// UUID identifying the alert.
 	Id types.String `tfsdk:"id"`
-	// The workspace state of the alert. Used for tracking trashed status.
+	// Lifecycle state of the alert: `ACTIVE`, or `TRASHED` after it has been
+	// moved to the trash.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// The workspace path of the folder containing the alert.
+	// Workspace path of the folder containing the alert. Defaults to the
+	// creator's home folder when omitted on create. It cannot be changed after
+	// creation.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
-	// Current state of the alert's trigger status. This field is set to UNKNOWN
-	// if the alert has not yet been evaluated or ran into an error during the
-	// last evaluation.
+	// Current state of the alert's trigger status: `TRIGGERED` if the condition
+	// was met on the last evaluation, `OK` if it was not, and `UNKNOWN` if the
+	// alert has not yet been evaluated or ran into an error during the last
+	// evaluation.
 	State types.String `tfsdk:"state"`
 	// Timestamp when the alert was last triggered, if the alert has been
 	// triggered before.
@@ -181,7 +194,7 @@ func (m Alert_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Alert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition_SdkV2{}),
+		"condition": reflect.TypeFor[AlertCondition_SdkV2](),
 	}
 }
 
@@ -258,18 +271,25 @@ func (m *Alert_SdkV2) GetCondition(ctx context.Context) (AlertCondition_SdkV2, b
 func (m *Alert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
 type AlertCondition_SdkV2 struct {
-	// Alert state if result is empty.
+	// State the alert takes when the query returns no rows. Defaults to
+	// `UNKNOWN` when not set.
 	EmptyResultState types.String `tfsdk:"empty_result_state"`
-	// Operator used for comparison in alert evaluation.
+	// Comparison operator applied between the operand column value and the
+	// threshold. The alert is triggered when the comparison is true. `IS_NULL`
+	// triggers when the column value is null; a threshold must still be
+	// supplied but its value is ignored.
 	Op types.String `tfsdk:"op"`
-	// Name of the column from the query result to use for comparison in alert
-	// evaluation.
+	// Left-hand side of the comparison. Through this API it must be a `column`
+	// naming a column of the query result; the value in the first row of that
+	// column is compared against the threshold.
 	Operand types.List `tfsdk:"operand"`
-	// Threshold value used for comparison in alert evaluation.
+	// Right-hand side of the comparison. Through this API it must be a fixed
+	// `value` whose type matches the operand column.
 	Threshold types.List `tfsdk:"threshold"`
 }
 
@@ -333,8 +353,8 @@ func (m AlertCondition_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AlertCondition_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operand":   reflect.TypeOf(AlertConditionOperand_SdkV2{}),
-		"threshold": reflect.TypeOf(AlertConditionThreshold_SdkV2{}),
+		"operand":   reflect.TypeFor[AlertConditionOperand_SdkV2](),
+		"threshold": reflect.TypeFor[AlertConditionThreshold_SdkV2](),
 	}
 }
 
@@ -391,6 +411,7 @@ func (m *AlertCondition_SdkV2) GetOperand(ctx context.Context) (AlertConditionOp
 func (m *AlertCondition_SdkV2) SetOperand(ctx context.Context, v AlertConditionOperand_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operand"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Operand = types.ListValueMust(t, vs)
 }
 
@@ -417,10 +438,12 @@ func (m *AlertCondition_SdkV2) GetThreshold(ctx context.Context) (AlertCondition
 func (m *AlertCondition_SdkV2) SetThreshold(ctx context.Context, v AlertConditionThreshold_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["threshold"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Threshold = types.ListValueMust(t, vs)
 }
 
 type AlertConditionOperand_SdkV2 struct {
+	// A column of the query result. Used for the `operand` of a condition.
 	Column types.List `tfsdk:"column"`
 }
 
@@ -463,7 +486,7 @@ func (m AlertConditionOperand_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AlertConditionOperand_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column": reflect.TypeOf(AlertOperandColumn_SdkV2{}),
+		"column": reflect.TypeFor[AlertOperandColumn_SdkV2](),
 	}
 }
 
@@ -512,10 +535,12 @@ func (m *AlertConditionOperand_SdkV2) GetColumn(ctx context.Context) (AlertOpera
 func (m *AlertConditionOperand_SdkV2) SetColumn(ctx context.Context, v AlertOperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Column = types.ListValueMust(t, vs)
 }
 
 type AlertConditionThreshold_SdkV2 struct {
+	// A fixed value. Used for the `threshold` of a condition.
 	Value types.List `tfsdk:"value"`
 }
 
@@ -558,7 +583,7 @@ func (m AlertConditionThreshold_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AlertConditionThreshold_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"value": reflect.TypeOf(AlertOperandValue_SdkV2{}),
+		"value": reflect.TypeFor[AlertOperandValue_SdkV2](),
 	}
 }
 
@@ -607,10 +632,12 @@ func (m *AlertConditionThreshold_SdkV2) GetValue(ctx context.Context) (AlertOper
 func (m *AlertConditionThreshold_SdkV2) SetValue(ctx context.Context, v AlertOperandValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
 type AlertOperandColumn_SdkV2 struct {
+	// Name of the column in the query result.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -658,10 +685,11 @@ func (m AlertOperandColumn_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type AlertOperandValue_SdkV2 struct {
+	// Boolean threshold, for boolean columns.
 	BoolValue types.Bool `tfsdk:"bool_value"`
-
+	// Numeric threshold, for numeric columns.
 	DoubleValue types.Float64 `tfsdk:"double_value"`
-
+	// String threshold, for string or timestamp columns.
 	StringValue types.String `tfsdk:"string_value"`
 }
 
@@ -908,8 +936,8 @@ func (m AlertQuery_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m AlertQuery_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(QueryOptions_SdkV2{}),
-		"tags":    reflect.TypeOf(types.String{}),
+		"options": reflect.TypeFor[QueryOptions_SdkV2](),
+		"tags":    reflect.TypeFor[types.String](),
 	}
 }
 
@@ -984,6 +1012,7 @@ func (m *AlertQuery_SdkV2) GetOptions(ctx context.Context) (QueryOptions_SdkV2, 
 func (m *AlertQuery_SdkV2) SetOptions(ctx context.Context, v QueryOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1288,11 +1317,11 @@ func (m AlertV2_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m AlertV2_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_run_as": reflect.TypeOf(AlertV2RunAs_SdkV2{}),
-		"evaluation":       reflect.TypeOf(AlertV2Evaluation_SdkV2{}),
-		"parameters":       reflect.TypeOf(AlertStatementParameter_SdkV2{}),
-		"run_as":           reflect.TypeOf(AlertV2RunAs_SdkV2{}),
-		"schedule":         reflect.TypeOf(CronSchedule_SdkV2{}),
+		"effective_run_as": reflect.TypeFor[AlertV2RunAs_SdkV2](),
+		"evaluation":       reflect.TypeFor[AlertV2Evaluation_SdkV2](),
+		"parameters":       reflect.TypeFor[AlertStatementParameter_SdkV2](),
+		"run_as":           reflect.TypeFor[AlertV2RunAs_SdkV2](),
+		"schedule":         reflect.TypeFor[CronSchedule_SdkV2](),
 	}
 }
 
@@ -1383,6 +1412,7 @@ func (m *AlertV2_SdkV2) GetEffectiveRunAs(ctx context.Context) (AlertV2RunAs_Sdk
 func (m *AlertV2_SdkV2) SetEffectiveRunAs(ctx context.Context, v AlertV2RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["effective_run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EffectiveRunAs = types.ListValueMust(t, vs)
 }
 
@@ -1409,6 +1439,7 @@ func (m *AlertV2_SdkV2) GetEvaluation(ctx context.Context) (AlertV2Evaluation_Sd
 func (m *AlertV2_SdkV2) SetEvaluation(ctx context.Context, v AlertV2Evaluation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["evaluation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Evaluation = types.ListValueMust(t, vs)
 }
 
@@ -1461,6 +1492,7 @@ func (m *AlertV2_SdkV2) GetRunAs(ctx context.Context) (AlertV2RunAs_SdkV2, bool)
 func (m *AlertV2_SdkV2) SetRunAs(ctx context.Context, v AlertV2RunAs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["run_as"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RunAs = types.ListValueMust(t, vs)
 }
 
@@ -1487,6 +1519,7 @@ func (m *AlertV2_SdkV2) GetSchedule(ctx context.Context) (CronSchedule_SdkV2, bo
 func (m *AlertV2_SdkV2) SetSchedule(ctx context.Context, v CronSchedule_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schedule"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schedule = types.ListValueMust(t, vs)
 }
 
@@ -1595,9 +1628,9 @@ func (m AlertV2Evaluation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AlertV2Evaluation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"notification": reflect.TypeOf(AlertV2Notification_SdkV2{}),
-		"source":       reflect.TypeOf(AlertV2OperandColumn_SdkV2{}),
-		"threshold":    reflect.TypeOf(AlertV2Operand_SdkV2{}),
+		"notification": reflect.TypeFor[AlertV2Notification_SdkV2](),
+		"source":       reflect.TypeFor[AlertV2OperandColumn_SdkV2](),
+		"threshold":    reflect.TypeFor[AlertV2Operand_SdkV2](),
 	}
 }
 
@@ -1662,6 +1695,7 @@ func (m *AlertV2Evaluation_SdkV2) GetNotification(ctx context.Context) (AlertV2N
 func (m *AlertV2Evaluation_SdkV2) SetNotification(ctx context.Context, v AlertV2Notification_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["notification"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Notification = types.ListValueMust(t, vs)
 }
 
@@ -1688,6 +1722,7 @@ func (m *AlertV2Evaluation_SdkV2) GetSource(ctx context.Context) (AlertV2Operand
 func (m *AlertV2Evaluation_SdkV2) SetSource(ctx context.Context, v AlertV2OperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Source = types.ListValueMust(t, vs)
 }
 
@@ -1714,6 +1749,7 @@ func (m *AlertV2Evaluation_SdkV2) GetThreshold(ctx context.Context) (AlertV2Oper
 func (m *AlertV2Evaluation_SdkV2) SetThreshold(ctx context.Context, v AlertV2Operand_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["threshold"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Threshold = types.ListValueMust(t, vs)
 }
 
@@ -1782,7 +1818,7 @@ func (m AlertV2Notification_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m AlertV2Notification_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"subscriptions": reflect.TypeOf(AlertV2Subscription_SdkV2{}),
+		"subscriptions": reflect.TypeFor[AlertV2Subscription_SdkV2](),
 	}
 }
 
@@ -1905,8 +1941,8 @@ func (m AlertV2Operand_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AlertV2Operand_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"column": reflect.TypeOf(AlertV2OperandColumn_SdkV2{}),
-		"value":  reflect.TypeOf(AlertV2OperandValue_SdkV2{}),
+		"column": reflect.TypeFor[AlertV2OperandColumn_SdkV2](),
+		"value":  reflect.TypeFor[AlertV2OperandValue_SdkV2](),
 	}
 }
 
@@ -1959,6 +1995,7 @@ func (m *AlertV2Operand_SdkV2) GetColumn(ctx context.Context) (AlertV2OperandCol
 func (m *AlertV2Operand_SdkV2) SetColumn(ctx context.Context, v AlertV2OperandColumn_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["column"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Column = types.ListValueMust(t, vs)
 }
 
@@ -1985,6 +2022,7 @@ func (m *AlertV2Operand_SdkV2) GetValue(ctx context.Context) (AlertV2OperandValu
 func (m *AlertV2Operand_SdkV2) SetValue(ctx context.Context, v AlertV2OperandValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Value = types.ListValueMust(t, vs)
 }
 
@@ -2332,8 +2370,12 @@ func (m CancelExecutionRequest_SdkV2) Type(ctx context.Context) attr.Type {
 // Configures the channel name and DBSQL version of the warehouse.
 // CHANNEL_NAME_CUSTOM should be chosen only when `dbsql_version` is specified.
 type Channel_SdkV2 struct {
+	// Databricks SQL version to pin to. Set it if and only if name is
+	// CHANNEL_NAME_CUSTOM.
 	DbsqlVersion types.String `tfsdk:"dbsql_version"`
-
+	// Channel to follow. CHANNEL_NAME_CURRENT is the default, and
+	// CHANNEL_NAME_PREVIEW carries the upcoming Databricks SQL release for
+	// testing.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -2669,7 +2711,7 @@ func (m CreateAlert_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m CreateAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions_SdkV2{}),
+		"options": reflect.TypeFor[AlertOptions_SdkV2](),
 	}
 }
 
@@ -2726,10 +2768,13 @@ func (m *CreateAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2,
 func (m *CreateAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
 type CreateAlertRequest_SdkV2 struct {
+	// The alert to create. A display name, a `query_id`, and a `condition` are
+	// required.
 	Alert types.List `tfsdk:"alert"`
 	// If true, automatically resolve alert display name conflicts. Otherwise,
 	// fail the request if the alert's display name conflicts with an existing
@@ -2777,7 +2822,7 @@ func (m CreateAlertRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateAlertRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(CreateAlertRequestAlert_SdkV2{}),
+		"alert": reflect.TypeFor[CreateAlertRequestAlert_SdkV2](),
 	}
 }
 
@@ -2828,34 +2873,46 @@ func (m *CreateAlertRequest_SdkV2) GetAlert(ctx context.Context) (CreateAlertReq
 func (m *CreateAlertRequest_SdkV2) SetAlert(ctx context.Context, v CreateAlertRequestAlert_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type CreateAlertRequestAlert_SdkV2 struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.List `tfsdk:"condition"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
-	// The workspace path of the folder containing the alert.
+	// Workspace path of the folder containing the alert. Defaults to the
+	// creator's home folder when omitted on create. It cannot be changed after
+	// creation.
 	ParentPath types.String `tfsdk:"parent_path"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
 }
 
@@ -2905,7 +2962,7 @@ func (m CreateAlertRequestAlert_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateAlertRequestAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition_SdkV2{}),
+		"condition": reflect.TypeFor[AlertCondition_SdkV2](),
 	}
 }
 
@@ -2968,6 +3025,7 @@ func (m *CreateAlertRequestAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *CreateAlertRequestAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -3014,7 +3072,7 @@ func (m CreateAlertV2Request_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateAlertV2Request_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(AlertV2_SdkV2{}),
+		"alert": reflect.TypeFor[AlertV2_SdkV2](),
 	}
 }
 
@@ -3063,6 +3121,7 @@ func (m *CreateAlertV2Request_SdkV2) GetAlert(ctx context.Context) (AlertV2_SdkV
 func (m *CreateAlertV2Request_SdkV2) SetAlert(ctx context.Context, v AlertV2_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
@@ -3115,7 +3174,7 @@ func (m CreateDefaultWarehouseOverrideRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m CreateDefaultWarehouseOverrideRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_override": reflect.TypeOf(DefaultWarehouseOverride_SdkV2{}),
+		"default_warehouse_override": reflect.TypeFor[DefaultWarehouseOverride_SdkV2](),
 	}
 }
 
@@ -3166,6 +3225,7 @@ func (m *CreateDefaultWarehouseOverrideRequest_SdkV2) GetDefaultWarehouseOverrid
 func (m *CreateDefaultWarehouseOverrideRequest_SdkV2) SetDefaultWarehouseOverride(ctx context.Context, v DefaultWarehouseOverride_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_warehouse_override"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWarehouseOverride = types.ListValueMust(t, vs)
 }
 
@@ -3218,7 +3278,7 @@ func (m CreateQueryRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateQueryRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(CreateQueryRequestQuery_SdkV2{}),
+		"query": reflect.TypeFor[CreateQueryRequestQuery_SdkV2](),
 	}
 }
 
@@ -3269,6 +3329,7 @@ func (m *CreateQueryRequest_SdkV2) GetQuery(ctx context.Context) (CreateQueryReq
 func (m *CreateQueryRequest_SdkV2) SetQuery(ctx context.Context, v CreateQueryRequestQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -3387,8 +3448,8 @@ func (m CreateQueryRequestQuery_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateQueryRequestQuery_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter_SdkV2{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter_SdkV2](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3604,7 +3665,7 @@ func (m CreateVisualizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateVisualizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"visualization": reflect.TypeOf(CreateVisualizationRequestVisualization_SdkV2{}),
+		"visualization": reflect.TypeFor[CreateVisualizationRequestVisualization_SdkV2](),
 	}
 }
 
@@ -3653,6 +3714,7 @@ func (m *CreateVisualizationRequest_SdkV2) GetVisualization(ctx context.Context)
 func (m *CreateVisualizationRequest_SdkV2) SetVisualization(ctx context.Context, v CreateVisualizationRequestVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -3733,11 +3795,13 @@ type CreateWarehouseRequest_SdkV2 struct {
 	// The amount of time in minutes that a SQL warehouse must be idle (i.e., no
 	// RUNNING queries) before it is automatically stopped.
 	//
-	// Supported values: - Must be == 0 or >= 10 mins - 0 indicates no autostop.
+	// Supported values: - Must be == 0 or >= 1 min for serverless warehouses. -
+	// Must be == 0 or >= 10 mins for classic and pro warehouses. - 0 indicates
+	// no autostop.
 	//
 	// Defaults to 120 mins
 	AutoStopMins types.Int64 `tfsdk:"auto_stop_mins"`
-	// Channel Details
+	// Channel that determines which Databricks SQL version the warehouse runs.
 	Channel types.List `tfsdk:"channel"`
 	// Size of the clusters allocated for this warehouse. Increasing the size of
 	// a spark cluster allows you to run larger queries on it. If you want to
@@ -3746,9 +3810,10 @@ type CreateWarehouseRequest_SdkV2 struct {
 	// Supported values: - 2X-Small - X-Small - Small - Medium - Large - X-Large
 	// - 2X-Large - 3X-Large - 4X-Large - 5X-Large
 	ClusterSize types.String `tfsdk:"cluster_size"`
-	// warehouse creator name
+	// Name of the user who created the warehouse. Set by the server and ignored
+	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -3759,10 +3824,10 @@ type CreateWarehouseRequest_SdkV2 struct {
 	EnableServerlessCompute types.Bool `tfsdk:"enable_serverless_compute"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -3781,9 +3846,9 @@ type CreateWarehouseRequest_SdkV2 struct {
 	//
 	// Defaults to 1
 	MinNumClusters types.Int64 `tfsdk:"min_num_clusters"`
-	// Logical name for the cluster.
+	// Logical name for the warehouse.
 	//
-	// Supported values: - Must be unique within an org. - Must be less than 100
+	// Supported values: - Must be unique within an org. - Must be 1 to 100
 	// characters.
 	Name types.String `tfsdk:"name"`
 	// Cluster size multiplier for Reyden warehouses. Scales the effective
@@ -3795,18 +3860,24 @@ type CreateWarehouseRequest_SdkV2 struct {
 	// to 1.0. - Values above the configured maximum are capped at that maximum.
 	// - When absent, the warehouse is treated as having a multiplier of 1.0.
 	ReydenClusterSizeMultiplier types.Float64 `tfsdk:"reyden_cluster_size_multiplier"`
-	// Configurations whether the endpoint should use spot instances.
+	// Configures whether the warehouse should use spot instances.
+	// COST_OPTIMIZED uses spot instances where the cloud provider supports
+	// them, and RELIABILITY_OPTIMIZED uses on-demand instances only.
 	SpotInstancePolicy types.String `tfsdk:"spot_instance_policy"`
-	// Warehouse statement timeout in seconds.
+	// Maximum time in seconds that a statement can run on this warehouse before
+	// it is cancelled. Set to 0 to remove the warehouse-level timeout. Changing
+	// the value of a running warehouse restarts it. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/parameters/statement_timeout.
 	StatementTimeout types.Int64 `tfsdk:"statement_timeout"`
 	// A set of key-value pairs that will be tagged on all resources (e.g., AWS
 	// instances and EBS volumes) associated with this SQL warehouse.
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.List `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -3883,8 +3954,8 @@ func (m CreateWarehouseRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m CreateWarehouseRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel": reflect.TypeOf(Channel_SdkV2{}),
-		"tags":    reflect.TypeOf(EndpointTags_SdkV2{}),
+		"channel": reflect.TypeFor[Channel_SdkV2](),
+		"tags":    reflect.TypeFor[EndpointTags_SdkV2](),
 	}
 }
 
@@ -3967,6 +4038,7 @@ func (m *CreateWarehouseRequest_SdkV2) GetChannel(ctx context.Context) (Channel_
 func (m *CreateWarehouseRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -3993,6 +4065,7 @@ func (m *CreateWarehouseRequest_SdkV2) GetTags(ctx context.Context) (EndpointTag
 func (m *CreateWarehouseRequest_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -4102,7 +4175,7 @@ func (m CreateWidget_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateWidget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(WidgetOptions_SdkV2{}),
+		"options": reflect.TypeFor[WidgetOptions_SdkV2](),
 	}
 }
 
@@ -4159,6 +4232,7 @@ func (m *CreateWidget_SdkV2) GetOptions(ctx context.Context) (WidgetOptions_SdkV
 func (m *CreateWidget_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -4398,10 +4472,10 @@ func (m Dashboard_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Dashboard_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(DashboardOptions_SdkV2{}),
-		"tags":    reflect.TypeOf(types.String{}),
-		"user":    reflect.TypeOf(User_SdkV2{}),
-		"widgets": reflect.TypeOf(Widget_SdkV2{}),
+		"options": reflect.TypeFor[DashboardOptions_SdkV2](),
+		"tags":    reflect.TypeFor[types.String](),
+		"user":    reflect.TypeFor[User_SdkV2](),
+		"widgets": reflect.TypeFor[Widget_SdkV2](),
 	}
 }
 
@@ -4488,6 +4562,7 @@ func (m *Dashboard_SdkV2) GetOptions(ctx context.Context) (DashboardOptions_SdkV
 func (m *Dashboard_SdkV2) SetOptions(ctx context.Context, v DashboardOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -4540,6 +4615,7 @@ func (m *Dashboard_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *Dashboard_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -4618,7 +4694,7 @@ func (m DashboardEditContent_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m DashboardEditContent_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4930,7 +5006,7 @@ func (m DateRangeValue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m DateRangeValue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"date_range_value": reflect.TypeOf(DateRange_SdkV2{}),
+		"date_range_value": reflect.TypeFor[DateRange_SdkV2](),
 	}
 }
 
@@ -4985,6 +5061,7 @@ func (m *DateRangeValue_SdkV2) GetDateRangeValue(ctx context.Context) (DateRange
 func (m *DateRangeValue_SdkV2) SetDateRangeValue(ctx context.Context, v DateRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_range_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateRangeValue = types.ListValueMust(t, vs)
 }
 
@@ -5053,15 +5130,18 @@ func (m DateValue_SdkV2) Type(ctx context.Context) attr.Type {
 // selected for SQL operations. If no override exists for a user, the workspace
 // default warehouse will be used.
 type DefaultWarehouseOverride_SdkV2 struct {
-	// The ID component of the resource name (user ID).
+	// The numeric ID of the user that the override applies to. It is the last
+	// component of `name`.
 	DefaultWarehouseOverrideId types.String `tfsdk:"default_warehouse_override_id"`
 	// The resource name of the default warehouse override. Format:
-	// default-warehouse-overrides/{default_warehouse_override_id}
+	// default-warehouse-overrides/{default_warehouse_override_id} Responses
+	// always contain the numeric user ID, even when the request used `me`.
 	Name types.String `tfsdk:"name"`
 	// The type of override behavior.
 	Type_ types.String `tfsdk:"type"`
-	// The specific warehouse ID when type is CUSTOM. Not set for LAST_SELECTED
-	// type.
+	// The ID of the SQL warehouse to preselect when `type` is `CUSTOM`. It is
+	// required for `CUSTOM` and must be a valid warehouse ID. It is ignored for
+	// `LAST_SELECTED` and is not returned for that type.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -5639,7 +5719,7 @@ func (m EditAlert_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m EditAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions_SdkV2{}),
+		"options": reflect.TypeFor[AlertOptions_SdkV2](),
 	}
 }
 
@@ -5696,6 +5776,7 @@ func (m *EditAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2, b
 func (m *EditAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -5707,11 +5788,13 @@ type EditWarehouseRequest_SdkV2 struct {
 	// The amount of time in minutes that a SQL warehouse must be idle (i.e., no
 	// RUNNING queries) before it is automatically stopped.
 	//
-	// Supported values: - Must be == 0 or >= 10 mins - 0 indicates no autostop.
+	// Supported values: - Must be == 0 or >= 1 min for serverless warehouses. -
+	// Must be == 0 or >= 10 mins for classic and pro warehouses. - 0 indicates
+	// no autostop.
 	//
 	// Defaults to 120 mins
 	AutoStopMins types.Int64 `tfsdk:"auto_stop_mins"`
-	// Channel Details
+	// Channel that determines which Databricks SQL version the warehouse runs.
 	Channel types.List `tfsdk:"channel"`
 	// Size of the clusters allocated for this warehouse. Increasing the size of
 	// a spark cluster allows you to run larger queries on it. If you want to
@@ -5720,9 +5803,10 @@ type EditWarehouseRequest_SdkV2 struct {
 	// Supported values: - 2X-Small - X-Small - Small - Medium - Large - X-Large
 	// - 2X-Large - 3X-Large - 4X-Large - 5X-Large
 	ClusterSize types.String `tfsdk:"cluster_size"`
-	// warehouse creator name
+	// Name of the user who created the warehouse. Set by the server and ignored
+	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -5735,10 +5819,10 @@ type EditWarehouseRequest_SdkV2 struct {
 	Id types.String `tfsdk:"-"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -5757,9 +5841,9 @@ type EditWarehouseRequest_SdkV2 struct {
 	//
 	// Defaults to 1
 	MinNumClusters types.Int64 `tfsdk:"min_num_clusters"`
-	// Logical name for the cluster.
+	// Logical name for the warehouse.
 	//
-	// Supported values: - Must be unique within an org. - Must be less than 100
+	// Supported values: - Must be unique within an org. - Must be 1 to 100
 	// characters.
 	Name types.String `tfsdk:"name"`
 	// Cluster size multiplier for Reyden warehouses. Scales the effective
@@ -5771,18 +5855,24 @@ type EditWarehouseRequest_SdkV2 struct {
 	// to 1.0. - Values above the configured maximum are capped at that maximum.
 	// - When absent, the warehouse is treated as having a multiplier of 1.0.
 	ReydenClusterSizeMultiplier types.Float64 `tfsdk:"reyden_cluster_size_multiplier"`
-	// Configurations whether the endpoint should use spot instances.
+	// Configures whether the warehouse should use spot instances.
+	// COST_OPTIMIZED uses spot instances where the cloud provider supports
+	// them, and RELIABILITY_OPTIMIZED uses on-demand instances only.
 	SpotInstancePolicy types.String `tfsdk:"spot_instance_policy"`
-	// Warehouse statement timeout in seconds.
+	// Maximum time in seconds that a statement can run on this warehouse before
+	// it is cancelled. Set to 0 to remove the warehouse-level timeout. Changing
+	// the value of a running warehouse restarts it. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/parameters/statement_timeout.
 	StatementTimeout types.Int64 `tfsdk:"statement_timeout"`
 	// A set of key-value pairs that will be tagged on all resources (e.g., AWS
 	// instances and EBS volumes) associated with this SQL warehouse.
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.List `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -5860,8 +5950,8 @@ func (m EditWarehouseRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m EditWarehouseRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel": reflect.TypeOf(Channel_SdkV2{}),
-		"tags":    reflect.TypeOf(EndpointTags_SdkV2{}),
+		"channel": reflect.TypeFor[Channel_SdkV2](),
+		"tags":    reflect.TypeFor[EndpointTags_SdkV2](),
 	}
 }
 
@@ -5946,6 +6036,7 @@ func (m *EditWarehouseRequest_SdkV2) GetChannel(ctx context.Context) (Channel_Sd
 func (m *EditWarehouseRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -5972,6 +6063,7 @@ func (m *EditWarehouseRequest_SdkV2) GetTags(ctx context.Context) (EndpointTags_
 func (m *EditWarehouseRequest_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -6060,8 +6152,9 @@ func (m Empty_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type EndpointConfPair_SdkV2 struct {
+	// Name of the configuration parameter.
 	Key types.String `tfsdk:"key"`
-
+	// Value of the configuration parameter.
 	Value types.String `tfsdk:"value"`
 }
 
@@ -6169,7 +6262,7 @@ func (m EndpointHealth_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m EndpointHealth_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failure_reason": reflect.TypeOf(TerminationReason_SdkV2{}),
+		"failure_reason": reflect.TypeFor[TerminationReason_SdkV2](),
 	}
 }
 
@@ -6226,6 +6319,7 @@ func (m *EndpointHealth_SdkV2) GetFailureReason(ctx context.Context) (Terminatio
 func (m *EndpointHealth_SdkV2) SetFailureReason(ctx context.Context, v TerminationReason_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["failure_reason"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FailureReason = types.ListValueMust(t, vs)
 }
 
@@ -6233,11 +6327,13 @@ type EndpointInfo_SdkV2 struct {
 	// The amount of time in minutes that a SQL warehouse must be idle (i.e., no
 	// RUNNING queries) before it is automatically stopped.
 	//
-	// Supported values: - Must be == 0 or >= 10 mins - 0 indicates no autostop.
+	// Supported values: - Must be == 0 or >= 1 min for serverless warehouses. -
+	// Must be == 0 or >= 10 mins for classic and pro warehouses. - 0 indicates
+	// no autostop.
 	//
 	// Defaults to 120 mins
 	AutoStopMins types.Int64 `tfsdk:"auto_stop_mins"`
-	// Channel Details
+	// Channel that determines which Databricks SQL version the warehouse runs.
 	Channel types.List `tfsdk:"channel"`
 	// Size of the clusters allocated for this warehouse. Increasing the size of
 	// a spark cluster allows you to run larger queries on it. If you want to
@@ -6246,9 +6342,10 @@ type EndpointInfo_SdkV2 struct {
 	// Supported values: - 2X-Small - X-Small - Small - Medium - Large - X-Large
 	// - 2X-Large - 3X-Large - 4X-Large - 5X-Large
 	ClusterSize types.String `tfsdk:"cluster_size"`
-	// warehouse creator name
+	// Name of the user who created the warehouse. Set by the server and ignored
+	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -6260,16 +6357,16 @@ type EndpointInfo_SdkV2 struct {
 	// Optional health status. Assume the warehouse is healthy if this field is
 	// not set.
 	Health types.List `tfsdk:"health"`
-	// unique identifier for warehouse
+	// Unique identifier of the warehouse.
 	Id types.String `tfsdk:"id"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// the jdbc connection string for this warehouse
+	// JDBC connection string for the warehouse.
 	JdbcUrl types.String `tfsdk:"jdbc_url"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -6288,14 +6385,15 @@ type EndpointInfo_SdkV2 struct {
 	//
 	// Defaults to 1
 	MinNumClusters types.Int64 `tfsdk:"min_num_clusters"`
-	// Logical name for the cluster.
+	// Logical name for the warehouse.
 	//
-	// Supported values: - Must be unique within an org. - Must be less than 100
+	// Supported values: - Must be unique within an org. - Must be 1 to 100
 	// characters.
 	Name types.String `tfsdk:"name"`
 	// Deprecated. current number of active sessions for the warehouse
 	NumActiveSessions types.Int64 `tfsdk:"num_active_sessions"`
-	// current number of clusters running for the service
+	// Number of clusters currently allocated to the warehouse, including
+	// clusters that are still starting.
 	NumClusters types.Int64 `tfsdk:"num_clusters"`
 	// ODBC parameters for the SQL warehouse
 	OdbcParams types.List `tfsdk:"odbc_params"`
@@ -6308,20 +6406,26 @@ type EndpointInfo_SdkV2 struct {
 	// to 1.0. - Values above the configured maximum are capped at that maximum.
 	// - When absent, the warehouse is treated as having a multiplier of 1.0.
 	ReydenClusterSizeMultiplier types.Float64 `tfsdk:"reyden_cluster_size_multiplier"`
-	// Configurations whether the endpoint should use spot instances.
+	// Configures whether the warehouse should use spot instances.
+	// COST_OPTIMIZED uses spot instances where the cloud provider supports
+	// them, and RELIABILITY_OPTIMIZED uses on-demand instances only.
 	SpotInstancePolicy types.String `tfsdk:"spot_instance_policy"`
-	// state of the endpoint
+	// Current state of the warehouse.
 	State types.String `tfsdk:"state"`
-	// Warehouse statement timeout in seconds.
+	// Maximum time in seconds that a statement can run on this warehouse before
+	// it is cancelled. Set to 0 to remove the warehouse-level timeout. Changing
+	// the value of a running warehouse restarts it. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/parameters/statement_timeout.
 	StatementTimeout types.Int64 `tfsdk:"statement_timeout"`
 	// A set of key-value pairs that will be tagged on all resources (e.g., AWS
 	// instances and EBS volumes) associated with this SQL warehouse.
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.List `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -6442,10 +6546,10 @@ func (m EndpointInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EndpointInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":     reflect.TypeOf(Channel_SdkV2{}),
-		"health":      reflect.TypeOf(EndpointHealth_SdkV2{}),
-		"odbc_params": reflect.TypeOf(OdbcParams_SdkV2{}),
-		"tags":        reflect.TypeOf(EndpointTags_SdkV2{}),
+		"channel":     reflect.TypeFor[Channel_SdkV2](),
+		"health":      reflect.TypeFor[EndpointHealth_SdkV2](),
+		"odbc_params": reflect.TypeFor[OdbcParams_SdkV2](),
+		"tags":        reflect.TypeFor[EndpointTags_SdkV2](),
 	}
 }
 
@@ -6546,6 +6650,7 @@ func (m *EndpointInfo_SdkV2) GetChannel(ctx context.Context) (Channel_SdkV2, boo
 func (m *EndpointInfo_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -6572,6 +6677,7 @@ func (m *EndpointInfo_SdkV2) GetHealth(ctx context.Context) (EndpointHealth_SdkV
 func (m *EndpointInfo_SdkV2) SetHealth(ctx context.Context, v EndpointHealth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -6598,6 +6704,7 @@ func (m *EndpointInfo_SdkV2) GetOdbcParams(ctx context.Context) (OdbcParams_SdkV
 func (m *EndpointInfo_SdkV2) SetOdbcParams(ctx context.Context, v OdbcParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["odbc_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OdbcParams = types.ListValueMust(t, vs)
 }
 
@@ -6624,12 +6731,16 @@ func (m *EndpointInfo_SdkV2) GetTags(ctx context.Context) (EndpointTags_SdkV2, b
 func (m *EndpointInfo_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
 type EndpointTagPair_SdkV2 struct {
+	// Tag key. Keys must be unique within the warehouse and cannot use the keys
+	// that Databricks reserves for the tags it sets automatically.
 	Key types.String `tfsdk:"key"`
-
+	// Tag value. Keys and values must follow the tagging rules of the cloud
+	// provider.
 	Value types.String `tfsdk:"value"`
 }
 
@@ -6680,6 +6791,8 @@ func (m EndpointTagPair_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type EndpointTags_SdkV2 struct {
+	// User-defined tags, applied in addition to the tags Databricks sets
+	// automatically.
 	CustomTags types.List `tfsdk:"custom_tags"`
 }
 
@@ -6741,7 +6854,7 @@ func (m EndpointTags_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m EndpointTags_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags": reflect.TypeOf(EndpointTagPair_SdkV2{}),
+		"custom_tags": reflect.TypeFor[EndpointTagPair_SdkV2](),
 	}
 }
 
@@ -6855,8 +6968,8 @@ func (m EnumValue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m EnumValue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions_SdkV2{}),
-		"values":               reflect.TypeOf(types.String{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions_SdkV2](),
+		"values":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -6911,6 +7024,7 @@ func (m *EnumValue_SdkV2) GetMultiValuesOptions(ctx context.Context) (MultiValue
 func (m *EnumValue_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -7045,10 +7159,10 @@ type ExecuteStatementRequest_SdkV2 struct {
 	//
 	// The parameters can be passed in the request body as follows:
 	//
-	// ` { ..., "statement": "SELECT * FROM my_table WHERE name = :my_name AND
+	// ``` { ..., "statement": "SELECT * FROM my_table WHERE name = :my_name AND
 	// date = :my_date", "parameters": [ { "name": "my_name", "value": "the
 	// name" }, { "name": "my_date", "value": "2020-01-01", "type": "DATE" } ] }
-	// `
+	// ```
 	//
 	// Currently, positional parameters denoted by a `?` marker are not
 	// supported by the Databricks SQL Statement Execution API.
@@ -7209,8 +7323,8 @@ func (m ExecuteStatementRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ExecuteStatementRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(StatementParameterListItem_SdkV2{}),
-		"query_tags": reflect.TypeOf(QueryTag_SdkV2{}),
+		"parameters": reflect.TypeFor[StatementParameterListItem_SdkV2](),
+		"query_tags": reflect.TypeFor[QueryTag_SdkV2](),
 	}
 }
 
@@ -7335,7 +7449,7 @@ type ExternalLink_SdkV2 struct {
 	HttpHeaders types.Map `tfsdk:"http_headers"`
 	// When fetching, provides the `chunk_index` for the _next_ chunk. If
 	// absent, indicates there are no more chunks. The next chunk can be fetched
-	// with a :method:statementexecution/getstatementresultchunkn request.
+	// with a :method:statementexecution/getStatementResultChunkN request.
 	NextChunkIndex types.Int64 `tfsdk:"next_chunk_index"`
 	// When fetching, provides a link to fetch the _next_ chunk. If absent,
 	// indicates there are no more chunks. This link is an absolute `path` to be
@@ -7349,9 +7463,21 @@ type ExternalLink_SdkV2 struct {
 }
 
 func (to *ExternalLink_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ExternalLink_SdkV2) {
+	if !from.HttpHeaders.IsNull() && !from.HttpHeaders.IsUnknown() && to.HttpHeaders.IsNull() && len(from.HttpHeaders.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for HttpHeaders, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.HttpHeaders = from.HttpHeaders
+	}
 }
 
 func (to *ExternalLink_SdkV2) SyncFieldsDuringRead(ctx context.Context, from ExternalLink_SdkV2) {
+	if !from.HttpHeaders.IsNull() && !from.HttpHeaders.IsUnknown() && to.HttpHeaders.IsNull() && len(from.HttpHeaders.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for HttpHeaders, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.HttpHeaders = from.HttpHeaders
+	}
 }
 
 func (m ExternalLink_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -7377,7 +7503,7 @@ func (m ExternalLink_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ExternalLink_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"http_headers": reflect.TypeOf(types.String{}),
+		"http_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7452,7 +7578,8 @@ type ExternalQuerySource_SdkV2 struct {
 	DashboardId types.String `tfsdk:"dashboard_id"`
 	// The canonical identifier for this Genie space
 	GenieSpaceId types.String `tfsdk:"genie_space_id"`
-
+	// Identifiers of the job, job run, and task run that executed this
+	// statement, when it ran as part of a job.
 	JobInfo types.List `tfsdk:"job_info"`
 	// The canonical identifier for this legacy dashboard
 	LegacyDashboardId types.String `tfsdk:"legacy_dashboard_id"`
@@ -7507,7 +7634,7 @@ func (m ExternalQuerySource_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ExternalQuerySource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"job_info": reflect.TypeOf(ExternalQuerySourceJobInfo_SdkV2{}),
+		"job_info": reflect.TypeFor[ExternalQuerySourceJobInfo_SdkV2](),
 	}
 }
 
@@ -7568,6 +7695,7 @@ func (m *ExternalQuerySource_SdkV2) GetJobInfo(ctx context.Context) (ExternalQue
 func (m *ExternalQuerySource_SdkV2) SetJobInfo(ctx context.Context, v ExternalQuerySourceJobInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobInfo = types.ListValueMust(t, vs)
 }
 
@@ -7631,6 +7759,7 @@ func (m ExternalQuerySourceJobInfo_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetAlertRequest_SdkV2 struct {
+	// UUID of the alert to fetch.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -8128,7 +8257,7 @@ func (m GetResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m GetResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControl_SdkV2](),
 	}
 }
 
@@ -8234,6 +8363,7 @@ func (m GetStatementRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GetStatementResultChunkNRequest_SdkV2 struct {
+	// The zero-based index of the result chunk to fetch.
 	ChunkIndex types.Int64 `tfsdk:"-"`
 	// The statement ID is returned upon successfully submitting a SQL
 	// statement, and is a required reference for all subsequent calls.
@@ -8397,7 +8527,7 @@ func (m GetWarehousePermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(at
 // SDK values.
 func (m GetWarehousePermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(WarehousePermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[WarehousePermissionsDescription_SdkV2](),
 	}
 }
 
@@ -8549,11 +8679,13 @@ type GetWarehouseResponse_SdkV2 struct {
 	// The amount of time in minutes that a SQL warehouse must be idle (i.e., no
 	// RUNNING queries) before it is automatically stopped.
 	//
-	// Supported values: - Must be == 0 or >= 10 mins - 0 indicates no autostop.
+	// Supported values: - Must be == 0 or >= 1 min for serverless warehouses. -
+	// Must be == 0 or >= 10 mins for classic and pro warehouses. - 0 indicates
+	// no autostop.
 	//
 	// Defaults to 120 mins
 	AutoStopMins types.Int64 `tfsdk:"auto_stop_mins"`
-	// Channel Details
+	// Channel that determines which Databricks SQL version the warehouse runs.
 	Channel types.List `tfsdk:"channel"`
 	// Size of the clusters allocated for this warehouse. Increasing the size of
 	// a spark cluster allows you to run larger queries on it. If you want to
@@ -8562,9 +8694,10 @@ type GetWarehouseResponse_SdkV2 struct {
 	// Supported values: - 2X-Small - X-Small - Small - Medium - Large - X-Large
 	// - 2X-Large - 3X-Large - 4X-Large - 5X-Large
 	ClusterSize types.String `tfsdk:"cluster_size"`
-	// warehouse creator name
+	// Name of the user who created the warehouse. Set by the server and ignored
+	// in requests.
 	CreatorName types.String `tfsdk:"creator_name"`
-	// Compute version label for a REALTIME warehouse. This field is output
+	// Compute version label for a Real-Time warehouse. This field is output
 	// only.
 	CustomerVersionLabel types.String `tfsdk:"customer_version_label"`
 	// Configures whether the warehouse should use Photon optimized clusters.
@@ -8576,16 +8709,16 @@ type GetWarehouseResponse_SdkV2 struct {
 	// Optional health status. Assume the warehouse is healthy if this field is
 	// not set.
 	Health types.List `tfsdk:"health"`
-	// unique identifier for warehouse
+	// Unique identifier of the warehouse.
 	Id types.String `tfsdk:"id"`
 	// Deprecated. Instance profile used to pass IAM role to the cluster
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
-	// the jdbc connection string for this warehouse
+	// JDBC connection string for the warehouse.
 	JdbcUrl types.String `tfsdk:"jdbc_url"`
-	// Maximum compute capacity of a real-time SQL warehouse, in DBU per hour.
-	// Must be at least the minimum DBU for the selected warehouse size and no
-	// greater than the configured DBU limit. Actual capacity may be below this
-	// ceiling.
+	// Maximum autoscaling capacity of a Real-Time SQL warehouse, in DBU per
+	// hour. Must be at least the minimum DBU for the selected warehouse size
+	// and no greater than the configured DBU limit. Actual capacity may be
+	// below this ceiling.
 	MaxDbu types.Int64 `tfsdk:"max_dbu"`
 	// Maximum number of clusters that the autoscaler will create to handle
 	// concurrent queries.
@@ -8604,14 +8737,15 @@ type GetWarehouseResponse_SdkV2 struct {
 	//
 	// Defaults to 1
 	MinNumClusters types.Int64 `tfsdk:"min_num_clusters"`
-	// Logical name for the cluster.
+	// Logical name for the warehouse.
 	//
-	// Supported values: - Must be unique within an org. - Must be less than 100
+	// Supported values: - Must be unique within an org. - Must be 1 to 100
 	// characters.
 	Name types.String `tfsdk:"name"`
 	// Deprecated. current number of active sessions for the warehouse
 	NumActiveSessions types.Int64 `tfsdk:"num_active_sessions"`
-	// current number of clusters running for the service
+	// Number of clusters currently allocated to the warehouse, including
+	// clusters that are still starting.
 	NumClusters types.Int64 `tfsdk:"num_clusters"`
 	// ODBC parameters for the SQL warehouse
 	OdbcParams types.List `tfsdk:"odbc_params"`
@@ -8624,20 +8758,26 @@ type GetWarehouseResponse_SdkV2 struct {
 	// to 1.0. - Values above the configured maximum are capped at that maximum.
 	// - When absent, the warehouse is treated as having a multiplier of 1.0.
 	ReydenClusterSizeMultiplier types.Float64 `tfsdk:"reyden_cluster_size_multiplier"`
-	// Configurations whether the endpoint should use spot instances.
+	// Configures whether the warehouse should use spot instances.
+	// COST_OPTIMIZED uses spot instances where the cloud provider supports
+	// them, and RELIABILITY_OPTIMIZED uses on-demand instances only.
 	SpotInstancePolicy types.String `tfsdk:"spot_instance_policy"`
-	// state of the endpoint
+	// Current state of the warehouse.
 	State types.String `tfsdk:"state"`
-	// Warehouse statement timeout in seconds.
+	// Maximum time in seconds that a statement can run on this warehouse before
+	// it is cancelled. Set to 0 to remove the warehouse-level timeout. Changing
+	// the value of a running warehouse restarts it. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/parameters/statement_timeout.
 	StatementTimeout types.Int64 `tfsdk:"statement_timeout"`
 	// A set of key-value pairs that will be tagged on all resources (e.g., AWS
 	// instances and EBS volumes) associated with this SQL warehouse.
 	//
 	// Supported values: - Number of tags < 45.
 	Tags types.List `tfsdk:"tags"`
-	// Warehouse type: `PRO` or `CLASSIC`. If you want to use serverless
-	// compute, you must set to `PRO` and also set the field
-	// `enable_serverless_compute` to `true`.
+	// Warehouse type: `PRO`, `CLASSIC`, or `REALTIME`. For serverless compute,
+	// use `PRO` or `REALTIME` with `enable_serverless_compute=true`. `REALTIME`
+	// requires serverless compute and Photon; `enable_photon` defaults to
+	// `true`.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -8758,10 +8898,10 @@ func (m GetWarehouseResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m GetWarehouseResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":     reflect.TypeOf(Channel_SdkV2{}),
-		"health":      reflect.TypeOf(EndpointHealth_SdkV2{}),
-		"odbc_params": reflect.TypeOf(OdbcParams_SdkV2{}),
-		"tags":        reflect.TypeOf(EndpointTags_SdkV2{}),
+		"channel":     reflect.TypeFor[Channel_SdkV2](),
+		"health":      reflect.TypeFor[EndpointHealth_SdkV2](),
+		"odbc_params": reflect.TypeFor[OdbcParams_SdkV2](),
+		"tags":        reflect.TypeFor[EndpointTags_SdkV2](),
 	}
 }
 
@@ -8862,6 +9002,7 @@ func (m *GetWarehouseResponse_SdkV2) GetChannel(ctx context.Context) (Channel_Sd
 func (m *GetWarehouseResponse_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -8888,6 +9029,7 @@ func (m *GetWarehouseResponse_SdkV2) GetHealth(ctx context.Context) (EndpointHea
 func (m *GetWarehouseResponse_SdkV2) SetHealth(ctx context.Context, v EndpointHealth_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Health = types.ListValueMust(t, vs)
 }
 
@@ -8914,6 +9056,7 @@ func (m *GetWarehouseResponse_SdkV2) GetOdbcParams(ctx context.Context) (OdbcPar
 func (m *GetWarehouseResponse_SdkV2) SetOdbcParams(ctx context.Context, v OdbcParams_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["odbc_params"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.OdbcParams = types.ListValueMust(t, vs)
 }
 
@@ -8940,6 +9083,7 @@ func (m *GetWarehouseResponse_SdkV2) GetTags(ctx context.Context) (EndpointTags_
 func (m *GetWarehouseResponse_SdkV2) SetTags(ctx context.Context, v EndpointTags_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["tags"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Tags = types.ListValueMust(t, vs)
 }
 
@@ -8989,8 +9133,11 @@ type GetWorkspaceWarehouseConfigResponse_SdkV2 struct {
 	Channel types.List `tfsdk:"channel"`
 	// Deprecated: Use sql_configuration_parameters
 	ConfigParam types.List `tfsdk:"config_param"`
-	// Spark confs for external hive metastore configuration JSON serialized
-	// size must be less than <= 512K
+	// Spark configuration applied to every warehouse in the workspace, for
+	// example to connect to an external Hive metastore or to configure access
+	// to cloud storage. Only allowlisted keys are accepted, and the
+	// JSON-serialized size must be at most 512 KB. See
+	// https://docs.databricks.com/aws/en/admin/sql/data-access-configuration.
 	DataAccessConfig types.List `tfsdk:"data_access_config"`
 	// Deprecated: only setting this to true is allowed.
 	EnableServerlessCompute types.Bool `tfsdk:"enable_serverless_compute"`
@@ -8998,13 +9145,12 @@ type GetWorkspaceWarehouseConfigResponse_SdkV2 struct {
 	// of the type field in CreateWarehouse and EditWarehouse). Note: Some types
 	// cannot be disabled, they don't need to be specified in
 	// SetWorkspaceWarehouseConfig. Note: Disabling a type may cause existing
-	// warehouses to be converted to another type. Used by frontend to save
-	// specific type availability in the warehouse create and edit form UI.
+	// warehouses to be converted to another type.
 	EnabledWarehouseTypes types.List `tfsdk:"enabled_warehouse_types"`
 	// Deprecated: Use sql_configuration_parameters
 	GlobalParam types.List `tfsdk:"global_param"`
-	// GCP only: Google Service Account used to pass to cluster to access Google
-	// Cloud Storage
+	// GCP only: Google service account that the warehouse clusters use to
+	// access Google Cloud Storage.
 	GoogleServiceAccount types.String `tfsdk:"google_service_account"`
 	// AWS Only: The instance profile used to pass an IAM role to the SQL
 	// warehouses. This configuration is also applied to the workspace's
@@ -9012,7 +9158,9 @@ type GetWorkspaceWarehouseConfigResponse_SdkV2 struct {
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// Security policy for warehouses
 	SecurityPolicy types.String `tfsdk:"security_policy"`
-	// SQL configuration parameters
+	// SQL configuration parameters applied to every warehouse in the workspace.
+	// Only parameters that can be set at the workspace scope are accepted. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-parameters.
 	SqlConfigurationParameters types.List `tfsdk:"sql_configuration_parameters"`
 }
 
@@ -9192,12 +9340,12 @@ func (m GetWorkspaceWarehouseConfigResponse_SdkV2) ApplySchemaCustomizations(att
 // SDK values.
 func (m GetWorkspaceWarehouseConfigResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":                      reflect.TypeOf(Channel_SdkV2{}),
-		"config_param":                 reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
-		"data_access_config":           reflect.TypeOf(EndpointConfPair_SdkV2{}),
-		"enabled_warehouse_types":      reflect.TypeOf(WarehouseTypePair_SdkV2{}),
-		"global_param":                 reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
-		"sql_configuration_parameters": reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
+		"channel":                      reflect.TypeFor[Channel_SdkV2](),
+		"config_param":                 reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
+		"data_access_config":           reflect.TypeFor[EndpointConfPair_SdkV2](),
+		"enabled_warehouse_types":      reflect.TypeFor[WarehouseTypePair_SdkV2](),
+		"global_param":                 reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
+		"sql_configuration_parameters": reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
 	}
 }
 
@@ -9274,6 +9422,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetChannel(ctx context.Conte
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -9300,6 +9449,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetConfigParam(ctx context.C
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetConfigParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfigParam = types.ListValueMust(t, vs)
 }
 
@@ -9378,6 +9528,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetGlobalParam(ctx context.C
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetGlobalParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["global_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GlobalParam = types.ListValueMust(t, vs)
 }
 
@@ -9404,6 +9555,7 @@ func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) GetSqlConfigurationParameter
 func (m *GetWorkspaceWarehouseConfigResponse_SdkV2) SetSqlConfigurationParameters(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_configuration_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlConfigurationParameters = types.ListValueMust(t, vs)
 }
 
@@ -9521,9 +9673,9 @@ func (m LegacyAlert_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LegacyAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AlertOptions_SdkV2{}),
-		"query":   reflect.TypeOf(AlertQuery_SdkV2{}),
-		"user":    reflect.TypeOf(User_SdkV2{}),
+		"options": reflect.TypeFor[AlertOptions_SdkV2](),
+		"query":   reflect.TypeFor[AlertQuery_SdkV2](),
+		"user":    reflect.TypeFor[User_SdkV2](),
 	}
 }
 
@@ -9596,6 +9748,7 @@ func (m *LegacyAlert_SdkV2) GetOptions(ctx context.Context) (AlertOptions_SdkV2,
 func (m *LegacyAlert_SdkV2) SetOptions(ctx context.Context, v AlertOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -9622,6 +9775,7 @@ func (m *LegacyAlert_SdkV2) GetQuery(ctx context.Context) (AlertQuery_SdkV2, boo
 func (m *LegacyAlert_SdkV2) SetQuery(ctx context.Context, v AlertQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -9648,6 +9802,7 @@ func (m *LegacyAlert_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *LegacyAlert_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -9869,11 +10024,11 @@ func (m LegacyQuery_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m LegacyQuery_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"last_modified_by": reflect.TypeOf(User_SdkV2{}),
-		"options":          reflect.TypeOf(QueryOptions_SdkV2{}),
-		"tags":             reflect.TypeOf(types.String{}),
-		"user":             reflect.TypeOf(User_SdkV2{}),
-		"visualizations":   reflect.TypeOf(LegacyVisualization_SdkV2{}),
+		"last_modified_by": reflect.TypeFor[User_SdkV2](),
+		"options":          reflect.TypeFor[QueryOptions_SdkV2](),
+		"tags":             reflect.TypeFor[types.String](),
+		"user":             reflect.TypeFor[User_SdkV2](),
+		"visualizations":   reflect.TypeFor[LegacyVisualization_SdkV2](),
 	}
 }
 
@@ -9976,6 +10131,7 @@ func (m *LegacyQuery_SdkV2) GetLastModifiedBy(ctx context.Context) (User_SdkV2, 
 func (m *LegacyQuery_SdkV2) SetLastModifiedBy(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["last_modified_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.LastModifiedBy = types.ListValueMust(t, vs)
 }
 
@@ -10002,6 +10158,7 @@ func (m *LegacyQuery_SdkV2) GetOptions(ctx context.Context) (QueryOptions_SdkV2,
 func (m *LegacyQuery_SdkV2) SetOptions(ctx context.Context, v QueryOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -10054,6 +10211,7 @@ func (m *LegacyQuery_SdkV2) GetUser(ctx context.Context) (User_SdkV2, bool) {
 func (m *LegacyQuery_SdkV2) SetUser(ctx context.Context, v User_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["user"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.User = types.ListValueMust(t, vs)
 }
 
@@ -10156,7 +10314,7 @@ func (m LegacyVisualization_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m LegacyVisualization_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(LegacyQuery_SdkV2{}),
+		"query": reflect.TypeFor[LegacyQuery_SdkV2](),
 	}
 }
 
@@ -10219,12 +10377,15 @@ func (m *LegacyVisualization_SdkV2) GetQuery(ctx context.Context) (LegacyQuery_S
 func (m *LegacyVisualization_SdkV2) SetQuery(ctx context.Context, v LegacyQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
 type ListAlertsRequest_SdkV2 struct {
+	// Maximum number of alerts to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
-
+	// Token from the `next_page_token` of a previous response. Omit it to fetch
+	// the first page.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -10275,8 +10436,10 @@ func (m ListAlertsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListAlertsResponse_SdkV2 struct {
+	// Token to pass as `page_token` to fetch the next page. Omitted when there
+	// are no more pages.
 	NextPageToken types.String `tfsdk:"next_page_token"`
-
+	// Alerts on this page.
 	Results types.List `tfsdk:"results"`
 }
 
@@ -10339,7 +10502,7 @@ func (m ListAlertsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListAlertsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ListAlertsResponseAlert_SdkV2{}),
+		"results": reflect.TypeFor[ListAlertsResponseAlert_SdkV2](),
 	}
 }
 
@@ -10393,42 +10556,53 @@ func (m *ListAlertsResponse_SdkV2) SetResults(ctx context.Context, v []ListAlert
 	m.Results = types.ListValueMust(t, vs)
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type ListAlertsResponseAlert_SdkV2 struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.List `tfsdk:"condition"`
 	// The timestamp indicating when the alert was created.
 	CreateTime types.String `tfsdk:"create_time"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
 	// UUID identifying the alert.
 	Id types.String `tfsdk:"id"`
-	// The workspace state of the alert. Used for tracking trashed status.
+	// Lifecycle state of the alert: `ACTIVE`, or `TRASHED` after it has been
+	// moved to the trash.
 	LifecycleState types.String `tfsdk:"lifecycle_state"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
-	// Current state of the alert's trigger status. This field is set to UNKNOWN
-	// if the alert has not yet been evaluated or ran into an error during the
-	// last evaluation.
+	// Current state of the alert's trigger status: `TRIGGERED` if the condition
+	// was met on the last evaluation, `OK` if it was not, and `UNKNOWN` if the
+	// alert has not yet been evaluated or ran into an error during the last
+	// evaluation.
 	State types.String `tfsdk:"state"`
 	// Timestamp when the alert was last triggered, if the alert has been
 	// triggered before.
@@ -10489,7 +10663,7 @@ func (m ListAlertsResponseAlert_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListAlertsResponseAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition_SdkV2{}),
+		"condition": reflect.TypeFor[AlertCondition_SdkV2](),
 	}
 }
 
@@ -10564,6 +10738,7 @@ func (m *ListAlertsResponseAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *ListAlertsResponseAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -10687,7 +10862,7 @@ func (m ListAlertsV2Response_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListAlertsV2Response_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alerts": reflect.TypeOf(AlertV2_SdkV2{}),
+		"alerts": reflect.TypeFor[AlertV2_SdkV2](),
 	}
 }
 
@@ -10932,7 +11107,7 @@ func (m ListDefaultWarehouseOverridesResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m ListDefaultWarehouseOverridesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_overrides": reflect.TypeOf(DefaultWarehouseOverride_SdkV2{}),
+		"default_warehouse_overrides": reflect.TypeFor[DefaultWarehouseOverride_SdkV2](),
 	}
 }
 
@@ -11186,7 +11361,7 @@ func (m ListQueriesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListQueriesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"res": reflect.TypeOf(QueryInfo_SdkV2{}),
+		"res": reflect.TypeFor[QueryInfo_SdkV2](),
 	}
 }
 
@@ -11244,18 +11419,18 @@ func (m *ListQueriesResponse_SdkV2) SetRes(ctx context.Context, v []QueryInfo_Sd
 
 type ListQueryHistoryRequest_SdkV2 struct {
 	// An optional filter object to limit query history results. Accepts
-	// parameters such as user IDs, endpoint IDs, and statuses to narrow the
+	// parameters such as user IDs, warehouse IDs, and statuses to narrow the
 	// returned data. In a URL, the parameters of this filter are specified with
 	// dot notation. For example: `filter_by.statement_ids`.
 	FilterBy types.List `tfsdk:"-"`
 	// Whether to include the query metrics with each query. Only use this for a
 	// small subset of queries (max_results). Defaults to false.
 	IncludeMetrics types.Bool `tfsdk:"-"`
-	// Limit the number of results returned in one page. Must be less than 1000
-	// and the default is 100.
+	// Limit the number of results returned in one page. Must be no more than
+	// 1000; the default is 100.
 	MaxResults types.Int64 `tfsdk:"-"`
 	// A token that can be used to get the next page of results. The token can
-	// contains characters that need to be encoded before using it in a URL. For
+	// contain characters that need to be encoded before using it in a URL. For
 	// example, the character '+' needs to be replaced by %2B. This field is
 	// optional.
 	PageToken types.String `tfsdk:"-"`
@@ -11303,7 +11478,7 @@ func (m ListQueryHistoryRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListQueryHistoryRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"filter_by": reflect.TypeOf(QueryFilter_SdkV2{}),
+		"filter_by": reflect.TypeFor[QueryFilter_SdkV2](),
 	}
 }
 
@@ -11358,6 +11533,7 @@ func (m *ListQueryHistoryRequest_SdkV2) GetFilterBy(ctx context.Context) (QueryF
 func (m *ListQueryHistoryRequest_SdkV2) SetFilterBy(ctx context.Context, v QueryFilter_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["filter_by"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FilterBy = types.ListValueMust(t, vs)
 }
 
@@ -11428,7 +11604,7 @@ func (m ListQueryObjectsResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m ListQueryObjectsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(ListQueryObjectsResponseQuery_SdkV2{}),
+		"results": reflect.TypeFor[ListQueryObjectsResponseQuery_SdkV2](),
 	}
 }
 
@@ -11612,8 +11788,8 @@ func (m ListQueryObjectsResponseQuery_SdkV2) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ListQueryObjectsResponseQuery_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter_SdkV2{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter_SdkV2](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -11836,7 +12012,7 @@ func (m ListResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ListResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Dashboard_SdkV2{}),
+		"results": reflect.TypeFor[Dashboard_SdkV2](),
 	}
 }
 
@@ -12016,7 +12192,7 @@ func (m ListVisualizationsForQueryResponse_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m ListVisualizationsForQueryResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(Visualization_SdkV2{}),
+		"results": reflect.TypeFor[Visualization_SdkV2](),
 	}
 }
 
@@ -12202,7 +12378,7 @@ func (m ListWarehousesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListWarehousesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"warehouses": reflect.TypeOf(EndpointInfo_SdkV2{}),
+		"warehouses": reflect.TypeFor[EndpointInfo_SdkV2](),
 	}
 }
 
@@ -12364,12 +12540,13 @@ func (m NumericValue_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type OdbcParams_SdkV2 struct {
+	// Hostname of the workspace to connect to.
 	Hostname types.String `tfsdk:"hostname"`
-
+	// HTTP path of the warehouse.
 	Path types.String `tfsdk:"path"`
-
+	// The connection port is always 443.
 	Port types.Int64 `tfsdk:"port"`
-
+	// The transport protocol is always https.
 	Protocol types.String `tfsdk:"protocol"`
 }
 
@@ -12491,7 +12668,7 @@ func (m Parameter_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Parameter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions_SdkV2{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions_SdkV2](),
 	}
 }
 
@@ -12552,6 +12729,7 @@ func (m *Parameter_SdkV2) GetMultiValuesOptions(ctx context.Context) (MultiValue
 func (m *Parameter_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -12688,8 +12866,8 @@ func (m Query_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Query_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter_SdkV2{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter_SdkV2](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12863,8 +13041,8 @@ func (m QueryBackedValue_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m QueryBackedValue_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"multi_values_options": reflect.TypeOf(MultiValuesOptions_SdkV2{}),
-		"values":               reflect.TypeOf(types.String{}),
+		"multi_values_options": reflect.TypeFor[MultiValuesOptions_SdkV2](),
+		"values":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -12919,6 +13097,7 @@ func (m *QueryBackedValue_SdkV2) GetMultiValuesOptions(ctx context.Context) (Mul
 func (m *QueryBackedValue_SdkV2) SetMultiValuesOptions(ctx context.Context, v MultiValuesOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["multi_values_options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.MultiValuesOptions = types.ListValueMust(t, vs)
 }
 
@@ -13016,7 +13195,7 @@ func (m QueryEditContent_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m QueryEditContent_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13190,11 +13369,11 @@ func (m QueryFilter_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m QueryFilter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query_start_time_range": reflect.TypeOf(TimeRange_SdkV2{}),
-		"statement_ids":          reflect.TypeOf(types.String{}),
-		"statuses":               reflect.TypeOf(types.String{}),
-		"user_ids":               reflect.TypeOf(types.Int64{}),
-		"warehouse_ids":          reflect.TypeOf(types.String{}),
+		"query_start_time_range": reflect.TypeFor[TimeRange_SdkV2](),
+		"statement_ids":          reflect.TypeFor[types.String](),
+		"statuses":               reflect.TypeFor[types.String](),
+		"user_ids":               reflect.TypeFor[types.Int64](),
+		"warehouse_ids":          reflect.TypeFor[types.String](),
 	}
 }
 
@@ -13259,6 +13438,7 @@ func (m *QueryFilter_SdkV2) GetQueryStartTimeRange(ctx context.Context) (TimeRan
 func (m *QueryFilter_SdkV2) SetQueryStartTimeRange(ctx context.Context, v TimeRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_start_time_range"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryStartTimeRange = types.ListValueMust(t, vs)
 }
 
@@ -13367,7 +13547,8 @@ func (m *QueryFilter_SdkV2) SetWarehouseIds(ctx context.Context, v []types.Strin
 }
 
 type QueryInfo_SdkV2 struct {
-	// The ID of the cached query if this result retrieved from cache
+	// The ID of the query whose cached result was returned, if this result was
+	// retrieved from the cache.
 	CacheQueryId types.String `tfsdk:"cache_query_id"`
 	// SQL Warehouse channel information at the time of query execution
 	ChannelUsed types.List `tfsdk:"channel_used"`
@@ -13376,9 +13557,9 @@ type QueryInfo_SdkV2 struct {
 	// provided by client applications. While values are expected to remain
 	// static over time, this cannot be guaranteed.
 	ClientApplication types.String `tfsdk:"client_application"`
-	// Total time of the statement execution. This value does not include the
-	// time taken to retrieve the results, which can result in a discrepancy
-	// between this value and the start-to-finish wall-clock time.
+	// Total time of the statement execution, in milliseconds. This value does
+	// not include the time taken to retrieve the results, which can result in a
+	// discrepancy between this value and the start-to-finish wall-clock time.
 	Duration types.Int64 `tfsdk:"duration"`
 	// Alias for `warehouse_id`.
 	EndpointId types.String `tfsdk:"endpoint_id"`
@@ -13389,27 +13570,34 @@ type QueryInfo_SdkV2 struct {
 	// The email address or username of the user whose credentials were used to
 	// run the query.
 	ExecutedAsUserName types.String `tfsdk:"executed_as_user_name"`
-	// The time execution of the query ended.
+	// The time execution of the query ended, in milliseconds since the Unix
+	// epoch.
 	ExecutionEndTimeMs types.Int64 `tfsdk:"execution_end_time_ms"`
-	// Whether more updates for the query are expected.
+	// Whether the query has reached a final state, so no further updates to
+	// this record are expected.
 	IsFinal types.Bool `tfsdk:"is_final"`
 	// A key that can be used to look up query details.
 	LookupKey types.String `tfsdk:"lookup_key"`
-	// Metrics about query execution.
+	// Metrics about query execution. Only returned when `include_metrics` is
+	// true in the request.
 	Metrics types.List `tfsdk:"metrics"`
 	// Whether plans exist for the execution, or the reason why they are missing
 	PlansState types.String `tfsdk:"plans_state"`
-	// The time the query ended.
+	// The time the query ended, in milliseconds since the Unix epoch.
 	QueryEndTimeMs types.Int64 `tfsdk:"query_end_time_ms"`
-	// The query ID.
+	// The UUID that uniquely identifies the query execution. It matches the
+	// statement ID shown in the Query History UI and the values accepted by the
+	// `statement_ids` filter.
 	QueryId types.String `tfsdk:"query_id"`
 	// A struct that contains key-value pairs representing Databricks entities
 	// that were involved in the execution of this statement, such as jobs,
 	// notebooks, or dashboards. This field only records Databricks entities.
 	QuerySource types.List `tfsdk:"query_source"`
-	// The time the query started.
+	// The time the query started, in milliseconds since the Unix epoch.
 	QueryStartTimeMs types.Int64 `tfsdk:"query_start_time_ms"`
-	// A query execution can be optionally annotated with query tags
+	// Key-value tags attached to the query execution, for example with the `SET
+	// QUERY_TAGS` statement, for grouping and filtering. See
+	// https://docs.databricks.com/aws/en/sql/user/queries/query-tags.
 	QueryTags types.List `tfsdk:"query_tags"`
 	// The text of the query.
 	QueryText types.String `tfsdk:"query_text"`
@@ -13422,7 +13610,7 @@ type QueryInfo_SdkV2 struct {
 	SparkUiUrl types.String `tfsdk:"spark_ui_url"`
 	// Type of statement for this query
 	StatementType types.String `tfsdk:"statement_type"`
-	// Query status with one the following values:
+	// Query status with one of the following values:
 	//
 	// - `QUEUED`: Query has been received and queued. - `RUNNING`: Query has
 	// started. - `CANCELED`: Query has been cancelled by the user. - `FAILED`:
@@ -13432,7 +13620,7 @@ type QueryInfo_SdkV2 struct {
 	UserId types.Int64 `tfsdk:"user_id"`
 	// The email address or username of the user who ran the query.
 	UserName types.String `tfsdk:"user_name"`
-	// Warehouse ID.
+	// ID of the warehouse that ran the query.
 	WarehouseId types.String `tfsdk:"warehouse_id"`
 }
 
@@ -13574,10 +13762,10 @@ func (m QueryInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m QueryInfo_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel_used": reflect.TypeOf(ChannelInfo_SdkV2{}),
-		"metrics":      reflect.TypeOf(QueryMetrics_SdkV2{}),
-		"query_source": reflect.TypeOf(ExternalQuerySource_SdkV2{}),
-		"query_tags":   reflect.TypeOf(QueryTag_SdkV2{}),
+		"channel_used": reflect.TypeFor[ChannelInfo_SdkV2](),
+		"metrics":      reflect.TypeFor[QueryMetrics_SdkV2](),
+		"query_source": reflect.TypeFor[ExternalQuerySource_SdkV2](),
+		"query_tags":   reflect.TypeFor[QueryTag_SdkV2](),
 	}
 }
 
@@ -13684,6 +13872,7 @@ func (m *QueryInfo_SdkV2) GetChannelUsed(ctx context.Context) (ChannelInfo_SdkV2
 func (m *QueryInfo_SdkV2) SetChannelUsed(ctx context.Context, v ChannelInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel_used"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ChannelUsed = types.ListValueMust(t, vs)
 }
 
@@ -13710,6 +13899,7 @@ func (m *QueryInfo_SdkV2) GetMetrics(ctx context.Context) (QueryMetrics_SdkV2, b
 func (m *QueryInfo_SdkV2) SetMetrics(ctx context.Context, v QueryMetrics_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metrics"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metrics = types.ListValueMust(t, vs)
 }
 
@@ -13736,6 +13926,7 @@ func (m *QueryInfo_SdkV2) GetQuerySource(ctx context.Context) (ExternalQuerySour
 func (m *QueryInfo_SdkV2) SetQuerySource(ctx context.Context, v ExternalQuerySource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QuerySource = types.ListValueMust(t, vs)
 }
 
@@ -13837,7 +14028,7 @@ func (m QueryList_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m QueryList_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"results": reflect.TypeOf(LegacyQuery_SdkV2{}),
+		"results": reflect.TypeFor[LegacyQuery_SdkV2](),
 	}
 }
 
@@ -13906,8 +14097,8 @@ type QueryMetrics_SdkV2 struct {
 	// shuffle, in bytes.
 	NetworkSentBytes types.Int64 `tfsdk:"network_sent_bytes"`
 	// Timestamp of when the query was enqueued waiting while the warehouse was
-	// at max load. This field is optional and will not appear if the query
-	// skipped the overloading queue.
+	// at max load, in milliseconds since the Unix epoch. This field is optional
+	// and will not appear if the query skipped the overloading queue.
 	OverloadingQueueStartTimestamp types.Int64 `tfsdk:"overloading_queue_start_timestamp"`
 	// Total execution time for all individual Photon query engine tasks in the
 	// query, in milliseconds.
@@ -13919,15 +14110,16 @@ type QueryMetrics_SdkV2 struct {
 	// projected_remaining_task_total_time_ms / maximum concurrency
 	ProjectedRemainingWallclockTimeMs types.Int64 `tfsdk:"projected_remaining_wallclock_time_ms"`
 	// Timestamp of when the query was enqueued waiting for a cluster to be
-	// provisioned for the warehouse. This field is optional and will not appear
-	// if the query skipped the provisioning queue.
+	// provisioned for the warehouse, in milliseconds since the Unix epoch. This
+	// field is optional and will not appear if the query skipped the
+	// provisioning queue.
 	ProvisioningQueueStartTimestamp types.Int64 `tfsdk:"provisioning_queue_start_timestamp"`
 	// Total number of file bytes in all tables not read due to pruning
 	PrunedBytes types.Int64 `tfsdk:"pruned_bytes"`
 	// Total number of files from all tables not read due to pruning
 	PrunedFilesCount types.Int64 `tfsdk:"pruned_files_count"`
 	// Timestamp of when the underlying compute started compilation of the
-	// query.
+	// query, in milliseconds since the Unix epoch.
 	QueryCompilationStartTimestamp types.Int64 `tfsdk:"query_compilation_start_timestamp"`
 	// Total size of data read by the query, in bytes.
 	ReadBytes types.Int64 `tfsdk:"read_bytes"`
@@ -13954,8 +14146,8 @@ type QueryMetrics_SdkV2 struct {
 	RowsProducedCount types.Int64 `tfsdk:"rows_produced_count"`
 	// Total number of rows read by the query.
 	RowsReadCount types.Int64 `tfsdk:"rows_read_count"`
-	// number of remaining tasks to complete, calculated by autoscaler
-	// StatementAnalysis.scala deprecated: use remaining_task_count instead
+	// Deprecated: use `remaining_task_count` instead. Number of remaining tasks
+	// to complete.
 	RunnableTasks types.Int64 `tfsdk:"runnable_tasks"`
 	// Size of data temporarily written to disk while executing the query, in
 	// bytes.
@@ -13969,11 +14161,11 @@ type QueryMetrics_SdkV2 struct {
 	// Total execution time of the query from the client’s point of view, in
 	// milliseconds.
 	TotalTimeMs types.Int64 `tfsdk:"total_time_ms"`
-	// remaining work to be done across all stages in the query, calculated by
-	// autoscaler StatementAnalysis.scala, in milliseconds deprecated: using
-	// projected_remaining_task_total_time_ms instead
+	// Deprecated: use `projected_remaining_task_total_time_ms` instead.
+	// Remaining work to be done across all stages in the query, in
+	// milliseconds.
 	WorkToBeDone types.Int64 `tfsdk:"work_to_be_done"`
-	// Size pf persistent data written to cloud object storage in your cloud
+	// Size of persistent data written to cloud object storage in your cloud
 	// tenant, in bytes.
 	WriteRemoteBytes types.Int64 `tfsdk:"write_remote_bytes"`
 }
@@ -14045,7 +14237,7 @@ func (m QueryMetrics_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m QueryMetrics_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"task_time_over_time_range": reflect.TypeOf(TaskTimeOverRange_SdkV2{}),
+		"task_time_over_time_range": reflect.TypeFor[TaskTimeOverRange_SdkV2](),
 	}
 }
 
@@ -14150,6 +14342,7 @@ func (m *QueryMetrics_SdkV2) GetTaskTimeOverTimeRange(ctx context.Context) (Task
 func (m *QueryMetrics_SdkV2) SetTaskTimeOverTimeRange(ctx context.Context, v TaskTimeOverRange_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["task_time_over_time_range"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TaskTimeOverTimeRange = types.ListValueMust(t, vs)
 }
 
@@ -14227,7 +14420,7 @@ func (m QueryOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m QueryOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(Parameter_SdkV2{}),
+		"parameters": reflect.TypeFor[Parameter_SdkV2](),
 	}
 }
 
@@ -14443,12 +14636,12 @@ func (m QueryParameter_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m QueryParameter_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"date_range_value":   reflect.TypeOf(DateRangeValue_SdkV2{}),
-		"date_value":         reflect.TypeOf(DateValue_SdkV2{}),
-		"enum_value":         reflect.TypeOf(EnumValue_SdkV2{}),
-		"numeric_value":      reflect.TypeOf(NumericValue_SdkV2{}),
-		"query_backed_value": reflect.TypeOf(QueryBackedValue_SdkV2{}),
-		"text_value":         reflect.TypeOf(TextValue_SdkV2{}),
+		"date_range_value":   reflect.TypeFor[DateRangeValue_SdkV2](),
+		"date_value":         reflect.TypeFor[DateValue_SdkV2](),
+		"enum_value":         reflect.TypeFor[EnumValue_SdkV2](),
+		"numeric_value":      reflect.TypeFor[NumericValue_SdkV2](),
+		"query_backed_value": reflect.TypeFor[QueryBackedValue_SdkV2](),
+		"text_value":         reflect.TypeFor[TextValue_SdkV2](),
 	}
 }
 
@@ -14521,6 +14714,7 @@ func (m *QueryParameter_SdkV2) GetDateRangeValue(ctx context.Context) (DateRange
 func (m *QueryParameter_SdkV2) SetDateRangeValue(ctx context.Context, v DateRangeValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_range_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateRangeValue = types.ListValueMust(t, vs)
 }
 
@@ -14547,6 +14741,7 @@ func (m *QueryParameter_SdkV2) GetDateValue(ctx context.Context) (DateValue_SdkV
 func (m *QueryParameter_SdkV2) SetDateValue(ctx context.Context, v DateValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["date_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DateValue = types.ListValueMust(t, vs)
 }
 
@@ -14573,6 +14768,7 @@ func (m *QueryParameter_SdkV2) GetEnumValue(ctx context.Context) (EnumValue_SdkV
 func (m *QueryParameter_SdkV2) SetEnumValue(ctx context.Context, v EnumValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enum_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EnumValue = types.ListValueMust(t, vs)
 }
 
@@ -14599,6 +14795,7 @@ func (m *QueryParameter_SdkV2) GetNumericValue(ctx context.Context) (NumericValu
 func (m *QueryParameter_SdkV2) SetNumericValue(ctx context.Context, v NumericValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["numeric_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.NumericValue = types.ListValueMust(t, vs)
 }
 
@@ -14625,6 +14822,7 @@ func (m *QueryParameter_SdkV2) GetQueryBackedValue(ctx context.Context) (QueryBa
 func (m *QueryParameter_SdkV2) SetQueryBackedValue(ctx context.Context, v QueryBackedValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query_backed_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.QueryBackedValue = types.ListValueMust(t, vs)
 }
 
@@ -14651,6 +14849,7 @@ func (m *QueryParameter_SdkV2) GetTextValue(ctx context.Context) (TextValue_SdkV
 func (m *QueryParameter_SdkV2) SetTextValue(ctx context.Context, v TextValue_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["text_value"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.TextValue = types.ListValueMust(t, vs)
 }
 
@@ -14722,7 +14921,7 @@ func (m QueryPostContent_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m QueryPostContent_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"tags": reflect.TypeOf(types.String{}),
+		"tags": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -14792,8 +14991,9 @@ func (m *QueryPostContent_SdkV2) SetTags(ctx context.Context, v []types.String) 
 // users to attribute the executions by key and optional value to filter by.
 // QueryTag is the user-facing representation.
 type QueryTag_SdkV2 struct {
+	// The key of the tag.
 	Key types.String `tfsdk:"key"`
-
+	// The value of the tag. Key-only tags have no value.
 	Value types.String `tfsdk:"value"`
 }
 
@@ -14846,7 +15046,7 @@ func (m QueryTag_SdkV2) Type(ctx context.Context) attr.Type {
 type RepeatedEndpointConfPairs_SdkV2 struct {
 	// Deprecated: Use configuration_pairs
 	ConfigPair types.List `tfsdk:"config_pair"`
-
+	// Configuration parameters, each a key-value pair.
 	ConfigurationPairs types.List `tfsdk:"configuration_pairs"`
 }
 
@@ -14946,8 +15146,8 @@ func (m RepeatedEndpointConfPairs_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m RepeatedEndpointConfPairs_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"config_pair":         reflect.TypeOf(EndpointConfPair_SdkV2{}),
-		"configuration_pairs": reflect.TypeOf(EndpointConfPair_SdkV2{}),
+		"config_pair":         reflect.TypeFor[EndpointConfPair_SdkV2](),
+		"configuration_pairs": reflect.TypeFor[EndpointConfPair_SdkV2](),
 	}
 }
 
@@ -15180,11 +15380,12 @@ type ResultData_SdkV2 struct {
 	// non-null value is formatted as a string. Null values are encoded as JSON
 	// `null`.
 	DataArray types.List `tfsdk:"data_array"`
-
+	// Short-lived cloud-storage links to the result data, used with the
+	// `EXTERNAL_LINKS` disposition.
 	ExternalLinks types.List `tfsdk:"external_links"`
 	// When fetching, provides the `chunk_index` for the _next_ chunk. If
 	// absent, indicates there are no more chunks. The next chunk can be fetched
-	// with a :method:statementexecution/getstatementresultchunkn request.
+	// with a :method:statementexecution/getStatementResultChunkN request.
 	NextChunkIndex types.Int64 `tfsdk:"next_chunk_index"`
 	// When fetching, provides a link to fetch the _next_ chunk. If absent,
 	// indicates there are no more chunks. This link is an absolute `path` to be
@@ -15274,8 +15475,8 @@ func (m ResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array":     reflect.TypeOf(types.String{}),
-		"external_links": reflect.TypeOf(ExternalLink_SdkV2{}),
+		"data_array":     reflect.TypeFor[types.String](),
+		"external_links": reflect.TypeFor[ExternalLink_SdkV2](),
 	}
 }
 
@@ -15375,9 +15576,9 @@ func (m *ResultData_SdkV2) SetExternalLinks(ctx context.Context, v []ExternalLin
 type ResultManifest_SdkV2 struct {
 	// Array of result set chunk metadata.
 	Chunks types.List `tfsdk:"chunks"`
-
+	// The format of the result data, as requested with `format`.
 	Format types.String `tfsdk:"format"`
-
+	// The schema of the result set: the ordered list of column descriptions.
 	Schema types.List `tfsdk:"schema"`
 	// The total number of bytes in the result set. This field is not available
 	// when using `INLINE` disposition.
@@ -15473,8 +15674,8 @@ func (m ResultManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResultManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"chunks": reflect.TypeOf(BaseChunkInfo_SdkV2{}),
-		"schema": reflect.TypeOf(ResultSchema_SdkV2{}),
+		"chunks": reflect.TypeFor[BaseChunkInfo_SdkV2](),
+		"schema": reflect.TypeFor[ResultSchema_SdkV2](),
 	}
 }
 
@@ -15563,13 +15764,15 @@ func (m *ResultManifest_SdkV2) GetSchema(ctx context.Context) (ResultSchema_SdkV
 func (m *ResultManifest_SdkV2) SetSchema(ctx context.Context, v ResultSchema_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["schema"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Schema = types.ListValueMust(t, vs)
 }
 
 // The schema is an ordered list of column descriptions.
 type ResultSchema_SdkV2 struct {
+	// The number of columns in the result set.
 	ColumnCount types.Int64 `tfsdk:"column_count"`
-
+	// The column descriptions, in result set order.
 	Columns types.List `tfsdk:"columns"`
 }
 
@@ -15632,7 +15835,7 @@ func (m ResultSchema_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m ResultSchema_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(ColumnInfo_SdkV2{}),
+		"columns": reflect.TypeFor[ColumnInfo_SdkV2](),
 	}
 }
 
@@ -15687,6 +15890,7 @@ func (m *ResultSchema_SdkV2) SetColumns(ctx context.Context, v []ColumnInfo_SdkV
 }
 
 type ServiceError_SdkV2 struct {
+	// The error code that classifies the failure.
 	ErrorCode types.String `tfsdk:"error_code"`
 	// A brief summary of the error condition.
 	Message types.String `tfsdk:"message"`
@@ -15808,7 +16012,7 @@ func (m SetRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m SetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControl_SdkV2](),
 	}
 }
 
@@ -15932,7 +16136,7 @@ func (m SetResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SetResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AccessControl_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AccessControl_SdkV2](),
 	}
 }
 
@@ -15997,8 +16201,11 @@ type SetWorkspaceWarehouseConfigRequest_SdkV2 struct {
 	Channel types.List `tfsdk:"channel"`
 	// Deprecated: Use sql_configuration_parameters
 	ConfigParam types.List `tfsdk:"config_param"`
-	// Spark confs for external hive metastore configuration JSON serialized
-	// size must be less than <= 512K
+	// Spark configuration applied to every warehouse in the workspace, for
+	// example to connect to an external Hive metastore or to configure access
+	// to cloud storage. Only allowlisted keys are accepted, and the
+	// JSON-serialized size must be at most 512 KB. See
+	// https://docs.databricks.com/aws/en/admin/sql/data-access-configuration.
 	DataAccessConfig types.List `tfsdk:"data_access_config"`
 	// Deprecated: only setting this to true is allowed.
 	EnableServerlessCompute types.Bool `tfsdk:"enable_serverless_compute"`
@@ -16006,13 +16213,12 @@ type SetWorkspaceWarehouseConfigRequest_SdkV2 struct {
 	// of the type field in CreateWarehouse and EditWarehouse). Note: Some types
 	// cannot be disabled, they don't need to be specified in
 	// SetWorkspaceWarehouseConfig. Note: Disabling a type may cause existing
-	// warehouses to be converted to another type. Used by frontend to save
-	// specific type availability in the warehouse create and edit form UI.
+	// warehouses to be converted to another type.
 	EnabledWarehouseTypes types.List `tfsdk:"enabled_warehouse_types"`
 	// Deprecated: Use sql_configuration_parameters
 	GlobalParam types.List `tfsdk:"global_param"`
-	// GCP only: Google Service Account used to pass to cluster to access Google
-	// Cloud Storage
+	// GCP only: Google service account that the warehouse clusters use to
+	// access Google Cloud Storage.
 	GoogleServiceAccount types.String `tfsdk:"google_service_account"`
 	// AWS Only: The instance profile used to pass an IAM role to the SQL
 	// warehouses. This configuration is also applied to the workspace's
@@ -16020,7 +16226,9 @@ type SetWorkspaceWarehouseConfigRequest_SdkV2 struct {
 	InstanceProfileArn types.String `tfsdk:"instance_profile_arn"`
 	// Security policy for warehouses
 	SecurityPolicy types.String `tfsdk:"security_policy"`
-	// SQL configuration parameters
+	// SQL configuration parameters applied to every warehouse in the workspace.
+	// Only parameters that can be set at the workspace scope are accepted. See
+	// https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-parameters.
 	SqlConfigurationParameters types.List `tfsdk:"sql_configuration_parameters"`
 }
 
@@ -16200,12 +16408,12 @@ func (m SetWorkspaceWarehouseConfigRequest_SdkV2) ApplySchemaCustomizations(attr
 // SDK values.
 func (m SetWorkspaceWarehouseConfigRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"channel":                      reflect.TypeOf(Channel_SdkV2{}),
-		"config_param":                 reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
-		"data_access_config":           reflect.TypeOf(EndpointConfPair_SdkV2{}),
-		"enabled_warehouse_types":      reflect.TypeOf(WarehouseTypePair_SdkV2{}),
-		"global_param":                 reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
-		"sql_configuration_parameters": reflect.TypeOf(RepeatedEndpointConfPairs_SdkV2{}),
+		"channel":                      reflect.TypeFor[Channel_SdkV2](),
+		"config_param":                 reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
+		"data_access_config":           reflect.TypeFor[EndpointConfPair_SdkV2](),
+		"enabled_warehouse_types":      reflect.TypeFor[WarehouseTypePair_SdkV2](),
+		"global_param":                 reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
+		"sql_configuration_parameters": reflect.TypeFor[RepeatedEndpointConfPairs_SdkV2](),
 	}
 }
 
@@ -16282,6 +16490,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetChannel(ctx context.Contex
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetChannel(ctx context.Context, v Channel_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["channel"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Channel = types.ListValueMust(t, vs)
 }
 
@@ -16308,6 +16517,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetConfigParam(ctx context.Co
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetConfigParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["config_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ConfigParam = types.ListValueMust(t, vs)
 }
 
@@ -16386,6 +16596,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetGlobalParam(ctx context.Co
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetGlobalParam(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["global_param"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GlobalParam = types.ListValueMust(t, vs)
 }
 
@@ -16412,6 +16623,7 @@ func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) GetSqlConfigurationParameters
 func (m *SetWorkspaceWarehouseConfigRequest_SdkV2) SetSqlConfigurationParameters(ctx context.Context, v RepeatedEndpointConfPairs_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_configuration_parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlConfigurationParameters = types.ListValueMust(t, vs)
 }
 
@@ -16616,13 +16828,22 @@ func (m StatementParameterListItem_SdkV2) Type(ctx context.Context) attr.Type {
 // Lakehouse//RT warehouses, with lower latency and higher concurrency, and
 // takes `warehouse_id` as a path parameter.
 type StatementResponse_SdkV2 struct {
+	// The schema and metadata of the result set. Present when `status.state` is
+	// `SUCCEEDED`.
 	Manifest types.List `tfsdk:"manifest"`
-
+	// Contains the result data of a single chunk when using `INLINE`
+	// disposition. When using `EXTERNAL_LINKS` disposition, the array
+	// `external_links` is used instead to provide short-lived cloud-storage
+	// URLs to the result data in cloud storage. Exactly one of these
+	// alternatives is used. Calls to `getResultData` return the link for the
+	// requested chunk; `executeStatement` and `getStatementResult` responses
+	// can contain links for multiple chunks.
 	Result types.List `tfsdk:"result"`
 	// The statement ID is returned upon successfully submitting a SQL
 	// statement, and is a required reference for all subsequent calls.
 	StatementId types.String `tfsdk:"statement_id"`
-
+	// The execution state of the statement and, if it failed, the error
+	// details.
 	Status types.List `tfsdk:"status"`
 }
 
@@ -16704,9 +16925,9 @@ func (m StatementResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m StatementResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(ResultManifest_SdkV2{}),
-		"result":   reflect.TypeOf(ResultData_SdkV2{}),
-		"status":   reflect.TypeOf(StatementStatus_SdkV2{}),
+		"manifest": reflect.TypeFor[ResultManifest_SdkV2](),
+		"result":   reflect.TypeFor[ResultData_SdkV2](),
+		"status":   reflect.TypeFor[StatementStatus_SdkV2](),
 	}
 }
 
@@ -16765,6 +16986,7 @@ func (m *StatementResponse_SdkV2) GetManifest(ctx context.Context) (ResultManife
 func (m *StatementResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -16791,6 +17013,7 @@ func (m *StatementResponse_SdkV2) GetResult(ctx context.Context) (ResultData_Sdk
 func (m *StatementResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -16817,12 +17040,15 @@ func (m *StatementResponse_SdkV2) GetStatus(ctx context.Context) (StatementStatu
 func (m *StatementResponse_SdkV2) SetStatus(ctx context.Context, v StatementStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
 // The status response includes execution state and if relevant, error
 // information.
 type StatementStatus_SdkV2 struct {
+	// The error that caused the statement to fail. Only populated when `state`
+	// is `FAILED`.
 	Error types.List `tfsdk:"error"`
 	// SQLSTATE error code returned when the statement execution fails. Only
 	// populated when the statement status is `FAILED`.
@@ -16878,7 +17104,7 @@ func (m StatementStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m StatementStatus_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(ServiceError_SdkV2{}),
+		"error": reflect.TypeFor[ServiceError_SdkV2](),
 	}
 }
 
@@ -16931,6 +17157,7 @@ func (m *StatementStatus_SdkV2) GetError(ctx context.Context) (ServiceError_SdkV
 func (m *StatementStatus_SdkV2) SetError(ctx context.Context, v ServiceError_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -17072,6 +17299,8 @@ func (m Success_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type TaskTimeOverRange_SdkV2 struct {
+	// Each entry covers one consecutive time bucket of length `interval`,
+	// starting at `query_start_time_ms`.
 	Entries types.List `tfsdk:"entries"`
 	// interval length for all entries (difference in start time and end time of
 	// an entry range) the same for all entries start time of first interval is
@@ -17138,7 +17367,7 @@ func (m TaskTimeOverRange_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TaskTimeOverRange_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"entries": reflect.TypeOf(TaskTimeOverRangeEntry_SdkV2{}),
+		"entries": reflect.TypeFor[TaskTimeOverRangeEntry_SdkV2](),
 	}
 }
 
@@ -17252,9 +17481,21 @@ type TerminationReason_SdkV2 struct {
 }
 
 func (to *TerminationReason_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TerminationReason_SdkV2) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (to *TerminationReason_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TerminationReason_SdkV2) {
+	if !from.Parameters.IsNull() && !from.Parameters.IsUnknown() && to.Parameters.IsNull() && len(from.Parameters.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Parameters, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Parameters = from.Parameters
+	}
 }
 
 func (m TerminationReason_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -17274,7 +17515,7 @@ func (m TerminationReason_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m TerminationReason_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -17380,9 +17621,9 @@ func (m TextValue_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type TimeRange_SdkV2 struct {
-	// The end time in milliseconds.
+	// End of the range, in milliseconds since the Unix epoch.
 	EndTimeMs types.Int64 `tfsdk:"end_time_ms"`
-	// The start time in milliseconds.
+	// Start of the range, in milliseconds since the Unix epoch.
 	StartTimeMs types.Int64 `tfsdk:"start_time_ms"`
 }
 
@@ -17530,7 +17771,7 @@ func (m TransferOwnershipRequest_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m TransferOwnershipRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"object_id": reflect.TypeOf(TransferOwnershipObjectId_SdkV2{}),
+		"object_id": reflect.TypeFor[TransferOwnershipObjectId_SdkV2](),
 	}
 }
 
@@ -17583,10 +17824,12 @@ func (m *TransferOwnershipRequest_SdkV2) GetObjectId(ctx context.Context) (Trans
 func (m *TransferOwnershipRequest_SdkV2) SetObjectId(ctx context.Context, v TransferOwnershipObjectId_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["object_id"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ObjectId = types.ListValueMust(t, vs)
 }
 
 type TrashAlertRequest_SdkV2 struct {
+	// UUID of the alert to move to the trash.
 	Id types.String `tfsdk:"-"`
 }
 
@@ -17736,13 +17979,19 @@ func (m TrashQueryRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type UpdateAlertRequest_SdkV2 struct {
+	// Alert fields to update. Only the fields named in `update_mask` are
+	// changed.
 	Alert types.List `tfsdk:"alert"`
 	// If true, automatically resolve alert display name conflicts. Otherwise,
 	// fail the request if the alert's display name conflicts with an existing
 	// alert's display name.
 	AutoResolveDisplayName types.Bool `tfsdk:"auto_resolve_display_name"`
-
+	// UUID of the alert to update.
 	Id types.String `tfsdk:"-"`
+	// Comma-separated list of the alert fields to update, such as
+	// `display_name` or `condition`. Fields not listed keep their current
+	// values.
+	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
 	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
@@ -17799,7 +18048,7 @@ func (m UpdateAlertRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateAlertRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(UpdateAlertRequestAlert_SdkV2{}),
+		"alert": reflect.TypeFor[UpdateAlertRequestAlert_SdkV2](),
 	}
 }
 
@@ -17854,35 +18103,45 @@ func (m *UpdateAlertRequest_SdkV2) GetAlert(ctx context.Context) (UpdateAlertReq
 func (m *UpdateAlertRequest_SdkV2) SetAlert(ctx context.Context, v UpdateAlertRequestAlert_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
+// A legacy Databricks SQL alert. An alert runs a saved query, compares a column
+// of the result against a threshold, and notifies its subscribers when the
+// condition is met. See
+// https://docs.databricks.com/aws/en/sql/user/alerts/legacy for details.
 type UpdateAlertRequestAlert_SdkV2 struct {
-	// Trigger conditions of the alert.
+	// Condition that triggers the alert: a column of the query result, a
+	// comparison operator, and a threshold value. The value in the first row of
+	// the column is evaluated; aggregations are not supported through this API.
 	Condition types.List `tfsdk:"condition"`
-	// Custom body of alert notification, if it exists. See [here] for custom
-	// templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom body of the alert notification. It can use the template variables
+	// and HTML described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default notification body is used.
 	CustomBody types.String `tfsdk:"custom_body"`
-	// Custom subject of alert notification, if it exists. This can include
-	// email subject entries and Slack notification headers, for example. See
-	// [here] for custom templating instructions.
-	//
-	// [here]: https://docs.databricks.com/sql/user/alerts/index.html
+	// Custom subject of the alert notification, used as the email subject or
+	// the Slack message header. It can use the template variables described at
+	// https://docs.databricks.com/aws/en/sql/user/alerts/legacy. If omitted,
+	// the default subject is used.
 	CustomSubject types.String `tfsdk:"custom_subject"`
-	// The display name of the alert.
+	// Display name of the alert, shown in list views and notifications. It must
+	// not be empty.
 	DisplayName types.String `tfsdk:"display_name"`
-	// Whether to notify alert subscribers when alert returns back to normal.
+	// Whether to notify subscribers when the alert state changes from
+	// `TRIGGERED` back to `OK`. Defaults to true.
 	NotifyOnOk types.Bool `tfsdk:"notify_on_ok"`
 	// The owner's username. This field is set to "Unavailable" if the user has
 	// been deleted.
 	OwnerUserName types.String `tfsdk:"owner_user_name"`
-	// UUID of the query attached to the alert.
+	// UUID of the saved query whose result the alert evaluates. The caller must
+	// have permission to view the query.
 	QueryId types.String `tfsdk:"query_id"`
-	// Number of seconds an alert must wait after being triggered to rearm
-	// itself. After rearming, it can be triggered again. If 0 or not specified,
-	// the alert will not be triggered again.
+	// Number of seconds the alert waits after a notification before it can
+	// notify again while its state stays `TRIGGERED`. If 0 or not specified,
+	// the alert notifies once when its state changes to `TRIGGERED` and does
+	// not notify again until its state has changed.
 	SecondsToRetrigger types.Int64 `tfsdk:"seconds_to_retrigger"`
 }
 
@@ -17932,7 +18191,7 @@ func (m UpdateAlertRequestAlert_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateAlertRequestAlert_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"condition": reflect.TypeOf(AlertCondition_SdkV2{}),
+		"condition": reflect.TypeFor[AlertCondition_SdkV2](),
 	}
 }
 
@@ -17995,6 +18254,7 @@ func (m *UpdateAlertRequestAlert_SdkV2) GetCondition(ctx context.Context) (Alert
 func (m *UpdateAlertRequestAlert_SdkV2) SetCondition(ctx context.Context, v AlertCondition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["condition"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Condition = types.ListValueMust(t, vs)
 }
 
@@ -18050,7 +18310,7 @@ func (m UpdateAlertV2Request_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m UpdateAlertV2Request_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"alert": reflect.TypeOf(AlertV2_SdkV2{}),
+		"alert": reflect.TypeFor[AlertV2_SdkV2](),
 	}
 }
 
@@ -18103,13 +18363,15 @@ func (m *UpdateAlertV2Request_SdkV2) GetAlert(ctx context.Context) (AlertV2_SdkV
 func (m *UpdateAlertV2Request_SdkV2) SetAlert(ctx context.Context, v AlertV2_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["alert"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Alert = types.ListValueMust(t, vs)
 }
 
 type UpdateDefaultWarehouseOverrideRequest_SdkV2 struct {
 	// If set to true, and the override is not found, a new override will be
-	// created. In this situation, `update_mask` is ignored and all fields are
-	// applied. Defaults to false.
+	// created. Whenever `allow_missing` is true, `update_mask` is ignored and
+	// all fields are applied, whether or not the override already exists.
+	// Defaults to false.
 	AllowMissing types.Bool `tfsdk:"-"`
 	// Required. The default warehouse override to update. The name field must
 	// be set in the format:
@@ -18118,7 +18380,8 @@ type UpdateDefaultWarehouseOverrideRequest_SdkV2 struct {
 	// string "me" for the current user.
 	DefaultWarehouseOverride types.List `tfsdk:"default_warehouse_override"`
 	// The resource name of the default warehouse override. Format:
-	// default-warehouse-overrides/{default_warehouse_override_id}
+	// default-warehouse-overrides/{default_warehouse_override_id} Responses
+	// always contain the numeric user ID, even when the request used `me`.
 	Name types.String `tfsdk:"-"`
 	// Required. Field mask specifying which fields to update. Only the fields
 	// specified in the mask will be updated. Use "*" to update all fields. When
@@ -18168,7 +18431,7 @@ func (m UpdateDefaultWarehouseOverrideRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateDefaultWarehouseOverrideRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_warehouse_override": reflect.TypeOf(DefaultWarehouseOverride_SdkV2{}),
+		"default_warehouse_override": reflect.TypeFor[DefaultWarehouseOverride_SdkV2](),
 	}
 }
 
@@ -18223,6 +18486,7 @@ func (m *UpdateDefaultWarehouseOverrideRequest_SdkV2) GetDefaultWarehouseOverrid
 func (m *UpdateDefaultWarehouseOverrideRequest_SdkV2) SetDefaultWarehouseOverride(ctx context.Context, v DefaultWarehouseOverride_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_warehouse_override"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWarehouseOverride = types.ListValueMust(t, vs)
 }
 
@@ -18295,7 +18559,7 @@ func (m UpdateQueryRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateQueryRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"query": reflect.TypeOf(UpdateQueryRequestQuery_SdkV2{}),
+		"query": reflect.TypeFor[UpdateQueryRequestQuery_SdkV2](),
 	}
 }
 
@@ -18350,6 +18614,7 @@ func (m *UpdateQueryRequest_SdkV2) GetQuery(ctx context.Context) (UpdateQueryReq
 func (m *UpdateQueryRequest_SdkV2) SetQuery(ctx context.Context, v UpdateQueryRequestQuery_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["query"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Query = types.ListValueMust(t, vs)
 }
 
@@ -18468,8 +18733,8 @@ func (m UpdateQueryRequestQuery_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateQueryRequestQuery_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(QueryParameter_SdkV2{}),
-		"tags":       reflect.TypeOf(types.String{}),
+		"parameters": reflect.TypeFor[QueryParameter_SdkV2](),
+		"tags":       reflect.TypeFor[types.String](),
 	}
 }
 
@@ -18669,7 +18934,7 @@ func (m UpdateVisualizationRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m UpdateVisualizationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"visualization": reflect.TypeOf(UpdateVisualizationRequestVisualization_SdkV2{}),
+		"visualization": reflect.TypeFor[UpdateVisualizationRequestVisualization_SdkV2](),
 	}
 }
 
@@ -18722,6 +18987,7 @@ func (m *UpdateVisualizationRequest_SdkV2) GetVisualization(ctx context.Context)
 func (m *UpdateVisualizationRequest_SdkV2) SetVisualization(ctx context.Context, v UpdateVisualizationRequestVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -18853,7 +19119,7 @@ func (m UpdateWidgetRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m UpdateWidgetRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(WidgetOptions_SdkV2{}),
+		"options": reflect.TypeFor[WidgetOptions_SdkV2](),
 	}
 }
 
@@ -18912,6 +19178,7 @@ func (m *UpdateWidgetRequest_SdkV2) GetOptions(ctx context.Context) (WidgetOptio
 func (m *UpdateWidgetRequest_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -19197,7 +19464,7 @@ func (m WarehouseAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m WarehouseAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(WarehousePermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[WarehousePermission_SdkV2](),
 	}
 }
 
@@ -19300,7 +19567,7 @@ func (m WarehousePermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m WarehousePermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -19424,7 +19691,7 @@ func (m WarehousePermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m WarehousePermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WarehouseAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[WarehouseAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -19597,7 +19864,7 @@ func (m WarehousePermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m WarehousePermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(WarehouseAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[WarehouseAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -19657,7 +19924,7 @@ type WarehouseTypePair_SdkV2 struct {
 	// If set to false the specific warehouse type will not be allowed as a
 	// value for warehouse_type in CreateWarehouse and EditWarehouse
 	Enabled types.Bool `tfsdk:"enabled"`
-
+	// Warehouse type that this entry enables or disables.
 	WarehouseType types.String `tfsdk:"warehouse_type"`
 }
 
@@ -19782,8 +20049,8 @@ func (m Widget_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m Widget_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options":       reflect.TypeOf(WidgetOptions_SdkV2{}),
-		"visualization": reflect.TypeOf(LegacyVisualization_SdkV2{}),
+		"options":       reflect.TypeFor[WidgetOptions_SdkV2](),
+		"visualization": reflect.TypeFor[LegacyVisualization_SdkV2](),
 	}
 }
 
@@ -19840,6 +20107,7 @@ func (m *Widget_SdkV2) GetOptions(ctx context.Context) (WidgetOptions_SdkV2, boo
 func (m *Widget_SdkV2) SetOptions(ctx context.Context, v WidgetOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -19866,6 +20134,7 @@ func (m *Widget_SdkV2) GetVisualization(ctx context.Context) (LegacyVisualizatio
 func (m *Widget_SdkV2) SetVisualization(ctx context.Context, v LegacyVisualization_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["visualization"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Visualization = types.ListValueMust(t, vs)
 }
 
@@ -19934,7 +20203,7 @@ func (m WidgetOptions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m WidgetOptions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"position": reflect.TypeOf(WidgetPosition_SdkV2{}),
+		"position": reflect.TypeFor[WidgetPosition_SdkV2](),
 	}
 }
 
@@ -19995,6 +20264,7 @@ func (m *WidgetOptions_SdkV2) GetPosition(ctx context.Context) (WidgetPosition_S
 func (m *WidgetOptions_SdkV2) SetPosition(ctx context.Context, v WidgetPosition_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["position"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Position = types.ListValueMust(t, vs)
 }
 

@@ -40,11 +40,16 @@ func replayCheckpoint(t *testing.T, d *testDefinition) []byte {
 	return checkpoint
 }
 
+// recordedCheckpoint is the checkpoint path, relative to the journey's
+// directory, that recording writes for the journey at path.
+func recordedCheckpoint(path string) string {
+	return filepath.Join("checkpoints", strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))+".tfstate")
+}
+
 // Write the test's checkpoint before updating the YAML. If the YAML write fails,
 // rerun recording to refresh both files; no checkpoint rollback is needed.
 func saveRecordedCheckpoint(path string, original, updated, checkpoint []byte) error {
-	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	relative := filepath.Join("checkpoints", name+".tfstate")
+	relative := recordedCheckpoint(path)
 	var document yaml.Node
 	if err := yaml.Unmarshal(updated, &document); err != nil {
 		return err

@@ -1,4 +1,4 @@
-# Source: access/sql_permissions_provider_config_test.go#TestAccSqlPermissions_ProviderConfig_Mismatched
+# Source: products/sql_permissions/sql_permissions_provider_config_test.go#TestAccSqlPermissions_ProviderConfig_Mismatched
 # Generic provider_config validation; the resource is only a schema carrier.
 # Random names are fixed because replay has no shared server.
 version: 1

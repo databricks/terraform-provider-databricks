@@ -27,7 +27,8 @@ output "cdf_config_names" {
 The following arguments are supported:
 * `parent` (string, required) - The parent database to list CdfConfigs for.
   Format: projects/{project}/branches/{branch}/databases/{database}
-* `page_size` (integer, optional) - Maximum number of CdfConfigs to return
+* `page_size` (integer, optional) - Maximum number of CdfConfigs to return. Defaults to 50 when unset or zero,
+  and larger values are capped at 50. Negative values are rejected
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -50,4 +51,7 @@ This data source exports a single attribute, `cdf_configs`. It is a list of reso
 * `service_principal` (string) - The service principal (application id) whose identity authorizes this
   change data feed's ongoing writes to Unity Catalog. When unset, writes are
   authorized as the creating identity. Changing it requires a new CdfConfig,
-  which writes to new Delta tables
+  which writes to new Delta tables. Create rejects this field unless run-as
+  is enabled for Lakebase CDF in the workspace, and rejects the caller's own
+  identity. The caller also needs the Service Principal User role on the
+  service principal

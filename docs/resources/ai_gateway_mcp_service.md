@@ -31,7 +31,9 @@ resource "databricks_ai_gateway_mcp_service" "example" {
 
 ## Arguments
 The following arguments are supported:
-* `mcp_service_id` (string, required) - Name for the MCP service, e.g. "my_mcp_service"
+* `mcp_service_id` (string, required) - Name of the MCP service within the parent schema. The name must not
+  contain periods, spaces, forward slashes, percent signs, or control characters,
+  and it is stored in lowercase
 * `parent` (string, required) - Name of the parent schema.
   Format: `schemas/{catalog}.{schema}`.
   Each `{...}` component is capped at 255 characters individually
@@ -73,29 +75,41 @@ The following arguments are supported:
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
 * `create_time` (string) - Time the MCP service was created
-* `created_by` (string) - Creator identity
-* `effective_owner` (string) - Owner of the MCP service
+* `created_by` (string) - Username or service principal application ID of the principal that created the MCP service
+* `effective_owner` (string) - Username, group name, or service principal application ID of the MCP service owner
 * `etag` (string) - Optimistic concurrency token returned on every read. To make an Update or
   Delete conditional, pass the last-read value in that request's `etag`
   field. In REST responses, this value is a base64 string; URL-encode it when
   setting the `etag` query parameter
-* `metastore_id` (string) - Metastore hosting the MCP service
+* `metastore_id` (string) - Unique identifier of the metastore that contains the MCP service
 * `name` (string) - Resource name of the MCP service.
   Format: `mcp-services/{catalog}.{schema}.{mcp_service}`.
   Each `{...}` component is capped at 255 characters individually.
-  Server-derived on Create from `parent` +
-  `mcp_service_id`; required and immutable on Update/Get/Delete
+  The server derives the name on Create from
+  `parent` and `mcp_service_id`; it is required and immutable on Update,
+  Get, and Delete
 * `update_time` (string) - Time the MCP service was last modified
-* `updated_by` (string) - Identity of the last updater
+* `updated_by` (string) - Username or service principal application ID of the principal that last updated the MCP
+  service
 
 ### McpServiceConfigSourceConnection
 * `is_deleted` (boolean) - Whether the referenced connection has been deleted. The MCP service keeps
   the reference so callers can identify the broken dependency; tool
   invocation fails until the source connection is updated
-* `options` (object) - Options needed to build the U2M authorize request, returned as a flat map. When set, it
-  includes: `authorization_endpoint` (OAuth authorize URL), `token_endpoint` (token-exchange
-  URL), `oauth_scope` (space-separated scopes to request), `client_id` (OAuth client id), and
-  `oauth_provider` (the OAuth provider)
+* `options` (object) - Read-only, non-secret connection options returned as a flat map. May include
+  `authorization_endpoint` (OAuth authorize URL), `token_endpoint` (token-exchange
+  URL), `oauth_scope` (space-separated scopes), `client_id` (OAuth client ID), and
+  `oauth_provider` (the OAuth provider) for the U2M authorize request.
+  Enterprise-managed authorization (EMA) also uses these keys:
+  - `ema_enabled`: saved enablement, as the string `"true"` or `"false"`.
+  - `aud_tenant`: configured enterprise audience.
+  - `idp_connection_id`: UUID of the identity provider bound to a live backing connection.
+  - `idp_connection_name`: current public name of that IdP; omitted if the IdP is
+  deleted or its name cannot be resolved, even when its UUID remains.
+  - `ema_supported`: `"true"` when a non-browse GetMcpService reports EMA as available;
+  omitted from other responses and when EMA is unavailable.
+  Unset or inapplicable keys are omitted. Configure EMA through the UC Connection API;
+  these options are read-only on MCP services
 
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
@@ -109,4 +123,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_ai_gateway_mcp_service.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_ai_gateway_mcp_service.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_ai_gateway_mcp_service" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

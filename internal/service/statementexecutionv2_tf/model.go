@@ -544,8 +544,8 @@ func (m ExecuteStatementRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ExecuteStatementRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(StatementParameter{}),
-		"query_tags": reflect.TypeOf(QueryTag{}),
+		"parameters": reflect.TypeFor[StatementParameter](),
+		"query_tags": reflect.TypeFor[QueryTag](),
 	}
 }
 
@@ -727,7 +727,7 @@ func (m ExternalLink) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m ExternalLink) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"http_headers": reflect.TypeOf(types.String{}),
+		"http_headers": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1077,8 +1077,8 @@ func (m ResultData) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m ResultData) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array":     reflect.TypeOf(types.Object{}),
-		"external_links": reflect.TypeOf(ExternalLink{}),
+		"data_array":     reflect.TypeFor[types.Object](),
+		"external_links": reflect.TypeFor[ExternalLink](),
 	}
 }
 
@@ -1275,8 +1275,8 @@ func (m ResultManifest) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m ResultManifest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"chunks": reflect.TypeOf(BaseChunkInfo{}),
-		"schema": reflect.TypeOf(Schema{}),
+		"chunks": reflect.TypeFor[BaseChunkInfo](),
+		"schema": reflect.TypeFor[Schema](),
 	}
 }
 
@@ -1432,7 +1432,7 @@ func (m Schema) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBui
 // SDK values.
 func (m Schema) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns": reflect.TypeOf(ColumnInfo{}),
+		"columns": reflect.TypeFor[ColumnInfo](),
 	}
 }
 
@@ -1702,9 +1702,9 @@ func (m StatementResponse) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m StatementResponse) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(ResultManifest{}),
-		"result":   reflect.TypeOf(ResultData{}),
-		"status":   reflect.TypeOf(StatementStatus{}),
+		"manifest": reflect.TypeFor[ResultManifest](),
+		"result":   reflect.TypeFor[ResultData](),
+		"status":   reflect.TypeFor[StatementStatus](),
 	}
 }
 
@@ -1867,7 +1867,7 @@ func (m StatementStatus) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m StatementStatus) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(ServiceError{}),
+		"error": reflect.TypeFor[ServiceError](),
 	}
 }
 

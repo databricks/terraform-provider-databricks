@@ -1,0 +1,720 @@
+# Recorded against a live workspace; IDs, user names and the warehouse ID are anonymized.
+# notify_on_ok = false must reach the create request and leave an empty plan; true and unset keep sending true.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create_with_notify_on_ok_false_true_and_unset"
+    config: &config |
+      resource "databricks_query" "this" {
+        warehouse_id = "warehouse-1"
+        display_name = "tf-replay-notify-on-ok"
+        query_text   = "SELECT 1 AS p1"
+      }
+
+      resource "databricks_alert" "notify_on_ok_false" {
+        query_id     = databricks_query.this.id
+        display_name = "tf-replay-notify-on-ok-false"
+        notify_on_ok = false
+        condition {
+          op = "GREATER_THAN"
+          operand {
+            column {
+              name = "p1"
+            }
+          }
+          threshold {
+            value {
+              double_value = 1
+            }
+          }
+        }
+      }
+
+      resource "databricks_alert" "notify_on_ok_true" {
+        query_id     = databricks_query.this.id
+        display_name = "tf-replay-notify-on-ok-true"
+        notify_on_ok = true
+        condition {
+          op = "GREATER_THAN"
+          operand {
+            column {
+              name = "p1"
+            }
+          }
+          threshold {
+            value {
+              double_value = 1
+            }
+          }
+        }
+      }
+
+      resource "databricks_alert" "notify_on_ok_unset" {
+        query_id     = databricks_query.this.id
+        display_name = "tf-replay-notify-on-ok-unset"
+        condition {
+          op = "GREATER_THAN"
+          operand {
+            column {
+              name = "p1"
+            }
+          }
+          threshold {
+            value {
+              double_value = 1
+            }
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/sql/queries
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              auto_resolve_display_name: false
+              query:
+                display_name: tf-replay-notify-on-ok
+                query_text: SELECT 1 AS p1
+                warehouse_id: warehouse-1
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok
+              id: query-1
+              last_modifier_user_name: tester@example.com
+              lifecycle_state: ACTIVE
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_text: SELECT 1 AS p1
+              run_as_mode: OWNER
+              update_time: "2026-12-11T22:53:21Z"
+              warehouse_id: warehouse-1
+      - request:
+          method: GET
+          path: /api/2.0/sql/queries/query-1
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok
+              id: query-1
+              last_modifier_user_name: tester@example.com
+              lifecycle_state: ACTIVE
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_text: SELECT 1 AS p1
+              run_as_mode: OWNER
+              update_time: "2026-12-11T22:53:21Z"
+              warehouse_id: warehouse-1
+      - request:
+          method: POST
+          path: /api/2.0/sql/alerts
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              alert:
+                condition:
+                  op: GREATER_THAN
+                  operand:
+                    column:
+                      name: p1
+                  threshold:
+                    value:
+                      double_value: 1
+                display_name: tf-replay-notify-on-ok-unset
+                notify_on_ok: true
+                query_id: query-1
+              auto_resolve_display_name: false
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-unset
+              id: alert-notify-on-ok-unset
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: POST
+          path: /api/2.0/sql/alerts
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              alert:
+                condition:
+                  op: GREATER_THAN
+                  operand:
+                    column:
+                      name: p1
+                  threshold:
+                    value:
+                      double_value: 1
+                display_name: tf-replay-notify-on-ok-false
+                notify_on_ok: false
+                query_id: query-1
+              auto_resolve_display_name: false
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-false
+              id: alert-notify-on-ok-false
+              lifecycle_state: ACTIVE
+              notify_on_ok: false
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: POST
+          path: /api/2.0/sql/alerts
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              alert:
+                condition:
+                  op: GREATER_THAN
+                  operand:
+                    column:
+                      name: p1
+                  threshold:
+                    value:
+                      double_value: 1
+                display_name: tf-replay-notify-on-ok-true
+                notify_on_ok: true
+                query_id: query-1
+              auto_resolve_display_name: false
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-true
+              id: alert-notify-on-ok-true
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-true
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-true
+              id: alert-notify-on-ok-true
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-false
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-false
+              id: alert-notify-on-ok-false
+              lifecycle_state: ACTIVE
+              notify_on_ok: false
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-unset
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-unset
+              id: alert-notify-on-ok-unset
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/queries/query-1
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok
+              id: query-1
+              last_modifier_user_name: tester@example.com
+              lifecycle_state: ACTIVE
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_text: SELECT 1 AS p1
+              run_as_mode: OWNER
+              update_time: "2026-12-11T22:53:21Z"
+              warehouse_id: warehouse-1
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-unset
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-unset
+              id: alert-notify-on-ok-unset
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-true
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-true
+              id: alert-notify-on-ok-true
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-false
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-false
+              id: alert-notify-on-ok-false
+              lifecycle_state: ACTIVE
+              notify_on_ok: false
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+    state:
+      resources:
+        databricks_alert.notify_on_ok_false:
+          attributes:
+            - path: [notify_on_ok]
+              equals: false
+        databricks_alert.notify_on_ok_true:
+          attributes:
+            - path: [notify_on_ok]
+              equals: true
+        databricks_alert.notify_on_ok_unset:
+          attributes:
+            - path: [notify_on_ok]
+              equals: true
+  - name: "plan_is_empty_after_create"
+    config: *config
+    plan_only: true
+    plan:
+      expect: empty
+      changes: {}
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/sql/queries/query-1
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok
+              id: query-1
+              last_modifier_user_name: tester@example.com
+              lifecycle_state: ACTIVE
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_text: SELECT 1 AS p1
+              run_as_mode: OWNER
+              update_time: "2026-12-11T22:53:21Z"
+              warehouse_id: warehouse-1
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-unset
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-unset
+              id: alert-notify-on-ok-unset
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-false
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-false
+              id: alert-notify-on-ok-false
+              lifecycle_state: ACTIVE
+              notify_on_ok: false
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+      - request:
+          method: GET
+          path: /api/2.0/sql/alerts/alert-notify-on-ok-true
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              condition:
+                op: GREATER_THAN
+                operand:
+                  column:
+                    name: p1
+                threshold:
+                  value:
+                    double_value: 1
+              create_time: "2026-12-11T22:53:22Z"
+              display_name: tf-replay-notify-on-ok-true
+              id: alert-notify-on-ok-true
+              lifecycle_state: ACTIVE
+              notify_on_ok: true
+              owner_user_name: tester@example.com
+              parent_path: /Workspace/Users/tester@example.com
+              query_id: query-1
+              state: UNKNOWN
+              update_time: "2026-12-11T22:53:21Z"
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/sql/queries/query-1
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            create_time: "2026-12-11T22:53:22Z"
+            display_name: tf-replay-notify-on-ok
+            id: query-1
+            last_modifier_user_name: tester@example.com
+            lifecycle_state: ACTIVE
+            owner_user_name: tester@example.com
+            parent_path: /Workspace/Users/tester@example.com
+            query_text: SELECT 1 AS p1
+            run_as_mode: OWNER
+            update_time: "2026-12-11T22:53:21Z"
+            warehouse_id: warehouse-1
+    - request:
+        method: GET
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-true
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            condition:
+              op: GREATER_THAN
+              operand:
+                column:
+                  name: p1
+              threshold:
+                value:
+                  double_value: 1
+            create_time: "2026-12-11T22:53:22Z"
+            display_name: tf-replay-notify-on-ok-true
+            id: alert-notify-on-ok-true
+            lifecycle_state: ACTIVE
+            notify_on_ok: true
+            owner_user_name: tester@example.com
+            parent_path: /Workspace/Users/tester@example.com
+            query_id: query-1
+            state: UNKNOWN
+            update_time: "2026-12-11T22:53:21Z"
+    - request:
+        method: GET
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-false
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            condition:
+              op: GREATER_THAN
+              operand:
+                column:
+                  name: p1
+              threshold:
+                value:
+                  double_value: 1
+            create_time: "2026-12-11T22:53:22Z"
+            display_name: tf-replay-notify-on-ok-false
+            id: alert-notify-on-ok-false
+            lifecycle_state: ACTIVE
+            notify_on_ok: false
+            owner_user_name: tester@example.com
+            parent_path: /Workspace/Users/tester@example.com
+            query_id: query-1
+            state: UNKNOWN
+            update_time: "2026-12-11T22:53:21Z"
+    - request:
+        method: GET
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-unset
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            condition:
+              op: GREATER_THAN
+              operand:
+                column:
+                  name: p1
+              threshold:
+                value:
+                  double_value: 1
+            create_time: "2026-12-11T22:53:22Z"
+            display_name: tf-replay-notify-on-ok-unset
+            id: alert-notify-on-ok-unset
+            lifecycle_state: ACTIVE
+            notify_on_ok: true
+            owner_user_name: tester@example.com
+            parent_path: /Workspace/Users/tester@example.com
+            query_id: query-1
+            state: UNKNOWN
+            update_time: "2026-12-11T22:53:21Z"
+    - request:
+        method: DELETE
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-true
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}
+    - request:
+        method: DELETE
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-false
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}
+    - request:
+        method: DELETE
+        path: /api/2.0/sql/alerts/alert-notify-on-ok-unset
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}
+    - request:
+        method: DELETE
+        path: /api/2.0/sql/queries/query-1
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

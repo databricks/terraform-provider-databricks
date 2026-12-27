@@ -26,26 +26,26 @@ func SetTfLogger(tfLogger *TfLogger) {
 // if the logging is enabled based on level (which default to Info).
 // This however isn't possible here since tflog isn't enabled / disabled based on log level.
 // Omitting is done internally through the `ShouldOmit` method that filters based on logger configurations.
-func (tfLogger *TfLogger) Enabled(_ context.Context, _ logger.Level) bool {
+func (l *TfLogger) Enabled(_ context.Context, _ logger.Level) bool {
 	return true
 }
 
-func (tfLogger *TfLogger) Tracef(_ context.Context, format string, v ...any) {
-	tflog.Trace(tfLogger.ctx, fmt.Sprintf(format, v...), nil)
+func (l *TfLogger) Tracef(_ context.Context, format string, v ...any) {
+	tflog.Trace(l.ctx, fmt.Sprintf(format, v...), nil)
 }
 
-func (tfLogger *TfLogger) Debugf(_ context.Context, format string, v ...any) {
-	tflog.Debug(tfLogger.ctx, fmt.Sprintf(format, v...), nil)
+func (l *TfLogger) Debugf(_ context.Context, format string, v ...any) {
+	tflog.Debug(l.ctx, fmt.Sprintf(format, v...), nil)
 }
 
-func (tfLogger *TfLogger) Infof(_ context.Context, format string, v ...any) {
-	tflog.Info(tfLogger.ctx, fmt.Sprintf(format, v...), nil)
+func (l *TfLogger) Infof(_ context.Context, format string, v ...any) {
+	tflog.Info(l.ctx, fmt.Sprintf(format, v...), nil)
 }
 
-func (tfLogger *TfLogger) Warnf(_ context.Context, format string, v ...any) {
-	tflog.Warn(tfLogger.ctx, fmt.Sprintf(format, v...), nil)
+func (l *TfLogger) Warnf(_ context.Context, format string, v ...any) {
+	tflog.Warn(l.ctx, fmt.Sprintf(format, v...), nil)
 }
 
-func (tfLogger *TfLogger) Errorf(_ context.Context, format string, v ...any) {
-	tflog.Error(tfLogger.ctx, fmt.Sprintf(format, v...), nil)
+func (l *TfLogger) Errorf(_ context.Context, format string, v ...any) {
+	tflog.Error(l.ctx, fmt.Sprintf(format, v...), nil)
 }

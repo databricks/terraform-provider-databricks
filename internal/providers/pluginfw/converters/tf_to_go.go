@@ -27,6 +27,7 @@ import (
 
 const tfSdkToGoSdkStructConversionFailureMessage = "tfsdk to gosdk struct conversion failure"
 const tfSdkToGoSdkFieldConversionFailureMessage = "tfsdk to gosdk field conversion failure"
+const tfSdkToGoSdkInvalidEnumValueMessage = "invalid enum value"
 
 // TfSdkToGoSdkStruct converts a tfsdk struct into a gosdk struct, with the folowing rules.
 //
@@ -203,8 +204,7 @@ func tfsdkToGoSdkStructField(
 				return
 			}
 
-			destVal := convertToEnumValue(v, destField.Type())
-			destField.Set(destVal)
+			d.Append(setEnumValue(v, destField, destFieldName)...)
 		} else {
 			destField.SetString(v.ValueString())
 		}
@@ -387,13 +387,18 @@ func addToForceSendFields(ctx context.Context, fieldName string, forceSendFields
 	forceSendFieldsField.Set(reflect.ValueOf(forceSendFields))
 }
 
-// Returns a reflect.Value of the enum type with the value set to the given string.
-func convertToEnumValue(v types.String, destType reflect.Type) reflect.Value {
+// setEnumValue sets destField, a Go SDK enum, to the given string through the
+// Set method of the enum. destField does not change on failure.
+//
+// Failures are diagnostics, never panics: the value comes from the
+// configuration, and a panic stops the provider in the middle of an apply.
+func setEnumValue(v types.String, destField reflect.Value, destFieldName string) (d diag.Diagnostics) {
 	// Find the Set method
-	destVal := reflect.New(destType)
+	destVal := reflect.New(destField.Type())
 	setMethod := destVal.MethodByName("Set")
 	if !setMethod.IsValid() {
-		panic(fmt.Sprintf("set method not found on enum type: %s. %s", destType.Name(), common.TerraformBugErrorMessage))
+		d.AddError(tfSdkToGoSdkFieldConversionFailureMessage, fmt.Sprintf("set method not found on enum type: %s. %s", destField.Type().Name(), common.TerraformBugErrorMessage))
+		return
 	}
 
 	// Prepare the argument for the Set method
@@ -403,8 +408,12 @@ func convertToEnumValue(v types.String, destType reflect.Type) reflect.Value {
 	result := setMethod.Call([]reflect.Value{arg})
 	if len(result) != 0 {
 		if err, ok := result[0].Interface().(error); ok && err != nil {
-			panic(fmt.Sprintf("%s. %s", err, common.TerraformBugErrorMessage))
+			// The enum values are fixed when the provider is built, so the API
+			// can accept a value that this list does not have yet.
+			d.AddError(tfSdkToGoSdkInvalidEnumValueMessage, fmt.Sprintf("field %s: %s. If the Databricks API accepts this value, upgrade the provider to a version that supports it.", destFieldName, err))
+			return
 		}
 	}
-	return destVal.Elem()
+	destField.Set(destVal.Elem())
+	return
 }

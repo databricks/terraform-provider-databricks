@@ -31,11 +31,51 @@ func validateFiles(files map[string]string) error {
 	return nil
 }
 
+func (s step) hasConfig() bool {
+	return strings.TrimSpace(s.Config) != "" || s.ConfigFile != ""
+}
+
+// validateConfigFile keeps a step's HCL in the journey's own folder, so the
+// journey and its configuration are published and packaged together.
+func (s step) validateConfigFile() error {
+	if s.ConfigFile == "" {
+		return nil
+	}
+	if strings.TrimSpace(s.Config) != "" {
+		return fmt.Errorf("config and config_file are mutually exclusive")
+	}
+	if strings.TrimSpace(s.ConfigFile) == "" || !filepath.IsLocal(s.ConfigFile) {
+		return fmt.Errorf("config_file %q must be a relative path inside the YAML file's directory", s.ConfigFile)
+	}
+	return nil
+}
+
+// loadConfigFile reads the HCL into Config instead of staging it as a .tf
+// file: terraform-plugin-testing rejects configuration files for steps that use
+// ExternalProviders, as a test of a released provider does.
+func (s *step) loadConfigFile(directory string) error {
+	if s.ConfigFile == "" {
+		return nil
+	}
+	body, err := os.ReadFile(filepath.Join(directory, s.ConfigFile))
+	if err != nil {
+		return fmt.Errorf("config_file: %w", err)
+	}
+	if strings.TrimSpace(string(body)) == "" {
+		return fmt.Errorf("config_file %s must not be empty", s.ConfigFile)
+	}
+	s.Config = string(body)
+	return nil
+}
+
 // loadFiles reads every step's inputs before Terraform starts, so missing files
 // in a later step cannot interrupt a partially applied lifecycle.
 func (d *testDefinition) loadFiles(directory string) error {
 	for i := range d.Steps {
 		s := &d.Steps[i]
+		if err := s.loadConfigFile(directory); err != nil {
+			return fmt.Errorf("%s: %w", stepLabel(i, s.Name), err)
+		}
 		s.fileContents = make(map[string][]byte, len(s.Files))
 		for name, source := range s.Files {
 			body, err := os.ReadFile(filepath.Join(directory, source))

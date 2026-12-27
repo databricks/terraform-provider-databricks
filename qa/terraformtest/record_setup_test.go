@@ -16,7 +16,10 @@ import (
 	"github.com/databricks/terraform-provider-databricks/qa/httpfixture"
 )
 
-func TestInitialStateRecordingGeneratesAndReplaysNativeCheckpoint(t *testing.T) {
+// initialStateJourney is a journey whose recording generates a checkpoint
+// against recordingGroupPeer.
+func initialStateJourney(t *testing.T) []byte {
+	t.Helper()
 	original, err := os.ReadFile("testdata/initial_state/rejected_update.yaml")
 	require.NoError(t, err)
 	var document yaml.Node
@@ -28,6 +31,11 @@ func TestInitialStateRecordingGeneratesAndReplaysNativeCheckpoint(t *testing.T) 
 	}))
 	original, err = yaml.Marshal(&document)
 	require.NoError(t, err)
+	return original
+}
+
+func TestInitialStateRecordingGeneratesAndReplaysNativeCheckpoint(t *testing.T) {
+	original := initialStateJourney(t)
 	peer := recordingGroupPeer(t)
 	server := httptest.NewServer(peer)
 	t.Cleanup(server.Close)

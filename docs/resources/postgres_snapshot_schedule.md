@@ -93,8 +93,9 @@ The following arguments are supported:
 
 ### ScheduleCadence
 * `retention` (string, required) - How long snapshots from this cadence are kept before automatic deletion.
-  Must be at least 1 hour. Applied when a snapshot is taken; not retroactive,
-  so changing it affects only later snapshots
+  The retention must be between 1 hour and 35 days. It is applied when a
+  snapshot is taken and is not retroactive, so changing it affects only later
+  snapshots
 * `daily_schedule` (DailySchedule, optional) - Take a snapshot once per day
 * `monthly_schedule` (MonthlySchedule, optional) - Take a snapshot once per month
 * `weekly_schedule` (WeeklySchedule, optional) - Take a snapshot once per week
@@ -120,4 +121,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_postgres_snapshot_schedule.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_postgres_snapshot_schedule.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_postgres_snapshot_schedule" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

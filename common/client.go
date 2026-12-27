@@ -70,6 +70,11 @@ type DatabricksClient struct {
 	// numeric form regardless of how the caller addressed the workspace.
 	cachedWorkspaceID int64
 
+	// workspaceIDMu synchronizes access to cachedWorkspaceID. It is separate from mu
+	// because resolving the ID makes a /Me call, and holding mu during that call
+	// blocks every other cached client.
+	workspaceIDMu sync.Mutex
+
 	// cachedDatabricksClients is a map of Databricks Clients authenticated to the workspaces
 	// configured for the provider. Keyed by the workspace_id string the caller used
 	// (numeric workspace ID or connection ID). Used by legacy SDKv2 resources and
@@ -239,18 +244,14 @@ func isNumericWorkspaceID(id string) bool {
 // CurrentWorkspaceID returns the workspace ID for a workspace-level provider.
 // It uses the cached value if available, otherwise makes an API call to resolve it.
 func (c *DatabricksClient) CurrentWorkspaceID(ctx context.Context) (int64, error) {
-	if c.cachedWorkspaceID != 0 {
-		return c.cachedWorkspaceID, nil
+	if id := c.getCachedWorkspaceID(); id != 0 {
+		return id, nil
 	}
 	w, err := c.WorkspaceClient()
 	if err != nil {
 		return 0, err
 	}
-	err = c.setCachedWorkspaceID(ctx, w)
-	if err != nil {
-		return 0, err
-	}
-	return c.cachedWorkspaceID, nil
+	return c.loadWorkspaceID(ctx, w)
 }
 
 // validateWorkspaceIDFromProvider validates the workspace ID specified in the
@@ -277,14 +278,12 @@ func (c *DatabricksClient) validateWorkspaceIDFromProvider(ctx context.Context, 
 
 	// If the workspace ID is not cached, we make an API call to the workspace to get
 	// the current workspace ID and cache it.
-	if c.cachedWorkspaceID == 0 {
-		err := c.setCachedWorkspaceID(ctx, w)
-		if err != nil {
-			return err
-		}
+	cachedID, err := c.loadWorkspaceID(ctx, w)
+	if err != nil {
+		return err
 	}
 
-	cachedAsString := strconv.FormatInt(c.cachedWorkspaceID, 10)
+	cachedAsString := strconv.FormatInt(cachedID, 10)
 	if cachedAsString != workspaceID {
 		return fmt.Errorf("workspace_id mismatch: provider is configured for workspace %s but got %s in provider_config. "+
 			"please check the workspace_id provided in provider_config",
@@ -293,21 +292,30 @@ func (c *DatabricksClient) validateWorkspaceIDFromProvider(ctx context.Context, 
 	return nil
 }
 
-// setCachedWorkspaceID sets the cached workspace ID.
-func (c *DatabricksClient) setCachedWorkspaceID(ctx context.Context, w *databricks.WorkspaceClient) error {
-	// Acquire the lock to avoid race conditions.
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	// Double checked locking
-	if c.cachedWorkspaceID == 0 {
-		id, err := w.CurrentWorkspaceID(ctx)
-		if err != nil {
-			return fmt.Errorf("failed to get the workspace_id: %w",
-				err)
-		}
-		c.cachedWorkspaceID = id
+// getCachedWorkspaceID returns the cached workspace ID, or 0 if it is not set.
+// It waits for an in-flight loadWorkspaceID call to finish.
+func (c *DatabricksClient) getCachedWorkspaceID() int64 {
+	c.workspaceIDMu.Lock()
+	defer c.workspaceIDMu.Unlock()
+	return c.cachedWorkspaceID
+}
+
+// loadWorkspaceID returns the cached workspace ID. If it is not set, it fetches
+// the ID through w and caches it. workspaceIDMu is held during the fetch so that
+// concurrent callers share one /Me call.
+func (c *DatabricksClient) loadWorkspaceID(ctx context.Context, w *databricks.WorkspaceClient) (int64, error) {
+	c.workspaceIDMu.Lock()
+	defer c.workspaceIDMu.Unlock()
+	if c.cachedWorkspaceID != 0 {
+		return c.cachedWorkspaceID, nil
 	}
-	return nil
+	id, err := w.CurrentWorkspaceID(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get the workspace_id: %w",
+			err)
+	}
+	c.cachedWorkspaceID = id
+	return id, nil
 }
 
 // ReconcileWorkspaceIDFromHostMetadata reconciles a user-supplied workspace_id
@@ -468,8 +476,8 @@ func (c *DatabricksClient) SetAccountClient(a *databricks.AccountClient) {
 // This is used by test infrastructure to pre-populate the cache and prevent
 // lazy CurrentWorkspaceID API calls during unit tests.
 func (c *DatabricksClient) SetCachedWorkspaceID(id int64) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.workspaceIDMu.Lock()
+	defer c.workspaceIDMu.Unlock()
 	c.cachedWorkspaceID = id
 }
 

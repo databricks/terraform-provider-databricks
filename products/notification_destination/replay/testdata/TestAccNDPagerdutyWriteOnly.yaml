@@ -1,0 +1,220 @@
+# PagerDuty destination whose only configured argument is the write-only
+# integration_key_wo. The key is sent on create and again on a rename, and it
+# is never stored in state.
+# API responses recorded from Databricks; workspace hostname anonymized.
+# The key literal is a fake test input: the API accepts only a 32-character key.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name      = "tf-replay PagerDuty write-only"
+        config_wo_version = 1
+        config {
+          pagerduty {
+            integration_key_wo = "0123456789abcdef0123456789abcdef"
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/notification-destinations
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key: 0123456789abcdef0123456789abcdef
+              display_name: tf-replay PagerDuty write-only
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["config", 0, "pagerduty", 0, "integration_key"]
+              equals: ""
+            - path: ["config", 0, "pagerduty", 0, "integration_key_wo"]
+              equals: null
+            - path: ["config", 0, "pagerduty", 0, "integration_key_set"]
+              equals: true
+            - path: ["config_wo_version"]
+              equals: 1
+  - name: "rename_resends_write_only_key"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name      = "tf-replay PagerDuty write-only renamed"
+        config_wo_version = 1
+        config {
+          pagerduty {
+            integration_key_wo = "0123456789abcdef0123456789abcdef"
+          }
+        }
+      }
+    plan:
+      changes:
+        databricks_notification_destination.this:
+          actions: [update]
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+      - request:
+          method: PATCH
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key: 0123456789abcdef0123456789abcdef
+                  integration_key_set: true
+              display_name: tf-replay PagerDuty write-only renamed
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only renamed
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only renamed
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                pagerduty:
+                  integration_key_set: true
+              destination_type: PAGERDUTY
+              display_name: tf-replay PagerDuty write-only renamed
+              id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["config", 0, "pagerduty", 0, "integration_key"]
+              equals: ""
+            - path: ["config", 0, "pagerduty", 0, "integration_key_wo"]
+              equals: null
+            - path: ["config", 0, "pagerduty", 0, "integration_key_set"]
+              equals: true
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            config:
+              pagerduty:
+                integration_key_set: true
+            destination_type: PAGERDUTY
+            display_name: tf-replay PagerDuty write-only renamed
+            id: 5e43ad36-fd12-4fb2-8457-e1cc31717c26
+    - request:
+        method: DELETE
+        path: /api/2.0/notification-destinations/5e43ad36-fd12-4fb2-8457-e1cc31717c26
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

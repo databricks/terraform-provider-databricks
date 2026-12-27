@@ -21,7 +21,8 @@ output "domain_names" {
 
 ## Arguments
 The following arguments are supported:
-* `page_size` (integer, optional)
+* `page_size` (integer, optional) - Maximum number of domains to return in a single page. Must be positive
+  and at most 1000; defaults to 1000 when omitted
 * `parent_domain_id` (string, optional) - Filter by parent domain.
   - Absent: return all domains regardless of hierarchy.
   - Present: return only direct children of the specified domain

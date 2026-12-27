@@ -1,0 +1,194 @@
+# Regression for https://github.com/databricks/terraform-provider-databricks/issues/6197:
+# replacing ALL_PRIVILEGES with individual privileges keeps the ones the principal already had.
+# Revoking ALL_PRIVILEGES also revokes the privileges it implies, so the update must add USE_CATALOG
+# again in the same request. The later steps pin updates the fix leaves unchanged.
+# API responses are inferred from the issue and the API models, not recorded.
+version: 1
+host_metadata: # Dummy host metadata.
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "grant_all_privileges"
+    config: |
+      resource "databricks_grants" "catalog" {
+        catalog = "sandbox"
+        grant {
+          principal  = "replay-users"
+          privileges = ["ALL_PRIVILEGES", "USE_CATALOG"]
+        }
+      }
+    calls:
+      - request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: &empty # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments: []
+      - request:
+          method: "PATCH"
+          path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+          body:
+            json:
+              changes:
+                - add: ["ALL_PRIVILEGES", "USE_CATALOG"]
+                  principal: "replay-users"
+        response: &all_privileges # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments:
+                - principal: "replay-users"
+                  privileges: ["ALL_PRIVILEGES", "USE_CATALOG"]
+      - &get_all_privileges
+        request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: *all_privileges
+      - *get_all_privileges
+      - *get_all_privileges
+  - name: "replace_all_privileges_with_select"
+    config: |
+      resource "databricks_grants" "catalog" {
+        catalog = "sandbox"
+        grant {
+          principal  = "replay-users"
+          privileges = ["SELECT", "USE_CATALOG"]
+        }
+      }
+    calls:
+      - *get_all_privileges
+      - *get_all_privileges
+      - request:
+          method: "PATCH"
+          path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+          body:
+            json:
+              changes:
+                - add: ["USE_CATALOG", "SELECT"]
+                  principal: "replay-users"
+                  remove: ["ALL_PRIVILEGES"]
+        response: &select # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments:
+                - principal: "replay-users"
+                  privileges: ["SELECT", "USE_CATALOG"]
+      - &get_select
+        request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: *select
+      - *get_select
+      - *get_select
+  # The steps below pin cases the fix leaves unchanged: each update is the plain set difference.
+  - name: "grant_all_privileges_without_all_privileges_remote"
+    config: |
+      resource "databricks_grants" "catalog" {
+        catalog = "sandbox"
+        grant {
+          principal  = "replay-users"
+          privileges = ["ALL_PRIVILEGES", "MANAGE"]
+        }
+      }
+    calls:
+      - *get_select
+      - *get_select
+      - request:
+          method: "PATCH"
+          path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+          body:
+            json:
+              changes:
+                - add: ["ALL_PRIVILEGES", "MANAGE"]
+                  principal: "replay-users"
+                  remove: ["USE_CATALOG", "SELECT"]
+        response: &all_privileges_manage # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments:
+                - principal: "replay-users"
+                  privileges: ["ALL_PRIVILEGES", "MANAGE"]
+      - &get_all_privileges_manage
+        request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: *all_privileges_manage
+      - *get_all_privileges_manage
+      - *get_all_privileges_manage
+  - name: "keep_all_privileges_add_select"
+    config: |
+      resource "databricks_grants" "catalog" {
+        catalog = "sandbox"
+        grant {
+          principal  = "replay-users"
+          privileges = ["ALL_PRIVILEGES", "MANAGE", "SELECT"]
+        }
+      }
+    calls:
+      - *get_all_privileges_manage
+      - *get_all_privileges_manage
+      - request:
+          method: "PATCH"
+          path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+          body:
+            json:
+              changes:
+                - add: ["SELECT"]
+                  principal: "replay-users"
+        response: &all_privileges_manage_select # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments:
+                - principal: "replay-users"
+                  privileges: ["ALL_PRIVILEGES", "MANAGE", "SELECT"]
+      - &get_all_privileges_manage_select
+        request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: *all_privileges_manage_select
+      - *get_all_privileges_manage_select
+      - *get_all_privileges_manage_select
+  # MANAGE survives a revoke of ALL_PRIVILEGES, so it is not granted again.
+  - name: "remove_all_privileges_keep_manage"
+    config: |
+      resource "databricks_grants" "catalog" {
+        catalog = "sandbox"
+        grant {
+          principal  = "replay-users"
+          privileges = ["MANAGE"]
+        }
+      }
+    calls:
+      - *get_all_privileges_manage_select
+      - *get_all_privileges_manage_select
+      - request:
+          method: "PATCH"
+          path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+          body:
+            json:
+              changes:
+                - principal: "replay-users"
+                  remove: ["ALL_PRIVILEGES", "SELECT"]
+        response: &manage # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              privilege_assignments:
+                - principal: "replay-users"
+                  privileges: ["MANAGE"]
+      - &get_manage
+        request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+        response: *manage
+      - *get_manage
+      - *get_manage
+destroy:
+  calls:
+    - *get_manage
+    - *get_manage
+    - request:
+        method: "PATCH"
+        path: "/api/2.1/unity-catalog/permissions/catalog/sandbox"
+        body:
+          json:
+            changes:
+              - principal: "replay-users"
+                remove: ["MANAGE"]
+      response: *empty
+    - request: {method: "GET", path: "/api/2.1/unity-catalog/permissions/catalog/sandbox", body: null}
+      response: *empty

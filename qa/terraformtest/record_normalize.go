@@ -99,16 +99,30 @@ func replayRoutingID(d *testDefinition, name, fallback string) (string, error) {
 	return fallback, nil
 }
 
-func recordingDefinition(path string, original []byte, n *recordingNormalizer) (*testDefinition, error) {
+// loaded is the replay definition with its files read. Its config_file HCL is
+// mapped here rather than read again, so the live steps run the HCL whose
+// routing IDs the normalizer checked, and an ID in a path never changes the path.
+func recordingDefinition(path string, original []byte, loaded *testDefinition, n *recordingNormalizer) (*testDefinition, error) {
 	live, err := n.transform(original, true, false)
 	if err != nil {
 		return nil, err
 	}
 	d, err := decodeDefinition(bytes.NewReader(live))
-	if err == nil {
-		err = d.loadFiles(filepath.Dir(path))
+	if err != nil {
+		return nil, err
 	}
-	return d, err
+	for i := range d.Steps {
+		d.Steps[i].ConfigFile = ""
+	}
+	if err := d.loadFiles(filepath.Dir(path)); err != nil {
+		return nil, err
+	}
+	for i, s := range loaded.Steps {
+		if s.ConfigFile != "" {
+			d.Steps[i].ConfigFile, d.Steps[i].Config = s.ConfigFile, n.text(s.Config, true)
+		}
+	}
+	return d, nil
 }
 
 // The selected profile host and routing IDs round-trip between live and replay.

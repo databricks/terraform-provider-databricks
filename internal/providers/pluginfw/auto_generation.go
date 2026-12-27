@@ -3,185 +3,195 @@
 package pluginfw
 
 import (
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_federation_policy"
+	"github.com/databricks/terraform-provider-databricks/products/account_federation_policy"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_direct_group_member_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_direct_group_member_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_external_group_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_external_group_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_external_service_principal_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_external_service_principal_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_external_user_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_external_user_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_group_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_group_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_service_principal_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_identity_visibility_filter_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_user_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_service_principal_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_iam_workspace_assignment_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_user_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_network_policy"
+	"github.com/databricks/terraform-provider-databricks/products/account_iam_workspace_assignment_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_setting_user_preference_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_network_policy"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/account_setting_v2"
+	"github.com/databricks/terraform-provider-databricks/products/account_setting_user_preference_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/agent_kit_managed_memory_entry"
+	"github.com/databricks/terraform-provider-databricks/products/account_setting_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/agent_kit_managed_memory_store"
+	"github.com/databricks/terraform-provider-databricks/products/agent_kit_managed_memory_entry"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/agent_kit_session"
+	"github.com/databricks/terraform-provider-databricks/products/agent_kit_managed_memory_store"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/agent_kit_session_store"
+	"github.com/databricks/terraform-provider-databricks/products/agent_kit_session"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/ai_gateway_mcp_service"
+	"github.com/databricks/terraform-provider-databricks/products/agent_kit_session_store"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/ai_gateway_model_provider_service"
+	"github.com/databricks/terraform-provider-databricks/products/ai_gateway_mcp_service"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/ai_gateway_model_service"
+	"github.com/databricks/terraform-provider-databricks/products/ai_gateway_model_provider_service"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/ai_search_endpoint"
+	"github.com/databricks/terraform-provider-databricks/products/ai_gateway_model_service"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/ai_search_index"
+	"github.com/databricks/terraform-provider-databricks/products/ai_search_endpoint"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/alert_v2"
+	"github.com/databricks/terraform-provider-databricks/products/ai_search_index"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/app_space"
+	"github.com/databricks/terraform-provider-databricks/products/alert_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/apps_settings_custom_template"
+	"github.com/databricks/terraform-provider-databricks/products/app_space"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/assume_group_restricted_sharing_group"
+	"github.com/databricks/terraform-provider-databricks/products/apps_settings_custom_template"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/budget_policy"
+	"github.com/databricks/terraform-provider-databricks/products/assume_group_restricted_sharing_group"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/data_classification_catalog_config"
+	"github.com/databricks/terraform-provider-databricks/products/budget_policy"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/data_quality_monitor"
+	"github.com/databricks/terraform-provider-databricks/products/data_classification_catalog_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/data_quality_refresh"
+	"github.com/databricks/terraform-provider-databricks/products/data_quality_monitor"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/database_database_catalog"
+	"github.com/databricks/terraform-provider-databricks/products/data_quality_refresh"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/database_instance"
+	"github.com/databricks/terraform-provider-databricks/products/database_database_catalog"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/database_synced_database_table"
+	"github.com/databricks/terraform-provider-databricks/products/database_instance"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/disaster_recovery_failover_group"
+	"github.com/databricks/terraform-provider-databricks/products/database_synced_database_table"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/disaster_recovery_stable_url"
+	"github.com/databricks/terraform-provider-databricks/products/disaster_recovery_failover_group"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/domain"
+	"github.com/databricks/terraform-provider-databricks/products/disaster_recovery_stable_url"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/endpoint"
+	"github.com/databricks/terraform-provider-databricks/products/domain"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/entity_tag_assignment"
+	"github.com/databricks/terraform-provider-databricks/products/endpoint"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/environments_default_workspace_base_environment"
+	"github.com/databricks/terraform-provider-databricks/products/entity_tag_assignment"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/environments_workspace_base_environment"
+	"github.com/databricks/terraform-provider-databricks/products/environments_default_workspace_base_environment"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/external_metadata"
+	"github.com/databricks/terraform-provider-databricks/products/environments_workspace_base_environment"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/feature_engineering_feature"
+	"github.com/databricks/terraform-provider-databricks/products/external_metadata"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/genie_agent"
+	"github.com/databricks/terraform-provider-databricks/products/feature_engineering_feature"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/knowledge_assistant"
+	"github.com/databricks/terraform-provider-databricks/products/genie_agent"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/knowledge_assistant_knowledge_source"
+	"github.com/databricks/terraform-provider-databricks/products/knowledge_assistant"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_alert_config"
+	"github.com/databricks/terraform-provider-databricks/products/knowledge_assistant_knowledge_source"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_builtin_parser"
+	"github.com/databricks/terraform-provider-databricks/products/knowledge_page"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_builtin_parser_version"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_alert_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_common_config"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_builtin_parser"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_datasource"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_builtin_parser_version"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_datasource_config"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_common_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_parser"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_content_library_rule"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_parser_version"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_datasource"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_rule"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_datasource_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/lakewatch_rule_config"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_parser"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/materialized_features_feature_tag"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_parser_version"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/online_store"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_rule"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/policy_info"
+	"github.com/databricks/terraform-provider-databricks/products/lakewatch_rule_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_branch"
+	"github.com/databricks/terraform-provider-databricks/products/materialized_features_feature_tag"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_catalog"
+	"github.com/databricks/terraform-provider-databricks/products/online_store"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_cdf_config"
+	"github.com/databricks/terraform-provider-databricks/products/policy_info"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_cdf_status"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_branch"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_data_api"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_catalog"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_database"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_cdf_config"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_endpoint"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_cdf_status"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_project"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_data_api"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_role"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_database"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_snapshot_schedule"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_endpoint"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/postgres_synced_table"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_project"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/private_network_gateway"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_role"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/quality_monitor_v2"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_snapshot_schedule"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/rfa_access_request_destinations"
+	"github.com/databricks/terraform-provider-databricks/products/postgres_synced_table"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/sandbox"
+	"github.com/databricks/terraform-provider-databricks/products/private_network_gateway"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/secret_uc"
+	"github.com/databricks/terraform-provider-databricks/products/quality_monitor_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/service_principal_federation_policy"
+	"github.com/databricks/terraform-provider-databricks/products/rfa_access_request_destinations"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/supervisor_agent"
+	"github.com/databricks/terraform-provider-databricks/products/sandbox"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/supervisor_agent_tool"
+	"github.com/databricks/terraform-provider-databricks/products/secret_uc"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/tag_policy"
+	"github.com/databricks/terraform-provider-databricks/products/service_principal_federation_policy"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/warehouses_default_warehouse_override"
+	"github.com/databricks/terraform-provider-databricks/products/supervisor_agent"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_entity_tag_assignment"
+	"github.com/databricks/terraform-provider-databricks/products/supervisor_agent_tool"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_direct_group_member_v2"
+	"github.com/databricks/terraform-provider-databricks/products/tag_policy"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_external_group_v2"
+	"github.com/databricks/terraform-provider-databricks/products/warehouses_default_warehouse_override"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_external_service_principal_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_entity_tag_assignment"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_external_user_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_direct_group_member_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_group_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_external_group_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_service_principal_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_external_service_principal_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_user_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_external_user_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_workspace_assignment_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_group_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_iam_workspace_identity_detail_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_service_principal_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_network_option"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_user_v2"
 
-	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/workspace_setting_v2"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_workspace_assignment_v2"
+
+	"github.com/databricks/terraform-provider-databricks/products/workspace_iam_workspace_identity_detail_v2"
+
+	"github.com/databricks/terraform-provider-databricks/products/workspace_network_option"
+
+	"github.com/databricks/terraform-provider-databricks/products/workspace_setting_v2"
+
+	"github.com/databricks/terraform-provider-databricks/products/zero_ops_agent"
+
+	"github.com/databricks/terraform-provider-databricks/products/zero_ops_agent_notification_subscription"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -192,6 +202,7 @@ var autoGeneratedResources = []func() resource.Resource{
 	account_federation_policy.ResourceFederationPolicy,
 	account_iam_direct_group_member_v2.ResourceDirectGroupMember,
 	account_iam_group_v2.ResourceGroup,
+	account_iam_identity_visibility_filter_v2.ResourceIdentityVisibilityFilter,
 	account_iam_service_principal_v2.ResourceServicePrincipal,
 	account_iam_user_v2.ResourceUser,
 	account_iam_workspace_assignment_v2.ResourceWorkspaceAssignment,
@@ -230,6 +241,7 @@ var autoGeneratedResources = []func() resource.Resource{
 	genie_agent.ResourceGenieAgent,
 	knowledge_assistant.ResourceKnowledgeAssistant,
 	knowledge_assistant_knowledge_source.ResourceKnowledgeSource,
+	knowledge_page.ResourcePage,
 	lakewatch_alert_config.ResourceAlertConfig,
 	lakewatch_common_config.ResourceCommonConfig,
 	lakewatch_datasource.ResourceDatasource,
@@ -270,6 +282,8 @@ var autoGeneratedResources = []func() resource.Resource{
 	workspace_iam_workspace_identity_detail_v2.ResourceWorkspaceIdentityDetail,
 	workspace_network_option.ResourceWorkspaceNetworkOption,
 	workspace_setting_v2.ResourceSetting,
+	zero_ops_agent.ResourceZeroOpsAgent,
+	zero_ops_agent_notification_subscription.ResourceZeroOpsAgentNotificationSubscription,
 }
 
 // List of data sources that are auto generated based on service OpenAPI specs.
@@ -280,6 +294,7 @@ var autoGeneratedDataSources = []func() datasource.DataSource{
 	account_iam_external_service_principal_v2.DataSourceExternalServicePrincipal,
 	account_iam_external_user_v2.DataSourceExternalUser,
 	account_iam_group_v2.DataSourceGroup,
+	account_iam_identity_visibility_filter_v2.DataSourceIdentityVisibilityFilter,
 	account_iam_service_principal_v2.DataSourceServicePrincipal,
 	account_iam_user_v2.DataSourceUser,
 	account_iam_workspace_assignment_v2.DataSourceWorkspaceAssignment,
@@ -318,10 +333,12 @@ var autoGeneratedDataSources = []func() datasource.DataSource{
 	genie_agent.DataSourceGenieAgent,
 	knowledge_assistant.DataSourceKnowledgeAssistant,
 	knowledge_assistant_knowledge_source.DataSourceKnowledgeSource,
+	knowledge_page.DataSourcePage,
 	lakewatch_alert_config.DataSourceAlertConfig,
 	lakewatch_builtin_parser.DataSourceBuiltinParser,
 	lakewatch_builtin_parser_version.DataSourceBuiltinParserVersion,
 	lakewatch_common_config.DataSourceCommonConfig,
+	lakewatch_content_library_rule.DataSourceContentLibraryRule,
 	lakewatch_datasource.DataSourceDatasource,
 	lakewatch_datasource_config.DataSourceDatasourceConfig,
 	lakewatch_parser.DataSourceParser,
@@ -364,9 +381,12 @@ var autoGeneratedDataSources = []func() datasource.DataSource{
 	workspace_iam_workspace_identity_detail_v2.DataSourceWorkspaceIdentityDetail,
 	workspace_network_option.DataSourceWorkspaceNetworkOption,
 	workspace_setting_v2.DataSourceSetting,
+	zero_ops_agent.DataSourceZeroOpsAgent,
+	zero_ops_agent_notification_subscription.DataSourceZeroOpsAgentNotificationSubscription,
 	account_federation_policy.DataSourceFederationPolicies,
 	account_iam_direct_group_member_v2.DataSourceDirectGroupMembers,
 	account_iam_group_v2.DataSourceGroups,
+	account_iam_identity_visibility_filter_v2.DataSourceIdentityVisibilityFilters,
 	account_iam_service_principal_v2.DataSourceServicePrincipals,
 	account_iam_user_v2.DataSourceUsers,
 	account_iam_workspace_assignment_v2.DataSourceWorkspaceAssignments,
@@ -401,8 +421,10 @@ var autoGeneratedDataSources = []func() datasource.DataSource{
 	genie_agent.DataSourceGenieAgents,
 	knowledge_assistant.DataSourceKnowledgeAssistants,
 	knowledge_assistant_knowledge_source.DataSourceKnowledgeSources,
+	knowledge_page.DataSourcePages,
 	lakewatch_builtin_parser.DataSourceBuiltinParsers,
 	lakewatch_builtin_parser_version.DataSourceBuiltinParserVersions,
+	lakewatch_content_library_rule.DataSourceContentLibraryRules,
 	lakewatch_datasource.DataSourceDatasources,
 	lakewatch_parser.DataSourceParsers,
 	lakewatch_parser_version.DataSourceParserVersions,
@@ -432,4 +454,5 @@ var autoGeneratedDataSources = []func() datasource.DataSource{
 	workspace_iam_service_principal_v2.DataSourceServicePrincipals,
 	workspace_iam_user_v2.DataSourceUsers,
 	workspace_iam_workspace_assignment_v2.DataSourceWorkspaceAssignments,
+	zero_ops_agent.DataSourceZeroOpsAgents,
 }

@@ -255,7 +255,7 @@ func TestPluginFrameworkIntListResolvesReferences(t *testing.T) {
 	require.NotNil(t, fieldSchema)
 	f := hclwrite.NewEmptyFile()
 	require.NoError(t, ic.pluginFrameworkFieldToHcl(imp, []string{}, "binding_workspace_ids", fieldSchema,
-		[]interface{}{int64(123), int64(999)}, &resource{}, f.Body(), nil))
+		[]any{int64(123), int64(999)}, &resource{}, f.Body(), nil))
 	assert.Contains(t, string(hclwrite.Format(f.Bytes())),
 		"binding_workspace_ids = [databricks_mws_workspaces.ws_test.workspace_id, 999]")
 }

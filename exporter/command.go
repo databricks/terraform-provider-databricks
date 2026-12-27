@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
@@ -12,8 +13,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/client"
 	"github.com/databricks/databricks-sdk-go/config"
 	"github.com/databricks/databricks-sdk-go/useragent"
+
 	"github.com/databricks/terraform-provider-databricks/common"
-	"golang.org/x/exp/maps"
 )
 
 const maxInteractiveAuthAttempts = 3
@@ -56,8 +57,7 @@ func (ic *importContext) interactivePrompts() (string, error) {
 		}
 	}
 
-	keys := maps.Keys(services)
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(services))
 	enabledServices := map[string]struct{}{}
 	for _, service := range keys {
 		resources := services[service]
@@ -70,8 +70,7 @@ func (ic *importContext) interactivePrompts() (string, error) {
 		}
 		enabledServices[service] = struct{}{}
 	}
-	keys = maps.Keys(enabledServices)
-	slices.Sort(keys)
+	keys = slices.Sorted(maps.Keys(enabledServices))
 	return strings.Join(keys, ","), nil
 }
 

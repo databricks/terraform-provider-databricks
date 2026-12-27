@@ -172,3 +172,16 @@ destroy:
             description: "workspace_id acceptance test"
             compute_status:
               state: "STOPPED"
+    # The provider waits for the deleted app to be gone. Written by hand to match the 404 recorded in TestAccAppResource_DestroyWithSpace.
+    - request:
+        method: "GET"
+        path: "/api/2.0/apps/dwsid-app-replay"
+        body: null
+        headers:
+          "X-Databricks-Workspace-Id": "1001"
+      response:
+        status: 404
+        body:
+          json:
+            error_code: "NOT_FOUND"
+            message: "App with name dwsid-app-replay does not exist or is deleted."

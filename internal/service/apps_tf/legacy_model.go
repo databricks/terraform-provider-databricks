@@ -48,11 +48,20 @@ type App_SdkV2 struct {
 	// together with `compute_max_instances`.
 	ComputeMinInstances types.Int64 `tfsdk:"compute_min_instances"`
 	// Size of the compute instances the app runs on. Defaults to MEDIUM. Larger
-	// sizes provide more CPU and memory at a higher hourly cost. See
+	// sizes provide more CPU and memory at a higher hourly cost. Leave unset
+	// for an app in a space: apps in a space always run on space compute and
+	// reject any other size. See
 	// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/compute-size.
 	ComputeSize types.String `tfsdk:"compute_size"`
 	// Status of the compute that runs the app.
 	ComputeStatus types.List `tfsdk:"compute_status"`
+	// The kind of compute the app asks for. LIQUID requires a space.
+	// PROVISIONED is available outside a space and is the default there.
+	// Omitting this field in a space creates a micro app. The kind of compute
+	// can't change after the app is created. This field returns the last value
+	// the client set and is omitted if the client never set it;
+	// effective_compute_type has the kind of compute the app runs on.
+	ComputeType types.String `tfsdk:"compute_type"`
 	// The creation time of the app. Formatted timestamp in ISO 8601.
 	CreateTime types.String `tfsdk:"create_time"`
 	// The email of the user that created the app.
@@ -71,6 +80,9 @@ type App_SdkV2 struct {
 	// ID of the budget policy in effect for the app, after Databricks applies
 	// any defaults.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
+	// The kind of compute the app runs on. Omitted for a micro app created
+	// without compute_type.
+	EffectiveComputeType types.String `tfsdk:"effective_compute_type"`
 	// Resources added to the app, plus the resources it inherits from its
 	// space. Empty for apps that are not in a space.
 	EffectiveResources types.List `tfsdk:"effective_resources"`
@@ -432,6 +444,7 @@ func (m App_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["compute_size"] = attrs["compute_size"].SetOptional()
 	attrs["compute_status"] = attrs["compute_status"].SetComputed()
 	attrs["compute_status"] = attrs["compute_status"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["compute_type"] = attrs["compute_type"].SetOptional()
 	attrs["create_time"] = attrs["create_time"].SetComputed()
 	attrs["creator"] = attrs["creator"].SetComputed()
 	attrs["default_git_source"] = attrs["default_git_source"].SetComputed()
@@ -439,6 +452,7 @@ func (m App_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 	attrs["default_source_code_path"] = attrs["default_source_code_path"].SetComputed()
 	attrs["description"] = attrs["description"].SetOptional()
 	attrs["effective_budget_policy_id"] = attrs["effective_budget_policy_id"].SetComputed()
+	attrs["effective_compute_type"] = attrs["effective_compute_type"].SetComputed()
 	attrs["effective_resources"] = attrs["effective_resources"].SetComputed()
 	attrs["effective_usage_policy_id"] = attrs["effective_usage_policy_id"].SetComputed()
 	attrs["effective_user_api_scopes"] = attrs["effective_user_api_scopes"].SetComputed()
@@ -483,18 +497,18 @@ func (m App_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m App_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"active_deployment":             reflect.TypeOf(AppDeployment_SdkV2{}),
-		"app_status":                    reflect.TypeOf(ApplicationStatus_SdkV2{}),
-		"compute_status":                reflect.TypeOf(ComputeStatus_SdkV2{}),
-		"default_git_source":            reflect.TypeOf(GitSource_SdkV2{}),
-		"effective_resources":           reflect.TypeOf(AppResource_SdkV2{}),
-		"effective_user_api_scopes":     reflect.TypeOf(types.String{}),
-		"git_repository":                reflect.TypeOf(GitRepository_SdkV2{}),
-		"git_source":                    reflect.TypeOf(GitSource_SdkV2{}),
-		"pending_deployment":            reflect.TypeOf(AppDeployment_SdkV2{}),
-		"resources":                     reflect.TypeOf(AppResource_SdkV2{}),
-		"telemetry_export_destinations": reflect.TypeOf(TelemetryExportDestination_SdkV2{}),
-		"user_api_scopes":               reflect.TypeOf(types.String{}),
+		"active_deployment":             reflect.TypeFor[AppDeployment_SdkV2](),
+		"app_status":                    reflect.TypeFor[ApplicationStatus_SdkV2](),
+		"compute_status":                reflect.TypeFor[ComputeStatus_SdkV2](),
+		"default_git_source":            reflect.TypeFor[GitSource_SdkV2](),
+		"effective_resources":           reflect.TypeFor[AppResource_SdkV2](),
+		"effective_user_api_scopes":     reflect.TypeFor[types.String](),
+		"git_repository":                reflect.TypeFor[GitRepository_SdkV2](),
+		"git_source":                    reflect.TypeFor[GitSource_SdkV2](),
+		"pending_deployment":            reflect.TypeFor[AppDeployment_SdkV2](),
+		"resources":                     reflect.TypeFor[AppResource_SdkV2](),
+		"telemetry_export_destinations": reflect.TypeFor[TelemetryExportDestination_SdkV2](),
+		"user_api_scopes":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -512,12 +526,14 @@ func (m App_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"compute_min_instances":         m.ComputeMinInstances,
 			"compute_size":                  m.ComputeSize,
 			"compute_status":                m.ComputeStatus,
+			"compute_type":                  m.ComputeType,
 			"create_time":                   m.CreateTime,
 			"creator":                       m.Creator,
 			"default_git_source":            m.DefaultGitSource,
 			"default_source_code_path":      m.DefaultSourceCodePath,
 			"description":                   m.Description,
 			"effective_budget_policy_id":    m.EffectiveBudgetPolicyId,
+			"effective_compute_type":        m.EffectiveComputeType,
 			"effective_resources":           m.EffectiveResources,
 			"effective_usage_policy_id":     m.EffectiveUsagePolicyId,
 			"effective_user_api_scopes":     m.EffectiveUserApiScopes,
@@ -562,14 +578,16 @@ func (m App_SdkV2) Type(ctx context.Context) attr.Type {
 			"compute_status": basetypes.ListType{
 				ElemType: ComputeStatus_SdkV2{}.Type(ctx),
 			},
-			"create_time": types.StringType,
-			"creator":     types.StringType,
+			"compute_type": types.StringType,
+			"create_time":  types.StringType,
+			"creator":      types.StringType,
 			"default_git_source": basetypes.ListType{
 				ElemType: GitSource_SdkV2{}.Type(ctx),
 			},
 			"default_source_code_path":   types.StringType,
 			"description":                types.StringType,
 			"effective_budget_policy_id": types.StringType,
+			"effective_compute_type":     types.StringType,
 			"effective_resources": basetypes.ListType{
 				ElemType: AppResource_SdkV2{}.Type(ctx),
 			},
@@ -637,6 +655,7 @@ func (m *App_SdkV2) GetActiveDeployment(ctx context.Context) (AppDeployment_SdkV
 func (m *App_SdkV2) SetActiveDeployment(ctx context.Context, v AppDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["active_deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ActiveDeployment = types.ListValueMust(t, vs)
 }
 
@@ -663,6 +682,7 @@ func (m *App_SdkV2) GetAppStatus(ctx context.Context) (ApplicationStatus_SdkV2, 
 func (m *App_SdkV2) SetAppStatus(ctx context.Context, v ApplicationStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AppStatus = types.ListValueMust(t, vs)
 }
 
@@ -689,6 +709,7 @@ func (m *App_SdkV2) GetComputeStatus(ctx context.Context) (ComputeStatus_SdkV2, 
 func (m *App_SdkV2) SetComputeStatus(ctx context.Context, v ComputeStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["compute_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ComputeStatus = types.ListValueMust(t, vs)
 }
 
@@ -715,6 +736,7 @@ func (m *App_SdkV2) GetDefaultGitSource(ctx context.Context) (GitSource_SdkV2, b
 func (m *App_SdkV2) SetDefaultGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultGitSource = types.ListValueMust(t, vs)
 }
 
@@ -793,6 +815,7 @@ func (m *App_SdkV2) GetGitRepository(ctx context.Context) (GitRepository_SdkV2, 
 func (m *App_SdkV2) SetGitRepository(ctx context.Context, v GitRepository_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_repository"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitRepository = types.ListValueMust(t, vs)
 }
 
@@ -819,6 +842,7 @@ func (m *App_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2, bool) {
 func (m *App_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -845,6 +869,7 @@ func (m *App_SdkV2) GetPendingDeployment(ctx context.Context) (AppDeployment_Sdk
 func (m *App_SdkV2) SetPendingDeployment(ctx context.Context, v AppDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["pending_deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.PendingDeployment = types.ListValueMust(t, vs)
 }
 
@@ -1064,7 +1089,7 @@ func (m AppAccessControlResponse_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m AppAccessControlResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"all_permissions": reflect.TypeOf(AppPermission_SdkV2{}),
+		"all_permissions": reflect.TypeFor[AppPermission_SdkV2](),
 	}
 }
 
@@ -1124,28 +1149,41 @@ func (m *AppAccessControlResponse_SdkV2) SetAllPermissions(ctx context.Context, 
 	m.AllPermissions = types.ListValueMust(t, vs)
 }
 
+// A deployment of an app's source code, taken from a workspace path or a Git
+// reference. When a deployment succeeds, it becomes the app's active
+// deployment. See
+// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/deploy.
 type AppDeployment_SdkV2 struct {
 	// The command with which to run the app. This will override the command
 	// specified in the app.yaml file.
 	Command types.List `tfsdk:"command"`
-	// The creation time of the deployment. Formatted timestamp in ISO 6801.
+	// The creation time of the deployment. Formatted timestamp in ISO 8601.
 	CreateTime types.String `tfsdk:"create_time"`
-	// The email of the user creates the deployment.
+	// The email of the user that created the deployment.
 	Creator types.String `tfsdk:"creator"`
 	// The deployment artifacts for an app.
 	DeploymentArtifacts types.List `tfsdk:"deployment_artifacts"`
-	// The unique id of the deployment.
+	// The unique ID of the deployment. Databricks generates the ID when the
+	// deployment is created.
 	DeploymentId types.String `tfsdk:"deployment_id"`
 	// The environment variables to set in the app runtime environment. This
 	// will override the environment variables specified in the app.yaml file.
+	// Responses return only the variable names, not their values.
 	EnvVars types.List `tfsdk:"env_vars"`
-	// Git repository to use as the source for the app deployment.
+	// Git repository to use as the source for the app deployment. The
+	// repository itself is configured on the app, so set only the branch, tag
+	// or commit here, and optionally `source_code_path`.
 	GitSource types.List `tfsdk:"git_source"`
 	// Deploy-time health check for the app. Verifies the app is responding to
 	// HTTP requests before considering the deployment successful.
 	HealthCheck types.List `tfsdk:"health_check"`
-	// The mode of which the deployment will manage the source code.
+	// The mode in which the deployment manages the source code. The mode
+	// defaults to `SNAPSHOT`, which is the only supported mode.
 	Mode types.String `tfsdk:"mode"`
+	// Whether the scan ran where app code could not tamper with its results:
+	// false when the scan ran in the app's own environment (a classic app's
+	// pod), true in the secure sandbox.
+	ScanIntegrityProtected types.Bool `tfsdk:"scan_integrity_protected"`
 	// Whether `scan_omitted_findings_count` is a lower bound rather than an
 	// exact count, because the scanner itself stopped counting.
 	ScanOmittedCountIsLowerBound types.Bool `tfsdk:"scan_omitted_count_is_lower_bound"`
@@ -1153,22 +1191,33 @@ type AppDeployment_SdkV2 struct {
 	// deployment hit the per-deployment findings cap. Non-zero means the listed
 	// findings are incomplete.
 	ScanOmittedFindingsCount types.Int64 `tfsdk:"scan_omitted_findings_count"`
-	// The security scan outcome for this deployment. UNSPECIFIED means no scan
-	// result has been recorded: the scan may still be in flight, or it ended
-	// without recording one, so don't wait indefinitely for it to change. The
-	// other values are terminal.
+	// The security scan outcome for this deployment. Unset means no scan result
+	// has been recorded: the scan may still be in flight, or it ended without
+	// recording one, so don't wait indefinitely for it to change. The other
+	// values are terminal.
 	ScanStatus types.String `tfsdk:"scan_status"`
+	// The total number of findings the scan found suppressed inline in the
+	// app's source code, counted before the per-deployment findings cap. It can
+	// exceed the number of listed findings with `suppressed_in_source` set.
+	// Unset when suppressed findings aren't reported for the workspace.
+	ScanSuppressedFindingsCount types.Int64 `tfsdk:"scan_suppressed_findings_count"`
+	// When the vulnerability database the dependency scan used was built. Unset
+	// when the scan did not use one.
+	ScanVulnerabilityDbUpdateTime timetypes.RFC3339 `tfsdk:"scan_vulnerability_db_update_time"`
 	// The workspace file system path of the source code used to create the app
 	// deployment. This is different from
 	// `deployment_artifacts.source_code_path`, which is the path used by the
 	// deployed app. The former refers to the original source code location of
 	// the app in the workspace during deployment creation, whereas the latter
 	// provides a system generated stable snapshotted source code path used by
-	// the deployment.
+	// the deployment. Set either `source_code_path` or `git_source`, not both.
+	// If neither is set, the deployment reuses the source of the app's active
+	// deployment.
 	SourceCodePath types.String `tfsdk:"source_code_path"`
-	// Status and status message of the deployment
+	// The current state of the deployment and a message that describes its
+	// progress or failure.
 	Status types.List `tfsdk:"status"`
-	// The update time of the deployment. Formatted timestamp in ISO 6801.
+	// The update time of the deployment. Formatted timestamp in ISO 8601.
 	UpdateTime types.String `tfsdk:"update_time"`
 }
 
@@ -1308,9 +1357,12 @@ func (m AppDeployment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 	attrs["health_check"] = attrs["health_check"].SetOptional()
 	attrs["health_check"] = attrs["health_check"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["mode"] = attrs["mode"].SetOptional()
+	attrs["scan_integrity_protected"] = attrs["scan_integrity_protected"].SetComputed()
 	attrs["scan_omitted_count_is_lower_bound"] = attrs["scan_omitted_count_is_lower_bound"].SetComputed()
 	attrs["scan_omitted_findings_count"] = attrs["scan_omitted_findings_count"].SetComputed()
 	attrs["scan_status"] = attrs["scan_status"].SetComputed()
+	attrs["scan_suppressed_findings_count"] = attrs["scan_suppressed_findings_count"].SetComputed()
+	attrs["scan_vulnerability_db_update_time"] = attrs["scan_vulnerability_db_update_time"].SetComputed()
 	attrs["source_code_path"] = attrs["source_code_path"].SetOptional()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["status"] = attrs["status"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
@@ -1328,12 +1380,12 @@ func (m AppDeployment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AppDeployment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"command":              reflect.TypeOf(types.String{}),
-		"deployment_artifacts": reflect.TypeOf(AppDeploymentArtifacts_SdkV2{}),
-		"env_vars":             reflect.TypeOf(EnvVar_SdkV2{}),
-		"git_source":           reflect.TypeOf(GitSource_SdkV2{}),
-		"health_check":         reflect.TypeOf(AppHealthCheck_SdkV2{}),
-		"status":               reflect.TypeOf(AppDeploymentStatus_SdkV2{}),
+		"command":              reflect.TypeFor[types.String](),
+		"deployment_artifacts": reflect.TypeFor[AppDeploymentArtifacts_SdkV2](),
+		"env_vars":             reflect.TypeFor[EnvVar_SdkV2](),
+		"git_source":           reflect.TypeFor[GitSource_SdkV2](),
+		"health_check":         reflect.TypeFor[AppHealthCheck_SdkV2](),
+		"status":               reflect.TypeFor[AppDeploymentStatus_SdkV2](),
 	}
 }
 
@@ -1353,9 +1405,12 @@ func (m AppDeployment_SdkV2) ToObjectValue(ctx context.Context) basetypes.Object
 			"git_source":                        m.GitSource,
 			"health_check":                      m.HealthCheck,
 			"mode":                              m.Mode,
+			"scan_integrity_protected":          m.ScanIntegrityProtected,
 			"scan_omitted_count_is_lower_bound": m.ScanOmittedCountIsLowerBound,
 			"scan_omitted_findings_count":       m.ScanOmittedFindingsCount,
 			"scan_status":                       m.ScanStatus,
+			"scan_suppressed_findings_count":    m.ScanSuppressedFindingsCount,
+			"scan_vulnerability_db_update_time": m.ScanVulnerabilityDbUpdateTime,
 			"source_code_path":                  m.SourceCodePath,
 			"status":                            m.Status,
 			"update_time":                       m.UpdateTime,
@@ -1385,9 +1440,12 @@ func (m AppDeployment_SdkV2) Type(ctx context.Context) attr.Type {
 				ElemType: AppHealthCheck_SdkV2{}.Type(ctx),
 			},
 			"mode":                              types.StringType,
+			"scan_integrity_protected":          types.BoolType,
 			"scan_omitted_count_is_lower_bound": types.BoolType,
 			"scan_omitted_findings_count":       types.Int64Type,
 			"scan_status":                       types.StringType,
+			"scan_suppressed_findings_count":    types.Int64Type,
+			"scan_vulnerability_db_update_time": timetypes.RFC3339{}.Type(ctx),
 			"source_code_path":                  types.StringType,
 			"status": basetypes.ListType{
 				ElemType: AppDeploymentStatus_SdkV2{}.Type(ctx),
@@ -1446,6 +1504,7 @@ func (m *AppDeployment_SdkV2) GetDeploymentArtifacts(ctx context.Context) (AppDe
 func (m *AppDeployment_SdkV2) SetDeploymentArtifacts(ctx context.Context, v AppDeploymentArtifacts_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment_artifacts"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeploymentArtifacts = types.ListValueMust(t, vs)
 }
 
@@ -1498,6 +1557,7 @@ func (m *AppDeployment_SdkV2) GetGitSource(ctx context.Context) (GitSource_SdkV2
 func (m *AppDeployment_SdkV2) SetGitSource(ctx context.Context, v GitSource_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_source"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitSource = types.ListValueMust(t, vs)
 }
 
@@ -1524,6 +1584,7 @@ func (m *AppDeployment_SdkV2) GetHealthCheck(ctx context.Context) (AppHealthChec
 func (m *AppDeployment_SdkV2) SetHealthCheck(ctx context.Context, v AppHealthCheck_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["health_check"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.HealthCheck = types.ListValueMust(t, vs)
 }
 
@@ -1550,6 +1611,7 @@ func (m *AppDeployment_SdkV2) GetStatus(ctx context.Context) (AppDeploymentStatu
 func (m *AppDeployment_SdkV2) SetStatus(ctx context.Context, v AppDeploymentStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -1606,12 +1668,31 @@ func (m AppDeploymentArtifacts_SdkV2) Type(ctx context.Context) attr.Type {
 // when a deployment's source code is scanned, and their triage `status` is
 // preserved across re-scans of the same deployment.
 type AppDeploymentScanFinding_SdkV2 struct {
+	// Other IDs of the same vulnerability (for example, the GHSA for a CVE).
+	// Set only for dependency findings.
+	Aliases types.List `tfsdk:"aliases"`
+	// The category of the finding. Unset when the category is not recognized.
+	Category types.String `tfsdk:"category"`
+	// The CVSS base score, from 0 to 10. Set only for dependency findings with
+	// a known score.
+	CvssScore types.Float64 `tfsdk:"cvss_score"`
+	// The CVSS base vector the score was computed from, for example
+	// `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`. Set only for dependency
+	// findings.
+	CvssVector types.String `tfsdk:"cvss_vector"`
 	// The app-relative path of the file the finding was reported in.
 	FilePath types.String `tfsdk:"file_path"`
-	// The stable id of the finding (the last segment of `name`), derived from
-	// the rule, file, and line so the same issue keeps its triage status across
-	// re-scans.
+	// The stable ID of the finding (the last segment of `name`). Code and
+	// secret IDs are derived from the rule, file and line; dependency IDs use
+	// the rule, lockfile and full versioned package URL. A dependency version
+	// change creates a new finding and does not carry over triage.
 	FindingId types.String `tfsdk:"finding_id"`
+	// The first version that fixes the vulnerability, when one is known. Set
+	// only for dependency findings.
+	FixedVersion types.String `tfsdk:"fixed_version"`
+	// The version of the package the app locks. Set only for dependency
+	// findings.
+	InstalledVersion types.String `tfsdk:"installed_version"`
 	// The line number the finding was reported at.
 	Line types.Int64 `tfsdk:"line"`
 	// A human-readable description of the finding.
@@ -1619,33 +1700,64 @@ type AppDeploymentScanFinding_SdkV2 struct {
 	// The resource name of the finding, in the form
 	// `apps/{app}/deployments/{deployment}/scanFindings/{finding_id}`.
 	Name types.String `tfsdk:"name"`
+	// The package URL of the vulnerable package. Set only for dependency
+	// findings.
+	Purl types.String `tfsdk:"purl"`
 	// The scanner rule that produced the finding.
 	RuleId types.String `tfsdk:"rule_id"`
-	// The scanner that produced the finding.
+	// Deprecated: use `category`. Set to `SCAN_FINDING_SCANNER_TYPE_SEMGREP`
+	// only for code-analysis findings; unset for other categories.
 	ScannerType types.String `tfsdk:"scanner_type"`
-	// The severity reported by the scanner.
+	// The severity reported by the scanner. Unset when the scanner did not
+	// report a recognized severity.
 	Severity types.String `tfsdk:"severity"`
 	// The triage status of the finding. This is the only client-writable field;
 	// set it to resolve or ignore a finding.
 	Status types.String `tfsdk:"status"`
+	// Whether the app's source code suppresses this finding inline, for example
+	// with a `# noscan` or `# nosemgrep` comment. When suppressed findings are
+	// reported for the workspace, they're listed with this set so that the
+	// suppression is visible, and their `status` can still be updated like any
+	// other finding. Otherwise they aren't listed.
+	SuppressedInSource types.Bool `tfsdk:"suppressed_in_source"`
 }
 
 func (to *AppDeploymentScanFinding_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from AppDeploymentScanFinding_SdkV2) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (to *AppDeploymentScanFinding_SdkV2) SyncFieldsDuringRead(ctx context.Context, from AppDeploymentScanFinding_SdkV2) {
+	if !from.Aliases.IsNull() && !from.Aliases.IsUnknown() && to.Aliases.IsNull() && len(from.Aliases.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Aliases, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Aliases = from.Aliases
+	}
 }
 
 func (m AppDeploymentScanFinding_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["aliases"] = attrs["aliases"].SetComputed()
+	attrs["category"] = attrs["category"].SetComputed()
+	attrs["cvss_score"] = attrs["cvss_score"].SetComputed()
+	attrs["cvss_vector"] = attrs["cvss_vector"].SetComputed()
 	attrs["file_path"] = attrs["file_path"].SetComputed()
 	attrs["finding_id"] = attrs["finding_id"].SetComputed()
+	attrs["fixed_version"] = attrs["fixed_version"].SetComputed()
+	attrs["installed_version"] = attrs["installed_version"].SetComputed()
 	attrs["line"] = attrs["line"].SetComputed()
 	attrs["message"] = attrs["message"].SetComputed()
 	attrs["name"] = attrs["name"].SetRequired()
+	attrs["purl"] = attrs["purl"].SetComputed()
 	attrs["rule_id"] = attrs["rule_id"].SetComputed()
 	attrs["scanner_type"] = attrs["scanner_type"].SetComputed()
 	attrs["severity"] = attrs["severity"].SetComputed()
 	attrs["status"] = attrs["status"].SetOptional()
+	attrs["suppressed_in_source"] = attrs["suppressed_in_source"].SetComputed()
 
 	return attrs
 }
@@ -1658,7 +1770,9 @@ func (m AppDeploymentScanFinding_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
 // SDK values.
 func (m AppDeploymentScanFinding_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
-	return map[string]reflect.Type{}
+	return map[string]reflect.Type{
+		"aliases": reflect.TypeFor[types.String](),
+	}
 }
 
 // TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
@@ -1668,15 +1782,23 @@ func (m AppDeploymentScanFinding_SdkV2) ToObjectValue(ctx context.Context) baset
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"file_path":    m.FilePath,
-			"finding_id":   m.FindingId,
-			"line":         m.Line,
-			"message":      m.Message,
-			"name":         m.Name,
-			"rule_id":      m.RuleId,
-			"scanner_type": m.ScannerType,
-			"severity":     m.Severity,
-			"status":       m.Status,
+			"aliases":              m.Aliases,
+			"category":             m.Category,
+			"cvss_score":           m.CvssScore,
+			"cvss_vector":          m.CvssVector,
+			"file_path":            m.FilePath,
+			"finding_id":           m.FindingId,
+			"fixed_version":        m.FixedVersion,
+			"installed_version":    m.InstalledVersion,
+			"line":                 m.Line,
+			"message":              m.Message,
+			"name":                 m.Name,
+			"purl":                 m.Purl,
+			"rule_id":              m.RuleId,
+			"scanner_type":         m.ScannerType,
+			"severity":             m.Severity,
+			"status":               m.Status,
+			"suppressed_in_source": m.SuppressedInSource,
 		})
 }
 
@@ -1684,23 +1806,60 @@ func (m AppDeploymentScanFinding_SdkV2) ToObjectValue(ctx context.Context) baset
 func (m AppDeploymentScanFinding_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"file_path":    types.StringType,
-			"finding_id":   types.StringType,
-			"line":         types.Int64Type,
-			"message":      types.StringType,
-			"name":         types.StringType,
-			"rule_id":      types.StringType,
-			"scanner_type": types.StringType,
-			"severity":     types.StringType,
-			"status":       types.StringType,
+			"aliases": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"category":             types.StringType,
+			"cvss_score":           types.Float64Type,
+			"cvss_vector":          types.StringType,
+			"file_path":            types.StringType,
+			"finding_id":           types.StringType,
+			"fixed_version":        types.StringType,
+			"installed_version":    types.StringType,
+			"line":                 types.Int64Type,
+			"message":              types.StringType,
+			"name":                 types.StringType,
+			"purl":                 types.StringType,
+			"rule_id":              types.StringType,
+			"scanner_type":         types.StringType,
+			"severity":             types.StringType,
+			"status":               types.StringType,
+			"suppressed_in_source": types.BoolType,
 		},
 	}
+}
+
+// GetAliases returns the value of the Aliases field in AppDeploymentScanFinding_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *AppDeploymentScanFinding_SdkV2) GetAliases(ctx context.Context) ([]types.String, bool) {
+	if m.Aliases.IsNull() || m.Aliases.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Aliases.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetAliases sets the value of the Aliases field in AppDeploymentScanFinding_SdkV2.
+func (m *AppDeploymentScanFinding_SdkV2) SetAliases(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["aliases"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Aliases = types.ListValueMust(t, vs)
 }
 
 type AppDeploymentStatus_SdkV2 struct {
 	// Message corresponding with the deployment state.
 	Message types.String `tfsdk:"message"`
-	// State of the deployment.
+	// State of the deployment. A deployment starts in `IN_PROGRESS` and ends in
+	// `SUCCEEDED`, `FAILED` or `CANCELLED`.
 	State types.String `tfsdk:"state"`
 }
 
@@ -1878,7 +2037,7 @@ func (m AppManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AppManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resource_specs": reflect.TypeOf(AppManifestAppResourceSpec_SdkV2{}),
+		"resource_specs": reflect.TypeFor[AppManifestAppResourceSpec_SdkV2](),
 	}
 }
 
@@ -2287,12 +2446,12 @@ func (m AppManifestAppResourceSpec_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m AppManifestAppResourceSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"experiment_spec":       reflect.TypeOf(AppManifestAppResourceExperimentSpec_SdkV2{}),
-		"job_spec":              reflect.TypeOf(AppManifestAppResourceJobSpec_SdkV2{}),
-		"secret_spec":           reflect.TypeOf(AppManifestAppResourceSecretSpec_SdkV2{}),
-		"serving_endpoint_spec": reflect.TypeOf(AppManifestAppResourceServingEndpointSpec_SdkV2{}),
-		"sql_warehouse_spec":    reflect.TypeOf(AppManifestAppResourceSqlWarehouseSpec_SdkV2{}),
-		"uc_securable_spec":     reflect.TypeOf(AppManifestAppResourceUcSecurableSpec_SdkV2{}),
+		"experiment_spec":       reflect.TypeFor[AppManifestAppResourceExperimentSpec_SdkV2](),
+		"job_spec":              reflect.TypeFor[AppManifestAppResourceJobSpec_SdkV2](),
+		"secret_spec":           reflect.TypeFor[AppManifestAppResourceSecretSpec_SdkV2](),
+		"serving_endpoint_spec": reflect.TypeFor[AppManifestAppResourceServingEndpointSpec_SdkV2](),
+		"sql_warehouse_spec":    reflect.TypeFor[AppManifestAppResourceSqlWarehouseSpec_SdkV2](),
+		"uc_securable_spec":     reflect.TypeFor[AppManifestAppResourceUcSecurableSpec_SdkV2](),
 	}
 }
 
@@ -2365,6 +2524,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetExperimentSpec(ctx context.Context
 func (m *AppManifestAppResourceSpec_SdkV2) SetExperimentSpec(ctx context.Context, v AppManifestAppResourceExperimentSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["experiment_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ExperimentSpec = types.ListValueMust(t, vs)
 }
 
@@ -2391,6 +2551,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetJobSpec(ctx context.Context) (AppM
 func (m *AppManifestAppResourceSpec_SdkV2) SetJobSpec(ctx context.Context, v AppManifestAppResourceJobSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.JobSpec = types.ListValueMust(t, vs)
 }
 
@@ -2417,6 +2578,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetSecretSpec(ctx context.Context) (A
 func (m *AppManifestAppResourceSpec_SdkV2) SetSecretSpec(ctx context.Context, v AppManifestAppResourceSecretSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SecretSpec = types.ListValueMust(t, vs)
 }
 
@@ -2443,6 +2605,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetServingEndpointSpec(ctx context.Co
 func (m *AppManifestAppResourceSpec_SdkV2) SetServingEndpointSpec(ctx context.Context, v AppManifestAppResourceServingEndpointSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serving_endpoint_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServingEndpointSpec = types.ListValueMust(t, vs)
 }
 
@@ -2469,6 +2632,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetSqlWarehouseSpec(ctx context.Conte
 func (m *AppManifestAppResourceSpec_SdkV2) SetSqlWarehouseSpec(ctx context.Context, v AppManifestAppResourceSqlWarehouseSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_warehouse_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlWarehouseSpec = types.ListValueMust(t, vs)
 }
 
@@ -2495,6 +2659,7 @@ func (m *AppManifestAppResourceSpec_SdkV2) GetUcSecurableSpec(ctx context.Contex
 func (m *AppManifestAppResourceSpec_SdkV2) SetUcSecurableSpec(ctx context.Context, v AppManifestAppResourceUcSecurableSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["uc_securable_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UcSecurableSpec = types.ListValueMust(t, vs)
 }
 
@@ -2642,7 +2807,7 @@ func (m AppPermission_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AppPermission_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"inherited_from_object": reflect.TypeOf(types.String{}),
+		"inherited_from_object": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2766,7 +2931,7 @@ func (m AppPermissions_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m AppPermissions_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AppAccessControlResponse_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AppAccessControlResponse_SdkV2](),
 	}
 }
 
@@ -2939,7 +3104,7 @@ func (m AppPermissionsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AppPermissionsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"access_control_list": reflect.TypeOf(AppAccessControlRequest_SdkV2{}),
+		"access_control_list": reflect.TypeFor[AppAccessControlRequest_SdkV2](),
 	}
 }
 
@@ -3234,16 +3399,16 @@ func (m AppResource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m AppResource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app":              reflect.TypeOf(AppResourceApp_SdkV2{}),
-		"database":         reflect.TypeOf(AppResourceDatabase_SdkV2{}),
-		"experiment":       reflect.TypeOf(AppResourceExperiment_SdkV2{}),
-		"genie_space":      reflect.TypeOf(AppResourceGenieSpace_SdkV2{}),
-		"job":              reflect.TypeOf(AppResourceJob_SdkV2{}),
-		"postgres":         reflect.TypeOf(AppResourcePostgres_SdkV2{}),
-		"secret":           reflect.TypeOf(AppResourceSecret_SdkV2{}),
-		"serving_endpoint": reflect.TypeOf(AppResourceServingEndpoint_SdkV2{}),
-		"sql_warehouse":    reflect.TypeOf(AppResourceSqlWarehouse_SdkV2{}),
-		"uc_securable":     reflect.TypeOf(AppResourceUcSecurable_SdkV2{}),
+		"app":              reflect.TypeFor[AppResourceApp_SdkV2](),
+		"database":         reflect.TypeFor[AppResourceDatabase_SdkV2](),
+		"experiment":       reflect.TypeFor[AppResourceExperiment_SdkV2](),
+		"genie_space":      reflect.TypeFor[AppResourceGenieSpace_SdkV2](),
+		"job":              reflect.TypeFor[AppResourceJob_SdkV2](),
+		"postgres":         reflect.TypeFor[AppResourcePostgres_SdkV2](),
+		"secret":           reflect.TypeFor[AppResourceSecret_SdkV2](),
+		"serving_endpoint": reflect.TypeFor[AppResourceServingEndpoint_SdkV2](),
+		"sql_warehouse":    reflect.TypeFor[AppResourceSqlWarehouse_SdkV2](),
+		"uc_securable":     reflect.TypeFor[AppResourceUcSecurable_SdkV2](),
 	}
 }
 
@@ -3332,6 +3497,7 @@ func (m *AppResource_SdkV2) GetApp(ctx context.Context) (AppResourceApp_SdkV2, b
 func (m *AppResource_SdkV2) SetApp(ctx context.Context, v AppResourceApp_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.App = types.ListValueMust(t, vs)
 }
 
@@ -3358,6 +3524,7 @@ func (m *AppResource_SdkV2) GetDatabase(ctx context.Context) (AppResourceDatabas
 func (m *AppResource_SdkV2) SetDatabase(ctx context.Context, v AppResourceDatabase_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["database"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Database = types.ListValueMust(t, vs)
 }
 
@@ -3384,6 +3551,7 @@ func (m *AppResource_SdkV2) GetExperiment(ctx context.Context) (AppResourceExper
 func (m *AppResource_SdkV2) SetExperiment(ctx context.Context, v AppResourceExperiment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["experiment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Experiment = types.ListValueMust(t, vs)
 }
 
@@ -3410,6 +3578,7 @@ func (m *AppResource_SdkV2) GetGenieSpace(ctx context.Context) (AppResourceGenie
 func (m *AppResource_SdkV2) SetGenieSpace(ctx context.Context, v AppResourceGenieSpace_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["genie_space"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GenieSpace = types.ListValueMust(t, vs)
 }
 
@@ -3436,6 +3605,7 @@ func (m *AppResource_SdkV2) GetJob(ctx context.Context) (AppResourceJob_SdkV2, b
 func (m *AppResource_SdkV2) SetJob(ctx context.Context, v AppResourceJob_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["job"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Job = types.ListValueMust(t, vs)
 }
 
@@ -3462,6 +3632,7 @@ func (m *AppResource_SdkV2) GetPostgres(ctx context.Context) (AppResourcePostgre
 func (m *AppResource_SdkV2) SetPostgres(ctx context.Context, v AppResourcePostgres_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["postgres"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Postgres = types.ListValueMust(t, vs)
 }
 
@@ -3488,6 +3659,7 @@ func (m *AppResource_SdkV2) GetSecret(ctx context.Context) (AppResourceSecret_Sd
 func (m *AppResource_SdkV2) SetSecret(ctx context.Context, v AppResourceSecret_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["secret"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Secret = types.ListValueMust(t, vs)
 }
 
@@ -3514,6 +3686,7 @@ func (m *AppResource_SdkV2) GetServingEndpoint(ctx context.Context) (AppResource
 func (m *AppResource_SdkV2) SetServingEndpoint(ctx context.Context, v AppResourceServingEndpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["serving_endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ServingEndpoint = types.ListValueMust(t, vs)
 }
 
@@ -3540,6 +3713,7 @@ func (m *AppResource_SdkV2) GetSqlWarehouse(ctx context.Context) (AppResourceSql
 func (m *AppResource_SdkV2) SetSqlWarehouse(ctx context.Context, v AppResourceSqlWarehouse_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["sql_warehouse"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.SqlWarehouse = types.ListValueMust(t, vs)
 }
 
@@ -3566,6 +3740,7 @@ func (m *AppResource_SdkV2) GetUcSecurable(ctx context.Context) (AppResourceUcSe
 func (m *AppResource_SdkV2) SetUcSecurable(ctx context.Context, v AppResourceUcSecurable_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["uc_securable"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UcSecurable = types.ListValueMust(t, vs)
 }
 
@@ -4140,7 +4315,10 @@ func (m AppResourceUcSecurable_SdkV2) Type(ctx context.Context) attr.Type {
 
 // The thumbnail for an app.
 type AppThumbnail_SdkV2 struct {
-	// The thumbnail image bytes.
+	// The thumbnail image file, such as a PNG or JPEG image. In JSON the bytes
+	// are base64-encoded. An update request must include a non-empty image. The
+	// service stores the image as a PNG of at most 320x180 pixels and crops an
+	// image that is not 16:9, so use a 16:9 image.
 	Thumbnail types.String `tfsdk:"thumbnail"`
 }
 
@@ -4373,11 +4551,11 @@ func (m AppUpdate_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m AppUpdate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_repository":                reflect.TypeOf(GitRepository_SdkV2{}),
-		"resources":                     reflect.TypeOf(AppResource_SdkV2{}),
-		"status":                        reflect.TypeOf(AppUpdateUpdateStatus_SdkV2{}),
-		"telemetry_export_destinations": reflect.TypeOf(TelemetryExportDestination_SdkV2{}),
-		"user_api_scopes":               reflect.TypeOf(types.String{}),
+		"git_repository":                reflect.TypeFor[GitRepository_SdkV2](),
+		"resources":                     reflect.TypeFor[AppResource_SdkV2](),
+		"status":                        reflect.TypeFor[AppUpdateUpdateStatus_SdkV2](),
+		"telemetry_export_destinations": reflect.TypeFor[TelemetryExportDestination_SdkV2](),
+		"user_api_scopes":               reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4456,6 +4634,7 @@ func (m *AppUpdate_SdkV2) GetGitRepository(ctx context.Context) (GitRepository_S
 func (m *AppUpdate_SdkV2) SetGitRepository(ctx context.Context, v GitRepository_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_repository"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitRepository = types.ListValueMust(t, vs)
 }
 
@@ -4508,6 +4687,7 @@ func (m *AppUpdate_SdkV2) GetStatus(ctx context.Context) (AppUpdateUpdateStatus_
 func (m *AppUpdate_SdkV2) SetStatus(ctx context.Context, v AppUpdateUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -4682,7 +4862,10 @@ type AsyncUpdateAppRequest_SdkV2 struct {
 	AppName types.String `tfsdk:"-"`
 	// Comma-separated names of the `app` fields to update, such as
 	// `description` or `resources`. A field named in the mask but absent from
-	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`.
+	// `app` is cleared, except `compute_size`, which resets to `MEDIUM`. Sent
+	// in the request body together with `app`. Name `custom_domains` explicitly
+	// to update it; a `*` mask excludes it. Apps in a space can update
+	// `description` and, when supported by the space, `resources`.
 	//
 	// The field mask must be a single string, with multiple fields separated by
 	// commas (no spaces). The field path is relative to the resource object,
@@ -4739,7 +4922,7 @@ func (m AsyncUpdateAppRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m AsyncUpdateAppRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App_SdkV2{}),
+		"app": reflect.TypeFor[App_SdkV2](),
 	}
 }
 
@@ -4792,6 +4975,7 @@ func (m *AsyncUpdateAppRequest_SdkV2) GetApp(ctx context.Context) (App_SdkV2, bo
 func (m *AsyncUpdateAppRequest_SdkV2) SetApp(ctx context.Context, v App_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.App = types.ListValueMust(t, vs)
 }
 
@@ -4901,7 +5085,7 @@ func (m CreateAppDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m CreateAppDeploymentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment": reflect.TypeOf(AppDeployment_SdkV2{}),
+		"app_deployment": reflect.TypeFor[AppDeployment_SdkV2](),
 	}
 }
 
@@ -4952,6 +5136,7 @@ func (m *CreateAppDeploymentRequest_SdkV2) GetAppDeployment(ctx context.Context)
 func (m *CreateAppDeploymentRequest_SdkV2) SetAppDeployment(ctx context.Context, v AppDeployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app_deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AppDeployment = types.ListValueMust(t, vs)
 }
 
@@ -5001,7 +5186,7 @@ func (m CreateAppRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateAppRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App_SdkV2{}),
+		"app": reflect.TypeFor[App_SdkV2](),
 	}
 }
 
@@ -5052,6 +5237,7 @@ func (m *CreateAppRequest_SdkV2) GetApp(ctx context.Context) (App_SdkV2, bool) {
 func (m *CreateAppRequest_SdkV2) SetApp(ctx context.Context, v App_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.App = types.ListValueMust(t, vs)
 }
 
@@ -5098,7 +5284,7 @@ func (m CreateCustomTemplateRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateCustomTemplateRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"template": reflect.TypeOf(CustomTemplate_SdkV2{}),
+		"template": reflect.TypeFor[CustomTemplate_SdkV2](),
 	}
 }
 
@@ -5147,6 +5333,7 @@ func (m *CreateCustomTemplateRequest_SdkV2) GetTemplate(ctx context.Context) (Cu
 func (m *CreateCustomTemplateRequest_SdkV2) SetTemplate(ctx context.Context, v CustomTemplate_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["template"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Template = types.ListValueMust(t, vs)
 }
 
@@ -5193,7 +5380,7 @@ func (m CreateSpaceRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateSpaceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"space": reflect.TypeOf(Space_SdkV2{}),
+		"space": reflect.TypeFor[Space_SdkV2](),
 	}
 }
 
@@ -5242,6 +5429,7 @@ func (m *CreateSpaceRequest_SdkV2) GetSpace(ctx context.Context) (Space_SdkV2, b
 func (m *CreateSpaceRequest_SdkV2) SetSpace(ctx context.Context, v Space_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["space"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Space = types.ListValueMust(t, vs)
 }
 
@@ -5309,7 +5497,7 @@ func (m CustomTemplate_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CustomTemplate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"manifest": reflect.TypeOf(AppManifest_SdkV2{}),
+		"manifest": reflect.TypeFor[AppManifest_SdkV2](),
 	}
 }
 
@@ -5370,6 +5558,7 @@ func (m *CustomTemplate_SdkV2) GetManifest(ctx context.Context) (AppManifest_Sdk
 func (m *CustomTemplate_SdkV2) SetManifest(ctx context.Context, v AppManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -5420,7 +5609,7 @@ func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -5942,7 +6131,7 @@ func (m GetAppPermissionLevelsResponse_SdkV2) ApplySchemaCustomizations(attrs ma
 // SDK values.
 func (m GetAppPermissionLevelsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"permission_levels": reflect.TypeOf(AppPermissionsDescription_SdkV2{}),
+		"permission_levels": reflect.TypeFor[AppPermissionsDescription_SdkV2](),
 	}
 }
 
@@ -6427,7 +6616,7 @@ func (m GitSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m GitSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_repository": reflect.TypeOf(GitRepository_SdkV2{}),
+		"git_repository": reflect.TypeFor[GitRepository_SdkV2](),
 	}
 }
 
@@ -6486,6 +6675,7 @@ func (m *GitSource_SdkV2) GetGitRepository(ctx context.Context) (GitRepository_S
 func (m *GitSource_SdkV2) SetGitRepository(ctx context.Context, v GitRepository_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_repository"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitRepository = types.ListValueMust(t, vs)
 }
 
@@ -6616,7 +6806,7 @@ func (m ListAppDeploymentScanFindingsResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m ListAppDeploymentScanFindingsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment_scan_findings": reflect.TypeOf(AppDeploymentScanFinding_SdkV2{}),
+		"app_deployment_scan_findings": reflect.TypeFor[AppDeploymentScanFinding_SdkV2](),
 	}
 }
 
@@ -6673,10 +6863,11 @@ func (m *ListAppDeploymentScanFindingsResponse_SdkV2) SetAppDeploymentScanFindin
 type ListAppDeploymentsRequest_SdkV2 struct {
 	// The name of the app.
 	AppName types.String `tfsdk:"-"`
-	// Upper bound for items returned.
+	// Upper bound for items returned. The default is 100 and the maximum is
+	// 1000.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Pagination token to go to the next page of deployments. Requests first
+	// page if absent.
 	PageToken types.String `tfsdk:"-"`
 }
 
@@ -6730,9 +6921,9 @@ func (m ListAppDeploymentsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListAppDeploymentsResponse_SdkV2 struct {
-	// Deployment history of the app.
+	// Deployment history of the app, most recent deployment first.
 	AppDeployments types.List `tfsdk:"app_deployments"`
-	// Pagination token to request the next page of apps.
+	// Pagination token to request the next page of deployments.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -6795,7 +6986,7 @@ func (m ListAppDeploymentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m ListAppDeploymentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployments": reflect.TypeOf(AppDeployment_SdkV2{}),
+		"app_deployments": reflect.TypeFor[AppDeployment_SdkV2](),
 	}
 }
 
@@ -6852,8 +7043,8 @@ func (m *ListAppDeploymentsResponse_SdkV2) SetAppDeployments(ctx context.Context
 type ListAppsRequest_SdkV2 struct {
 	// Upper bound for items returned.
 	PageSize types.Int64 `tfsdk:"-"`
-	// Pagination token to go to the next page of apps. Requests first page if
-	// absent.
+	// Opaque token from a previous response. Omit it to request the first page.
+	// If a token is rejected, restart the listing without it.
 	PageToken types.String `tfsdk:"-"`
 	// Filter apps by app space name. When specified, only apps belonging to
 	// this space are returned.
@@ -6909,9 +7100,10 @@ func (m ListAppsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A page of apps. ListApps does not return a total count.
 type ListAppsResponse_SdkV2 struct {
 	Apps types.List `tfsdk:"apps"`
-	// Pagination token to request the next page of apps.
+	// Opaque token to request the next page of apps.
 	NextPageToken types.String `tfsdk:"next_page_token"`
 }
 
@@ -6974,7 +7166,7 @@ func (m ListAppsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m ListAppsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"apps": reflect.TypeOf(App_SdkV2{}),
+		"apps": reflect.TypeFor[App_SdkV2](),
 	}
 }
 
@@ -7148,7 +7340,7 @@ func (m ListCustomTemplatesResponse_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m ListCustomTemplatesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"templates": reflect.TypeOf(CustomTemplate_SdkV2{}),
+		"templates": reflect.TypeFor[CustomTemplate_SdkV2](),
 	}
 }
 
@@ -7322,7 +7514,7 @@ func (m ListSpacesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m ListSpacesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spaces": reflect.TypeOf(Space_SdkV2{}),
+		"spaces": reflect.TypeFor[Space_SdkV2](),
 	}
 }
 
@@ -7440,7 +7632,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Operation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
 	}
 }
 
@@ -7497,16 +7689,74 @@ func (m *Operation_SdkV2) GetError(ctx context.Context) (DatabricksServiceExcept
 func (m *Operation_SdkV2) SetError(ctx context.Context, v DatabricksServiceExceptionWithDetailsProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
+type RollbackAppDeploymentRequest_SdkV2 struct {
+	// The id of the succeeded deployment to roll back to.
+	DeploymentId types.String `tfsdk:"deployment_id"`
+	// The name of the app to roll back.
+	Name types.String `tfsdk:"-"`
+}
+
+func (to *RollbackAppDeploymentRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from RollbackAppDeploymentRequest_SdkV2) {
+}
+
+func (to *RollbackAppDeploymentRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from RollbackAppDeploymentRequest_SdkV2) {
+}
+
+func (m RollbackAppDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["deployment_id"] = attrs["deployment_id"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in RollbackAppDeploymentRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m RollbackAppDeploymentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, RollbackAppDeploymentRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m RollbackAppDeploymentRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"deployment_id": m.DeploymentId,
+			"name":          m.Name,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m RollbackAppDeploymentRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"deployment_id": types.StringType,
+			"name":          types.StringType,
+		},
+	}
+}
+
+// An app space groups Databricks apps and shares configuration across them.
+// Resources, user API scopes and the usage policy configured on a space apply
+// to every app in the space. See
+// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/app-spaces.
 type Space_SdkV2 struct {
 	// The group whose permissions users assume via Role Authorization for apps
 	// in this space. When set, user tokens assume the role of this group
 	// instead of doing regular obo token downscoping. Set only at space
 	// creation.
 	AssumeGroupId types.String `tfsdk:"assume_group_id"`
-	// The creation time of the app space. Formatted timestamp in ISO 6801.
+	// The creation time of the app space. Formatted timestamp in ISO 8601.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
 	// The email of the user that created the app space.
 	Creator types.String `tfsdk:"creator"`
@@ -7520,26 +7770,31 @@ type Space_SdkV2 struct {
 	Id types.String `tfsdk:"id"`
 	// The name of the app space. The name must contain only lowercase
 	// alphanumeric characters and hyphens. It must be unique within the
-	// workspace.
+	// workspace. It can't start or end with a hyphen, and it can't be changed
+	// after the space is created.
 	Name types.String `tfsdk:"name"`
 	// Resources for the app space. Resources configured at the space level are
 	// available to all apps in the space.
 	Resources types.List `tfsdk:"resources"`
-	// The service principal client ID for the app space.
+	// OAuth client ID of the app space's service principal.
 	ServicePrincipalClientId types.String `tfsdk:"service_principal_client_id"`
-	// The service principal ID for the app space.
+	// Numeric ID of the app space's service principal.
 	ServicePrincipalId types.Int64 `tfsdk:"service_principal_id"`
-	// The service principal name for the app space.
+	// Display name of the app space's service principal.
 	ServicePrincipalName types.String `tfsdk:"service_principal_name"`
+	// The kind of app space. A default space is available to every workspace
+	// user and can't be updated or deleted.
+	SpaceType types.String `tfsdk:"space_type"`
 	// The status of the app space.
 	Status types.List `tfsdk:"status"`
-	// The update time of the app space. Formatted timestamp in ISO 6801.
+	// The update time of the app space. Formatted timestamp in ISO 8601.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 	// The email of the user that last updated the app space.
 	Updater types.String `tfsdk:"updater"`
 	// The usage policy ID for managing cost at the space level.
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
-	// OAuth scopes for apps in the space.
+	// API scopes that apps in the space can request for user authorization. See
+	// https://docs.databricks.com/aws/en/dev-tools/databricks-apps/auth.
 	UserApiScopes types.List `tfsdk:"user_api_scopes"`
 }
 
@@ -7640,6 +7895,7 @@ func (m Space_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 	attrs["service_principal_client_id"] = attrs["service_principal_client_id"].SetComputed()
 	attrs["service_principal_id"] = attrs["service_principal_id"].SetComputed()
 	attrs["service_principal_name"] = attrs["service_principal_name"].SetComputed()
+	attrs["space_type"] = attrs["space_type"].SetComputed()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["status"] = attrs["status"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -7659,10 +7915,10 @@ func (m Space_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Space_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"effective_user_api_scopes": reflect.TypeOf(types.String{}),
-		"resources":                 reflect.TypeOf(AppResource_SdkV2{}),
-		"status":                    reflect.TypeOf(SpaceStatus_SdkV2{}),
-		"user_api_scopes":           reflect.TypeOf(types.String{}),
+		"effective_user_api_scopes": reflect.TypeFor[types.String](),
+		"resources":                 reflect.TypeFor[AppResource_SdkV2](),
+		"status":                    reflect.TypeFor[SpaceStatus_SdkV2](),
+		"user_api_scopes":           reflect.TypeFor[types.String](),
 	}
 }
 
@@ -7685,6 +7941,7 @@ func (m Space_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 			"service_principal_client_id": m.ServicePrincipalClientId,
 			"service_principal_id":        m.ServicePrincipalId,
 			"service_principal_name":      m.ServicePrincipalName,
+			"space_type":                  m.SpaceType,
 			"status":                      m.Status,
 			"update_time":                 m.UpdateTime,
 			"updater":                     m.Updater,
@@ -7713,6 +7970,7 @@ func (m Space_SdkV2) Type(ctx context.Context) attr.Type {
 			"service_principal_client_id": types.StringType,
 			"service_principal_id":        types.Int64Type,
 			"service_principal_name":      types.StringType,
+			"space_type":                  types.StringType,
 			"status": basetypes.ListType{
 				ElemType: SpaceStatus_SdkV2{}.Type(ctx),
 			},
@@ -7801,6 +8059,7 @@ func (m *Space_SdkV2) GetStatus(ctx context.Context) (SpaceStatus_SdkV2, bool) {
 func (m *Space_SdkV2) SetStatus(ctx context.Context, v SpaceStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -7988,9 +8247,9 @@ func (m SpaceUpdate_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.A
 // SDK values.
 func (m SpaceUpdate_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources":       reflect.TypeOf(AppResource_SdkV2{}),
-		"status":          reflect.TypeOf(SpaceUpdateStatus_SdkV2{}),
-		"user_api_scopes": reflect.TypeOf(types.String{}),
+		"resources":       reflect.TypeFor[AppResource_SdkV2](),
+		"status":          reflect.TypeFor[SpaceUpdateStatus_SdkV2](),
+		"user_api_scopes": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -8077,6 +8336,7 @@ func (m *SpaceUpdate_SdkV2) GetStatus(ctx context.Context) (SpaceUpdateStatus_Sd
 func (m *SpaceUpdate_SdkV2) SetStatus(ctx context.Context, v SpaceUpdateStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
@@ -8300,7 +8560,7 @@ func (m TelemetryExportDestination_SdkV2) ApplySchemaCustomizations(attrs map[st
 // SDK values.
 func (m TelemetryExportDestination_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"unity_catalog": reflect.TypeOf(UnityCatalog_SdkV2{}),
+		"unity_catalog": reflect.TypeFor[UnityCatalog_SdkV2](),
 	}
 }
 
@@ -8349,6 +8609,7 @@ func (m *TelemetryExportDestination_SdkV2) GetUnityCatalog(ctx context.Context) 
 func (m *TelemetryExportDestination_SdkV2) SetUnityCatalog(ctx context.Context, v UnityCatalog_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["unity_catalog"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.UnityCatalog = types.ListValueMust(t, vs)
 }
 
@@ -8467,7 +8728,7 @@ func (m UpdateAppDeploymentScanFindingRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateAppDeploymentScanFindingRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_deployment_scan_finding": reflect.TypeOf(AppDeploymentScanFinding_SdkV2{}),
+		"app_deployment_scan_finding": reflect.TypeFor[AppDeploymentScanFinding_SdkV2](),
 	}
 }
 
@@ -8520,6 +8781,7 @@ func (m *UpdateAppDeploymentScanFindingRequest_SdkV2) GetAppDeploymentScanFindin
 func (m *UpdateAppDeploymentScanFindingRequest_SdkV2) SetAppDeploymentScanFinding(ctx context.Context, v AppDeploymentScanFinding_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app_deployment_scan_finding"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AppDeploymentScanFinding = types.ListValueMust(t, vs)
 }
 
@@ -8570,7 +8832,7 @@ func (m UpdateAppRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateAppRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app": reflect.TypeOf(App_SdkV2{}),
+		"app": reflect.TypeFor[App_SdkV2](),
 	}
 }
 
@@ -8621,6 +8883,7 @@ func (m *UpdateAppRequest_SdkV2) GetApp(ctx context.Context) (App_SdkV2, bool) {
 func (m *UpdateAppRequest_SdkV2) SetApp(ctx context.Context, v App_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.App = types.ListValueMust(t, vs)
 }
 
@@ -8671,7 +8934,7 @@ func (m UpdateAppThumbnailRequest_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m UpdateAppThumbnailRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"app_thumbnail": reflect.TypeOf(AppThumbnail_SdkV2{}),
+		"app_thumbnail": reflect.TypeFor[AppThumbnail_SdkV2](),
 	}
 }
 
@@ -8722,6 +8985,7 @@ func (m *UpdateAppThumbnailRequest_SdkV2) GetAppThumbnail(ctx context.Context) (
 func (m *UpdateAppThumbnailRequest_SdkV2) SetAppThumbnail(ctx context.Context, v AppThumbnail_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["app_thumbnail"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.AppThumbnail = types.ListValueMust(t, vs)
 }
 
@@ -8774,7 +9038,7 @@ func (m UpdateCustomTemplateRequest_SdkV2) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m UpdateCustomTemplateRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"template": reflect.TypeOf(CustomTemplate_SdkV2{}),
+		"template": reflect.TypeFor[CustomTemplate_SdkV2](),
 	}
 }
 
@@ -8825,27 +9089,21 @@ func (m *UpdateCustomTemplateRequest_SdkV2) GetTemplate(ctx context.Context) (Cu
 func (m *UpdateCustomTemplateRequest_SdkV2) SetTemplate(ctx context.Context, v CustomTemplate_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["template"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Template = types.ListValueMust(t, vs)
 }
 
 type UpdateSpaceRequest_SdkV2 struct {
 	// The name of the app space. The name must contain only lowercase
 	// alphanumeric characters and hyphens. It must be unique within the
-	// workspace.
+	// workspace. It can't start or end with a hyphen, and it can't be changed
+	// after the space is created.
 	Name types.String `tfsdk:"-"`
 
 	Space types.List `tfsdk:"space"`
-	// The field mask must be a single string, with multiple fields separated by
-	// commas (no spaces). The field path is relative to the resource object,
-	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
-	// Specification of elements in sequence or map fields is not allowed, as
-	// only the entire collection field can be specified. Field names must
-	// exactly match the resource field names.
-	//
-	// A field mask of `*` indicates full replacement. It’s recommended to
-	// always explicitly list the fields being updated and avoid using `*`
-	// wildcards, as it can lead to unintended results if the API changes in the
-	// future.
+	// Comma-separated names of the `space` fields to update, such as
+	// `description` or `resources`. A field named in the mask but absent from
+	// `space` is cleared. Sent as a query parameter, not in the `space` body.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -8890,7 +9148,7 @@ func (m UpdateSpaceRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpdateSpaceRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"space": reflect.TypeOf(Space_SdkV2{}),
+		"space": reflect.TypeFor[Space_SdkV2](),
 	}
 }
 
@@ -8943,5 +9201,6 @@ func (m *UpdateSpaceRequest_SdkV2) GetSpace(ctx context.Context) (Space_SdkV2, b
 func (m *UpdateSpaceRequest_SdkV2) SetSpace(ctx context.Context, v Space_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["space"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Space = types.ListValueMust(t, vs)
 }

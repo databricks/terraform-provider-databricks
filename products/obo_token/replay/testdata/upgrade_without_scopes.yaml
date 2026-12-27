@@ -1,0 +1,90 @@
+# Checkpoint generated offline by provider e946fd3d07d36 with Terraform 1.13.5.
+# Setup and journey responses are derived from recorded scopes.yaml response shapes.
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud_provider: aws
+  workspace_id: '12345'
+steps:
+- name: no_scopes_plan_empty
+  config: |
+    resource "databricks_obo_token" "this" {
+      application_id = "11111111-1111-4111-8111-000000000001"
+    }
+  plan_only: true
+  plan:
+    expect: empty
+    changes: {}
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/token-management/tokens/token-1
+      body: null
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+- name: server_adds_scopes_plan_replacement
+  config: |
+    resource "databricks_obo_token" "this" {
+      application_id = "11111111-1111-4111-8111-000000000001"
+    }
+  plan_only: true
+  plan:
+    expect: non_empty
+    changes:
+      databricks_obo_token.this:
+        actions:
+        - delete
+        - create
+        after:
+        - path: [effective_scopes]
+          unknown: true
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/token-management/tokens/token-1
+      body: null
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+            scopes:
+            - sql
+destroy:
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/token-management/tokens/token-1
+      body: null
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+  - request:
+      method: DELETE
+      path: /api/2.0/token-management/tokens/token-1
+      body: null
+    response:
+      status: 200
+      body:
+        json: {}
+recording:
+  initial_state_template: |
+    resource "databricks_obo_token" "this" {
+      application_id = "11111111-1111-4111-8111-000000000001"
+    }
+initial_state:
+  checkpoint: old_provider_checkpoint.json

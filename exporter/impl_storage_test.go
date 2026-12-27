@@ -7,8 +7,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/compute"
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/dbfs_file"
 	"github.com/databricks/terraform-provider-databricks/qa"
-	"github.com/databricks/terraform-provider-databricks/storage"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/stretchr/testify/assert"
 )
@@ -151,14 +151,14 @@ func TestDbfsFileGeneration(t *testing.T) {
 		{
 			Method:   "GET",
 			Resource: "/api/2.0/dbfs/get-status?path=a",
-			Response: storage.FileInfo{
+			Response: dbfs_file.FileInfo{
 				Path: "a",
 			},
 		},
 		{
 			Method:   "GET",
 			Resource: "/api/2.0/dbfs/read?length=1000000&path=a",
-			Response: storage.ReadResponse{
+			Response: dbfs_file.ReadResponse{
 				Data:      "YWJj",
 				BytesRead: 3,
 			},

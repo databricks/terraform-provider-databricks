@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/databricks/terraform-provider-databricks/common"
-	tf_jobs "github.com/databricks/terraform-provider-databricks/jobs"
+	tf_jobs "github.com/databricks/terraform-provider-databricks/products/job"
 	tf_workspace "github.com/databricks/terraform-provider-databricks/workspace"
 )
 

@@ -104,8 +104,8 @@ type AiClassifyRequest_SdkV2 struct {
 	// The label set to classify as. Either a JSON array of label strings (e.g.
 	// ["spam", "not_spam"]), or a JSON object mapping each label to a
 	// description (e.g. {"spam": "unsolicited bulk message", "not_spam": "a
-	// legitimate message"}). Accepts 2 to 500 labels, each 1 to 100 characters.
-	// When multilabel is true, a single label is also accepted.
+	// legitimate message"}). Accepts 2 to 5000 labels, each 1 to 100
+	// characters. When multilabel is true, a single label is also accepted.
 	Labels jsontypes.Normalized `tfsdk:"labels"`
 	// Function options. Omitted fields fall back to their documented defaults.
 	Options types.List `tfsdk:"options"`
@@ -152,7 +152,7 @@ func (m AiClassifyRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AiClassifyRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiClassifyOptions_SdkV2{}),
+		"options": reflect.TypeFor[AiClassifyOptions_SdkV2](),
 	}
 }
 
@@ -205,6 +205,7 @@ func (m *AiClassifyRequest_SdkV2) GetOptions(ctx context.Context) (AiClassifyOpt
 func (m *AiClassifyRequest_SdkV2) SetOptions(ctx context.Context, v AiClassifyOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -259,7 +260,7 @@ func (m AiClassifyResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m AiClassifyResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiClassifyResponseMetadata_SdkV2{}),
+		"metadata": reflect.TypeFor[AiClassifyResponseMetadata_SdkV2](),
 	}
 }
 
@@ -310,6 +311,7 @@ func (m *AiClassifyResponse_SdkV2) GetMetadata(ctx context.Context) (AiClassifyR
 func (m *AiClassifyResponse_SdkV2) SetMetadata(ctx context.Context, v AiClassifyResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -363,8 +365,8 @@ func (m AiClassifyResponseMetadata_SdkV2) Type(ctx context.Context) attr.Type {
 
 // ai_decide
 type AiDecideOptions_SdkV2 struct {
-	// The function API version to invoke. If unset, the version is inferred per
-	// row. Supported versions: ["1.0"].
+	// Set to `"2.0"`. If unset, the deprecated version 1.0 is used during the
+	// [migration period](/api/ai-functions/v1#aidecide).
 	Version types.String `tfsdk:"version"`
 }
 
@@ -414,35 +416,33 @@ func (m AiDecideOptions_SdkV2) Type(ctx context.Context) attr.Type {
 type AiDecideRequest_SdkV2 struct {
 	// Function options. Omitted fields fall back to their documented defaults.
 	Options types.List `tfsdk:"options"`
-	// A JSON object mapping question IDs to their definitions. Each ID must
-	// contain non-whitespace text; its answer is returned with the same ID in
+	// A JSON object mapping up to 256 question IDs to their definitions. Each
+	// ID must be nonblank; its answer is returned with the same ID in
 	// `response.answers`.
 	//
 	// Each definition is an object with the required fields `type` and
 	// `instructions`. The `criteria` field is optional for the type `noul` but
 	// is required for the types `choice` and `score`.
 	//
-	// The `instructions` field describes the judgment to make and can be a
-	// string, object, or array. Use an object or array to include supporting
-	// context alongside the instructions.
+	// In AI Decide v2, `instructions` and each criteria description must be
+	// nonblank strings. Each question may contain at most 20,000 characters
+	// across its ID, instructions, and criteria.
 	//
 	// The `type` can be one of:
 	//
 	// - `choice`: Selects one option from a defined set. Requires `criteria` to
-	// be an object mapping 1 to 255 nonempty option names to descriptions. The
-	// criteria description can be a string, object, array, or null when the
-	// name needs no additional detail. For example:
+	// be an object mapping 1 to 255 nonblank option names to nonblank string
+	// descriptions. For example:
 	//
 	// ```json { "team": { "type": "choice", "instructions": "Which team should
 	// handle this ticket?", "criteria": { "billing": "Payments, charges, and
-	// refunds", "technical_support": null } } } ```
+	// refunds", "technical_support": "Product errors and troubleshooting" } } }
+	// ```
 	//
 	// - `noul`: Estimates the probability that the answer to a true-or-false
 	// question is true. `criteria` can take the fields `true` or `false`, or
-	// both, with descriptions that are strings, objects, or arrays. Omit
-	// `criteria` to use the question alone. The instructions or at least one
-	// criteria description must contain non-whitespace text, a nonempty object,
-	// or a nonempty array. For example, both of the following are valid:
+	// both, with nonblank string descriptions. Omit `criteria` to use the
+	// question alone. For example, both of the following are valid:
 	//
 	// ```json { "escalate": { "type": "noul", "instructions": "Does this ticket
 	// need escalation?", "criteria": { "true": "Suspected fraud or an exception
@@ -455,19 +455,31 @@ type AiDecideRequest_SdkV2 struct {
 	// need escalation?" } } ```
 	//
 	// - `score`: Rates the state on an ordered scale. Requires `criteria` to be
-	// an array of 2 to 10 level descriptions, ordered from low to high.
-	// Descriptions must contain non-whitespace text, a nonempty object, or a
-	// nonempty array. Array positions define levels starting at 0. For example:
+	// an array of 2 to 10 unique, nonblank string descriptions, ordered from
+	// low to high. Array positions define levels starting at 0. For example:
 	//
 	// ```json { "urgency": { "type": "score", "instructions": "How urgent is
 	// this ticket?", "criteria": [ "Routine: can wait a few days",
 	// "Time-sensitive: needs attention today", "Critical: needs immediate
 	// action" ] } } ```
 	Questions jsontypes.Normalized `tfsdk:"questions"`
-	// A string, JSON object, or array containing the content, related context,
-	// and examples needed to answer the provided questions. For example,
-	// provide a support message, a conversation, or records describing the
-	// current state of an application. All questions receive this same state.
+	// A nonempty array of typed content objects shared by all questions. Set
+	// `options.version` to `"2.0"` to use this format. Each content object
+	// accepts only `type` and the content field listed below; other fields are
+	// rejected. Text and JSON content plus questions must fit within 32 KiB as
+	// compact UTF-8 JSON, excluding image parts.
+	//
+	// | type | Content field | Value | | --- | --- | --- | | `text` | `text` |
+	// A nonblank string. | | `json` | `data` | A JSON object or array. | |
+	// `image` | `image_url` | An inline base64 PNG or JPEG data URL:
+	// `data:image/png;base64,<base64-encoded image bytes>` or
+	// `data:image/jpeg;base64,<base64-encoded image bytes>`. HTTP URLs and file
+	// paths are not supported. Each image must be at most 4 MiB after base64
+	// decoding, with a resolution up to 1,568 × 1,568 pixels (or an equivalent
+	// pixel count). A request supports up to five images. Images are only
+	// supported in [select regions]. |
+	//
+	// [select regions]: https://docs.databricks.com/aws/en/resources/feature-region-support#ai-function-availability
 	State jsontypes.Normalized `tfsdk:"state"`
 }
 
@@ -512,7 +524,7 @@ func (m AiDecideRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m AiDecideRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiDecideOptions_SdkV2{}),
+		"options": reflect.TypeFor[AiDecideOptions_SdkV2](),
 	}
 }
 
@@ -565,6 +577,7 @@ func (m *AiDecideRequest_SdkV2) GetOptions(ctx context.Context) (AiDecideOptions
 func (m *AiDecideRequest_SdkV2) SetOptions(ctx context.Context, v AiDecideOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -591,13 +604,17 @@ type AiDecideResponse_SdkV2 struct {
 	// ```json { "answers": { "escalate": { "type": "noul", "probability": 0.8 }
 	// } } ```
 	//
-	// - `score`: score is the probability-weighted mean of the zero-based level
-	// indices. It can fall between levels, from 0 to the number of levels minus
-	// 1. `probabilities` maps each level index to its probability, and `legend`
-	// maps each index to its original description. Both maps use string keys
-	// such as "0", "1", and "2". `confidence` is a number from 0 to 1
-	// indicating how well the state supports the assessment. The
-	// `probabilities` values sum to 1. For example:
+	// - `score`: score is a numeric rating on the zero-based scale defined by
+	// `criteria`. It can fall between levels, from 0 to the number of levels
+	// minus 1. `probabilities` maps each level index to its probability, and
+	// `legend` maps each index to its original description. Both maps use
+	// string keys such as "0", "1", and "2". `confidence` is a number from 0 to
+	// 1 indicating how well the state supports the assessment. The
+	// `probabilities` values sum to 1. Depending on the model, `score` may be
+	// truncated and `probabilities` rounded to 2 decimal places while
+	// preserving a sum of 1, so the score can differ slightly from the
+	// probability-weighted mean computed from the returned probabilities. For
+	// example:
 	//
 	// ```json { "answers": { "urgency": { "type": "score", "score": 1.6,
 	// "probabilities": { "0": 0.1, "1": 0.2, "2": 0.7 }, "legend": { "0":
@@ -647,7 +664,7 @@ func (m AiDecideResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AiDecideResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiDecideResponseMetadata_SdkV2{}),
+		"metadata": reflect.TypeFor[AiDecideResponseMetadata_SdkV2](),
 	}
 }
 
@@ -698,6 +715,7 @@ func (m *AiDecideResponse_SdkV2) GetMetadata(ctx context.Context) (AiDecideRespo
 func (m *AiDecideResponse_SdkV2) SetMetadata(ctx context.Context, v AiDecideResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -791,7 +809,7 @@ func (m AiExtractBbox_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m AiExtractBbox_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"coord": reflect.TypeOf(types.Int64{}),
+		"coord": reflect.TypeFor[types.Int64](),
 	}
 }
 
@@ -923,7 +941,7 @@ func (m AiExtractCitation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AiExtractCitation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"bbox": reflect.TypeOf(AiExtractBbox_SdkV2{}),
+		"bbox": reflect.TypeFor[AiExtractBbox_SdkV2](),
 	}
 }
 
@@ -1083,8 +1101,8 @@ type AiExtractRequest_SdkV2 struct {
 	// fields list their values in "labels" (e.g. {"currency": {"type": "enum",
 	// "labels": ["USD", "EUR"]}}). Primitive and enum fields are nullable by
 	// default. Accepts up to 256 fields, 12 levels of nesting, and 500 enum
-	// values. Supported field types are string, integer, number, boolean, and
-	// enum.
+	// values. Supported field types are string, integer, number, boolean, enum,
+	// object (fields in "properties"), and array (element schema in "items").
 	Schema jsontypes.Normalized `tfsdk:"schema"`
 }
 
@@ -1129,7 +1147,7 @@ func (m AiExtractRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m AiExtractRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiExtractOptions_SdkV2{}),
+		"options": reflect.TypeFor[AiExtractOptions_SdkV2](),
 	}
 }
 
@@ -1182,6 +1200,7 @@ func (m *AiExtractRequest_SdkV2) GetOptions(ctx context.Context) (AiExtractOptio
 func (m *AiExtractRequest_SdkV2) SetOptions(ctx context.Context, v AiExtractOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1234,7 +1253,7 @@ func (m AiExtractResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m AiExtractResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"metadata": reflect.TypeOf(AiExtractResponseMetadata_SdkV2{}),
+		"metadata": reflect.TypeFor[AiExtractResponseMetadata_SdkV2](),
 	}
 }
 
@@ -1285,6 +1304,7 @@ func (m *AiExtractResponse_SdkV2) GetMetadata(ctx context.Context) (AiExtractRes
 func (m *AiExtractResponse_SdkV2) SetMetadata(ctx context.Context, v AiExtractResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -1362,7 +1382,7 @@ func (m AiExtractResponseMetadata_SdkV2) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m AiExtractResponseMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"citations": reflect.TypeOf(AiExtractCitation_SdkV2{}),
+		"citations": reflect.TypeFor[AiExtractCitation_SdkV2](),
 	}
 }
 
@@ -1660,7 +1680,7 @@ func (m AiParseDocumentRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m AiParseDocumentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"options": reflect.TypeOf(AiParseDocumentOptions_SdkV2{}),
+		"options": reflect.TypeFor[AiParseDocumentOptions_SdkV2](),
 	}
 }
 
@@ -1711,6 +1731,7 @@ func (m *AiParseDocumentRequest_SdkV2) GetOptions(ctx context.Context) (AiParseD
 func (m *AiParseDocumentRequest_SdkV2) SetOptions(ctx context.Context, v AiParseDocumentOptions_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["options"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Options = types.ListValueMust(t, vs)
 }
 
@@ -1803,8 +1824,8 @@ func (m AiParseDocumentResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m AiParseDocumentResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_status": reflect.TypeOf(AiParseDocumentPageError_SdkV2{}),
-		"metadata":     reflect.TypeOf(AiParseDocumentResponseMetadata_SdkV2{}),
+		"error_status": reflect.TypeFor[AiParseDocumentPageError_SdkV2](),
+		"metadata":     reflect.TypeFor[AiParseDocumentResponseMetadata_SdkV2](),
 	}
 }
 
@@ -1885,6 +1906,7 @@ func (m *AiParseDocumentResponse_SdkV2) GetMetadata(ctx context.Context) (AiPars
 func (m *AiParseDocumentResponse_SdkV2) SetMetadata(ctx context.Context, v AiParseDocumentResponseMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Metadata = types.ListValueMust(t, vs)
 }
 
@@ -1938,7 +1960,7 @@ func (m AiParseDocumentResponseMetadata_SdkV2) ApplySchemaCustomizations(attrs m
 // SDK values.
 func (m AiParseDocumentResponseMetadata_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"file_metadata": reflect.TypeOf(AiParseDocumentFileMetadata_SdkV2{}),
+		"file_metadata": reflect.TypeFor[AiParseDocumentFileMetadata_SdkV2](),
 	}
 }
 
@@ -1991,35 +2013,66 @@ func (m *AiParseDocumentResponseMetadata_SdkV2) GetFileMetadata(ctx context.Cont
 func (m *AiParseDocumentResponseMetadata_SdkV2) SetFileMetadata(ctx context.Context, v AiParseDocumentFileMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["file_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FileMetadata = types.ListValueMust(t, vs)
 }
 
 // The AI Functions Asynchronous API lets you process large volumes of requests
-// as a batch in a single call. It is in Beta: a workspace admin must turn on
-// the **AI Functions Asynchronous API** preview on the workspace Previews page
-// before you can call it.
+// as a batch in a single call.
+//
+// For examples, see
+// [`ai_parse_document`](/agents/agent-bricks/document-parsing#asynchronous-api),
+// [`ai_extract`](/agents/agent-bricks/info-extraction#asynchronous-api), and
+// [`ai_classify`](/agents/agent-bricks/classification#asynchronous-api).
 type Batch_SdkV2 struct {
 	// Output only. The time when the batch was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// The AI function, for example `ai_parse_document`.
+	// The AI function: `ai_classify`, `ai_decide`, `ai_extract`, or
+	// `ai_parse_document`.
 	Endpoint types.String `tfsdk:"endpoint"`
-	// Unity Catalog volume path of the JSONL input file. Each line is one
-	// request, in the form `{"custom_id": ..., "body": ...}`. The file can hold
-	// up to 50,000 requests and be up to 200 MiB.
+	// Unity Catalog volume path of the JSONL input file (or a volume directory
+	// for `ai_parse_document`). Each line is one request in the form
+	// `{"custom_id": ..., "body": ...}`, up to 50,000 requests and 200 MiB.
+	//
+	// `body` holds per-request arguments under their SQL parameter names (see
+	// `params`). Inline binary and base64 media inputs are not supported; pass
+	// Unity Catalog volume paths for multimodal media (for example, documents
+	// for `ai_parse_document` and image files for `ai_decide`).
+	//
+	// For example, a line for `ai_classify` with per-row `labels`:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"content": "The mug arrived
+	// damaged.", "labels": ["refund", "support"]}} ```
+	//
+	// For example, a line for `ai_decide` with an image in a volume:
+	//
+	// ```json {"custom_id": "ticket-1", "body": {"state": [{"type": "text",
+	// "text": "The mug arrived damaged."}, {"type": "image", "file":
+	// "/Volumes/main/default/batch/ticket-1.png"}]}} ```
 	InputRef types.String `tfsdk:"input_ref"`
-	// Output only. Identifier. Resource name of the batch, returned by create.
-	// Format: `batch_<id>`.
+	// Output only. Unique identifier of the batch, returned by create. Format:
+	// `batch_<id>`.
 	Name types.String `tfsdk:"name"`
 	// Unity Catalog volume path to write the JSONL output file to. If the path
 	// is a directory, the file is `<path>/<name>_output.jsonl`. Each line is
 	// the result of one request, in the form `{"custom_id": ..., "response":
 	// ...}`, or `{"custom_id": ..., "error": {"type": ..., "message": ...}}`
-	// for a request that failed.
+	// for a request that failed or did not finish.
 	OutputRef types.String `tfsdk:"output_ref"`
-	// Parameters of the function other than its input, applied to every request
-	// in the batch, for example `schema` for `ai_extract`. Put function
-	// options, such as `version`, in a nested `options` object. For the
-	// parameters of each function, see [AI
+	// Parameters applied to every request in the batch, using each function's
+	// SQL parameter names. Put function options, such as `version`, in a nested
+	// `options` object.
+	//
+	// Argument placement follows each function's SQL signature:
+	//
+	// - **Constant literal parameters in SQL** (for example, `schema`,
+	// `questions`, or `options`): go in `params` only. - **SQL expression
+	// parameters** (for example, `content`, `state`, or `labels`): go in every
+	// request's `body`. Non-input expression parameters (such as `labels`) can
+	// alternatively go in `params` to share one value across the batch, never
+	// in both.
+	//
+	// For each function's parameters, see the SQL docs at [AI
 	// Functions](/large-language-models/ai-functions).
 	Params types.Map `tfsdk:"params"`
 	// Output only. The percentage of requests that are processed, from 0 to
@@ -2028,7 +2081,11 @@ type Batch_SdkV2 struct {
 	// Output only. The number of requests in the batch, by result. Returned
 	// when you get a batch, not when you list batches.
 	RequestCounts types.List `tfsdk:"request_counts"`
-	// Output only. The status of the batch.
+	// Output only. The status of the batch. A batch starts as `PENDING`, runs
+	// as `IN_PROGRESS` until the output file is written, and ends as
+	// `COMPLETED`. A running batch that is cancelled is `CANCELLING`, then
+	// `CANCELLED`. A `COMPLETED` batch can include requests that failed, and a
+	// `FAILED` batch has no `output_ref`.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -2091,8 +2148,8 @@ func (m Batch_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Batch_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"params":         reflect.TypeOf(types.Object{}),
-		"request_counts": reflect.TypeOf(BatchRequestCounts_SdkV2{}),
+		"params":         reflect.TypeFor[types.Object](),
+		"request_counts": reflect.TypeFor[BatchRequestCounts_SdkV2](),
 	}
 }
 
@@ -2185,6 +2242,7 @@ func (m *Batch_SdkV2) GetRequestCounts(ctx context.Context) (BatchRequestCounts_
 func (m *Batch_SdkV2) SetRequestCounts(ctx context.Context, v BatchRequestCounts_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["request_counts"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.RequestCounts = types.ListValueMust(t, vs)
 }
 
@@ -2249,7 +2307,7 @@ func (m BatchRequestCounts_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type CancelBatchRequest_SdkV2 struct {
-	// Resource name of the batch. Format: `batch_<id>`.
+	// Unique identifier of the batch. Format: `batch_<id>`.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2381,7 +2439,7 @@ func (m CreateBatchRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateBatchRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"batch": reflect.TypeOf(Batch_SdkV2{}),
+		"batch": reflect.TypeFor[Batch_SdkV2](),
 	}
 }
 
@@ -2430,11 +2488,12 @@ func (m *CreateBatchRequest_SdkV2) GetBatch(ctx context.Context) (Batch_SdkV2, b
 func (m *CreateBatchRequest_SdkV2) SetBatch(ctx context.Context, v Batch_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["batch"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Batch = types.ListValueMust(t, vs)
 }
 
 type GetBatchRequest_SdkV2 struct {
-	// Resource name of the batch. Format: `batch_<id>`.
+	// Unique identifier of the batch. Format: `batch_<id>`.
 	Name types.String `tfsdk:"-"`
 }
 
@@ -2601,7 +2660,7 @@ func (m ListBatchesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListBatchesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"batches": reflect.TypeOf(Batch_SdkV2{}),
+		"batches": reflect.TypeFor[Batch_SdkV2](),
 	}
 }
 

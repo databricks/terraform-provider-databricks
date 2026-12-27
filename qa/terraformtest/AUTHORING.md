@@ -21,18 +21,18 @@ resource schema or Terraform-internals test.
 Verify that the provider sends the correct data and handles representative API
 responses. Omit SDK readback assertions whose only purpose is to check that the
 backend persisted a preceding request. HTTP fixtures already check that request;
-reading a handwritten response back does not validate the service. Keep checks
+reading a fixture response back does not validate the service. Keep checks
 of provider-derived values and API-to-state conversion when those are the behavior
 under test. Model out-of-band changes with later refresh responses.
 
 ## Add a test
 
 Use a dedicated fixture folder in the resource's package, for example
-`scim/testdata/terraform/`. Add one wrapper for that folder, such as
-`scim/terraform_test.go`:
+`products/group/testdata/terraform/`. Add one wrapper for that folder, such as
+`products/group/terraform_test.go`:
 
 ```go
-package scim_test
+package group_test
 
 import (
     "testing"
@@ -45,12 +45,13 @@ func TestTerraform(t *testing.T) {
 }
 ```
 
-Use the external test package (`scim_test`, not `scim`): the runner imports the
-provider, which already imports resource packages. Do not call `t.Parallel` in
-the wrapper or its ancestors. Discovery is non-recursive; each `.yaml`/`.yml`
+Use the external test package (`group_test`, not `group`): the runner imports
+the provider, which already imports resource packages. Do not call `t.Parallel`
+in the wrapper or its ancestors. Discovery is non-recursive; each `.yaml`/`.yml`
 file becomes a subtest, so further files need no new Go functions.
 
-Save this complete example as `scim/testdata/terraform/group_create.yaml`:
+Save this complete example as
+`products/group/testdata/terraform/group_create.yaml`:
 
 ```yaml
 version: 1
@@ -137,11 +138,14 @@ Install Terraform on `PATH` (CI uses 1.13.5), or set `TF_ACC_TERRAFORM_PATH`.
 From the repository root, run:
 
 ```sh
-go test -short -v ./scim -run '^TestTerraform$/^group_create$'
-go test -race -short ./scim -run '^TestTerraform$'
+go test -short -v ./products/group -run '^TestTerraform$/^group_create$'
+go test -race -short ./products/group -run '^TestTerraform$'
 ```
 
-No provider binary installation, credentials, or `TF_ACC` are needed. For an
+No provider binary installation, credentials, or `TF_ACC` are needed. Before
+you submit a journey for a behavior change, record its calls against a real
+workspace or account, as [Keep fixtures trustworthy](#keep-fixtures-trustworthy)
+says. For an
 update scenario, append another step with the same resource address and changed
 HCL, add that step's refresh/update/read fixtures, and update destroy's fixtures
 to reflect the last step. Terraform state carries over between steps, not files.
@@ -150,6 +154,13 @@ Omit the provider block unless the scenario needs explicit routing settings,
 such as `account_id`. The runner supplies the local host and authentication.
 For a data source reading an existing API object, supply its GET responses in
 fixtures; no server-side setup or initial Terraform state is needed.
+
+When a step's HCL is too long to read comfortably inside the YAML, move it to a
+`.tf` file beside the journey, such as `configs/update_group.tf`, and replace
+the step's `config` with `config_file: configs/update_group.tf`. Keep `calls`,
+`plan` and `state` in the YAML. Give each step its own file when the HCL
+changes between steps. See [HCL in a file](README.md#hcl-in-a-file) for the
+path rules.
 
 ## Decide what to assert
 
@@ -210,16 +221,52 @@ mandatory and needs no YAML state assertion.
 
 ## Keep fixtures trustworthy
 
-- Write requests and responses from the API contract and the scenario, not just
-  whatever makes the provider pass. The stateless server does not validate their
-  relationship: a PUT fixture verifies what the provider sends, while a later
-  GET returns exactly its supplied response. Review both sides independently.
+- When a journey pins behavior that the change adds or changes, such as a new
+  resource or field or a bug fix, record it with `TEST_RECORDER_PROFILE_NAME`
+  against a real workspace or account, as [Refresh HTTP fixtures](README.md#refresh-http-fixtures)
+  describes. A guessed response tests only the guess, and guessed fixtures leave
+  out calls the provider really makes, such as a `GET /Me` or a refresh read.
+  A change that must keep the provider's behavior, such as a migration between
+  implementations or a refactor, needs no new recording: reuse the existing
+  fixtures, and change them only where the provider's requests change.
+  Before recording, add the matchers and make each check hold live, as
+  [Write tests that survive redaction](#write-tests-that-survive-redaction)
+  says: for example, drop an `equals` on a server-assigned ID, such as the
+  `group-id` in the example above. After recording, edit only to anonymize
+  IDs, names and hosts, except the IDs a recorded checkpoint holds; restore
+  the checks you dropped, and any request check the refresh dropped, such as a
+  header on a path whose ID changed, against the anonymized values; fix
+  timestamps that would make the journey expire, such as a token's expiry;
+  trim repeated in-progress polls; remove any secret the redaction missed; and
+  update the header to say which calls are recorded. Destroy
+  deletes an object that a persistent import step or an adopt-existing option
+  took over, so record such a journey only against objects created for the
+  test.
+- Write by hand only what a live service can't produce on demand, and say in
+  the file header which calls and responses you wrote or changed: calls whose
+  responses script a `delay`, `fault` or `status_line`, which the recorder
+  rejects (see [Test slow and broken connections](#test-slow-and-broken-connections));
+  error responses, such as a `429` or `503`, injected to pin a retry or its
+  exhaustion; a later refresh response that models an out-of-band change, with
+  the corrective calls after it; and the calls of a journey the recorder can't
+  run or must not refresh, such as one that `RunNative` loads or one that
+  starts from a historical migration checkpoint, copied from a recorded
+  journey that sends the same requests, with the request checks a recording
+  can't capture, such as a fake `Authorization` header. Record the rest of
+  such a journey without the assertions that depend on the hand-written part,
+  such as an `expect_error`, or with `expect: empty` in place of a drift
+  plan's expectation, then restore them.
+- Review requests and responses against the API contract and the scenario, not
+  just whatever makes the provider pass. The stateless server does not validate
+  their relationship: a PUT fixture verifies what the provider sends, while a
+  later GET returns exactly its supplied response. Review both sides
+  independently.
 - Use fixed, fake names and IDs. Each file has isolated state and a local server,
   so the random names in HashiCorp's examples are unnecessary here. Never commit
   credentials, real customer data, or machine-specific URLs.
-- Keep payloads small but realistic: include required API fields and values
-  needed for the behavior. Do not replace all responses with `{}` just to avoid
-  state checks. Use `host_metadata` for repeated client initialization calls.
+- Keep the configuration small, so the recorded payloads stay small. Do not
+  shrink recorded responses or replace them with `{}` just to avoid state
+  checks. Use `host_metadata` for repeated client initialization calls.
 - Include every consumable request, including plan refreshes, post-apply reads,
   retries, and destroy. The two identical create-step GETs above are deliberate.
   Match JSON semantically, not byte-for-byte; whitespace and object-key order
@@ -323,8 +370,8 @@ exercises staging, upload, replacement, and cleanup with comment-only inputs.
 
 ## Current limits
 
-The [format reference](README.md#mvp-scope) lists unsupported features. Recording,
-import steps, and strict attribute matching need further engine support. Use the
+Strict attribute matching needs further engine support, as the
+[format reference](README.md#schema-validation) says. Use the
 documented YAML fields rather than copying arbitrary HashiCorp TestStep options.
 Do not silently skip an assertion or treat an unexpected failure as a passing test.
 
@@ -346,6 +393,87 @@ clean it up using the last successful configuration. To check state after an
 expected failure, follow it with a successful step and place state checks there;
 state checks directly on the failing step are not supported.
 
+## Test slow and broken connections
+
+Optional `response` fields script what happens on the wire, so a journey can pin
+timeouts, retries and malformed replies without a hand-written `httptest`
+server. The fixture server applies them, so they behave the same whichever SDK
+client the provider uses.
+
+- `delay`: a Go duration, such as `2s`, to wait before writing anything. The
+  wait ends early when the client closes the connection, so a timed-out request
+  does not hold the server.
+- `fault`: breaks the connection instead of completing the response.
+  - `reset` closes it with linger 0, so the client sees `connection reset by peer`.
+  - `close` closes it without writing anything, so the client sees `EOF`.
+  - `truncate_body` writes the status line, the headers with the full
+    `Content-Length` and the first half of the body, then closes it.
+  - `stall_body` writes the same first half, then waits until the client closes
+    the connection.
+- `status_line`: the literal HTTP/1.0 or HTTP/1.1 status line, such as
+  `HTTP/1.1 404` with no reason phrase. Its code must equal `status`; headers
+  and body are written as usual, and a `HEAD` response keeps its fixture
+  `Content-Length`.
+
+`reset` and `close` write no response, so they omit `status`, `headers`, `body`
+and `status_line`. The body faults need a nonempty `body` on a response that can
+carry one: not a `HEAD` request or a 1xx, 204 or 304 status, whose bodies
+`net/http` never reads. `delay` combines with every other field. Invalid values
+fail when the journey loads, naming the file, step and call.
+
+A faulted call is consumed like any other, so `enforce_call_order` and the
+unused-fixture check still apply. Follow it with a normal call to pin a retry,
+or with nothing to pin that there is none, because a retry then fails as an
+unexpected call. This create is retried after a reset:
+
+```yaml
+calls:
+  - request: &create
+      method: POST
+      path: /api/2.0/preview/scim/v2/Groups
+      body:
+        json:
+          displayName: Example group
+          schemas: [urn:ietf:params:scim:schemas:core:2.0:Group]
+          entitlements: [{}]
+    response:
+      fault: reset
+  - request: *create
+    response:
+      status: 201
+      body: {json: {id: group-id}}
+  # The read after create and the post-apply refresh follow.
+```
+
+Pair `delay` or `stall_body` with a short `http_timeout_seconds` in the provider
+block and a delay longer than it. Each example in [testdata/faults](testdata/faults)
+fails or retries a group create, with this classic SDK diagnostic:
+
+| Response | Example | Diagnostic |
+|---|---|---|
+| `delay: 10s`, `http_timeout_seconds = 1` | [delay](testdata/faults/delay.yaml) | `request timed out after 1s of inactivity`, not retried |
+| `fault: reset` | [reset](testdata/faults/reset.yaml) | `connection reset by peer`, retried |
+| `fault: close` | [close](testdata/faults/close.yaml) | `EOF`, not retried |
+| `fault: truncate_body` | [truncate_body](testdata/faults/truncate_body.yaml) | `response body: unexpected EOF`, not retried |
+| `fault: stall_body`, `http_timeout_seconds = 1` | [stall_body](testdata/faults/stall_body.yaml) | `response body: context canceled`, not retried |
+| `status: 404`, `status_line: HTTP/1.1 404` | [status_line](testdata/faults/status_line.yaml) | `Not Found` |
+
+The replay transport, which `qa/replay/clienttest` shares, opens one connection
+per request. Go's HTTP client silently resends a replayable request, such as a
+GET, that fails on a reused connection, so a fresh connection is what lets each
+fault reach the provider.
+Faults and `status_line` close the connection and frame the body by its
+`Content-Length`, replacing those headers in the fixture.
+
+Connection refused is not supported: the server has already accepted the
+connection by the time it matches a request. Recording rejects journeys that
+use these fields, because a live service cannot reproduce them and a refresh
+would replace them. Record the journey without these calls and without the
+`expect_error` they cause. For a fault the provider retries, such as `reset`,
+add the faulted call before the recorded call that retries it. For a fault
+that ends the operation, replace that call's response, remove the calls the
+failure prevents, and add the `expect_error` back. Say so in the file header.
+
 ## Start from existing state
 
 Add [`initial_state.checkpoint`](README.md#initial-state) to reference a
@@ -363,10 +491,11 @@ The [expected-error showcase](testdata/initial_state/rejected_update.yaml)
 proves cleanup still runs after rejecting the first update.
 
 Review checkpoints for secrets, including encoded private data. Generate
-secret-free scenarios rather than editing a checkpoint to sanitize it. These
-tests are hermetic; fixture preparation here uses the real provider and Terraform
-against local HTTP fixtures, not a live integration test. A recorder will later
-handle environment and initial-state templates with separate cleanup ownership.
+secret-free scenarios rather than editing a checkpoint to sanitize it. Replay
+is hermetic, and recording generates the checkpoint from an
+`initial_state_template`, as
+[Recording setup and initial state](README.md#recording-setup-and-initial-state)
+describes.
 
 The repository ignores `*.tfstate` by default to protect ordinary local state.
 After reviewing a fixture for secrets, add that exact checkpoint explicitly with
@@ -383,6 +512,6 @@ keep the generated step and cleanup hooks so fixtures are verified and destroy
 still requires empty state.
 
 See `qa/replay/features/provider_migration/replay_test.go` for factory switches
-and `qa/replay/resources/mws_workspaces/native_test.go` for SDK checks and an
+and `products/mws_workspaces/replay/native_test.go` for SDK checks and an
 explicit local workspace-host alias. Native fixture files are registered by
 their Go wrappers; do not also discover them through the ordinary YAML wrapper.

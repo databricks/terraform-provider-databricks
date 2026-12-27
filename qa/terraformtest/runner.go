@@ -32,7 +32,7 @@ func RunNative(t *testing.T, path string, configure func(*resource.TestCase, fun
 	t.Helper()
 	definition, err := loadDefinition(path)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s: %v", path, err)
 	}
 	runNative(t, definition, configure)
 }
@@ -60,8 +60,8 @@ func replayBoundary(t *testing.T, definition *testDefinition) (*httpfixture.Hand
 	return handler, server.URL
 }
 
-// stepHTTP is shared by replay and recording. Terraform operations and checks
-// stay identical; only the HTTP boundary changes.
+// stepHTTP is shared by replay, recording and live runs. Terraform operations
+// and checks stay identical; only the HTTP boundary changes.
 type stepHTTP interface {
 	StartStep(string, []httpfixture.Call) error
 	Verify() error
@@ -207,7 +207,7 @@ func fixtureConfig(host string) func(*config.Config) error {
 		// An explicit loader prevents ambient credentials and profiles from filling
 		// configuration fields, including account/workspace routing identifiers.
 		cfg.Loaders = []config.Loader{fixtureLoader{}}
-		cfg.HTTPTransport = fixtureTransport{host: host, transport: &http.Transport{}}
+		cfg.HTTPTransport = fixtureTransport{host: host, transport: httpfixture.NewClientTransport()}
 		return nil
 	}
 }

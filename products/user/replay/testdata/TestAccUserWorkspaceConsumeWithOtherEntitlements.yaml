@@ -1,0 +1,136 @@
+version: 1
+host_metadata: # Dummy host metadata.
+  host_type: workspace
+  cloud: AWS
+  workspace_id: '12345'
+steps:
+  - name: create_with_workspace_consume_only
+    config: |
+      resource "databricks_user" "this" {
+        user_name         = "tf-consumer+replay@example.com"
+        display_name      = "Consumer replay"
+        workspace_consume = true
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/preview/scim/v2/Users
+          body:
+            json:
+              active: true
+              displayName: Consumer replay
+              entitlements:
+                - value: workspace-consume
+              schemas: ['urn:ietf:params:scim:schemas:core:2.0:User']
+              userName: tf-consumer+replay@example.com
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json: &user_consume_only
+              active: true
+              displayName: Consumer replay
+              entitlements:
+                - value: workspace-consume
+              id: '9401'
+              schemas: ['urn:ietf:params:scim:schemas:core:2.0:User']
+              userName: tf-consumer+replay@example.com
+      - &read_consume_only
+        request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Users/9401
+          body: null
+          query:
+            attributes: ['userName,displayName,active,externalId,entitlements']
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json: *user_consume_only
+      - *read_consume_only
+    state:
+      resources:
+        databricks_user.this:
+          attributes:
+            - path: [workspace_consume]
+              equals: true
+            - path: [workspace_access]
+              equals: false
+            - path: [databricks_sql_access]
+              equals: false
+  - name: add_workspace_access_and_databricks_sql_access
+    config: |
+      resource "databricks_user" "this" {
+        user_name             = "tf-consumer+replay@example.com"
+        display_name          = "Consumer replay"
+        workspace_consume     = true
+        workspace_access      = true
+        databricks_sql_access = true
+      }
+    calls:
+      - *read_consume_only
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Users/9401
+          body: null
+          query:
+            attributes: ['groups,roles']
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json: *user_consume_only
+      - request:
+          method: PUT
+          path: /api/2.0/preview/scim/v2/Users/9401
+          body:
+            json:
+              active: true
+              displayName: Consumer replay
+              entitlements:
+                - value: databricks-sql-access
+                - value: workspace-access
+                - value: workspace-consume
+              schemas: ['urn:ietf:params:scim:schemas:core:2.0:User']
+              userName: tf-consumer+replay@example.com
+        response: # Inferred API response; not recorded.
+          status: 200
+          body: null
+      - &read_all_three
+        request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Users/9401
+          body: null
+          query:
+            attributes: ['userName,displayName,active,externalId,entitlements']
+        response: # Inferred API response; not recorded.
+          status: 200
+          body:
+            json:
+              active: true
+              displayName: Consumer replay
+              entitlements:
+                - value: databricks-sql-access
+                - value: workspace-access
+                - value: workspace-consume
+              id: '9401'
+              schemas: ['urn:ietf:params:scim:schemas:core:2.0:User']
+              userName: tf-consumer+replay@example.com
+      - *read_all_three
+    state:
+      resources:
+        databricks_user.this:
+          attributes:
+            - path: [workspace_consume]
+              equals: true
+            - path: [workspace_access]
+              equals: true
+            - path: [databricks_sql_access]
+              equals: true
+destroy:
+  calls:
+    - *read_all_three
+    - request:
+        method: DELETE
+        path: /api/2.0/preview/scim/v2/Users/9401
+        body: null
+      response: # Inferred API response; not recorded.
+        status: 200
+        body: null

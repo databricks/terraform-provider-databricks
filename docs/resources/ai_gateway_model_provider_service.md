@@ -66,6 +66,9 @@ The following arguments are supported:
 * `parent` (string, required) - Parent Unity Catalog schema where the inference table is created, in the
   form `schemas/{catalog}.{schema}`. Required when configuring an inference
   table. After the inference table is created, this field cannot be changed
+* `disabled` (boolean, optional) - Whether payload logging is disabled. Logging is enabled by default. Set
+  this to `true` to pause logging without deleting the inference table or its
+  configuration. `parent` remains required when logging is disabled
 * `table_name_prefix` (string, optional) - Prefix used to form the inference table's registered name. AI Gateway
   appends `_payload`; for example, `table_name_prefix = "orders"` creates
   `orders_payload`. If unset, the prefix defaults to the service name. Read
@@ -345,4 +348,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_ai_gateway_model_provider_service.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_ai_gateway_model_provider_service.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_ai_gateway_model_provider_service" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

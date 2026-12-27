@@ -2,9 +2,14 @@
 """Print the Go packages assigned to one job in the fixed test matrix."""
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+# Replay suites are in qa/replay/ and in the replay folder of a product, such as
+# products/volume/replay/ and its theme sub-folders.
+REPLAY_PACKAGE = re.compile(r"/qa/replay/|/products/[^/]+/replay(/|$)")
 
 
 def load_packages():
@@ -37,7 +42,7 @@ def select_packages(packages, suite, shard, shard_count):
     unit_packages = []
     replay_packages = []
     for import_path, has_tests, directory in packages:
-        if "/qa/replay/" in import_path and has_tests == "test":
+        if REPLAY_PACKAGE.search(import_path) and has_tests == "test":
             replay_packages.append((import_path, directory))
         else:
             # Keep replay helper packages without tests in the normal coverage report.

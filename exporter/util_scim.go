@@ -1,11 +1,13 @@
 package exporter
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"strings"
 
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/group_member"
 	"github.com/databricks/terraform-provider-databricks/scim"
 
 	"github.com/databricks/databricks-sdk-go/service/iam"
@@ -16,6 +18,10 @@ import (
 const (
 	nonExistingUserOrSp = "__USER_OR_SPN_DOES_NOT_EXIST__"
 )
+
+// errListUnavailable marks an error from a failed list of users or service principals. The list
+// already ran its retries, so the enclosing retry loops must not run it again.
+var errListUnavailable = errors.New("list unavailable")
 
 func (ic *importContext) emitListOfUsers(users []string) {
 	for _, user := range users {
@@ -228,15 +234,18 @@ func (ic *importContext) cacheGroups() error {
 	return nil
 }
 
-func (ic *importContext) getUsersMapping() {
-	ic.allUsersMutex.RLocker().Lock()
+func (ic *importContext) getUsersMapping() error {
+	ic.allUsersMutex.RLock()
 	userMapping := ic.allUsersMapping
-	ic.allUsersMutex.RLocker().Unlock()
+	ic.allUsersMutex.RUnlock()
 	if userMapping == nil {
 		ic.allUsersMutex.Lock()
 		defer ic.allUsersMutex.Unlock()
 		if ic.allUsersMapping != nil {
-			return
+			return nil
+		}
+		if err := ic.getListErr(); err != nil {
+			return err
 		}
 		ic.allUsersMapping = make(map[string]string)
 		err := runWithRetries(func() error {
@@ -261,16 +270,20 @@ func (ic *importContext) getUsersMapping() {
 			return nil
 		}, "error fetching full list of users")
 		if err != nil {
-			log.Panicf("[ERROR] can't fetch list of users after few retries: error=%v", err)
+			ic.allUsersMapping = nil
+			err = fmt.Errorf("%w: list users: %w", errListUnavailable, err)
+			ic.setListErr(err)
+			return err
 		}
 	}
+	return nil
 }
 
 func (ic *importContext) findUserByName(name string, fastCheck bool) (u *scim.User, err error) {
 	log.Printf("[DEBUG] Looking for user %s", name)
-	ic.usersMutex.RLocker().Lock()
+	ic.usersMutex.RLock()
 	user, exists := ic.allUsers[name]
-	ic.usersMutex.RLocker().Unlock()
+	ic.usersMutex.RUnlock()
 	if exists {
 		if user.UserName == nonExistingUserOrSp {
 			log.Printf("[DEBUG] non-existing user %s is found in the cache", name)
@@ -281,10 +294,12 @@ func (ic *importContext) findUserByName(name string, fastCheck bool) (u *scim.Us
 		}
 		return
 	}
-	ic.getUsersMapping()
-	ic.allUsersMutex.RLocker().Lock()
+	if err = ic.getUsersMapping(); err != nil {
+		return nil, err
+	}
+	ic.allUsersMutex.RLock()
 	userId, exists := ic.allUsersMapping[name]
-	ic.allUsersMutex.RLocker().Unlock()
+	ic.allUsersMutex.RUnlock()
 	if !exists {
 		err = fmt.Errorf("there is no user '%s'", name)
 		u = &scim.User{UserName: nonExistingUserOrSp}
@@ -312,10 +327,13 @@ func (ic *importContext) findUserByName(name string, fastCheck bool) (u *scim.Us
 	return
 }
 
-func (ic *importContext) getSpsMapping() {
+func (ic *importContext) getSpsMapping() error {
 	ic.spsMutex.Lock()
 	defer ic.spsMutex.Unlock()
 	if ic.allSpsMapping == nil {
+		if err := ic.getListErr(); err != nil {
+			return err
+		}
 		ic.allSpsMapping = make(map[string]string)
 		err := runWithRetries(func() error {
 			var sps []iam.ServicePrincipal
@@ -338,16 +356,20 @@ func (ic *importContext) getSpsMapping() {
 			return nil
 		}, "error fetching full list of service principals")
 		if err != nil {
-			log.Fatalf("[ERROR] can't fetch list of service principals after few retries: error=%v", err)
+			ic.allSpsMapping = nil
+			err = fmt.Errorf("%w: list service principals: %w", errListUnavailable, err)
+			ic.setListErr(err)
+			return err
 		}
 	}
+	return nil
 }
 
 func (ic *importContext) findSpnByAppID(applicationID string, fastCheck bool) (u *scim.User, err error) {
 	log.Printf("[DEBUG] Looking for SP %s", applicationID)
-	ic.spsMutex.RLocker().Lock()
+	ic.spsMutex.RLock()
 	sp, exists := ic.allSps[applicationID]
-	ic.spsMutex.RLocker().Unlock()
+	ic.spsMutex.RUnlock()
 	if exists {
 		if sp.ApplicationID == nonExistingUserOrSp {
 			log.Printf("[DEBUG] non-existing SP %s is found in the cache", applicationID)
@@ -358,10 +380,12 @@ func (ic *importContext) findSpnByAppID(applicationID string, fastCheck bool) (u
 		}
 		return
 	}
-	ic.getSpsMapping()
-	ic.spsMutex.RLocker().Lock()
+	if err = ic.getSpsMapping(); err != nil {
+		return nil, err
+	}
+	ic.spsMutex.RLock()
 	spId, exists := ic.allSpsMapping[applicationID]
-	ic.spsMutex.RLocker().Unlock()
+	ic.spsMutex.RUnlock()
 	if !exists {
 		err = fmt.Errorf("there is no service principal '%s'", applicationID)
 		u = &scim.User{ApplicationID: nonExistingUserOrSp}
@@ -391,7 +415,7 @@ func (ic *importContext) findSpnByAppID(applicationID string, fastCheck bool) (u
 }
 
 func (ic *importContext) makeGroupMemberData(id, groupId, memberId string) *schema.ResourceData {
-	data := scim.ResourceGroupMember().ToResource().TestResourceData()
+	data := group_member.ResourceGroupMember().ToResource().TestResourceData()
 	data.MarkNewResource()
 	data.SetId(id)
 	data.Set("group_id", groupId)

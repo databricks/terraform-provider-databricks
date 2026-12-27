@@ -7,10 +7,10 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/knowledgeassistants"
 	"github.com/databricks/databricks-sdk-go/service/supervisoragents"
-	knowledge_assistant_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/knowledge_assistant"
-	knowledge_source_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/knowledge_assistant_knowledge_source"
-	supervisor_agent_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/supervisor_agent"
-	supervisor_agent_tool_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/supervisor_agent_tool"
+	knowledge_assistant_resource "github.com/databricks/terraform-provider-databricks/products/knowledge_assistant"
+	knowledge_source_resource "github.com/databricks/terraform-provider-databricks/products/knowledge_assistant_knowledge_source"
+	supervisor_agent_resource "github.com/databricks/terraform-provider-databricks/products/supervisor_agent"
+	supervisor_agent_tool_resource "github.com/databricks/terraform-provider-databricks/products/supervisor_agent_tool"
 )
 
 func listKnowledgeAssistants(ic *importContext) error {

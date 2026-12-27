@@ -43,15 +43,25 @@ The following arguments are supported:
 * `workspace_id` (string,optional) - Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 
 ### ComputeSpec
+* `cpu` (number, optional) - Number of vCPUs, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 * `inactivity_timeout` (string, optional) - Idle time after which the sandbox is automatically stopped. Unset or 0 disables inactivity
-  auto-stop. Negative values are rejected. Can be changed on an existing sandbox with
-  UpdateSandbox
+  auto-stop. Otherwise the minimum is 30s; shorter and negative values are rejected. Can be
+  changed on an existing sandbox with UpdateSandbox
+* `memory_mib` (integer, optional) - Memory in MiB, set at creation. See
+  [compute sizes](https://docs.databricks.com/en/compute/serverless/sandbox#compute-size)
 
 ### EnvironmentSpec
 * `image_uri` (string, optional) - The Unity Catalog container image to run the sandbox from, in the form
   `catalog.schema.artifact:tag`, or `catalog.schema.artifact@sha256:<digest>` to pin an
   exact version. When omitted, the sandbox runs the default sandbox image. See
   [custom images](https://docs.databricks.com/en/compute/serverless/sandbox-custom-image)
+
+### IdentitySpec
+* `api_scopes` (list of string, optional) - API scopes for the sandbox's workspace access token, such as `sql` or `workspace`. Each scope
+  must already be in your token. The sandbox mounts `/Workspace` only if the list includes
+  `workspace`, and `/Volumes` only if it includes `unity-catalog`.
+  Supported only for Lakebox sandboxes. This setting is fixed when the sandbox is created
 
 ### SandboxMetadata
 * `custom_tags` (object, optional) - Key-value tags associated with the sandbox. Supports up to 54 tags. Keys must be between
@@ -60,6 +70,16 @@ The following arguments are supported:
 ### SandboxSpec
 * `compute` (ComputeSpec, optional) - Compute settings requested for the sandbox, such as the inactivity timeout
 * `environment` (EnvironmentSpec, optional) - Software environment for the sandbox, such as the container image it runs
+* `identity` (IdentitySpec, optional) - The sandbox's Databricks credentials. Omit this field to give the sandbox a workspace access
+  token with your permissions. List `api_scopes` to limit that token to specific APIs. Set it
+  with no `api_scopes` for a sandbox with no Databricks credentials.
+  This setting is fixed when the sandbox is created
+* `network` (NetworkSpec, optional) - Network configuration requested for the sandbox
+* `storage` (StorageSpec, optional) - Persistence configuration requested for the sandbox at creation time
+
+### StorageSpec
+* `persistence_enabled` (boolean, optional) - Whether the home directory persists when the sandbox stops. Set at creation.
+  See [storage](https://docs.databricks.com/en/compute/serverless/sandbox#storage)
 
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
@@ -70,16 +90,7 @@ In addition to the above arguments, the following attributes are exported:
 * `update_time` (string) - Output only. The last update time of the sandbox metadata and spec
 
 ### SandboxStatus
-* `state` (string) - Lifecycle state of the sandbox.
-  
-  - `SANDBOX_STATE_PENDING`: The sandbox is being provisioned after a create or start request
-  and cannot run commands yet.
-  - `SANDBOX_STATE_RUNNING`: The sandbox is ready and commands can run in it.
-  - `SANDBOX_STATE_STOPPING`: The sandbox is shutting down. It settles to
-  `SANDBOX_STATE_STOPPED`, or disappears if it is being deleted.
-  - `SANDBOX_STATE_STOPPED`: The sandbox is stopped, by a stop request, inactivity auto-stop,
-  or a failed provisioning. Its home directory is kept and it can be started again with
-  StartSandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
+* `state` (string) - The current lifecycle state of the sandbox. Possible values are: `SANDBOX_STATE_PENDING`, `SANDBOX_STATE_RUNNING`, `SANDBOX_STATE_STOPPED`, `SANDBOX_STATE_STOPPING`
 
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
@@ -93,4 +104,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_sandbox.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_sandbox.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_sandbox" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

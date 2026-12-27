@@ -259,16 +259,20 @@ func (ic *importContext) reference(i importable, path []string, value string, ct
 		if d.Path != match {
 			continue
 		}
-		if d.File {
+		if d.File || d.FileContent {
 			// `${path.module}/` must stay a real interpolation, but `value` is a
 			// file name derived from an attacker-controlled object path, so it
 			// must be escaped to prevent breaking out of the string literal.
 			relativeFile := "${path.module}/" + maybeAddQuoteCharacter(value)
-			return hclwrite.Tokens{
+			tokens := hclwrite.Tokens{
 				&hclwrite.Token{Type: hclsyntax.TokenOQuote, Bytes: []byte{'"'}},
 				&hclwrite.Token{Type: hclsyntax.TokenQuotedLit, Bytes: []byte(relativeFile)},
 				&hclwrite.Token{Type: hclsyntax.TokenCQuote, Bytes: []byte{'"'}},
 			}
+			if d.FileContent {
+				return hclwrite.TokensForFunctionCall("file", tokens)
+			}
+			return tokens
 		}
 		if d.Variable {
 			varName := d.VariableName
@@ -363,15 +367,15 @@ func (ic *importContext) referenceSubstitutions(d reference, path []string, valu
 		lookup.Regexp = nil
 		var subs []substitution
 		for _, idx := range d.Regexp.FindAllStringSubmatchIndex(value, -1) {
-			if len(idx) < 4 || idx[2] < 0 {
+			start, end, captured, ok := multiMatchCapture(d, value, idx)
+			if !ok {
 				continue
 			}
-			captured := value[idx[2]:idx[3]]
 			_, traversal, _ := ic.Find(captured, attr, lookup, origResource, origPath)
 			if traversal == nil {
 				continue
 			}
-			subs = append(subs, substitution{Start: idx[2], End: idx[3], Inner: hclwrite.TokensForTraversal(traversal)})
+			subs = append(subs, substitution{Start: start, End: end, Inner: hclwrite.TokensForTraversal(traversal)})
 		}
 		return subs
 	}
@@ -379,6 +383,18 @@ func (ic *importContext) referenceSubstitutions(d reference, path []string, valu
 		return []substitution{sub}
 	}
 	return nil
+}
+
+// multiMatchCapture returns the span to substitute and the value to look up for a single
+// match of a MultiMatch reference.
+func multiMatchCapture(d reference, value string, idx []int) (start, end int, lookupValue string, ok bool) {
+	if d.MultiMatchCaptureFunc != nil {
+		return d.MultiMatchCaptureFunc(value, idx)
+	}
+	if len(idx) < 4 || idx[2] < 0 {
+		return 0, 0, "", false
+	}
+	return idx[2], idx[3], value[idx[2]:idx[3]], true
 }
 
 // referenceSubstitution computes, for a single reference and value, the span of
@@ -532,7 +548,7 @@ type fieldTuple struct {
 type fieldGenerationInfo struct {
 	Name        string
 	PathString  string
-	RawValue    interface{}
+	RawValue    any
 	FieldSchema FieldSchema
 	ShouldSkip  bool
 }
@@ -707,7 +723,6 @@ func (ic *importContext) extractFieldsForGeneration(imp importable, path []strin
 func (ic *importContext) generateDependsOnAttribute(res *resource, body *hclwrite.Body, wrapper ResourceDataWrapper) {
 	notIgnoredResources := []*resource{}
 	for _, dr := range res.DependsOn {
-		dr := dr
 		if dr.Data == nil && dr.DataWrapper == nil {
 			tdr := ic.Scope.FindById(dr.Resource, dr.ID)
 			if tdr == nil {
@@ -957,7 +972,6 @@ func (ic *importContext) dataToHcl(imp importable, path []string,
 	if len(path) == 0 && len(res.DependsOn) > 0 {
 		notIgnoredResources := []*resource{}
 		for _, dr := range res.DependsOn {
-			dr := dr
 			if dr.Data == nil {
 				tdr := ic.Scope.FindById(dr.Resource, dr.ID)
 				if tdr == nil {
@@ -1009,13 +1023,13 @@ func (ic *importContext) dataToHcl(imp importable, path []string,
 
 // pluginFrameworkFieldToHcl generates HCL for a single Plugin Framework field
 func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string, fieldName string,
-	fieldSchema FieldSchema, raw interface{}, res *resource, body *hclwrite.Body, wrapper ResourceDataWrapper) error {
+	fieldSchema FieldSchema, raw any, res *resource, body *hclwrite.Body, wrapper ResourceDataWrapper) error {
 
 	// Check for nested types first (before checking primitive types)
 	// This handles ListNestedAttribute, SetNestedAttribute, SingleNestedAttribute, etc.
 	if fieldSchema.IsNested() {
 		// Check if this is a list/set of nested objects
-		if rawList, ok := raw.([]interface{}); ok {
+		if rawList, ok := raw.([]any); ok {
 			if len(rawList) == 0 {
 				return nil
 			}
@@ -1041,7 +1055,7 @@ func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string
 						})
 					}
 
-					if nestedData, ok := item.(map[string]interface{}); ok {
+					if nestedData, ok := item.(map[string]any); ok {
 						// Include the index in the path for proper reference resolution
 						nestedPath := append(path, fieldName, strconv.Itoa(i))
 						objTokens := ic.pluginFrameworkNestedObjectToTokens(imp, nestedPath, nestedSchema, nestedData, res, wrapper)
@@ -1059,7 +1073,7 @@ func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string
 		}
 
 		// Single nested object (not in a list)
-		if nestedData, ok := raw.(map[string]interface{}); ok {
+		if nestedData, ok := raw.(map[string]any); ok {
 			nestedSchema := fieldSchema.GetNestedSchema()
 			if nestedSchema != nil {
 				// Generate single nested object as attribute: field = { ... }
@@ -1114,7 +1128,7 @@ func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string
 
 	case fieldSchema.IsMap():
 		// Handle maps
-		m, ok := raw.(map[string]interface{})
+		m, ok := raw.(map[string]any)
 		if !ok {
 			return nil
 		}
@@ -1138,7 +1152,7 @@ func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string
 
 	case fieldSchema.IsList() || fieldSchema.IsSet():
 		// Handle lists and sets of primitives (nested types are handled above)
-		rawList, ok := raw.([]interface{})
+		rawList, ok := raw.([]any)
 		if !ok {
 			return nil
 		}
@@ -1195,7 +1209,7 @@ func (ic *importContext) pluginFrameworkFieldToHcl(imp importable, path []string
 
 // pluginFrameworkNestedObjectToTokens generates HCL tokens for a nested object
 func (ic *importContext) pluginFrameworkNestedObjectToTokens(imp importable, path []string,
-	nestedSchema SchemaWrapper, nestedData map[string]interface{}, res *resource, wrapper ResourceDataWrapper) hclwrite.Tokens {
+	nestedSchema SchemaWrapper, nestedData map[string]any, res *resource, wrapper ResourceDataWrapper) hclwrite.Tokens {
 
 	if nestedSchema == nil || nestedData == nil {
 		return hclwrite.Tokens{}
@@ -1544,8 +1558,6 @@ func (ic *importContext) generateAndWriteResources(sh *os.File) {
 	}
 	// start writers for specific services
 	for service, ch := range resourceWriters {
-		service := service
-		ch := ch
 		generatedFile := fmt.Sprintf("%s/%s.tf", ic.Directory, service)
 		log.Printf("[DEBUG] starting writer for service %s", service)
 		writersWaitGroup.Add(1)
@@ -1983,7 +1995,6 @@ func (ic *importContext) findDeletedResources() {
 	// generate IDs of current objects
 	currentObjs := map[string]struct{}{}
 	for _, obj := range ic.allWorkspaceObjects {
-		obj := obj
 		if !isSupportedWorkspaceObject(obj) {
 			continue
 		}
@@ -1992,7 +2003,6 @@ func (ic *importContext) findDeletedResources() {
 	}
 	// Loop through previous objects, and if it's missing from the current list, add it to deleted, including permission
 	for _, obj := range ic.oldWorkspaceObjects {
-		obj := obj
 		if !isSupportedWorkspaceObject(obj) {
 			continue
 		}

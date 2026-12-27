@@ -178,7 +178,7 @@ This block allows specifying parameters for mounting of the ADLS Gen2. The follo
 * `container_name` - (Required) (String) ADLS gen2 container name. (Could be omitted if `resource_id` is provided)
 * `storage_account_name` - (Required) (String) The name of the storage resource in which the data is. (Could be omitted if `resource_id` is provided)
 * `directory` - (Computed) (String) This is optional if you don't want to add an additional directory that you wish to mount. This must start with a "/".
-* `initialize_file_system` - (Required) (Bool) either or not initialize FS for the first use
+* `initialize_file_system` - (Required) (Bool) If `true`, the container is created when it doesn't exist: the provider sets `fs.azure.createRemoteFileSystemDuringInitialization` to `true` for the mount, and the identity in `client_id` needs permission to create containers in the storage account. Set it to `false` if the mount should never create a container.
 
 ### Creating mount for ADLS Gen2 using abfs block
 
@@ -229,6 +229,48 @@ resource "databricks_mount" "marketing" {
   }
 }
 ```
+
+### Re-mounting after a secret changes
+
+The mount reads its secret when it is created. This covers `client_secret_scope` and `client_secret_key` in the `abfs` and `adl` blocks, `token_secret_scope` and `token_secret_key` in the `wasb` block, and `{{secrets/<scope>/<key>}}` references in `extra_configs`. The provider doesn't update an existing mount. If you rotate the secret, the mount keeps the old value and fails to authenticate once that value expires. To re-mount with the new value whenever Terraform updates or replaces the [databricks_secret](secret.md), add `replace_triggered_by` (Terraform 1.2 or later) to the mount's `lifecycle` block:
+
+```hcl
+variable "client_secret" {
+  type      = string
+  sensitive = true
+}
+
+resource "databricks_secret_scope" "this" {
+  name = "mounts"
+}
+
+resource "databricks_secret" "this" {
+  key          = "client_secret"
+  string_value = var.client_secret
+  scope        = databricks_secret_scope.this.name
+}
+
+resource "databricks_mount" "this" {
+  name = "marketing"
+  abfs {
+    container_name         = "marketing"
+    storage_account_name   = "examplestorage"
+    tenant_id              = "00000000-1111-2222-3333-444444444444"
+    client_id              = "55555555-6666-7777-8888-999999999999"
+    client_secret_scope    = databricks_secret_scope.this.name
+    client_secret_key      = databricks_secret.this.key
+    initialize_file_system = false
+  }
+
+  lifecycle {
+    replace_triggered_by = [databricks_secret.this]
+  }
+}
+```
+
+When a plan updates or replaces `databricks_secret.this`, such as for a new `var.client_secret`, Terraform unmounts `dbfs:/mnt/marketing` and mounts it again, so the mount picks up the new secret value. This doesn't happen if you change the secret outside Terraform, for example with the Databricks CLI. In that case, run `terraform apply -replace=databricks_mount.this` to re-mount.
+
+-> The replacement isn't atomic: `dbfs:/mnt/marketing` doesn't exist between the unmount and the new mount, and stays missing if the new mount fails. Apply the change when no job reads or writes the mount. Clusters that were already running keep the old mount configuration until you run `dbutils.fs.refreshMounts()` on them.
 
 ## gs block
 

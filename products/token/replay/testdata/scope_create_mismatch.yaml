@@ -1,0 +1,155 @@
+# The alias step matches a live-workspace recording: the create response and the delete call.
+# The other steps are derived from the recorded response shapes, because the recording
+# workspace neither ignores scopes nor returns scopes for a create without scopes.
+# Token IDs are synthetic, and timestamps are fixed future values.
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud_provider: aws
+  workspace_id: '12345'
+steps:
+- name: alias
+  config: |
+    resource "databricks_token" "this" {
+      scopes = ["sql:query"]
+    }
+  expect_error: '(?s)workspace\s+did\s+not\s+apply\s+the\s+requested\s+scopes:\s+requested\s+\["sql:query"\],\s+stored\s+\["sql:restricted-query"\];\s+set\s+scopes\s+to\s+the\s+stored\s+values'
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/token/create
+      body:
+        json:
+          scopes:
+          - sql:query
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+            effective_scopes:
+            - sql:restricted-query
+            scopes:
+            - sql:restricted-query
+          token_value: '[REDACTED]'
+  - &id001
+    request:
+      method: POST
+      path: /api/2.0/token/delete
+      body:
+        json:
+          token_id: token-1
+    response:
+      status: 200
+      body:
+        json: {}
+- name: ignored_scopes
+  config: |
+    resource "databricks_token" "this" {
+      scopes = ["sql"]
+    }
+  expect_error: '(?s)workspace\s+did\s+not\s+apply\s+the\s+requested\s+scopes:\s+requested\s+\["sql"\],\s+stored\s+\[\];\s+the\s+workspace\s+may\s+not\s+support\s+scoped\s+tokens'
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/token/create
+      body:
+        json:
+          scopes:
+          - sql
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+          token_value: '[REDACTED]'
+  - *id001
+- name: unconfigured_scopes
+  config: |
+    resource "databricks_token" "this" {
+    }
+  expect_error: '(?s)workspace\s+stored\s+scopes\s+\["sql"\]\s+on\s+a\s+token\s+created\s+without\s+scopes;\s+set\s+scopes\s+to\s+the\s+stored\s+values'
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/token/create
+      body:
+        json: {}
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+            scopes:
+            - sql
+          token_value: '[REDACTED]'
+  - *id001
+- name: apply_canonical_scope
+  config: |
+    resource "databricks_token" "this" {
+      scopes = ["sql:restricted-query"]
+    }
+  plan:
+    changes:
+      databricks_token.this:
+        actions:
+        - create
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/token/create
+      body:
+        json:
+          scopes:
+          - sql:restricted-query
+    response:
+      status: 200
+      body:
+        json:
+          token_info:
+            token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+            scopes:
+            - sql:restricted-query
+          token_value: '[REDACTED]'
+  - &id002
+    request:
+      method: GET
+      path: /api/2.0/token/list
+      body: null
+    response:
+      status: 200
+      body:
+        json:
+          token_infos:
+          - token_id: token-1
+            creation_time: 4102444800000
+            expiry_time: 4102448400000
+            scopes:
+            - sql:restricted-query
+  - *id002
+- name: canonical_scope_plan_empty
+  config: |
+    resource "databricks_token" "this" {
+      scopes = ["sql:restricted-query"]
+    }
+  plan_only: true
+  plan:
+    expect: empty
+    changes: {}
+  calls:
+  - *id002
+destroy:
+  calls:
+  - *id002
+  - *id001

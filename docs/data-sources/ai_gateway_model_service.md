@@ -64,6 +64,9 @@ The following attributes are exported:
 * `updated_by` (string) - Username of the user who last updated the model service
 
 ### InferenceTableConfig
+* `disabled` (boolean) - Whether payload logging is disabled. Logging is enabled by default. Set
+  this to `true` to pause logging without deleting the inference table or its
+  configuration. `parent` remains required when logging is disabled
 * `is_deleted` (boolean) - Whether the referenced inference table has been deleted. The configuration
   remains visible so you can identify the broken dependency. Payload logging
   cannot continue until the table is restored or the configuration is updated

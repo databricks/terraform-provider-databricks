@@ -58,7 +58,7 @@ resource "databricks_metastore" "this" {
   name          = "primary"
   storage_root  = "gs://${google_storage_bucket.unity_metastore.name}"
   owner         = "uc admins"
-  region        = us-east1
+  region        = "us-east1"
   force_destroy = true
 }
 

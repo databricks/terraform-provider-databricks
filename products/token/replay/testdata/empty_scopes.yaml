@@ -1,0 +1,26 @@
+version: 1
+host_metadata:
+  host_type: workspace
+  workspace_id: "12345"
+steps:
+  - name: reject_empty_scopes
+    config: |
+      resource "databricks_token" "this" {
+        scopes = []
+      }
+    expect_error: 'scopes must contain at least one scope'
+    calls: []
+  - name: reject_empty_variable
+    config: |
+      variable "allowed_scopes" {
+        type    = set(string)
+        default = []
+      }
+
+      resource "databricks_token" "this" {
+        scopes = var.allowed_scopes
+      }
+    expect_error: 'scopes must contain at least one scope'
+    calls: []
+destroy:
+  calls: []

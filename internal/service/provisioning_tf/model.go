@@ -64,7 +64,7 @@ func (m AwsCredentials) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m AwsCredentials) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sts_role": reflect.TypeOf(StsRole{}),
+		"sts_role": reflect.TypeFor[StsRole](),
 	}
 }
 
@@ -239,7 +239,7 @@ func (m AzureKeyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attrib
 // SDK values.
 func (m AzureKeyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_access_configuration": reflect.TypeOf(KeyAccessConfiguration{}),
+		"key_access_configuration": reflect.TypeFor[KeyAccessConfiguration](),
 	}
 }
 
@@ -393,7 +393,7 @@ func (m CloudResourceContainer) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CloudResourceContainer) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp": reflect.TypeOf(CustomerFacingGcpCloudResourceContainer{}),
+		"gcp": reflect.TypeFor[CustomerFacingGcpCloudResourceContainer](),
 	}
 }
 
@@ -568,7 +568,7 @@ func (m CreateAzureKeyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CreateAzureKeyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"key_access_configuration": reflect.TypeOf(KeyAccessConfiguration{}),
+		"key_access_configuration": reflect.TypeFor[KeyAccessConfiguration](),
 	}
 }
 
@@ -669,7 +669,7 @@ func (m CreateCredentialAwsCredentials) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m CreateCredentialAwsCredentials) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"sts_role": reflect.TypeOf(CreateCredentialStsRole{}),
+		"sts_role": reflect.TypeFor[CreateCredentialStsRole](),
 	}
 }
 
@@ -764,7 +764,7 @@ func (m CreateCredentialRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m CreateCredentialRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_credentials": reflect.TypeOf(CreateCredentialAwsCredentials{}),
+		"aws_credentials": reflect.TypeFor[CreateCredentialAwsCredentials](),
 	}
 }
 
@@ -949,10 +949,10 @@ func (m CreateCustomerManagedKeyRequest) ApplySchemaCustomizations(attrs map[str
 // SDK values.
 func (m CreateCustomerManagedKeyRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_key_info":   reflect.TypeOf(CreateAwsKeyInfo{}),
-		"azure_key_info": reflect.TypeOf(CreateAzureKeyInfo{}),
-		"gcp_key_info":   reflect.TypeOf(CreateGcpKeyInfo{}),
-		"use_cases":      reflect.TypeOf(types.String{}),
+		"aws_key_info":   reflect.TypeFor[CreateAwsKeyInfo](),
+		"azure_key_info": reflect.TypeFor[CreateAzureKeyInfo](),
+		"gcp_key_info":   reflect.TypeFor[CreateGcpKeyInfo](),
+		"use_cases":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1138,7 +1138,7 @@ func (m CreateGcpKeyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m CreateGcpKeyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_service_account": reflect.TypeOf(GcpServiceAccount{}),
+		"gcp_service_account": reflect.TypeFor[GcpServiceAccount](),
 	}
 }
 
@@ -1192,6 +1192,7 @@ func (m *CreateGcpKeyInfo) SetGcpServiceAccount(ctx context.Context, v GcpServic
 }
 
 type CreateNetworkRequest struct {
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo types.Object `tfsdk:"gcp_network_info"`
 	// The human-readable name of the network configuration.
 	NetworkName types.String `tfsdk:"network_name"`
@@ -1293,10 +1294,10 @@ func (m CreateNetworkRequest) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m CreateNetworkRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_network_info":   reflect.TypeOf(GcpNetworkInfo{}),
-		"security_group_ids": reflect.TypeOf(types.String{}),
-		"subnet_ids":         reflect.TypeOf(types.String{}),
-		"vpc_endpoints":      reflect.TypeOf(NetworkVpcEndpoints{}),
+		"gcp_network_info":   reflect.TypeFor[GcpNetworkInfo](),
+		"security_group_ids": reflect.TypeFor[types.String](),
+		"subnet_ids":         reflect.TypeFor[types.String](),
+		"vpc_endpoints":      reflect.TypeFor[NetworkVpcEndpoints](),
 	}
 }
 
@@ -1505,7 +1506,7 @@ func (m CreatePrivateAccessSettingsRequest) ApplySchemaCustomizations(attrs map[
 // SDK values.
 func (m CreatePrivateAccessSettingsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_vpc_endpoint_ids": reflect.TypeOf(types.String{}),
+		"allowed_vpc_endpoint_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -1620,7 +1621,7 @@ func (m CreateStorageConfigurationRequest) ApplySchemaCustomizations(attrs map[s
 // SDK values.
 func (m CreateStorageConfigurationRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"root_bucket_info": reflect.TypeOf(RootBucketInfo{}),
+		"root_bucket_info": reflect.TypeFor[RootBucketInfo](),
 	}
 }
 
@@ -1726,7 +1727,7 @@ func (m CreateVpcEndpointRequest) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateVpcEndpointRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_vpc_endpoint_info": reflect.TypeOf(GcpVpcEndpointInfo{}),
+		"gcp_vpc_endpoint_info": reflect.TypeFor[GcpVpcEndpointInfo](),
 	}
 }
 
@@ -1790,10 +1791,13 @@ type CreateWorkspaceRequest struct {
 	CloudResourceContainer types.Object `tfsdk:"cloud_resource_container"`
 	// If the compute mode is `SERVERLESS`, a serverless workspace is created
 	// that comes pre-configured with serverless compute and default storage,
-	// providing a fully-managed, enterprise-ready SaaS experience. This means
-	// you don't need to provide any resources managed by you, such as
-	// credentials, storage, or network. If the compute mode is `HYBRID` (which
-	// is the default option), a classic workspace is created that uses
+	// providing a fully-managed, enterprise-ready SaaS experience. You don't
+	// need to provide any resources managed by you, such as credentials,
+	// storage, or network. On AWS, you can optionally set
+	// `storage_configuration_id` to use your own S3 bucket for workspace
+	// storage instead of default storage. When you do, `credentials_id` and
+	// `network_id` are not supported. If the compute mode is `HYBRID` (which is
+	// the default option), a classic workspace is created that uses
 	// customer-managed resources.
 	ComputeMode types.String `tfsdk:"compute_mode"`
 	// ID of the workspace's credential configuration object.
@@ -1857,7 +1861,9 @@ type CreateWorkspaceRequest struct {
 	// [AWS PrivateLink]: https://aws.amazon.com/privatelink/
 	// [Databricks article about PrivateLink]: https://docs.databricks.com/administration-guide/cloud-configurations/aws/privatelink.html
 	PrivateAccessSettingsId types.String `tfsdk:"private_access_settings_id"`
-	// ID of the workspace's storage configuration object.
+	// ID of the workspace's storage configuration object. For `SERVERLESS`
+	// workspaces this is optional: if set, workspace storage uses your S3
+	// bucket instead of default storage.
 	StorageConfigurationId types.String `tfsdk:"storage_configuration_id"`
 	// The ID of the workspace's storage encryption key configuration object.
 	// This is used to encrypt the workspace's root S3 bucket (root DBFS and
@@ -1970,10 +1976,10 @@ func (m CreateWorkspaceRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m CreateWorkspaceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"cloud_resource_container":   reflect.TypeOf(CloudResourceContainer{}),
-		"custom_tags":                reflect.TypeOf(types.String{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig{}),
-		"gke_config":                 reflect.TypeOf(GkeConfig{}),
+		"cloud_resource_container":   reflect.TypeFor[CloudResourceContainer](),
+		"custom_tags":                reflect.TypeFor[types.String](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig](),
+		"gke_config":                 reflect.TypeFor[GkeConfig](),
 	}
 }
 
@@ -2189,7 +2195,7 @@ func (m Credential) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m Credential) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_credentials": reflect.TypeOf(AwsCredentials{}),
+		"aws_credentials": reflect.TypeFor[AwsCredentials](),
 	}
 }
 
@@ -2400,10 +2406,10 @@ func (m CustomerManagedKey) ApplySchemaCustomizations(attrs map[string]tfschema.
 // SDK values.
 func (m CustomerManagedKey) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"aws_key_info":   reflect.TypeOf(AwsKeyInfo{}),
-		"azure_key_info": reflect.TypeOf(AzureKeyInfo{}),
-		"gcp_key_info":   reflect.TypeOf(GcpKeyInfo{}),
-		"use_cases":      reflect.TypeOf(types.String{}),
+		"aws_key_info":   reflect.TypeFor[AwsKeyInfo](),
+		"azure_key_info": reflect.TypeFor[AzureKeyInfo](),
+		"gcp_key_info":   reflect.TypeFor[GcpKeyInfo](),
+		"use_cases":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2992,7 +2998,7 @@ func (m GcpKeyInfo) ApplySchemaCustomizations(attrs map[string]tfschema.Attribut
 // SDK values.
 func (m GcpKeyInfo) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_service_account": reflect.TypeOf(GcpServiceAccount{}),
+		"gcp_service_account": reflect.TypeFor[GcpServiceAccount](),
 	}
 }
 
@@ -3110,8 +3116,7 @@ type GcpNetworkInfo struct {
 	// and subnet resides.
 	NetworkProjectId types.String `tfsdk:"network_project_id"`
 	// Name of the secondary range within the subnet that will be used by GKE as
-	// Pod IP range. This is BYO VPC specific. DB VPC uses
-	// network.getGcpManagedNetworkConfig.getGkeClusterPodIpRange
+	// Pod IP range.
 	PodIpRangeName types.String `tfsdk:"pod_ip_range_name"`
 	// Name of the secondary range within the subnet that will be used by GKE as
 	// Service IP range.
@@ -3119,7 +3124,8 @@ type GcpNetworkInfo struct {
 	// The customer-provided Subnet ID that will be available to Clusters in
 	// Workspaces using this Network.
 	SubnetId types.String `tfsdk:"subnet_id"`
-
+	// The region of the subnet. It must match the region of the workspace that
+	// uses this network configuration.
 	SubnetRegion types.String `tfsdk:"subnet_region"`
 	// The customer-provided VPC ID.
 	VpcId types.String `tfsdk:"vpc_id"`
@@ -4035,6 +4041,12 @@ func (m ListWorkspacesRequest) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A network configuration registers a customer-managed VPC with Databricks. On
+// AWS, it holds the VPC, subnets, and security groups. On Google Cloud, it
+// holds the VPC and subnet in `gcp_network_info`. To deploy a workspace's
+// compute resources into the VPC, pass the `network_id` when you create the
+// workspace. See
+// https://docs.databricks.com/aws/en/security/network/classic/customer-managed-vpc.
 type Network struct {
 	// The Databricks account ID associated with this network configuration.
 	AccountId types.String `tfsdk:"account_id"`
@@ -4042,7 +4054,7 @@ type Network struct {
 	CreationTime types.Int64 `tfsdk:"creation_time"`
 	// Array of error messages about the network configuration.
 	ErrorMessages types.List `tfsdk:"error_messages"`
-
+	// The Google Cloud VPC and subnet that the network configuration registers.
 	GcpNetworkInfo types.Object `tfsdk:"gcp_network_info"`
 	// The Databricks network configuration ID.
 	NetworkId types.String `tfsdk:"network_id"`
@@ -4059,11 +4071,15 @@ type Network struct {
 	// The ID of the VPC associated with this network configuration. VPC IDs can
 	// be used in multiple networks.
 	VpcId types.String `tfsdk:"vpc_id"`
-
+	// The validation status of the network configuration. A new network
+	// configuration is `UNATTACHED` until a workspace uses it. `BROKEN` means
+	// that `error_messages` lists the validation errors, and `WARNED` means
+	// that `warning_messages` lists the warnings.
 	VpcStatus types.String `tfsdk:"vpc_status"`
 	// Array of warning messages about the network configuration.
 	WarningMessages types.List `tfsdk:"warning_messages"`
-	// Workspace ID associated with this network configuration.
+	// The ID of the workspace that uses this network configuration. It is empty
+	// until a workspace uses the network configuration.
 	WorkspaceId types.Int64 `tfsdk:"workspace_id"`
 }
 
@@ -4232,12 +4248,12 @@ func (m Network) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBu
 // SDK values.
 func (m Network) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error_messages":     reflect.TypeOf(NetworkHealth{}),
-		"gcp_network_info":   reflect.TypeOf(GcpNetworkInfo{}),
-		"security_group_ids": reflect.TypeOf(types.String{}),
-		"subnet_ids":         reflect.TypeOf(types.String{}),
-		"vpc_endpoints":      reflect.TypeOf(NetworkVpcEndpoints{}),
-		"warning_messages":   reflect.TypeOf(NetworkWarning{}),
+		"error_messages":     reflect.TypeFor[NetworkHealth](),
+		"gcp_network_info":   reflect.TypeFor[GcpNetworkInfo](),
+		"security_group_ids": reflect.TypeFor[types.String](),
+		"subnet_ids":         reflect.TypeFor[types.String](),
+		"vpc_endpoints":      reflect.TypeFor[NetworkVpcEndpoints](),
+		"warning_messages":   reflect.TypeFor[NetworkWarning](),
 	}
 }
 
@@ -4450,7 +4466,7 @@ func (m *Network) SetWarningMessages(ctx context.Context, v []NetworkWarning) {
 type NetworkHealth struct {
 	// Details of the error.
 	ErrorMessage types.String `tfsdk:"error_message"`
-
+	// The type of the network validation error.
 	ErrorType types.String `tfsdk:"error_type"`
 }
 
@@ -4555,8 +4571,8 @@ func (m NetworkVpcEndpoints) ApplySchemaCustomizations(attrs map[string]tfschema
 // SDK values.
 func (m NetworkVpcEndpoints) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dataplane_relay": reflect.TypeOf(types.String{}),
-		"rest_api":        reflect.TypeOf(types.String{}),
+		"dataplane_relay": reflect.TypeFor[types.String](),
+		"rest_api":        reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4641,7 +4657,7 @@ func (m *NetworkVpcEndpoints) SetRestApi(ctx context.Context, v []types.String) 
 type NetworkWarning struct {
 	// Details of the warning.
 	WarningMessage types.String `tfsdk:"warning_message"`
-
+	// The type of the network validation warning.
 	WarningType types.String `tfsdk:"warning_type"`
 }
 
@@ -4766,7 +4782,7 @@ func (m PrivateAccessSettings) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m PrivateAccessSettings) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"allowed_vpc_endpoint_ids": reflect.TypeOf(types.String{}),
+		"allowed_vpc_endpoint_ids": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -4877,7 +4893,7 @@ func (m ReplacePrivateAccessSettingsRequest) ApplySchemaCustomizations(attrs map
 // SDK values.
 func (m ReplacePrivateAccessSettingsRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"customer_facing_private_access_settings": reflect.TypeOf(PrivateAccessSettings{}),
+		"customer_facing_private_access_settings": reflect.TypeFor[PrivateAccessSettings](),
 	}
 }
 
@@ -5039,7 +5055,7 @@ func (m StorageConfiguration) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m StorageConfiguration) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"root_bucket_info": reflect.TypeOf(RootBucketInfo{}),
+		"root_bucket_info": reflect.TypeFor[RootBucketInfo](),
 	}
 }
 
@@ -5205,7 +5221,7 @@ func (m UpdateWorkspaceRequest) ApplySchemaCustomizations(attrs map[string]tfsch
 // SDK values.
 func (m UpdateWorkspaceRequest) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"customer_facing_workspace": reflect.TypeOf(Workspace{}),
+		"customer_facing_workspace": reflect.TypeFor[Workspace](),
 	}
 }
 
@@ -5346,7 +5362,7 @@ func (m VpcEndpoint) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m VpcEndpoint) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_vpc_endpoint_info": reflect.TypeOf(GcpVpcEndpointInfo{}),
+		"gcp_vpc_endpoint_info": reflect.TypeFor[GcpVpcEndpointInfo](),
 	}
 }
 
@@ -5632,12 +5648,12 @@ func (m Workspace) ApplySchemaCustomizations(attrs map[string]tfschema.Attribute
 // SDK values.
 func (m Workspace) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"azure_workspace_info":       reflect.TypeOf(AzureWorkspaceInfo{}),
-		"cloud_resource_container":   reflect.TypeOf(CloudResourceContainer{}),
-		"custom_tags":                reflect.TypeOf(types.String{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig{}),
-		"gke_config":                 reflect.TypeOf(GkeConfig{}),
-		"network":                    reflect.TypeOf(WorkspaceNetwork{}),
+		"azure_workspace_info":       reflect.TypeFor[AzureWorkspaceInfo](),
+		"cloud_resource_container":   reflect.TypeFor[CloudResourceContainer](),
+		"custom_tags":                reflect.TypeFor[types.String](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig](),
+		"gke_config":                 reflect.TypeFor[GkeConfig](),
+		"network":                    reflect.TypeFor[WorkspaceNetwork](),
 	}
 }
 
@@ -5693,24 +5709,24 @@ func (m Workspace) Type(ctx context.Context) attr.Type {
 			"custom_tags": basetypes.MapType{
 				ElemType: types.StringType,
 			},
-			"deployment_name":                          types.StringType,
-			"expected_workspace_status":                types.StringType,
-			"gcp_managed_network_config":               GcpManagedNetworkConfig{}.Type(ctx),
-			"gke_config":                               GkeConfig{}.Type(ctx),
-			"location":                                 types.StringType,
+			"deployment_name":            types.StringType,
+			"expected_workspace_status":  types.StringType,
+			"gcp_managed_network_config": GcpManagedNetworkConfig{}.Type(ctx),
+			"gke_config":                 GkeConfig{}.Type(ctx),
+			"location":                   types.StringType,
 			"managed_services_customer_managed_key_id": types.StringType,
-			"network":                                  WorkspaceNetwork{}.Type(ctx),
-			"network_connectivity_config_id":           types.StringType,
-			"network_id":                               types.StringType,
-			"pricing_tier":                             types.StringType,
-			"private_access_settings_id":               types.StringType,
-			"storage_configuration_id":                 types.StringType,
-			"storage_customer_managed_key_id":          types.StringType,
-			"storage_mode":                             types.StringType,
-			"workspace_id":                             types.Int64Type,
-			"workspace_name":                           types.StringType,
-			"workspace_status":                         types.StringType,
-			"workspace_status_message":                 types.StringType,
+			"network":                         WorkspaceNetwork{}.Type(ctx),
+			"network_connectivity_config_id":  types.StringType,
+			"network_id":                      types.StringType,
+			"pricing_tier":                    types.StringType,
+			"private_access_settings_id":      types.StringType,
+			"storage_configuration_id":        types.StringType,
+			"storage_customer_managed_key_id": types.StringType,
+			"storage_mode":                    types.StringType,
+			"workspace_id":                    types.Int64Type,
+			"workspace_name":                  types.StringType,
+			"workspace_status":                types.StringType,
+			"workspace_status_message":        types.StringType,
 		},
 	}
 }
@@ -5942,8 +5958,8 @@ func (m WorkspaceNetwork) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m WorkspaceNetwork) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"gcp_common_network_config":  reflect.TypeOf(GcpCommonNetworkConfig{}),
-		"gcp_managed_network_config": reflect.TypeOf(GcpManagedNetworkConfig{}),
+		"gcp_common_network_config":  reflect.TypeFor[GcpCommonNetworkConfig](),
+		"gcp_managed_network_config": reflect.TypeFor[GcpManagedNetworkConfig](),
 	}
 }
 

@@ -1,0 +1,868 @@
+# Pins switching a served entity from workload_type to compute_type and back: each request
+# sends only the configured field, and the endpoint then returns only workload_type.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+  - https://example.databricks.com/oidc/v1/token
+  workspace_id: '12345'
+steps:
+- name: create
+  config: |
+    resource "databricks_model_serving" "endpoint" {
+      name = "tf-replay-hardware-switch"
+      config {
+        served_entities {
+          name                  = "a"
+          entity_name           = "main.default.replay_a"
+          entity_version        = "1"
+          workload_size         = "Small"
+          scale_to_zero_enabled = true
+          workload_type         = "GPU_SMALL"
+        }
+      }
+    }
+  calls:
+  - request:
+      method: POST
+      path: /api/2.0/serving-endpoints
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          name: tf-replay-hardware-switch
+          config:
+            served_entities:
+            - entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              workload_type: GPU_SMALL
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: IN_PROGRESS
+            ready: NOT_READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          pending_config:
+            config_version: 1
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 1
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 1
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 1
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  state:
+    resources:
+      databricks_model_serving.endpoint:
+        attributes:
+        - path:
+          - config
+          - 0
+          - served_entities
+          - 0
+          - workload_type
+          equals: GPU_SMALL
+- name: switch_to_compute_type
+  config: |
+    resource "databricks_model_serving" "endpoint" {
+      name = "tf-replay-hardware-switch"
+      config {
+        served_entities {
+          name                  = "a"
+          entity_name           = "main.default.replay_a"
+          entity_version        = "1"
+          workload_size         = "Small"
+          scale_to_zero_enabled = true
+          compute_type          = "GPU_1xA10"
+        }
+      }
+    }
+  plan:
+    expect: non_empty
+    changes:
+      databricks_model_serving.endpoint:
+        actions:
+        - update
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 1
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: PUT
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch/config
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          served_entities:
+          - entity_name: main.default.replay_a
+            entity_version: '1'
+            name: a
+            scale_to_zero_enabled: true
+            workload_size: Small
+            compute_type: GPU_1xA10
+          traffic_config:
+            routes:
+            - served_entity_name: a
+              served_model_name: a
+              traffic_percentage: 100
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: IN_PROGRESS
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 2
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_MEDIUM
+              compute_type: GPU_1xA10
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 2
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_MEDIUM
+              compute_type: GPU_1xA10
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 2
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_MEDIUM
+              compute_type: GPU_1xA10
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 2
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_MEDIUM
+              compute_type: GPU_1xA10
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  state:
+    resources:
+      databricks_model_serving.endpoint:
+        attributes:
+        - path:
+          - config
+          - 0
+          - served_entities
+          - 0
+          - workload_type
+          equals: GPU_MEDIUM
+        - path:
+          - config
+          - 0
+          - served_entities
+          - 0
+          - compute_type
+          equals: GPU_1xA10
+- name: switch_to_workload_type
+  config: |
+    resource "databricks_model_serving" "endpoint" {
+      name = "tf-replay-hardware-switch"
+      config {
+        served_entities {
+          name                  = "a"
+          entity_name           = "main.default.replay_a"
+          entity_version        = "1"
+          workload_size         = "Small"
+          scale_to_zero_enabled = true
+          workload_type         = "GPU_SMALL"
+        }
+      }
+    }
+  plan:
+    expect: non_empty
+    changes:
+      databricks_model_serving.endpoint:
+        actions:
+        - update
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 2
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_MEDIUM
+              compute_type: GPU_1xA10
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: PUT
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch/config
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          served_entities:
+          - entity_name: main.default.replay_a
+            entity_version: '1'
+            name: a
+            scale_to_zero_enabled: true
+            workload_size: Small
+            workload_type: GPU_SMALL
+          traffic_config:
+            routes:
+            - served_entity_name: a
+              served_model_name: a
+              traffic_percentage: 100
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: IN_PROGRESS
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 3
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 3
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 3
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 3
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  state:
+    resources:
+      databricks_model_serving.endpoint:
+        attributes:
+        - path:
+          - config
+          - 0
+          - served_entities
+          - 0
+          - workload_type
+          equals: GPU_SMALL
+        - path:
+          - config
+          - 0
+          - served_entities
+          - 0
+          - compute_type
+          equals: ''
+destroy:
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          creation_timestamp: 1796672232000
+          creator: replay-owner
+          creator_display_name: Replay Owner
+          creator_kind: User
+          description: ''
+          id: '00000000000000000000000000000003'
+          last_updated_timestamp: 1796672232000
+          name: tf-replay-hardware-switch
+          permission_level: CAN_MANAGE
+          resource_credential_strategy: EMBEDDED_CREDENTIALS
+          route_optimized: false
+          state:
+            config_update: NOT_UPDATING
+            ready: READY
+            suspend: NOT_SUSPENDED
+            system_update_failure: false
+          config:
+            config_version: 3
+            served_entities:
+            - creation_timestamp: 1796672232000
+              creator: replay-owner
+              entity_name: main.default.replay_a
+              entity_version: '1'
+              name: a
+              scale_to_zero_enabled: true
+              workload_size: Small
+              state:
+                deployment: DEPLOYMENT_READY
+                deployment_state_message: ''
+              workload_type: GPU_SMALL
+              type: UC_MODEL
+            traffic_config:
+              routes:
+              - served_entity_name: a
+                served_model_name: a
+                traffic_percentage: 100
+  - request:
+      method: DELETE
+      path: /api/2.0/serving-endpoints/tf-replay-hardware-switch
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json: {}

@@ -1,0 +1,196 @@
+# Every step is recorded from a live workspace. The create response does not echo disable_autoscoping.
+# Token ID and timestamps are sanitized: token-1 and fixed future timestamps
+# 4102444800000 (creation) and 4102448400000 (expiry).
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: create_scoped_with_autoscoping_disabled
+    config: |
+      resource "databricks_token" "this" {
+        scopes = ["sql"]
+        disable_autoscoping = true
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/token/create
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              disable_autoscoping: true
+              scopes:
+                - sql
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_info:
+                comment: ""
+                creation_time: 4102444800000
+                effective_scopes:
+                  - sql
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                scopes:
+                  - sql
+                token_id: token-1
+              token_value: '[REDACTED]'
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: ""
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - sql
+                  token_id: token-1
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: ""
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - sql
+                  token_id: token-1
+    state:
+      resources:
+        databricks_token.this:
+          attributes:
+            - path:
+                - disable_autoscoping
+              equals: true
+  - name: scoped_autoscoping_plan_empty
+    config: |
+      resource "databricks_token" "this" {
+        scopes = ["sql"]
+        disable_autoscoping = true
+      }
+    plan_only: true
+    plan:
+      expect: empty
+      changes: {}
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: ""
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - sql
+                  token_id: token-1
+  - name: scoped_autoscoping_change_plans_replacement
+    config: |
+      resource "databricks_token" "this" {
+        scopes = ["sql"]
+        disable_autoscoping = false
+      }
+    plan_only: true
+    plan:
+      expect: non_empty
+      changes:
+        databricks_token.this:
+          actions:
+            - delete
+            - create
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/token/list
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              token_infos:
+                - comment: ""
+                  creation_time: 4102444800000
+                  effective_scopes:
+                    - sql
+                  expiry_time: 4102448400000
+                  last_accessed_time: 0
+                  scopes:
+                    - sql
+                  token_id: token-1
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/token/list
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            token_infos:
+              - comment: ""
+                creation_time: 4102444800000
+                effective_scopes:
+                  - sql
+                expiry_time: 4102448400000
+                last_accessed_time: 0
+                scopes:
+                  - sql
+                token_id: token-1
+    - request:
+        method: POST
+        path: /api/2.0/token/delete
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            token_id: token-1
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

@@ -87,7 +87,10 @@ The following arguments are supported:
 * `service_principal` (string, optional) - The service principal (application id) whose identity authorizes this
   change data feed's ongoing writes to Unity Catalog. When unset, writes are
   authorized as the creating identity. Changing it requires a new CdfConfig,
-  which writes to new Delta tables
+  which writes to new Delta tables. Create rejects this field unless run-as
+  is enabled for Lakebase CDF in the workspace, and rejects the caller's own
+  identity. The caller also needs the Service Principal User role on the
+  service principal
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -113,4 +116,22 @@ import {
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
 terraform import databricks_postgres_cdf_config.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_postgres_cdf_config.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_postgres_cdf_config" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

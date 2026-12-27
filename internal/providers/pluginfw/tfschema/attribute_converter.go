@@ -9,14 +9,14 @@ type Blockable interface {
 	ToBlock() BlockBuilder
 }
 
-// convertAttributesToBlocks converts all attributes implementing the Blockable interface to blocks, returning
-// a new NestedBlockObject with the converted attributes and the original blocks.
+// convertAttributesToBlocks converts configurable Blockable attributes to blocks.
+// Computed-only attributes remain attributes because blocks cannot be computed.
 func convertAttributesToBlocks(attributes map[string]AttributeBuilder, blocks map[string]BlockBuilder) NestedBlockObject {
 	newAttributes := make(map[string]AttributeBuilder)
 	newBlocks := make(map[string]BlockBuilder)
 	for name, attr := range attributes {
-		if lnab, ok := attr.(Blockable); ok {
-			newBlocks[name] = lnab.ToBlock()
+		if blockable, ok := attr.(Blockable); ok && !isComputedOnly(attr) {
+			newBlocks[name] = blockable.ToBlock()
 		} else {
 			newAttributes[name] = attr
 		}
@@ -32,4 +32,15 @@ func convertAttributesToBlocks(attributes map[string]AttributeBuilder, blocks ma
 		Attributes: newAttributes,
 		Blocks:     newBlocks,
 	}
+}
+
+func isComputedOnly(attr AttributeBuilder) bool {
+	var computed, optional, required bool
+	switch a := attr.(type) {
+	case ListNestedAttributeBuilder:
+		computed, optional, required = a.Computed, a.Optional, a.Required
+	case SingleNestedAttributeBuilder:
+		computed, optional, required = a.Computed, a.Optional, a.Required
+	}
+	return computed && !optional && !required
 }

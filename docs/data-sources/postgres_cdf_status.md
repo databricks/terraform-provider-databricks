@@ -36,8 +36,10 @@ The following arguments are supported:
 ## Attributes
 The following attributes are exported:
 * `committed_lsn` (string) - The high-watermark Log Sequence Number (LSN) committed to Delta Lake
-* `create_time` (string) - When replication for this table was first established
-* `last_sync_time` (string) - The last time changes for this table were written to Delta Lake
+* `create_time` (string) - When replication for this table was first established. Omitted when no
+  Unity Catalog mapping is available to the caller
+* `last_sync_time` (string) - The last time changes for this table were written to Delta Lake. Omitted
+  until the table has a recorded write
 * `name` (string) - Output only. The full resource name of the CdfStatus.
   Format: projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
   The {cdf_status} segment is the Postgres table name
@@ -45,4 +47,5 @@ The following attributes are exported:
 * `state` (string) - The current replication state of this table. Possible values are: `CDF_STATE_SKIPPED`, `CDF_STATE_SNAPSHOTTING`, `CDF_STATE_STREAMING`, `CDF_STATE_TERMINATED`
 * `status_detail` (string) - Human-readable detail for the current state (e.g. the skip/error reason).
   Empty for healthy states
-* `uc_table` (string) - The Unity Catalog table receiving replicated data
+* `uc_table` (string) - The Unity Catalog table receiving replicated data. Omitted when no Unity
+  Catalog mapping is available to the caller

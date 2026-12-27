@@ -65,12 +65,18 @@ func checkpointConfig(source string) (string, error) {
 	if hasTerraformBlock {
 		return source, nil
 	}
-	return `terraform {
-  required_providers {
-    databricks = { source = "databricks/databricks" }
-  }
+	return providerRequirements("") + source, nil
 }
-` + source, nil
+
+// providerRequirements is the terraform block that checkpointConfig adds. A
+// released provider replaces it with one that pins its version, since Terraform
+// otherwise installs the newest version that it can find.
+func providerRequirements(version string) string {
+	requirement := `source = "databricks/databricks"`
+	if version != "" {
+		requirement += fmt.Sprintf(", version = %q", version)
+	}
+	return "terraform {\n  required_providers {\n    databricks = { " + requirement + " }\n  }\n}\n"
 }
 
 // excludeCheckpointFromImport removes only the staged copy after HashiCorp has

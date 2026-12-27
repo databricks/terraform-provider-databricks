@@ -1,5 +1,160 @@
 # Version changelog
 
+## Release v1.149.0 (2026-12-22)
+
+### Breaking Changes
+* Remove `release_notes` attribute from data source `databricks_lakewatch_content_library_rule`.
+* Remove `revision` attribute from data source `databricks_lakewatch_content_library_rule`.
+* Remove `content_library_rules.release_notes` attribute from data source `databricks_lakewatch_content_library_rules`.
+* Remove `content_library_rules.revision` attribute from data source `databricks_lakewatch_content_library_rules`.
+
+### New Features and Improvements
+* Configure per-trigger job parameter values with `triggers.overrides.job_parameters` in `databricks_job`.
+* Add `items.ingress.public_access.allow_rules.origin.managed_client_application`, `items.ingress.public_access.deny_rules.origin.managed_client_application`, `items.ingress_dry_run.public_access.allow_rules.origin.managed_client_application`, and `items.ingress_dry_run.public_access.deny_rules.origin.managed_client_application` attributes to data source `databricks_account_network_policies`.
+* Add `ingress.public_access.allow_rules.origin.managed_client_application`, `ingress.public_access.deny_rules.origin.managed_client_application`, `ingress_dry_run.public_access.allow_rules.origin.managed_client_application`, and `ingress_dry_run.public_access.deny_rules.origin.managed_client_application` attributes to resource and data source `databricks_account_network_policy`.
+* Add `effective_restrict_workspace_admins.disable_domain_creation` and `restrict_workspace_admins.disable_domain_creation` attributes to resource and data source `databricks_account_setting_v2`.
+* Add `guidance.target_qps_increase` and `guidance.target_qps_recommendation` attributes to resource and data source `databricks_ai_search_endpoint`.
+* Add `endpoints.guidance.target_qps_increase` and `endpoints.guidance.target_qps_recommendation` attributes to data source `databricks_ai_search_endpoints`.
+* Add `active_deployment.scan_integrity_protected`, `active_deployment.scan_suppressed_findings_count`, `active_deployment.scan_vulnerability_db_update_time`, `compute_type`, `effective_compute_type`, `pending_deployment.scan_integrity_protected`, `pending_deployment.scan_suppressed_findings_count`, and `pending_deployment.scan_vulnerability_db_update_time` attributes to resource `databricks_app`.
+* Add `app.active_deployment.scan_integrity_protected`, `app.active_deployment.scan_suppressed_findings_count`, `app.active_deployment.scan_vulnerability_db_update_time`, `app.compute_type`, `app.effective_compute_type`, `app.pending_deployment.scan_integrity_protected`, `app.pending_deployment.scan_suppressed_findings_count`, and `app.pending_deployment.scan_vulnerability_db_update_time` attributes to data source `databricks_app`.
+* Add `app.active_deployment.scan_integrity_protected`, `app.active_deployment.scan_suppressed_findings_count`, `app.active_deployment.scan_vulnerability_db_update_time`, `app.compute_type`, `app.effective_compute_type`, `app.pending_deployment.scan_integrity_protected`, `app.pending_deployment.scan_suppressed_findings_count`, and `app.pending_deployment.scan_vulnerability_db_update_time` attributes to data source `databricks_apps`.
+* Add `job_settings.settings.task.for_each_task.task.power_bi_task.tables.detect_data_changes_column`, `job_settings.settings.task.for_each_task.task.power_bi_task.tables.incremental_refresh_datetime_column`, `job_settings.settings.task.power_bi_task.tables.detect_data_changes_column`, and `job_settings.settings.task.power_bi_task.tables.incremental_refresh_datetime_column` attributes and `job_settings.settings.task.for_each_task.task.power_bi_task.incremental_refresh_config` and `job_settings.settings.task.power_bi_task.incremental_refresh_config` blocks to data source `databricks_job`.
+* Add `task.for_each_task.task.power_bi_task.tables.detect_data_changes_column`, `task.for_each_task.task.power_bi_task.tables.incremental_refresh_datetime_column`, `task.power_bi_task.tables.detect_data_changes_column`, and `task.power_bi_task.tables.incremental_refresh_datetime_column` attributes and `task.for_each_task.task.power_bi_task.incremental_refresh_config`, `task.power_bi_task.incremental_refresh_config`, and `triggers.overrides` blocks to resource `databricks_job`.
+* Add resource and data source for `databricks_knowledge_page`.
+* Add data source `databricks_knowledge_pages`.
+* Add `effective_event_recovery_queue`, `effective_health_checks`, `event_recovery_queue`, and `health_checks` attributes to resource and data source `databricks_lakewatch_datasource`.
+* Add `datasources.effective_event_recovery_queue`, `datasources.effective_health_checks`, `datasources.event_recovery_queue`, and `datasources.health_checks` attributes to data source `databricks_lakewatch_datasources`.
+* Add `restrict_workspace_admins.disable_domain_creation` attribute to resource `databricks_restrict_workspace_admins_setting`.
+* Add `effective_restrict_workspace_admins.disable_domain_creation` and `restrict_workspace_admins.disable_domain_creation` attributes to resource and data source `databricks_workspace_setting_v2`.
+* Make `run_as` attribute optional in resource `databricks_zero_ops_agent`.
+
+### Bug Fixes
+* Keep the privileges a principal already had when `databricks_grants` or `databricks_grant` removes `ALL_PRIVILEGES`, whether `ALL_PRIVILEGES` was removed from the configuration or granted outside Terraform. Unity Catalog revokes the privileges that `ALL_PRIVILEGES` implies along with it, so such privileges, for example `USE_CATALOG` when changing `["ALL_PRIVILEGES", "USE_CATALOG"]` to `["SELECT", "USE_CATALOG"]`, were lost and the apply timed out. They are now granted again in the same update. `MANAGE`, `MANAGE_ACCESS_CONTROL`, `EXTERNAL_USE_SCHEMA`, `EXTERNAL_USE_LOCATION` and `READ_METADATA`, which the revoke doesn't affect, aren't granted again ([#6197](https://github.com/databricks/terraform-provider-databricks/issues/6197), [#4268](https://github.com/databricks/terraform-provider-databricks/issues/4268)).
+* Fix `databricks_global_init_script` ignoring `position = 0` when creating a script, which added the script last instead of first.
+* Fixed `databricks_app` returning from delete while the app was still being deleted, so destroying an app together with the `databricks_app_space` that contains it failed with `Cannot delete space ... because it contains apps` until a second run. Delete now waits up to 20 minutes until the app is gone and fails with an error if the app reaches the `ERROR` state.
+* Fix recurring plan diffs for empty trigger overrides in `databricks_job`.
+
+### Documentation
+* Quote the `region` value in the GCP example of `databricks_metastore`, so the example is valid HCL.
+* Fix the `databricks_dashboards` data source example: pass `for_each` a set of dashboard IDs with `toset()` and drop the unsupported `depends` argument from `databricks_permissions`.
+
+### Exporter
+* Fix the exporter crashing with a nil pointer dereference when the `-directory` path can't be accessed for a reason other than not existing, for example when a parent of it is a regular file or isn't readable. The exporter now fails with "can't access directory" and the underlying error.
+
+## Release v1.148.0 (2026-12-16)
+
+### Breaking Changes
+* `databricks_custom_app_integration`: `principal_id` is now a computed-only attribute and can no longer be set in HCL. v1.147.1 picked it up from the Databricks Go SDK as an optional argument, but the provider never sent it to the API, so setting it had no effect. Every plan after create tried to set it to `null`, and referencing it from another resource, such as `databricks_service_principal_secret`, failed at plan time with `Missing required argument`. Configurations that explicitly assigned `principal_id` must remove the assignment. The value is still available as `databricks_custom_app_integration.<name>.principal_id` after apply.
+
+  ```hcl
+  # Before (v1.147.1)
+  resource "databricks_custom_app_integration" "this" {
+    name          = "my-app"
+    confidential  = true
+    redirect_urls = ["https://example.com"]
+    scopes        = ["all-apis"]
+    principal_id  = 1234 # remove this line
+  }
+
+  # After
+  resource "databricks_custom_app_integration" "this" {
+    name          = "my-app"
+    confidential  = true
+    redirect_urls = ["https://example.com"]
+    scopes        = ["all-apis"]
+  }
+  ```
+
+  The resource also exports `client_secret_expire_time` for the secret generated on create. Use `principal_id` with `databricks_service_principal_secret` to issue client secrets with a bounded lifetime and rotate them.
+
+### New Features and Improvements
+* Support sharing by email in `databricks_recipient` with `authentication_type = "EMAIL"` and the `email`, `allowed_acceptance_types` and `allowed_data_recipient_global_metastore_ids` attributes. Creating an `EMAIL` recipient requires the account's OpenSharing By Email preview.
+* Add resource and data sources for `databricks_zero_ops_agent`.
+* Add resource and data source for `databricks_zero_ops_agent_notification_subscription`.
+* Add data sources for `databricks_lakewatch_content_library_rule`.
+
+### Bug Fixes
+* Fix `databricks_alert` dropping a `condition.threshold.value` of `double_value = 0` or `bool_value = false` on create and update, which left the alert without a threshold ([#4483](https://github.com/databricks/terraform-provider-databricks/issues/4483)).
+* Fix `databricks_cluster` uninstalling libraries that failed to install on a running cluster whenever the provider read the cluster, for example during `terraform plan` or when running the exporter. The cluster then removed those libraries at its next restart. The plan now shows a failed library as missing, and `terraform apply` uninstalls the library and installs it again. The apply fails if the library fails to install again. A running cluster doesn't retry every library type this way, for example wheels, so restart the cluster to retry those.
+* Fix a recurring plan to update an unchanged Real-Time SQL warehouse when the API omits
+`enable_photon`, `enable_serverless_compute`, `min_num_clusters`, `max_num_clusters`, or `spot_instance_policy`.
+* Fix `databricks_alert` dropping `notify_on_ok = false` on create, which created the alert with `notify_on_ok = true` and left a diff until the next apply.
+* Allow `workspace_consume` to be set together with `workspace_access` and `databricks_sql_access` in `databricks_entitlements`, `databricks_user`, `databricks_group` and `databricks_service_principal` ([#6352](https://github.com/databricks/terraform-provider-databricks/issues/6352)).
+* Fixed `databricks_external_location` ignoring an explicit `enable_file_events = false` when the workspace enabled file events by default. The change now plans an in-place update and sends the disable request, including after refresh or import ([#5967](https://github.com/databricks/terraform-provider-databricks/issues/5967), [#5745](https://github.com/databricks/terraform-provider-databricks/issues/5745)). Omitting `enable_file_events` still respects the server default.
+
+### Exporter
+* Fix the exporter dropping `databricks_postgres_database` resources when reading their CDF configurations or Data API fails, for example with HTTP 400 "Lakebase CDF APIs are not enabled". The database is now exported, and the skipped resources are logged with the actual error and listed in `ignored_resources.txt`. Errors that the exporter retries are still retried.
+* Fix the exporter dropping `databricks_postgres_role` resources that were created without an identity type, which are regular Postgres roles not backed by a Databricks identity. The API returns `IDENTITY_TYPE_UNSPECIFIED` for them. Such roles are now exported without `identity_type`, which creates the same role.
+* Export the `databricks_secret_uc` resources referenced by `databricks_connection` options, `databricks_sql_global_config` data access configuration (as `{{secrets/catalog.schema.secret}}`) and `databricks_lakewatch_alert_config` export destinations, and refer to them in the generated code.
+* Export the `databricks_connection` named in `secret_storage.connection_name` of a `databricks_schema` with external secret storage, and refer to it from the generated schema.
+
+## Release v1.147.1 (2026-12-09)
+
+### Bug Fixes
+* Stop `databricks_model_serving` from showing drift in `min_replicas`, `max_replicas`, `min_provisioned_concurrency`, and `max_provisioned_concurrency` for the sizing unit the configuration does not set, and in an unset `workload_size` on served models and entities without a `name`.
+
+## Release v1.147.0 (2026-12-08)
+
+### New Features and Improvements
+* Configure managed or external secret storage on `databricks_schema` with `secret_storage`.
+* Support GCP targets in the opt-in Plugin Framework implementation of `databricks_mws_ncc_private_endpoint_rule`. Set `DATABRICKS_TF_ENABLED_PF_RESOURCES=databricks_mws_ncc_private_endpoint_rule` to use this support. The default SDKv2 implementation is unchanged. Opting an existing SDKv2-managed GCP rule in may show a one-time in-place update of omitted `all_vpc_sc_services` and `service_attachment` values to `null`; it sends no API request and does not replace the rule.
+* Add `scopes`, `effective_scopes`, and `disable_autoscoping` to `databricks_token` and `databricks_obo_token`. The `scopes` argument sets the API scopes of a new token, `effective_scopes` reports the scopes that the workspace enforces, and `disable_autoscoping` asks the workspace not to reduce unused scopes. The provider tracks the scopes that the workspace reports, and replaces a token when they change outside Terraform.
+* Add resource and data sources for `databricks_account_iam_identity_visibility_filter_v2`.
+* Added `serverless_compute_id`, `default_serverless_compute`, `compute_policy_id` and `default_compute_policy` to `databricks_permissions` to manage access to serverless compute, including the Default Interactive and Default Automated Compute.
+
+### Bug Fixes
+* Fixed `databricks_sql_table` failing to add a column after a column whose name needs quoting, such as `Test.Name`: the `ALTER TABLE ... ADD COLUMN ... AFTER` statement now quotes the previous column's name, both when that column already exists and when it is added in the same apply. This is the same quoting problem as [#3304](https://github.com/databricks/terraform-provider-databricks/issues/3304), which was already fixed for `CREATE TABLE`.
+* Name the column in `databricks_sql_table` plan errors: a column type change now reports the column and its old and new types, also when columns are added or removed in the same plan, and changing a column's `comment` or `nullable` while adding or removing columns now names that column ([#4919](https://github.com/databricks/terraform-provider-databricks/issues/4919)).
+* Fix `databricks_global_init_script` ignoring an update that sets `enabled = false` or `position = 0`, which left the script enabled or at its old position ([#5717](https://github.com/databricks/terraform-provider-databricks/issues/5717)).
+* Fixed the Terraform exporter ending its process abruptly when it cannot fetch the list of users or service principals after retries. The exporter now returns an error without writing the Terraform files, the import script, or the last run timestamp.
+
+## Release v1.146.0 (2026-12-02)
+
+### Breaking Changes
+* Replace the connection `secrets` map with inline Unity Catalog secret references in `options` ([#6211](https://github.com/databricks/terraform-provider-databricks/pull/6211)).
+
+  The `secrets` argument has been removed. Move each entry into the existing `options` map and wrap its secret name in `{{secrets/...}}`:
+
+  ```hcl
+  # Before
+  secrets = {
+    password = "main.default.mysql_password"
+  }
+
+  # After
+  options = {
+    # Keep the other connection options here.
+    password = "{{secrets/main.default.mysql_password}}"
+  }
+  ```
+
+### New Features and Improvements
+* Added write-only arguments to `databricks_notification_destination` (`url_wo`, `username_wo` and `password_wo` for generic webhooks, `url_wo` and `oauth_token_wo` for Slack, `url_wo` and `auth_secret_wo` for Microsoft Teams, `integration_key_wo` for PagerDuty) with `config_wo_version`, so webhook URLs, passwords and keys can be supplied without storing them in the Terraform state.
+
+### Bug Fixes
+* Return an error instead of crashing the provider when an enum attribute, such as `fidelity` of `databricks_lakewatch_rule`, has a value that the provider does not know.
+* Fixed a permanent plan difference in `databricks_notification_destination` for Microsoft Teams destinations that set `app_id`, `auth_secret`, `channel_url` and `tenant_id`.
+* Support importing workspace-level resources through an account-level or unified-host provider by passing the workspace ID in the import block `identity` (Terraform 1.12 or later).
+
+  On Terraform 1.12 and 1.13, state refreshed by this version cannot be read by older provider versions (`failed to decode identity`). To downgrade the provider, run `terraform apply -refresh-only` once with the older provider and Terraform 1.14 or later, or remove the resource from state and import it again with the older provider.
+* Return an error instead of crashing the provider when a `parameter` block of `databricks_sql_query` sets no parameter type, such as `text` or `number`.
+* Apply the operation timeout and cancellation to the second read of `databricks_workspace_conf`, which the provider sends without the keys that the API does not support.
+
+### Exporter
+* Added support for exporting Lakewatch resources (`databricks_lakewatch_rule`, `databricks_lakewatch_datasource`, `databricks_lakewatch_parser`, `databricks_lakewatch_parser_version`, and per-catalog configurations) as dependencies of `databricks_catalog` ([#6171](https://github.com/databricks/terraform-provider-databricks/pull/6171)).
+
+### Internal Changes
+* Include the bundled Go SDK `LICENSE` and `NOTICE` files in release archives.
+
+## Release v1.145.0 (2026-11-23)
+
+### New Features and Improvements
+* Add resource and data sources for `databricks_lakewatch_parser`.
+* Add resource and data sources for `databricks_lakewatch_parser_version`.
+* Add data sources for `databricks_lakewatch_builtin_parser`.
+* Add data sources for `databricks_lakewatch_builtin_parser_version`.
+
+
 ## Release v1.144.0 (2026-11-18)
 
 ### New Features and Improvements

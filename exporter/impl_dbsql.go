@@ -9,6 +9,8 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/dashboards"
 	"github.com/databricks/databricks-sdk-go/service/sql"
 	"github.com/databricks/terraform-provider-databricks/common"
+	tf_query "github.com/databricks/terraform-provider-databricks/products/query"
+	tf_sql_global_config "github.com/databricks/terraform-provider-databricks/products/sql_global_config"
 	tf_sql "github.com/databricks/terraform-provider-databricks/sql"
 	tf_sql_api "github.com/databricks/terraform-provider-databricks/sql/api"
 )
@@ -40,7 +42,7 @@ func listQueries(ic *importContext) error {
 }
 
 func importQuery(ic *importContext, r *resource) error {
-	var query tf_sql.QueryStruct
+	var query tf_query.QueryStruct
 	s := ic.Resources["databricks_query"].Schema
 	common.DataToStructPointer(r.Data, s, &query)
 	if query.WarehouseId != "" {
@@ -99,7 +101,7 @@ func importSqlEndpoint(ic *importContext, r *resource) error {
 	if ic.meAdmin {
 		ic.Emit(&resource{
 			Resource: "databricks_sql_global_config",
-			ID:       tf_sql.GlobalSqlConfigResourceID,
+			ID:       tf_sql_global_config.GlobalSqlConfigResourceID,
 		})
 	}
 	return nil

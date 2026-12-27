@@ -332,13 +332,13 @@ resource "databricks_access_control_rule_set" "tag_policy_usage" {
 * `provider_config` - (Optional) Configure the provider for management through account provider. It is used only when the resource is managed at workspace level (`api = "workspace"`, or `api` is not set and the provider is configured with a workspace host), and is ignored when the resource is managed at account level. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with. Changing it recreates the resource in the new workspace.
 
-* `grant_rules` - (Required) The access control rules to be granted by this rule set, consisting of a set of principals and roles to be granted to them.
+* `grant_rules` - (Optional) The access control rules to be granted by this rule set, consisting of a set of principals and roles to be granted to them. A rule set without `grant_rules` blocks has no rules, so applying it removes every grant in this rule set. Grants that the object inherits from a parent rule set, such as the account's, still apply.
 
 !> Name uniquely identifies a rule set resource. Ensure all the grant_rules blocks for a rule set name are present in one `databricks_access_control_rule_set` resource block. Otherwise, after applying changes, users might lose their role assignment even if that was not intended.
 
 ### grant_rules
 
-One or more `grant_rules` blocks are required to actually set access rules.
+Each `grant_rules` block grants one role to a set of principals. Because this resource is authoritative, a `databricks_access_control_rule_set` with no `grant_rules` blocks removes every grant in the rule set named by `name`.
 
 ```hcl
 grant_rules {

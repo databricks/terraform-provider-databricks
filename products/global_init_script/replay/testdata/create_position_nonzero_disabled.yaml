@@ -1,0 +1,115 @@
+# Creating a disabled script with a non-zero `position` sends the position and leaves `enabled` out of the
+# request, since the API creates a script without `enabled` as disabled. Read stores both values, and the
+# post-apply plan is empty. No response here is recorded: all are written by hand from the inferred responses
+# in TestAccGlobalInitScriptResource_Create.yaml, with `position` and `enabled` changed to this configuration
+# and a script ID in the API's 16-hex-digit format. The API stores a requested position only when it is lower
+# than the number of existing scripts, and stores that number otherwise, so the reads model a workspace that
+# already has at least two scripts, which the recording environment creates disabled.
+version: 1
+recording:
+  environment_template: |
+    resource "databricks_global_init_script" "first" {
+      name = "init-replay-existing-1"
+      enabled = false
+      content_base64 = "ZWNobyBoZWxsbw=="
+    }
+    resource "databricks_global_init_script" "second" {
+      name = "init-replay-existing-2"
+      enabled = false
+      content_base64 = "ZWNobyBoZWxsbw=="
+    }
+host_metadata: # Dummy host metadata.
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "create_disabled_script_at_position_two"
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "init-replay"
+        position = 2
+        enabled = false
+        content_base64 = "ZWNobyBoZWxsbw=="
+      }
+    calls:
+      - request:
+          method: "POST"
+          path: "/api/2.0/global-init-scripts"
+          body:
+            json:
+              name: "init-replay"
+              position: 2
+              script: "ZWNobyBoZWxsbw=="
+        response: # Written by hand; not recorded.
+          status: 200
+          body:
+            json:
+              script_id: "0123456789ABCDEF"
+      - request:
+          method: "GET"
+          path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+          body: null
+        response: # Written by hand; not recorded.
+          status: 200
+          body:
+            json:
+              script_id: "0123456789ABCDEF"
+              name: "init-replay"
+              enabled: false
+              position: 2
+              script: "ZWNobyBoZWxsbw=="
+              created_by: "replay@example.com"
+              updated_by: "replay@example.com"
+              created_at: 1700000000000
+              updated_at: 1700000000000
+      - request:
+          method: "GET"
+          path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+          body: null
+        response: # Written by hand; not recorded.
+          status: 200
+          body:
+            json:
+              script_id: "0123456789ABCDEF"
+              name: "init-replay"
+              enabled: false
+              position: 2
+              script: "ZWNobyBoZWxsbw=="
+              created_by: "replay@example.com"
+              updated_by: "replay@example.com"
+              created_at: 1700000000000
+              updated_at: 1700000000000
+    state:
+      resources:
+        databricks_global_init_script.this:
+          attributes:
+            - path: [position]
+              equals: 2
+            - path: [enabled]
+              equals: false
+destroy:
+  calls:
+    - request:
+        method: "GET"
+        path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+        body: null
+      response: # Written by hand; not recorded.
+        status: 200
+        body:
+          json:
+            script_id: "0123456789ABCDEF"
+            name: "init-replay"
+            enabled: false
+            position: 2
+            script: "ZWNobyBoZWxsbw=="
+            created_by: "replay@example.com"
+            updated_by: "replay@example.com"
+            created_at: 1700000000000
+            updated_at: 1700000000000
+    - request:
+        method: "DELETE"
+        path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+        body: null
+      response: # Written by hand; not recorded.
+        status: 200
+        body: null

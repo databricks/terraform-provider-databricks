@@ -78,7 +78,7 @@ func (m CreateWorkspaceBaseEnvironmentRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m CreateWorkspaceBaseEnvironmentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environment": reflect.TypeOf(WorkspaceBaseEnvironment_SdkV2{}),
+		"workspace_base_environment": reflect.TypeFor[WorkspaceBaseEnvironment_SdkV2](),
 	}
 }
 
@@ -131,6 +131,7 @@ func (m *CreateWorkspaceBaseEnvironmentRequest_SdkV2) GetWorkspaceBaseEnvironmen
 func (m *CreateWorkspaceBaseEnvironmentRequest_SdkV2) SetWorkspaceBaseEnvironment(ctx context.Context, v WorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -181,7 +182,7 @@ func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) ApplySchemaCustomizati
 // SDK values.
 func (m DatabricksServiceExceptionWithDetailsProto_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"details": reflect.TypeOf(types.Object{}),
+		"details": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -242,7 +243,9 @@ func (m *DatabricksServiceExceptionWithDetailsProto_SdkV2) SetDetails(ctx contex
 // A singleton resource representing the default workspace base environment
 // configuration. This resource contains the workspace base environments that
 // are used as defaults for serverless notebooks and jobs in the workspace, for
-// both CPU and GPU compute types.
+// both CPU and GPU compute types. Each default can reference a
+// Databricks-provided base environment or a base environment created in the
+// workspace.
 //
 // When cpu_workspace_base_environment or gpu_workspace_base_environment is
 // unset, new serverless notebooks for that compute type use the Databricks
@@ -412,7 +415,7 @@ func (m EnvironmentSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m EnvironmentSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dependencies": reflect.TypeOf(types.String{}),
+		"dependencies": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -735,7 +738,7 @@ func (m ListWorkspaceBaseEnvironmentsResponse_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m ListWorkspaceBaseEnvironmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environments": reflect.TypeOf(WorkspaceBaseEnvironment_SdkV2{}),
+		"workspace_base_environments": reflect.TypeFor[WorkspaceBaseEnvironment_SdkV2](),
 	}
 }
 
@@ -853,7 +856,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Operation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"error": reflect.TypeOf(DatabricksServiceExceptionWithDetailsProto_SdkV2{}),
+		"error": reflect.TypeFor[DatabricksServiceExceptionWithDetailsProto_SdkV2](),
 	}
 }
 
@@ -910,6 +913,7 @@ func (m *Operation_SdkV2) GetError(ctx context.Context) (DatabricksServiceExcept
 func (m *Operation_SdkV2) SetError(ctx context.Context, v DatabricksServiceExceptionWithDetailsProto_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["error"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Error = types.ListValueMust(t, vs)
 }
 
@@ -1025,7 +1029,7 @@ func (m UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) ApplySchemaCustomiza
 // SDK values.
 func (m UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"default_workspace_base_environment": reflect.TypeOf(DefaultWorkspaceBaseEnvironment_SdkV2{}),
+		"default_workspace_base_environment": reflect.TypeFor[DefaultWorkspaceBaseEnvironment_SdkV2](),
 	}
 }
 
@@ -1078,6 +1082,7 @@ func (m *UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) GetDefaultWorkspace
 func (m *UpdateDefaultWorkspaceBaseEnvironmentRequest_SdkV2) SetDefaultWorkspaceBaseEnvironment(ctx context.Context, v DefaultWorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["default_workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DefaultWorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -1134,7 +1139,7 @@ func (m UpdateWorkspaceBaseEnvironmentRequest_SdkV2) ApplySchemaCustomizations(a
 // SDK values.
 func (m UpdateWorkspaceBaseEnvironmentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"workspace_base_environment": reflect.TypeOf(WorkspaceBaseEnvironment_SdkV2{}),
+		"workspace_base_environment": reflect.TypeFor[WorkspaceBaseEnvironment_SdkV2](),
 	}
 }
 
@@ -1185,6 +1190,7 @@ func (m *UpdateWorkspaceBaseEnvironmentRequest_SdkV2) GetWorkspaceBaseEnvironmen
 func (m *UpdateWorkspaceBaseEnvironmentRequest_SdkV2) SetWorkspaceBaseEnvironment(ctx context.Context, v WorkspaceBaseEnvironment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_base_environment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceBaseEnvironment = types.ListValueMust(t, vs)
 }
 
@@ -1286,7 +1292,7 @@ func (m WorkspaceBaseEnvironment_SdkV2) ApplySchemaCustomizations(attrs map[stri
 // SDK values.
 func (m WorkspaceBaseEnvironment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"spec": reflect.TypeOf(EnvironmentSpec_SdkV2{}),
+		"spec": reflect.TypeFor[EnvironmentSpec_SdkV2](),
 	}
 }
 
@@ -1358,6 +1364,7 @@ func (m *WorkspaceBaseEnvironment_SdkV2) GetSpec(ctx context.Context) (Environme
 func (m *WorkspaceBaseEnvironment_SdkV2) SetSpec(ctx context.Context, v EnvironmentSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Spec = types.ListValueMust(t, vs)
 }
 

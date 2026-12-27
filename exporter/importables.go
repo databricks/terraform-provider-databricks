@@ -5,8 +5,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"log"
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,17 +17,18 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/settings"
 	"github.com/databricks/databricks-sdk-go/service/sql"
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
-
-	"github.com/databricks/terraform-provider-databricks/common"
-	alert_v2_resource "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/alert_v2"
-	"github.com/databricks/terraform-provider-databricks/permissions/entity"
-	tf_dlt "github.com/databricks/terraform-provider-databricks/pipelines"
-	"github.com/databricks/terraform-provider-databricks/repos"
-	tf_sql "github.com/databricks/terraform-provider-databricks/sql"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
-	"golang.org/x/exp/maps"
+
+	"github.com/databricks/terraform-provider-databricks/common"
+	alert_v2_resource "github.com/databricks/terraform-provider-databricks/products/alert_v2"
+	"github.com/databricks/terraform-provider-databricks/products/permissions/entity"
+	tf_dlt "github.com/databricks/terraform-provider-databricks/products/pipeline"
+	tf_sql "github.com/databricks/terraform-provider-databricks/products/sql_global_config"
+	"github.com/databricks/terraform-provider-databricks/repos"
 )
+
+const ucSecretNamePattern = `[^./\\{}?%#\s]+\.[^./\\{}?%#\s]+\.[^./\\{}?%#\s]+`
 
 var (
 	globalWorkspaceConfName          = "global_workspace_conf"
@@ -42,9 +44,16 @@ var (
 	ignoreIdeFolderRegex             = regexp.MustCompile(`^/Users/[^/]+/\.ide/.*$`)
 	servedEntityFieldExtractionRegex = regexp.MustCompile(`^config\.[0-9]+\.served_entities\.([0-9]+)\.(.*)$`)
 	uc3LevelIdRegex                  = regexp.MustCompile(`^([^.]+\.[^.]+\.[^.]+)$`)
-	policyInstancePoolIdRegex        = regexp.MustCompile(`"instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
-	policyDriverInstancePoolIdRegex  = regexp.MustCompile(`"driver_instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
-	policyInstanceProfileArnRegex    = regexp.MustCompile(`"aws_attributes\.instance_profile_arn":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	// ucSecretReferenceRegex captures the full name of a Unity Catalog secret referenced as
+	// `{{secrets/catalog.schema.secret}}`. The single path segment with dots tells it apart
+	// from the `{{secrets/scope/key}}` reference to a workspace secret scope. The name is put
+	// into the request path of the secrets API, so characters that change a URL path aren't
+	// accepted.
+	ucSecretReferenceRegex          = regexp.MustCompile(`\{\{secrets/(` + ucSecretNamePattern + `)\}\}`)
+	ucSecretFullNameRegex           = regexp.MustCompile(`^` + ucSecretNamePattern + `$`)
+	policyInstancePoolIdRegex       = regexp.MustCompile(`"instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	policyDriverInstancePoolIdRegex = regexp.MustCompile(`"driver_instance_pool_id":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
+	policyInstanceProfileArnRegex   = regexp.MustCompile(`"aws_attributes\.instance_profile_arn":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
 	// policySecretRegex captures a whole `{{secrets/scope/key}}` token so it matches
 	// the computed `config_reference` attribute of a databricks_secret. Used with
 	// MultiMatch to substitute every secret reference embedded in a policy definition.
@@ -58,10 +67,10 @@ var (
 	policyInitScriptWorkspaceRegex = regexp.MustCompile(`"init_scripts\.\d+\.workspace\.destination":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
 	policyInitScriptVolumesRegex   = regexp.MustCompile(`"init_scripts\.\d+\.volumes\.destination":\s*\{[^}]*"(?:value|defaultValue)":\s*"([^"]+)"`)
 	globIncludeDirectoryRegex      = regexp.MustCompile(`^(/.+)/\*\*$`)
-	// dataClassificationParentRegex captures the catalog name from the `parent`
-	// field of databricks_data_classification_catalog_config (format `catalogs/{name}`).
-	dataClassificationParentRegex = regexp.MustCompile(`^catalogs/([^/]+)$`)
-	fileExtensionLanguageMapping  = map[string]string{
+	// catalogParentRegex captures the catalog name from the `parent` field of per-catalog
+	// resources, such as databricks_data_classification_catalog_config (format `catalogs/{name}`).
+	catalogParentRegex           = regexp.MustCompile(`^catalogs/([^/]+)$`)
+	fileExtensionLanguageMapping = map[string]string{
 		"SCALA":  ".scala",
 		"PYTHON": ".py",
 		"SQL":    ".sql",
@@ -671,8 +680,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			return nil
 		},
 		Import: func(ic *importContext, r *resource) error {
-			keyNames := maps.Keys(ic.workspaceConfKeys)
-			sort.Strings(keyNames)
+			keyNames := slices.Sorted(maps.Keys(ic.workspaceConfKeys))
 			conf, err := ic.workspaceClient.WorkspaceConf.GetStatus(ic.Context, settings.GetStatusRequest{
 				Keys: strings.Join(keyNames, ","),
 			})
@@ -853,6 +861,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			return nil
 		},
 		Import: func(ic *importContext, r *resource) error {
+			ic.emitUcSecretsFromMap(r.Data.Get("data_access_config"))
 			arn := r.Data.Get("instance_profile_arn").(string)
 			if arn != "" {
 				ic.Emit(&resource{
@@ -870,6 +879,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		},
 		Depends: []reference{
 			{Path: "instance_profile_arn", Resource: "databricks_instance_profile"},
+			ucSecretReference("data_access_config"),
 		},
 	},
 	"databricks_sql_dashboard": {
@@ -1800,6 +1810,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		Depends: []reference{
 			{Path: "catalog_name", Resource: "databricks_catalog"},
 			{Path: "storage_root", Resource: "databricks_external_location", Match: "url", MatchType: MatchLongestPrefix},
+			{Path: "secret_storage.connection_name", Resource: "databricks_connection", Match: "name"},
 			{Path: "owner", Resource: "databricks_service_principal", Match: "application_id"},
 			{Path: "owner", Resource: "databricks_group", Match: "display_name"},
 			{Path: "owner", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
@@ -2070,8 +2081,163 @@ var resourcesMap map[string]importable = map[string]importable{
 		// function of databricks_catalog when a data classification config exists.
 		Depends: []reference{
 			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp,
-				Regexp: dataClassificationParentRegex},
+				Regexp: catalogParentRegex},
 		},
+	},
+	// Lakewatch resources are bound to catalogs, so they have no List function and are
+	// emitted from the Import function of databricks_catalog.
+	"databricks_lakewatch_alert_config": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchConfigNameUnified("alert_config"),
+		Import:          importLakewatchAlertConfig,
+		Depends: append([]reference{
+			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp, Regexp: catalogParentRegex},
+		}, lakewatchAlertExportSecretReferences()...),
+	},
+	"databricks_lakewatch_common_config": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchConfigNameUnified("common_config"),
+		Depends: []reference{
+			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp, Regexp: catalogParentRegex},
+		},
+	},
+	"databricks_lakewatch_datasource_config": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchConfigNameUnified("datasource_config"),
+		Import:          importLakewatchFolderConfig,
+		Depends: []reference{
+			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp, Regexp: catalogParentRegex},
+			{Path: "default_folder", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: isMatchingLakewatchDefaultFolder, SkipDirectLookup: true},
+		},
+	},
+	"databricks_lakewatch_rule_config": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchConfigNameUnified("rule_config"),
+		Import:          importLakewatchFolderConfig,
+		Depends: []reference{
+			{Path: "parent", Resource: "databricks_catalog", MatchType: MatchRegexp, Regexp: catalogParentRegex},
+			{Path: "default_folder", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: isMatchingLakewatchDefaultFolder, SkipDirectLookup: true},
+		},
+	},
+	"databricks_lakewatch_rule": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchObjectNameUnified("rule_name"),
+		Import:          importLakewatchRule,
+		Depends: []reference{
+			{Path: "catalog_name", Resource: "databricks_catalog"},
+			{Path: "schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog_name", "schema_name"),
+				SkipDirectLookup:     true},
+			// Three-part names in the query are replaced with references to schemas
+			{Path: "batch.sql.query", Resource: "databricks_schema", ContinueMatch: true, MultiMatch: true,
+				MatchType: MatchRegexp, Regexp: sqlTableReferenceRegex, MultiMatchCaptureFunc: sqlSchemaNameCapture},
+			{Path: "batch.sql.default_catalog_name", Resource: "databricks_catalog"},
+			{Path: "batch.sql.default_schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("default_catalog_name", "default_schema_name"),
+				SkipDirectLookup:     true},
+			{Path: "batch.warehouse_id", Resource: "databricks_sql_endpoint"},
+			{Path: "batch.custom.notebook", Resource: "databricks_notebook"},
+			{Path: "batch.custom.notebook", Resource: "databricks_notebook", Match: "workspace_path"},
+			{Path: "run_as_principal", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
+			{Path: "run_as_principal", Resource: "databricks_service_principal", Match: "application_id"},
+		},
+	},
+	"databricks_lakewatch_datasource": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchObjectNameUnified("datasource_name"),
+		Import:          importLakewatchDatasource,
+		Depends: []reference{
+			{Path: "catalog_name", Resource: "databricks_catalog"},
+			{Path: "schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog_name", "schema_name"),
+				SkipDirectLookup:     true},
+			{Path: "warehouse_id", Resource: "databricks_sql_endpoint"},
+			{Path: "run_as_principal", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
+			{Path: "run_as_principal", Resource: "databricks_service_principal", Match: "application_id"},
+			{Path: "autoloader.raw_table.catalog_name", Resource: "databricks_catalog"},
+			{Path: "autoloader.raw_table.schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog_name", "schema_name"),
+				SkipDirectLookup:     true},
+			{Path: "parsers.id", Resource: "databricks_lakewatch_parser", Match: "parser_id"},
+			{Path: "parsers.id", Resource: "databricks_lakewatch_builtin_parser", Match: "parser_id"},
+			{Path: "parsers.version", Resource: "databricks_lakewatch_parser_version", Match: "version",
+				IsValidApproximation: isMatchingLakewatchParserVersion, SkipDirectLookup: true},
+			{Path: "parsers.version", Resource: "databricks_lakewatch_builtin_parser_version", Match: "version",
+				IsValidApproximation: isMatchingLakewatchParserVersion, SkipDirectLookup: true},
+			{Path: "parsers.target_table.catalog_name", Resource: "databricks_catalog"},
+			{Path: "parsers.target_table.schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog_name", "schema_name"),
+				SkipDirectLookup:     true},
+			{Path: "existing_table.catalog", Resource: "databricks_catalog"},
+			{Path: "existing_table.schema", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog", "schema"),
+				SkipDirectLookup:     true},
+			{Path: "existing_table.name", Resource: "databricks_sql_table", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchemaAndTable("catalog", "schema", "name"),
+				SkipDirectLookup:     true},
+			{Path: "autoloader.location", Resource: "databricks_volume", Match: "volume_path",
+				MatchType: MatchLongestPrefix},
+			{Path: "autoloader.location", Resource: "databricks_external_location", Match: "url",
+				MatchType: MatchLongestPrefix},
+			{Path: "autoloader.aws_secret_scope", Resource: "databricks_secret_scope"},
+			{Path: "autoloader.service_credentials", Resource: "databricks_credential"},
+			{Path: "unity_catalog_connection.connection_name", Resource: "databricks_connection", Match: "name"},
+		},
+	},
+	"databricks_lakewatch_parser": {
+		WorkspaceLevel:         true,
+		PluginFramework:        true,
+		Service:                "lakewatch",
+		NameUnified:            lakewatchObjectNameUnified("parser_name"),
+		Import:                 importLakewatchParser,
+		ShouldOmitFieldUnified: shouldOmitForLakewatchParser,
+		Depends: []reference{
+			{Path: "spec", FileContent: true},
+			{Path: "catalog_name", Resource: "databricks_catalog"},
+			{Path: "schema_name", Resource: "databricks_schema", Match: "name",
+				IsValidApproximation: createIsMatchingCatalogAndSchema("catalog_name", "schema_name"),
+				SkipDirectLookup:     true},
+		},
+	},
+	"databricks_lakewatch_parser_version": {
+		WorkspaceLevel:  true,
+		PluginFramework: true,
+		Service:         "lakewatch",
+		NameUnified:     lakewatchParserVersionNameUnified,
+		Import:          importLakewatchParserVersion,
+		Depends: []reference{
+			{Path: "spec", FileContent: true},
+			{Path: "parent", Resource: "databricks_lakewatch_parser", Match: "name"},
+		},
+	},
+	// Built-in parsers are provided by Databricks, so they are referenced as data sources.
+	"databricks_lakewatch_builtin_parser": {
+		WorkspaceLevel: true,
+		DataSourceOnly: true,
+		Service:        "lakewatch",
+		NameUnified:    lakewatchBuiltinParserNameUnified,
+		Body:           generateLakewatchBuiltinBody,
+	},
+	"databricks_lakewatch_builtin_parser_version": {
+		WorkspaceLevel: true,
+		DataSourceOnly: true,
+		Service:        "lakewatch",
+		NameUnified:    lakewatchParserVersionNameUnified,
+		Body:           generateLakewatchBuiltinBody,
 	},
 	"databricks_storage_credential": {
 		WorkspaceLevel:  true,
@@ -2140,6 +2306,7 @@ var resourcesMap map[string]importable = map[string]importable{
 		Import: func(ic *importContext, r *resource) error {
 			connectionName := r.Data.Get("name").(string)
 			ic.emitUCGrantsWithOwner("foreign_connection/"+connectionName, r)
+			ic.emitUcSecretsFromMap(r.Data.Get("options"))
 			// Emit RFA access request destinations if configured
 			ic.emitRfaAccessRequestDestinations("CONNECTION", connectionName)
 			return nil
@@ -2158,6 +2325,7 @@ var resourcesMap map[string]importable = map[string]importable{
 			{Path: "owner", Resource: "databricks_service_principal", Match: "application_id"},
 			{Path: "owner", Resource: "databricks_group", Match: "display_name"},
 			{Path: "owner", Resource: "databricks_user", Match: "user_name", MatchType: MatchCaseInsensitive},
+			ucSecretReference("options"),
 		},
 	},
 	"databricks_share": {

@@ -1,0 +1,160 @@
+# A library that failed to install on a running cluster stays on the cluster when
+# Terraform refreshes it. The refresh leaves the library out of state, so the plan
+# shows an update that adds it back, and sends no uninstall request: the journey has
+# no fixture for one, so an uninstall fails the step. The provider used to uninstall
+# the failed library during the refresh, so a plan removed it from the cluster at the
+# next restart. The scenario is behavior observed on a live workspace, where a
+# running cluster reported a configured library as FAILED and `terraform plan`
+# uninstalled it. The responses are written by hand to match that observation, not
+# recorded.
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud: AWS
+  workspace_id: "12345"
+steps:
+  - name: create_cluster_with_libraries
+    config: &config |
+      resource "databricks_cluster" "this" {
+        cluster_name            = "replay-cluster"
+        spark_version           = "17.3.x-scala2.13"
+        node_type_id            = "i3.xlarge"
+        num_workers             = 1
+        autotermination_minutes = 20
+
+        library {
+          whl = "/Workspace/Shared/replay/broken.whl"
+        }
+
+        library {
+          whl = "/Workspace/Shared/replay/working.whl"
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.1/clusters/create
+          body:
+            json:
+              cluster_name: replay-cluster
+              spark_version: 17.3.x-scala2.13
+              node_type_id: i3.xlarge
+              num_workers: 1
+              autotermination_minutes: 20
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+      - request:
+          method: POST
+          path: /api/2.0/libraries/install
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              libraries:
+                - whl: /Workspace/Shared/replay/working.whl
+                - whl: /Workspace/Shared/replay/broken.whl
+        response:
+          status: 200
+          body:
+            json: {}
+      # Waits for the cluster to run, then for its libraries to install.
+      - &get_cluster
+        request:
+          method: GET
+          path: /api/2.1/clusters/get
+          query:
+            cluster_id: [0123-456789-replay]
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              cluster_name: replay-cluster
+              spark_version: 17.3.x-scala2.13
+              node_type_id: i3.xlarge
+              num_workers: 1
+              autotermination_minutes: 20
+              state: RUNNING
+      - &libraries_installed
+        request: &cluster_status_request
+          method: GET
+          path: /api/2.0/libraries/cluster-status
+          query:
+            cluster_id: [0123-456789-replay]
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              library_statuses:
+                - library:
+                    whl: /Workspace/Shared/replay/broken.whl
+                  status: INSTALLED
+                - library:
+                    whl: /Workspace/Shared/replay/working.whl
+                  status: INSTALLED
+      # The read after create and the post-apply refresh.
+      - *get_cluster
+      - &list_pinned
+        request:
+          method: GET
+          path: /api/2.1/clusters/list
+          query:
+            filter_by.is_pinned: ["true"]
+            page_size: ["100"]
+          body: null
+        response:
+          status: 200
+          body:
+            json: {}
+      - *libraries_installed
+      - *get_cluster
+      - *list_pinned
+      - *libraries_installed
+  # Outside Terraform, the cluster restarts and broken.whl fails to install.
+  - name: refresh_keeps_failed_library_on_cluster
+    plan_only: true
+    config: *config
+    plan:
+      expect: non_empty
+      changes:
+        databricks_cluster.this:
+          actions: [update]
+    calls:
+      - *get_cluster
+      - *list_pinned
+      - &broken_library_failed
+        request: *cluster_status_request
+        response:
+          status: 200
+          body:
+            json:
+              cluster_id: 0123-456789-replay
+              library_statuses:
+                - library:
+                    whl: /Workspace/Shared/replay/broken.whl
+                  status: FAILED
+                  messages:
+                    - "Library installation failed: file not found"
+                - library:
+                    whl: /Workspace/Shared/replay/working.whl
+                  status: INSTALLED
+destroy:
+  calls:
+    - *get_cluster
+    - *list_pinned
+    - *broken_library_failed
+    - request:
+        method: POST
+        path: /api/2.1/clusters/permanent-delete
+        body:
+          json:
+            cluster_id: 0123-456789-replay
+      response:
+        status: 200
+        body:
+          json: {}

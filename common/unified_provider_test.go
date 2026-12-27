@@ -23,7 +23,7 @@ func TestWorkspaceIDValidateFunc(t *testing.T) {
 	// gateway disambiguates server-side.
 	testCases := []struct {
 		name        string
-		input       interface{}
+		input       any
 		expectError bool
 	}{
 		{
@@ -238,7 +238,7 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 
 	testCases := []struct {
 		name          string
-		resourceData  map[string]interface{}
+		resourceData  map[string]any
 		client        *DatabricksClient
 		expectError   bool
 		errorContains string
@@ -246,7 +246,7 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 	}{
 		{
 			name: "workspace_id not set - calls with empty string",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -264,10 +264,10 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id set to valid value",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "123456",
 					},
 				},
@@ -287,10 +287,10 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id set to empty string",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "",
 					},
 				},
@@ -310,10 +310,10 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id with different numeric value",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "789012",
 					},
 				},
@@ -334,7 +334,7 @@ func TestWorkspaceClientUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "account level provider without workspace_id - returns error",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -401,7 +401,7 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 
 	testCases := []struct {
 		name             string
-		resourceData     map[string]interface{}
+		resourceData     map[string]any
 		client           *DatabricksClient
 		expectError      bool
 		errorContains    string
@@ -410,7 +410,7 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 	}{
 		{
 			name: "workspace_id not set - returns current client",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -427,10 +427,10 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id set to empty string - returns current client",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "",
 					},
 				},
@@ -449,10 +449,10 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id set to valid value - client from cache",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "123456",
 					},
 				},
@@ -483,10 +483,10 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id set to valid value - creates new client",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "789012",
 					},
 				},
@@ -519,10 +519,10 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "connection ID workspace_id on workspace-level provider - hard fail",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "cpdr-connection-id",
 					},
 				},
@@ -541,7 +541,7 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "account level provider without workspace_id - returns current client",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -559,10 +559,10 @@ func TestDatabricksClientForUnifiedProvider(t *testing.T) {
 		},
 		{
 			name: "workspace_id mismatch - returns error",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "100",
 					},
 				},
@@ -655,7 +655,7 @@ func diffCustomizeDiff(
 	t *testing.T,
 	resource *schema.Resource,
 	instanceState map[string]string,
-	rawConfig map[string]interface{},
+	rawConfig map[string]any,
 	c *DatabricksClient,
 ) (*terraform.InstanceDiff, error) {
 	t.Helper()
@@ -691,10 +691,10 @@ func TestNamespaceCustomizeDiff_MatchingWorkspaceID(t *testing.T) {
 		"name":                           "test",
 		"provider_config.#":              "1",
 		"provider_config.0.workspace_id": "123456",
-	}, map[string]interface{}{
+	}, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "123456",
 			},
 		},
@@ -727,10 +727,10 @@ func TestNamespaceCustomizeDiff_MismatchedWorkspaceID(t *testing.T) {
 		cachedWorkspaceClient: mockWS,
 		cachedWorkspaceID:     999999,
 	}
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "123",
 			},
 		},
@@ -760,10 +760,10 @@ func TestNamespaceCustomizeDiff_AccountLevelProvider_ValidWorkspace(t *testing.T
 	// Pre-cache the workspace client so WorkspaceClientForWorkspace returns it
 	c.SetWorkspaceClientForWorkspace("123", mockWS)
 
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "123",
 			},
 		},
@@ -802,10 +802,10 @@ func TestNamespaceCustomizeDiff_UnifiedHost_ValidWorkspace(t *testing.T) {
 	}
 	c.SetWorkspaceClientForWorkspace("456", mockWS)
 
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "456",
 			},
 		},
@@ -823,10 +823,10 @@ func TestNamespaceCustomizeDiff_UnifiedHost_DirectFallback(t *testing.T) {
 	// No cached workspace client — WorkspaceClientForWorkspace falls back to
 	// tryWorkspaceClientDirect which succeeds for unified hosts (routes via
 	// X-Databricks-Workspace-Id header). Actual workspace validation happens at apply time.
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "999",
 			},
 		},
@@ -865,7 +865,7 @@ func TestValidateApiLevelForUnifiedHost_ErrorsWhenApiMissing(t *testing.T) {
 			Config: unifiedHostConfig(t, "https://unifiedhost.databricks.com"),
 		},
 	}
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
 	}, c)
 	require.Error(t, err)
@@ -879,7 +879,7 @@ func TestValidateApiLevelForUnifiedHost_PassesWhenApiSet(t *testing.T) {
 			Config: unifiedHostConfig(t, "https://unifiedhost.databricks.com"),
 		},
 	}
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
 		"api":  "account",
 	}, c)
@@ -892,7 +892,7 @@ func TestValidateApiLevelForUnifiedHostFromData_ErrorsWhenApiMissing(t *testing.
 			Config: unifiedHostConfig(t, "https://unifiedhost.databricks.com"),
 		},
 	}
-	d := schema.TestResourceDataRaw(t, AddApiField(map[string]*schema.Schema{}), map[string]interface{}{})
+	d := schema.TestResourceDataRaw(t, AddApiField(map[string]*schema.Schema{}), map[string]any{})
 	err := ValidateApiLevelForUnifiedHostFromData(d, c)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "please set api to account or workspace")
@@ -904,7 +904,7 @@ func TestValidateApiLevelForUnifiedHostFromData_PassesWhenApiSet(t *testing.T) {
 			Config: unifiedHostConfig(t, "https://unifiedhost.databricks.com"),
 		},
 	}
-	d := schema.TestResourceDataRaw(t, AddApiField(map[string]*schema.Schema{}), map[string]interface{}{
+	d := schema.TestResourceDataRaw(t, AddApiField(map[string]*schema.Schema{}), map[string]any{
 		"api": "workspace",
 	})
 	assert.NoError(t, ValidateApiLevelForUnifiedHostFromData(d, c))
@@ -920,7 +920,7 @@ func TestValidateApiLevelForUnifiedHost_IgnoresNonUnifiedHost(t *testing.T) {
 			},
 		},
 	}
-	_, err := diffCustomizeDiff(t, resource, nil, map[string]interface{}{
+	_, err := diffCustomizeDiff(t, resource, nil, map[string]any{
 		"name": "test",
 	}, c)
 	assert.NoError(t, err)
@@ -948,10 +948,10 @@ func TestNamespaceCustomizeDiff_ForceNewOnChange(t *testing.T) {
 		"name":                           "test",
 		"provider_config.#":              "1",
 		"provider_config.0.workspace_id": "456",
-	}, map[string]interface{}{
+	}, map[string]any{
 		"name": "test",
-		"provider_config": []interface{}{
-			map[string]interface{}{
+		"provider_config": []any{
+			map[string]any{
 				"workspace_id": "789",
 			},
 		},
@@ -989,7 +989,7 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 
 	testCases := []struct {
 		name          string
-		resourceData  map[string]interface{}
+		resourceData  map[string]any
 		client        *DatabricksClient
 		expectError   bool
 		errorContains string
@@ -998,7 +998,7 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 	}{
 		{
 			name: "account-level with workspace_id and no provider_config - uses default",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: func() *DatabricksClient {
@@ -1042,10 +1042,10 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 		},
 		{
 			name: "account-level with workspace_id and provider_config override - uses override",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
-				"provider_config": []interface{}{
-					map[string]interface{}{
+				"provider_config": []any{
+					map[string]any{
 						"workspace_id": "789012",
 					},
 				},
@@ -1091,7 +1091,7 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 		},
 		{
 			name: "account-level without workspace_id and no provider_config - returns error",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -1116,7 +1116,7 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 			// ignored. On current main the same config already errors — at plan,
 			// via the removed validator — so this preserves that guarantee at apply.
 			name: "workspace-level with mismatched provider workspace_id - errors",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -1140,7 +1140,7 @@ func TestWorkspaceClientUnifiedProviderWithWorkspaceID(t *testing.T) {
 			// when the SDK auto-populates workspace_id from host metadata): the
 			// fallback resolves to the same workspace and validation passes.
 			name: "workspace-level with matching provider workspace_id - uses workspace client",
-			resourceData: map[string]interface{}{
+			resourceData: map[string]any{
 				"name": "test",
 			},
 			client: &DatabricksClient{
@@ -1228,7 +1228,7 @@ func testCustomizeDiffForceNew(t *testing.T, instanceState map[string]string, ne
 
 	r := &schema.Resource{
 		Schema: testSchema,
-		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, m any) error {
 			dc, ok := m.(*DatabricksClient)
 			if !ok {
 				return fmt.Errorf("expected *DatabricksClient, got %T", m)

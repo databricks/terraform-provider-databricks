@@ -8,8 +8,8 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/compute"
 	"github.com/databricks/databricks-sdk-go/service/iam"
-	tfcatalog "github.com/databricks/terraform-provider-databricks/catalog"
 	"github.com/databricks/terraform-provider-databricks/common"
+	"github.com/databricks/terraform-provider-databricks/products/volume"
 	"github.com/databricks/terraform-provider-databricks/qa"
 	"github.com/databricks/terraform-provider-databricks/scim"
 	"github.com/databricks/terraform-provider-databricks/workspace"
@@ -413,7 +413,7 @@ func TestParallelListing(t *testing.T) {
 func TestIgnoreObjectWithEmptyName(t *testing.T) {
 	ic := importContextForTest()
 	// Test importing
-	d := tfcatalog.ResourceVolume().ToResource().TestResourceData()
+	d := volume.ResourceVolume().ToResource().TestResourceData()
 	d.SetId("vtest")
 	r := &resource{
 		ID:   "vtest",
@@ -513,4 +513,18 @@ func TestAnalyzeNotebook(t *testing.T) {
 	assert.True(t, ic.testEmits["databricks_dbfs_file[<unknown>] (id: /tmp/mypkg.whl)"])
 	assert.True(t, ic.testEmits["databricks_file[<unknown>] (id: /Volumes/default/main/tmp/mypkg3.whl)"])
 	assert.True(t, ic.testEmits["databricks_workspace_file[<unknown>] (id: /Shared/tmp/mypkg4.whl)"])
+}
+
+func TestEmitVolumeByPath(t *testing.T) {
+	ic := importContextForTest()
+	ic.enableServices("uc-volumes")
+	ic.emitVolumeByPath("/Volumes/main/default/vol/some/dir/")
+	ic.emitVolumeByPath("/Volumes/main/default/vol2")
+	ic.emitVolumeByPath("/Volumes/main/default")
+	ic.emitVolumeByPath("/Workspace/main/default/vol")
+	ic.emitVolumeByPath("")
+	assert.Equal(t, map[string]bool{
+		"databricks_volume[<unknown>] (id: main.default.vol)":  true,
+		"databricks_volume[<unknown>] (id: main.default.vol2)": true,
+	}, ic.testEmits)
 }

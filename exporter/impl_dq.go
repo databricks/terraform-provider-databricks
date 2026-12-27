@@ -6,8 +6,8 @@ import (
 
 	"github.com/databricks/databricks-sdk-go/service/dataquality"
 	"github.com/databricks/databricks-sdk-go/service/qualitymonitorv2"
-	data_quality_monitor "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/data_quality_monitor"
-	quality_monitor_v2 "github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw/products/quality_monitor_v2"
+	data_quality_monitor "github.com/databricks/terraform-provider-databricks/products/data_quality_monitor"
+	quality_monitor_v2 "github.com/databricks/terraform-provider-databricks/products/quality_monitor_v2"
 )
 
 func listQualityMonitorsV2(ic *importContext) error {

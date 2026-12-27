@@ -8,7 +8,7 @@ import (
 )
 
 // https://github.com/hashicorp/terraform-plugin-sdk/blob/866d0b19a878fe2241fa8e008bee8c6cb8b2c32b/internal/configs/hcl2shim/values.go#L130-L194
-func hcl2ValueFromConfigValue(v interface{}) cty.Value {
+func hcl2ValueFromConfigValue(v any) cty.Value {
 	if v == nil {
 		return cty.NullVal(cty.DynamicPseudoType)
 	}
@@ -22,13 +22,13 @@ func hcl2ValueFromConfigValue(v interface{}) cty.Value {
 		return cty.NumberIntVal(int64(tv))
 	case float64:
 		return cty.NumberFloatVal(tv)
-	case []interface{}:
+	case []any:
 		vals := make([]cty.Value, len(tv))
 		for i, ev := range tv {
 			vals[i] = hcl2ValueFromConfigValue(ev)
 		}
 		return cty.TupleVal(vals)
-	case map[string]interface{}:
+	case map[string]any:
 		vals := map[string]cty.Value{}
 		for k, ev := range tv {
 			vals[k] = hcl2ValueFromConfigValue(ev)

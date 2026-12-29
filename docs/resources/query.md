@@ -7,7 +7,7 @@ subcategory: "Databricks SQL"
 
 This resource allows you to manage [Databricks SQL Queries](https://docs.databricks.com/en/sql/user/queries/index.html).  It supersedes [databricks_sql_query](sql_query.md) resource - see migration guide below for more details.
 
--> This resource can only be used with a workspace-level provider!
+-> This resource needs a workspace-level provider, or an account-level provider with `provider_config.workspace_id` or the provider's `workspace_id` set.
 
 ## Example Usage
 

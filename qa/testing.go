@@ -268,7 +268,14 @@ func (f ResourceFixture) setupClient(t *testing.T) (*common.DatabricksClient, se
 	if f.MockAccountClientFunc != nil {
 		f.MockAccountClientFunc(ma)
 	}
-	cfg := &config.Config{}
+	cfg := &config.Config{
+		// A test with mock clients must not call the network. Without a resolver, the
+		// SDK fetches /.well-known/databricks-config from Host and retries for minutes
+		// when the host is unreachable. No metadata is the result of that failed fetch.
+		HostMetadataResolver: func(context.Context, string) (*config.HostMetadata, error) {
+			return nil, nil
+		},
+	}
 	if f.Host != "" {
 		cfg.Host = f.Host
 	}
@@ -361,6 +368,7 @@ func (f ResourceFixture) Apply(t *testing.T) (*schema.ResourceData, error) {
 	schemaMap := schema.InternalMap(f.Resource.Schema)
 	is := &terraform.InstanceState{
 		Attributes: f.InstanceState,
+		RawConfig:  makeResourceRawConfig(resourceConfig, resource),
 	}
 	ctx := context.Background()
 	diff, err := resource.Diff(ctx, is, resourceConfig, client)
@@ -377,6 +385,11 @@ func (f ResourceFixture) Apply(t *testing.T) (*schema.ResourceData, error) {
 	// TODO: f.Resource.Data(is) - check why it doesn't work
 	if err != nil {
 		return nil, err
+	}
+	// Populate diff.RawConfig to allow d.GetRawConfigAt() works in tests
+	// In actual runs terraform's gRPC pipeline will populate this
+	if diff != nil {
+		diff.RawConfig = makeResourceRawConfig(resourceConfig, resource)
 	}
 	if f.Update {
 		err = f.requiresNew(diff)
@@ -402,7 +415,13 @@ func (f ResourceFixture) Apply(t *testing.T) (*schema.ResourceData, error) {
 	if resourceData.Id() == "" && !f.Removed {
 		return resourceData, fmt.Errorf("resource is not expected to be removed")
 	}
+	if resourceData.Id() != "" && f.Removed {
+		return resourceData, fmt.Errorf("resource is expected to be removed, but its ID is still %q", resourceData.Id())
+	}
 	newState := resourceData.State()
+	if newState != nil {
+		newState.RawConfig = makeResourceRawConfig(resourceConfig, resource)
+	}
 	diff, err = schemaMap.Diff(ctx, newState, resourceConfig, resource.CustomizeDiff, client, true)
 	if err != nil {
 		return nil, err

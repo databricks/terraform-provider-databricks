@@ -1,0 +1,98 @@
+version: 1
+host_metadata:
+  host_type: workspace
+  cloud: AWS
+  workspace_id: "12345"
+steps:
+  - name: import_job_with_trigger_overrides
+    config: &config |
+      resource "databricks_job" "this" {
+        name = "import-trigger-parameters"
+        task {
+          task_key            = "ingest"
+          existing_cluster_id = "abc"
+          notebook_task {
+            notebook_path = "/Shared/ingest"
+          }
+        }
+        parameter {
+          name    = "message"
+          default = "inherited"
+        }
+        parameter {
+          name    = "run"
+          default = "default-run"
+        }
+        triggers {
+          pause_status = "UNPAUSED"
+          periodic {
+            interval = 1
+            unit     = "DAYS"
+          }
+          overrides {
+            job_parameters = { message = "", run = "{{job.run_id}}" }
+          }
+        }
+      }
+    import:
+      resource: databricks_job.this
+      id: "101"
+      persist: true
+    calls:
+      - &get_job
+        request:
+          method: GET
+          path: /api/2.2/jobs/get
+          query:
+            job_id: ["101"]
+          body: null
+        response:
+          status: 200
+          body:
+            json:
+              job_id: 101
+              settings:
+                name: import-trigger-parameters
+                format: MULTI_TASK
+                max_concurrent_runs: 1
+                tasks:
+                  - task_key: ingest
+                    existing_cluster_id: abc
+                    notebook_task: {notebook_path: /Shared/ingest}
+                parameters:
+                  - {name: message, default: inherited}
+                  - {name: run, default: default-run}
+                triggers:
+                  - pause_status: UNPAUSED
+                    periodic: {interval: 1, unit: DAYS}
+                    overrides:
+                      job_parameters: {message: "", run: "{{job.run_id}}"}
+      - *get_job
+  - name: plan_imported_job
+    config: *config
+    plan_only: true
+    plan:
+      expect: empty
+    calls:
+      - *get_job
+    state:
+      resources:
+        databricks_job.this:
+          attributes:
+            - path: [triggers, 0, overrides, 0, job_parameters, message]
+              equals: ""
+            - path: [triggers, 0, overrides, 0, job_parameters, run]
+              equals: "{{job.run_id}}"
+            - path: [parameter, 0, default]
+              equals: inherited
+destroy:
+  calls:
+    - *get_job
+    - request:
+        method: POST
+        path: /api/2.2/jobs/delete
+        body:
+          json: {job_id: 101}
+      response:
+        status: 200
+        body: null

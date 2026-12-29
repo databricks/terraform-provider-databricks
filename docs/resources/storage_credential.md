@@ -8,9 +8,11 @@ subcategory: "Unity Catalog"
 To work with external tables, Unity Catalog introduces two new objects to access and work with external cloud storage:
 
 - `databricks_storage_credential` represents authentication methods to access cloud storage (e.g. an IAM role for Amazon S3 or a service principal/managed identity for Azure Storage). Storage credentials are access-controlled to determine which users can use the credential.
-- [databricks_external_location](external_location.md) are objects that combine a cloud storage path with a Storage Credential that can be used to access the location.
+- [databricks_external_location](external_location.md) are objects that combine a cloud storage path with a storage credential that can be used to access the location.
 
 -> This resource can be used with an account or workspace-level provider.
+
+-> This resource manages only storage credentials. The [databricks_credential](credential.md) resource manages both storage credentials (`purpose = "STORAGE"`) and service credentials (`purpose = "SERVICE"`), which give access to external cloud services. Use `databricks_credential` to manage service credentials.
 
 On AWS, the IAM role for a storage credential requires a trust policy. See [documentation](https://docs.databricks.com/en/connect/unity-catalog/cloud-storage/storage-credentials.html#step-1-create-an-iam-role) for more details. The data source [databricks_aws_unity_catalog_assume_role_policy](../data-sources/aws_unity_catalog_assume_role_policy.md) can be used to create the necessary AWS Unity Catalog assume role policy.
 
@@ -77,7 +79,7 @@ resource "databricks_grants" "external_creds" {
 
 The following arguments are required:
 
-- `name` - Name of Storage Credentials, which must be unique within the [databricks_metastore](metastore.md). Change forces creation of a new resource.
+- `name` - Name of the storage credential, which must be unique within the [databricks_metastore](metastore.md). Change forces creation of a new resource.
 - `metastore_id` - (Required for account-level) Unique identifier of the parent Metastore. If set for workspace-level, it must match the ID of the metastore assigned to the worspace. When changing the metastore assigned to a workspace, this field becomes required.
 - `owner` - (Optional) Username/groupname/sp application_id of the storage credential owner.
 - `read_only` - (Optional) Indicates whether the storage credential is only usable for read operations.

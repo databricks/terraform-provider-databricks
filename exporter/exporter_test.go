@@ -37,15 +37,16 @@ import (
 	sdk_vs "github.com/databricks/databricks-sdk-go/service/vectorsearch"
 	sdk_workspace "github.com/databricks/databricks-sdk-go/service/workspace"
 
-	"github.com/databricks/terraform-provider-databricks/aws"
 	"github.com/databricks/terraform-provider-databricks/clusters"
 	"github.com/databricks/terraform-provider-databricks/commands"
 	"github.com/databricks/terraform-provider-databricks/common"
 	"github.com/databricks/terraform-provider-databricks/internal/service/workspace_tf"
+	"github.com/databricks/terraform-provider-databricks/products/instance_profile"
+	"github.com/databricks/terraform-provider-databricks/products/repo"
+	"github.com/databricks/terraform-provider-databricks/products/sql_alert"
+	tf_sql "github.com/databricks/terraform-provider-databricks/products/sql_global_config"
 	"github.com/databricks/terraform-provider-databricks/qa"
-	"github.com/databricks/terraform-provider-databricks/repos"
 	"github.com/databricks/terraform-provider-databricks/scim"
-	tf_sql "github.com/databricks/terraform-provider-databricks/sql"
 	tf_workspace "github.com/databricks/terraform-provider-databricks/workspace"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -175,8 +176,8 @@ func TestImportingMounts(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -350,7 +351,7 @@ var emptyRepos = qa.HTTPFixture{
 	Method:       "GET",
 	ReuseRequest: true,
 	Resource:     "/api/2.0/repos?path_prefix=%2FWorkspace",
-	Response:     repos.ReposListResponse{},
+	Response:     repo.ReposListResponse{},
 }
 
 var emptyVectorSearch = qa.HTTPFixture{
@@ -524,7 +525,7 @@ var emptySqlQueries = qa.HTTPFixture{
 var emptySqlAlerts = qa.HTTPFixture{
 	Method:       "GET",
 	Resource:     "/api/2.0/sql/alerts?page_size=100",
-	Response:     []tf_sql.AlertEntity{},
+	Response:     []sql_alert.AlertEntity{},
 	ReuseRequest: true,
 }
 
@@ -1392,8 +1393,8 @@ func TestImportingJobs_JobList(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -1629,8 +1630,8 @@ func TestImportingJobs_JobListMultiTask(t *testing.T) {
 				Method:       "GET",
 				ReuseRequest: true,
 				Resource:     "/api/2.0/instance-profiles/list",
-				Response: aws.InstanceProfileList{
-					InstanceProfiles: []aws.InstanceProfileInfo{
+				Response: instance_profile.InstanceProfileList{
+					InstanceProfiles: []instance_profile.InstanceProfileInfo{
 						{
 							InstanceProfileArn: "arn:aws:iam::12345:instance-profile/shard-s3-access",
 						},
@@ -1709,11 +1710,22 @@ func TestImportingJobs_JobListMultiTask(t *testing.T) {
 }
 
 func TestImportingWithError(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	err := Run("-directory", "/bin/sh", "-services", "groups,users", "-skip-interactive")
 	assert.EqualError(t, err, "the path /bin/sh is not a directory")
 
 	err = Run("-directory", "/bin/abcd", "-services", "groups,users", "-prefix", "abc", "-skip-interactive")
 	assert.EqualError(t, err, "can't create directory /bin/abcd")
+}
+
+func TestImportingWithDirectoryUnderRegularFile(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	file := t.TempDir() + "/file"
+	assert.NoError(t, os.WriteFile(file, nil, 0644))
+	// os.Stat fails with ENOTDIR here, not ENOENT.
+	dir := file + "/out"
+	err := Run("-directory", dir, "-services", "groups,users", "-skip-interactive")
+	assert.ErrorContains(t, err, "can't access directory "+dir)
 }
 
 func TestImportingSecrets(t *testing.T) {
@@ -1921,7 +1933,7 @@ func TestImportingUser(t *testing.T) {
 }
 
 func TestImportingRepos(t *testing.T) {
-	resp := repos.ReposInformation{
+	resp := repo.ReposInformation{
 		ID:           121232342,
 		Url:          "https://github.com/user/test.git",
 		Provider:     "gitHub",
@@ -1941,8 +1953,8 @@ func TestImportingRepos(t *testing.T) {
 			{
 				Method:   "GET",
 				Resource: "/api/2.0/repos?path_prefix=%2FWorkspace",
-				Response: repos.ReposListResponse{
-					Repos: []repos.ReposInformation{
+				Response: repo.ReposListResponse{
+					Repos: []repo.ReposInformation{
 						resp,
 					},
 				},
@@ -2274,7 +2286,7 @@ func TestImportingDLTPipelines(t *testing.T) {
 			{
 				Method:   "GET",
 				Resource: "/api/2.0/repos/123",
-				Response: repos.ReposInformation{
+				Response: repo.ReposInformation{
 					ID:           123,
 					Url:          "https://github.com/user/test.git",
 					Provider:     "gitHub",
@@ -2565,6 +2577,65 @@ func TestImportingGlobalSqlConfig(t *testing.T) {
 
 			err := ic.Run()
 			assert.NoError(t, err)
+		})
+}
+
+func TestImportingGlobalSqlConfigWithUcSecrets(t *testing.T) {
+	qa.HTTPFixturesApply(t,
+		[]qa.HTTPFixture{
+			meAdminFixture,
+			noCurrentMetastoreAttached,
+			allKnownWorkspaceConfsNoData,
+			emptyGlobalInitScripts,
+			{
+				Method:   "GET",
+				Resource: "/api/2.0/sql/warehouses?",
+				Response: sdk_sql.ListWarehousesResponse{},
+			},
+			emptyWarehouseDefaultOverrides,
+			{
+				Method:       "GET",
+				Resource:     "/api/2.0/sql/config/warehouses",
+				ReuseRequest: true,
+				Response: sdk_sql.GetWorkspaceWarehouseConfigResponse{
+					DataAccessConfig: []sdk_sql.EndpointConfPair{
+						{Key: "spark.hadoop.fs.azure.account.key", Value: "{{secrets/main.default.storage_key}}"},
+						{Key: "spark.sql.ansi.enabled", Value: "true"},
+					},
+				},
+			},
+			{
+				Method:       "GET",
+				Resource:     "/api/2.1/unity-catalog/secrets/main.default.storage_key?",
+				ReuseRequest: true,
+				Response: sdk_uc.Secret{FullName: "main.default.storage_key", CatalogName: "main",
+					SchemaName: "default", Name: "storage_key"},
+			},
+		},
+		func(ctx context.Context, client *common.DatabricksClient) {
+			tmpDir := fmt.Sprintf("/tmp/tf-%s", qa.RandomName())
+			defer os.RemoveAll(tmpDir)
+
+			ic := newImportContext(client)
+			ic.noFormat = true
+			ic.Directory = tmpDir
+			ic.enableListing("wsconf")
+			ic.enableServices("wsconf,uc-secrets")
+
+			err := ic.Run()
+			assert.NoError(t, err)
+
+			content, err := os.ReadFile(tmpDir + "/wsconf.tf")
+			assert.NoError(t, err)
+			contentStr := normalizeWhitespace(string(content))
+			assert.Contains(t, contentStr,
+				`"spark.hadoop.fs.azure.account.key" = "{{secrets/${databricks_secret_uc.main_default_storage_key.full_name}}}"`)
+			assert.Contains(t, contentStr, `"spark.sql.ansi.enabled" = "true"`)
+
+			content, err = os.ReadFile(tmpDir + "/uc-secrets.tf")
+			assert.NoError(t, err)
+			assert.Contains(t, normalizeWhitespace(string(content)),
+				`resource "databricks_secret_uc" "main_default_storage_key"`)
 		})
 }
 
@@ -3104,6 +3175,76 @@ resource "databricks_pipeline" "def" {
 			contentStr = string(content)
 			assert.True(t, strings.Contains(contentStr, `variable "var1"`))
 			assert.True(t, strings.Contains(contentStr, `variable "job_spec_webhook_def"`))
+		})
+}
+
+func TestImportingJobsDbtCloudTaskOmittedWhenPlatformPresent(t *testing.T) {
+	qa.HTTPFixturesApply(t,
+		[]qa.HTTPFixture{
+			meAdminFixture,
+			noCurrentMetastoreAttached,
+			emptyRepos,
+			{
+				Method:   "GET",
+				Resource: "/api/2.2/jobs/list?limit=100",
+				Response: sdk_jobs.ListJobsResponse{
+					Jobs: []sdk_jobs.BaseJob{
+						{
+							JobId: 17,
+							Settings: &sdk_jobs.JobSettings{
+								Name: "dbtmigration",
+							},
+						},
+					},
+				},
+			},
+			{
+				Method:   "GET",
+				Resource: "/api/2.2/jobs/get?job_id=17",
+				Response: sdk_jobs.Job{
+					JobId: 17,
+					Settings: &sdk_jobs.JobSettings{
+						Name:   "dbtmigration",
+						Format: "MULTI_TASK",
+						Tasks: []sdk_jobs.Task{
+							{
+								TaskKey: "dbt",
+								// The Jobs API returns both the deprecated dbt_cloud_task and its
+								// replacement dbt_platform_task on migrated tasks.
+								DbtPlatformTask: &sdk_jobs.DbtPlatformTask{
+									ConnectionResourceName: "my_conn",
+									DbtPlatformJobId:       "123",
+								},
+								DbtCloudTask: &sdk_jobs.DbtCloudTask{
+									ConnectionResourceName: "my_conn",
+									DbtCloudJobId:          456,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		func(ctx context.Context, client *common.DatabricksClient) {
+			tmpDir := fmt.Sprintf("/tmp/tf-%s", qa.RandomName())
+			defer os.RemoveAll(tmpDir)
+
+			ic := newImportContext(client)
+			ic.enableServices("jobs")
+			ic.enableListing("jobs")
+			ic.noFormat = true
+			ic.Directory = tmpDir
+
+			err := ic.Run()
+			assert.NoError(t, err)
+
+			content, err := os.ReadFile(tmpDir + "/jobs.tf")
+			assert.NoError(t, err)
+			contentStr := string(content)
+			assert.True(t, strings.Contains(contentStr, `resource "databricks_job" "dbtmigration_17"`))
+			// only the replacement task must be generated, not the deprecated one
+			assert.True(t, strings.Contains(contentStr, "dbt_platform_task {"))
+			assert.False(t, strings.Contains(contentStr, "dbt_cloud_task {"))
 		})
 }
 

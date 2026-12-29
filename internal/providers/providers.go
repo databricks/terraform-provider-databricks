@@ -5,7 +5,6 @@ package providers
 
 import (
 	"context"
-	"log"
 
 	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw"
 	"github.com/databricks/terraform-provider-databricks/internal/providers/sdkv2"
@@ -86,7 +85,7 @@ func GetProviderServer(ctx context.Context, options ...ServerOption) (tfprotov6.
 		sdkPluginProvider.GRPCProvider,
 	)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	providers := []func() tfprotov6.ProviderServer{
 		func() tfprotov6.ProviderServer {

@@ -1,0 +1,270 @@
+# Microsoft Teams destination with app authentication (app_id, auth_secret,
+# channel_url, tenant_id). GET returns a *_set flag for each of them. The flags
+# are output-only, so the plan after apply must be empty, also after a rename.
+# API responses recorded from Databricks; workspace hostname anonymized.
+# IDs, URLs and secret literals in the configuration are fake test inputs.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name = "tf-replay Microsoft Teams app auth"
+        config {
+          microsoft_teams {
+            url         = "https://outlook.office.com/webhook/fake-replay"
+            app_id      = "00000000-0000-4000-8000-0000000000aa"
+            auth_secret = "fake-teams-secret"
+            channel_url = "https://teams.microsoft.com/l/channel/19%3afake%40thread.tacv2/General?groupId=11111111-2222-4333-8444-555555555555&tenantId=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+            tenant_id   = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/notification-destinations
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id: 00000000-0000-4000-8000-0000000000aa
+                  auth_secret: fake-teams-secret
+                  channel_url: https://teams.microsoft.com/l/channel/19%3afake%40thread.tacv2/General?groupId=11111111-2222-4333-8444-555555555555&tenantId=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+                  tenant_id: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+                  url: https://outlook.office.com/webhook/fake-replay
+              display_name: tf-replay Microsoft Teams app auth
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["destination_type"]
+              equals: "MICROSOFT_TEAMS"
+            - path: ["config", 0, "microsoft_teams", 0, "app_id_set"]
+              equals: true
+            - path: ["config", 0, "microsoft_teams", 0, "auth_secret_set"]
+              equals: true
+            - path: ["config", 0, "microsoft_teams", 0, "channel_url_set"]
+              equals: true
+            - path: ["config", 0, "microsoft_teams", 0, "tenant_id_set"]
+              equals: true
+  - name: "rename"
+    config: |
+      resource "databricks_notification_destination" "this" {
+        display_name = "tf-replay Microsoft Teams app auth renamed"
+        config {
+          microsoft_teams {
+            url         = "https://outlook.office.com/webhook/fake-replay"
+            app_id      = "00000000-0000-4000-8000-0000000000aa"
+            auth_secret = "fake-teams-secret"
+            channel_url = "https://teams.microsoft.com/l/channel/19%3afake%40thread.tacv2/General?groupId=11111111-2222-4333-8444-555555555555&tenantId=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+            tenant_id   = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+          }
+        }
+      }
+    plan:
+      changes:
+        databricks_notification_destination.this:
+          actions: [update]
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+      - request:
+          method: PATCH
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id: 00000000-0000-4000-8000-0000000000aa
+                  app_id_set: true
+                  auth_secret: fake-teams-secret
+                  auth_secret_set: true
+                  channel_url: https://teams.microsoft.com/l/channel/19%3afake%40thread.tacv2/General?groupId=11111111-2222-4333-8444-555555555555&tenantId=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+                  channel_url_set: true
+                  tenant_id: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+                  tenant_id_set: true
+                  url: https://outlook.office.com/webhook/fake-replay
+                  url_set: true
+              display_name: tf-replay Microsoft Teams app auth renamed
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth renamed
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth renamed
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+      - request:
+          method: GET
+          path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              config:
+                microsoft_teams:
+                  app_id_set: true
+                  auth_secret_set: true
+                  channel_url_set: true
+                  tenant_id_set: true
+                  url_set: true
+              destination_type: MICROSOFT_TEAMS
+              display_name: tf-replay Microsoft Teams app auth renamed
+              id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+    state:
+      resources:
+        databricks_notification_destination.this:
+          attributes:
+            - path: ["display_name"]
+              equals: "tf-replay Microsoft Teams app auth renamed"
+            - path: ["config", 0, "microsoft_teams", 0, "auth_secret_set"]
+              equals: true
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            config:
+              microsoft_teams:
+                app_id_set: true
+                auth_secret_set: true
+                channel_url_set: true
+                tenant_id_set: true
+                url_set: true
+            destination_type: MICROSOFT_TEAMS
+            display_name: tf-replay Microsoft Teams app auth renamed
+            id: a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+    - request:
+        method: DELETE
+        path: /api/2.0/notification-destinations/a211f209-b406-4a4b-92d5-e34fd2d7f7b6
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

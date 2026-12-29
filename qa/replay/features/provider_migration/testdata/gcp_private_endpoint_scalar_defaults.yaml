@@ -1,0 +1,775 @@
+# Recorded from a live GCP account. Covers how Plugin Framework stores the
+# unused GCP Google APIs selectors (all_vpc_sc_services, service_attachment),
+# which the API omits: omitted selectors stay null, explicit false/"" are kept,
+# and switching between the two plans an in-place update that sends no API
+# request. Target updates are covered by unit tests.
+version: 1
+host_metadata:
+  cloud_provider: gcp
+  host_type: account
+  oidc_endpoint: https://example.databricks.com/oidc/accounts/{account_id}
+steps:
+  - name: create_with_omitted_selectors
+    provider_implementations: &framework
+      databricks_mws_ncc_private_endpoint_rule: plugin_framework
+    config: &omitted_selectors |
+      provider "databricks" {
+        account_id = "replay-account"
+      }
+
+      resource "databricks_mws_network_connectivity_config" "this" {
+        name   = "tf-replay-gcp-scalar-defaults"
+        region = "us-central1"
+      }
+
+      resource "databricks_mws_ncc_private_endpoint_rule" "this" {
+        network_connectivity_config_id = databricks_mws_network_connectivity_config.this.network_connectivity_config_id
+        gcp_endpoint {
+          google_api_endpoints {
+            endpoints = ["storage.googleapis.com"]
+          }
+        }
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              name: tf-replay-gcp-scalar-defaults
+              region: us-central1
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: POST
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: CREATING
+              creation_time: 1796420108271
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: ""
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420108271
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: CREATING
+              creation_time: 1796420108271
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: ""
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420108271
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: CREATING
+              creation_time: 1796420108271
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: ""
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420108271
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: CREATING
+              creation_time: 1796420108271
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: ""
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420108271
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    state: &null_selectors
+      resources:
+        databricks_mws_ncc_private_endpoint_rule.this:
+          attributes:
+            - path: [connection_state]
+              equals: ESTABLISHED
+            - path: [gcp_endpoint, 0, all_vpc_sc_services]
+              equals: null
+            - path: [gcp_endpoint, 0, service_attachment]
+              equals: null
+            - path: [gcp_endpoint, 0, psc_endpoint_uri]
+              equals: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+  - name: refresh_with_omitted_selectors
+    provider_implementations: *framework
+    config: *omitted_selectors
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    plan: &no_change
+      changes:
+        databricks_mws_ncc_private_endpoint_rule.this:
+          actions: [no-op]
+    state: *null_selectors
+  - name: set_explicit_selectors
+    provider_implementations: *framework
+    config: &explicit_selectors |
+      provider "databricks" {
+        account_id = "replay-account"
+      }
+
+      resource "databricks_mws_network_connectivity_config" "this" {
+        name   = "tf-replay-gcp-scalar-defaults"
+        region = "us-central1"
+      }
+
+      resource "databricks_mws_ncc_private_endpoint_rule" "this" {
+        network_connectivity_config_id = databricks_mws_network_connectivity_config.this.network_connectivity_config_id
+        gcp_endpoint {
+          all_vpc_sc_services = false
+          service_attachment  = ""
+          google_api_endpoints {
+            endpoints = ["storage.googleapis.com"]
+          }
+        }
+      }
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    plan: &in_place
+      changes:
+        databricks_mws_ncc_private_endpoint_rule.this:
+          actions: [update]
+    state: &explicit_state
+      resources:
+        databricks_mws_ncc_private_endpoint_rule.this:
+          attributes:
+            - path: [connection_state]
+              equals: ESTABLISHED
+            - path: [gcp_endpoint, 0, all_vpc_sc_services]
+              equals: false
+            - path: [gcp_endpoint, 0, service_attachment]
+              equals: ""
+            - path: [gcp_endpoint, 0, psc_endpoint_uri]
+              equals: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+  - name: refresh_with_explicit_selectors
+    provider_implementations: *framework
+    config: *explicit_selectors
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    plan: *no_change
+    state: *explicit_state
+  - name: remove_explicit_selectors
+    provider_implementations: *framework
+    config: *omitted_selectors
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    plan: *in_place
+    state: *null_selectors
+  - name: refresh_after_removing_explicit_selectors
+    provider_implementations: *framework
+    config: *omitted_selectors
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              creation_time: 1796420107361
+              name: tf-replay-gcp-scalar-defaults
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              region: us-central1
+              updated_time: 1796420107361
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              account_id: replay-account
+              connection_state: ESTABLISHED
+              creation_time: 1796420158022
+              enabled: false
+              endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+              gcp_endpoint:
+                google_api_endpoints:
+                  endpoints:
+                    - storage.googleapis.com
+                psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+              network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+              rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+              updated_time: 1796420177919
+    plan: *no_change
+    state: *null_selectors
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json:
+            account_id: replay-account
+            creation_time: 1796420107361
+            name: tf-replay-gcp-scalar-defaults
+            network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+            region: us-central1
+            updated_time: 1796420107361
+    - request:
+        method: GET
+        path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json:
+            account_id: replay-account
+            connection_state: ESTABLISHED
+            creation_time: 1796420158022
+            enabled: false
+            endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+            gcp_endpoint:
+              google_api_endpoints:
+                endpoints:
+                  - storage.googleapis.com
+              psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+            network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+            rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+            updated_time: 1796420177919
+    - request:
+        method: DELETE
+        path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7/private-endpoint-rules/705dadf6-40c9-4f96-b0c7-21d223219e97
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json:
+            account_id: replay-account
+            connection_state: ESTABLISHED
+            creation_time: 1796420158022
+            deactivated: true
+            deactivated_at: 1796420202280
+            enabled: false
+            endpoint_name: databricks-5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7-pe-cbdd0d7d
+            gcp_endpoint:
+              google_api_endpoints:
+                endpoints:
+                  - storage.googleapis.com
+              psc_endpoint_uri: https://www.googleapis.com/compute/v1/projects/example-gcp-project/global/forwardingRules/1234567890123456789
+            network_connectivity_config_id: 5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+            rule_id: 705dadf6-40c9-4f96-b0c7-21d223219e97
+            updated_time: 1796420177919
+    - request:
+        method: DELETE
+        path: /api/2.0/accounts/replay-account/network-connectivity-configs/5b95fe9e-bcc0-4a69-9c39-f3361a0ab0f7
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json; charset=utf-8
+        body:
+          json: {}

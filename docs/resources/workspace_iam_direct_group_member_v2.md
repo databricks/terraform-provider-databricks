@@ -2,7 +2,7 @@
 subcategory: "Identity and Access Management"
 ---
 # databricks_workspace_iam_direct_group_member_v2 Resource
-[![Public Beta](https://img.shields.io/badge/Release_Stage-Public_Beta-orange)](https://docs.databricks.com/aws/en/release-notes/release-types)
+[![GA](https://img.shields.io/badge/Release_Stage-GA-green)](https://docs.databricks.com/aws/en/release-notes/release-types)
 
 [API Documentation](https://docs.databricks.com/api/workspace/iamv2)
 
@@ -19,7 +19,7 @@ the resource.
 
 ```hcl
 resource "databricks_workspace_iam_direct_group_member_v2" "this" {
-  group_id     = 123456789
+  parent       = "groups/123456789"
   principal_id = 987654321
 }
 ```
@@ -27,7 +27,10 @@ resource "databricks_workspace_iam_direct_group_member_v2" "this" {
 
 ## Arguments
 The following arguments are supported:
-* `principal_id` (integer, required) - Internal ID of the principal in Databricks
+* `parent` (string, required) - The resource name of the group, in one of these formats:
+  - Account APIs: `accounts/{account_id}/groups/{group_id}`
+  - Workspace APIs: `groups/{group_id}`
+* `principal_id` (integer, required) - The Databricks ID of the member
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -35,22 +38,44 @@ The following arguments are supported:
 
 ## Attributes
 In addition to the above arguments, the following attributes are exported:
-* `display_name` (string) - Display name of the principal
-* `external_id` (string) - The external ID of the principal in Databricks
-* `group_id` (integer) - The internal ID of the group this member belongs to
-* `membership_source` (string) - The source of group membership (internal or from identity provider). Possible values are: `IDENTITY_PROVIDER`, `INTERNAL`
-* `principal_type` (string) - The type of the principal (user/service principal/group). Possible values are: `GROUP`, `SERVICE_PRINCIPAL`, `USER`
+* `display_name` (string) - The member's display name
+* `external_id` (string) - The ID of the member in your identity provider (IdP)
+* `group_id` (integer) - The Databricks ID of the group
+* `membership_source` (string) - Where the membership comes from: added in Databricks (in the UI, through the API, or through
+  SCIM provisioning), or synced from your IdP by automatic identity management. Possible values are: `IDENTITY_PROVIDER`, `INTERNAL`
+* `name` (string) - The resource name of the membership, in one of these formats:
+  - Account APIs: `accounts/{account_id}/groups/{group_id}/direct-members/{principal_id}`
+  - Workspace APIs: `groups/{group_id}/direct-members/{principal_id}`
+* `principal_type` (string) - Whether the member is a user, service principal, or group. Possible values are: `GROUP`, `SERVICE_PRINCIPAL`, `USER`
 
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl
 import {
-  id = "group_id,principal_id"
+  id = "name"
   to = databricks_workspace_iam_direct_group_member_v2.this
 }
 ```
 
 If you are using an older version of Terraform, import the resource using the `terraform import` command as follows:
 ```sh
-terraform import databricks_workspace_iam_direct_group_member_v2.this "group_id,principal_id"
+terraform import databricks_workspace_iam_direct_group_member_v2.this "name"
+```
+
+When using an account-level provider, Terraform does not pass `provider_config` to the provider during import, so pass the workspace ID in the resource identity instead of `id`. This requires Terraform 1.12 or later, and does not work with the `terraform import` command. Set the same workspace ID in the resource's `provider_config`. If the two differ, Terraform plans to replace the imported resource:
+```hcl
+import {
+  to = databricks_workspace_iam_direct_group_member_v2.this
+  identity = {
+    id           = "name"
+    workspace_id = "<workspace-id>"
+  }
+}
+
+resource "databricks_workspace_iam_direct_group_member_v2" "this" {
+  # ...
+  provider_config = {
+    workspace_id = "<workspace-id>"
+  }
+}
 ```

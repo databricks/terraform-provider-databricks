@@ -30,7 +30,9 @@ output "cdf_table_states" {
 The following arguments are supported:
 * `parent` (string, required) - The parent CdfConfig to list CdfStatuses for.
   Format: projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}
-* `page_size` (integer, optional) - Maximum number of CdfStatuses to return
+* `page_size` (integer, optional) - Maximum number of CdfStatuses to return. Defaults to 100 when unset or zero,
+  and larger values are capped at the server's maximum page size. Negative
+  values are rejected
 * `provider_config` (ProviderConfig, optional) - Configure the provider for management through account provider.
 
 ### ProviderConfig
@@ -40,8 +42,10 @@ The following arguments are supported:
 ## Attributes
 This data source exports a single attribute, `cdf_statuses`. It is a list of resources, each with the following attributes:
 * `committed_lsn` (string) - The high-watermark Log Sequence Number (LSN) committed to Delta Lake
-* `create_time` (string) - When replication for this table was first established
-* `last_sync_time` (string) - The last time changes for this table were written to Delta Lake
+* `create_time` (string) - When replication for this table was first established. Omitted when no
+  Unity Catalog mapping is available to the caller
+* `last_sync_time` (string) - The last time changes for this table were written to Delta Lake. Omitted
+  until the table has a recorded write
 * `name` (string) - Output only. The full resource name of the CdfStatus.
   Format: projects/{project}/branches/{branch}/databases/{database}/cdf-configs/{cdf_config}/cdf-statuses/{cdf_status}
   The {cdf_status} segment is the Postgres table name
@@ -49,4 +53,5 @@ This data source exports a single attribute, `cdf_statuses`. It is a list of res
 * `state` (string) - The current replication state of this table. Possible values are: `CDF_STATE_SKIPPED`, `CDF_STATE_SNAPSHOTTING`, `CDF_STATE_STREAMING`, `CDF_STATE_TERMINATED`
 * `status_detail` (string) - Human-readable detail for the current state (e.g. the skip/error reason).
   Empty for healthy states
-* `uc_table` (string) - The Unity Catalog table receiving replicated data
+* `uc_table` (string) - The Unity Catalog table receiving replicated data. Omitted when no Unity
+  Catalog mapping is available to the caller

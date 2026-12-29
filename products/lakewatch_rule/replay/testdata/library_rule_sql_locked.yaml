@@ -1,0 +1,129 @@
+# API responses are inferred from the API model and the server code, not recorded.
+# The server rejects a SQL change on a rule with a content_resource_id. Removing
+# content_resource_id replaces the rule with an editable one.
+version: 1
+host_metadata:
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "create"
+    config: |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name        = "security"
+        schema_name         = "detections"
+        rule_name           = "library_rule"
+        content_resource_id = "22222222-2222-4222-8222-222222222222"
+        severity            = "High"
+        fidelity            = "FIDELITY_HIGH"
+        batch    = { warehouse_id = "wh-1", sql = { query = "SELECT * FROM security.bronze.logins WHERE outcome = 'failure'" } }
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    calls:
+      - request:
+          method: "POST"
+          path: "/api/2.0/lakewatch/rules"
+          body:
+            json: &rule_fields
+              catalog_name: "security"
+              schema_name: "detections"
+              rule_name: "library_rule"
+              content_resource_id: "22222222-2222-4222-8222-222222222222"
+              severity: "High"
+              fidelity: "FIDELITY_HIGH"
+              batch:
+                warehouse_id: "wh-1"
+                sql:
+                  query: "SELECT * FROM security.bronze.logins WHERE outcome = 'failure'"
+              schedule:
+                at_least_every: "1h"
+              output:
+                summary: "Failed login"
+        response: &rule_created
+          status: 200
+          body:
+            json:
+              <<: *rule_fields
+              name: "rules/33333333-3333-4333-8333-333333333333"
+              rule_id: "33333333-3333-4333-8333-333333333333"
+              version: 1
+              etag: "etag-1"
+      - &get_created
+        request:
+          method: "GET"
+          path: "/api/2.0/lakewatch/rules/33333333-3333-4333-8333-333333333333"
+          body: null
+        response: *rule_created
+  - name: "change_sql_is_rejected"
+    config: |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name        = "security"
+        schema_name         = "detections"
+        rule_name           = "library_rule"
+        content_resource_id = "22222222-2222-4222-8222-222222222222"
+        severity            = "High"
+        fidelity            = "FIDELITY_HIGH"
+        batch    = { warehouse_id = "wh-1", sql = { query = "SELECT * FROM security.bronze.logins WHERE outcome = 'denied'" } }
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    expect_error: 'the SQL of a rule installed from the Content Library cannot\s+change; clone the rule to edit its SQL'
+    calls:
+      - *get_created
+      - request:
+          method: "PATCH"
+          path: "/api/2.0/lakewatch/rules/33333333-3333-4333-8333-333333333333"
+          query:
+            update_mask: ["annotations,batch,category,deduplication,deduplication_time_window,description,fidelity,mitre,objective,output,references,rule_name,run_as_principal,runbook,schedule,severity,streaming,suppress_until_time,timerange"]
+          body:
+            json:
+              <<: *rule_fields
+              name: "rules/33333333-3333-4333-8333-333333333333"
+              batch:
+                warehouse_id: "wh-1"
+                sql:
+                  query: "SELECT * FROM security.bronze.logins WHERE outcome = 'denied'"
+        response:
+          status: 400
+          body:
+            json:
+              error_code: "INVALID_PARAMETER_VALUE"
+              message: "rule.source: the SQL of a rule installed from the Content Library cannot change; clone the rule to edit its SQL"
+  - name: "remove_content_resource_id_plans_replacement"
+    plan_only: true
+    config: |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name = "security"
+        schema_name  = "detections"
+        rule_name    = "library_rule"
+        severity     = "High"
+        fidelity     = "FIDELITY_HIGH"
+        batch    = { warehouse_id = "wh-1", sql = { query = "SELECT * FROM security.bronze.logins WHERE outcome = 'denied'" } }
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    calls:
+      - *get_created
+    plan:
+      expect: non_empty
+      changes:
+        databricks_lakewatch_rule.this:
+          actions: [delete, create]
+          before:
+            - path: ["content_resource_id"]
+              equals: "22222222-2222-4222-8222-222222222222"
+          after:
+            - path: ["content_resource_id"]
+              equals: null
+destroy:
+  calls:
+    - *get_created
+    - request:
+        method: "DELETE"
+        path: "/api/2.0/lakewatch/rules/33333333-3333-4333-8333-333333333333"
+        body: null
+      response:
+        status: 200
+        body:
+          json: {}

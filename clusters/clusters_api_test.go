@@ -499,13 +499,6 @@ func TestEditCluster_Terminating(t *testing.T) {
 				ClusterName: "Morty",
 			},
 		},
-		{
-			Method:   "GET",
-			Resource: "/api/2.0/clusters/get?cluster_id=abc",
-			Response: ClusterInfo{
-				State: ClusterStateRunning,
-			},
-		},
 	})
 	defer server.Close()
 	require.NoError(t, err)
@@ -1230,14 +1223,33 @@ func TestFailureOfPermanentDeleteOnCreateFailure(t *testing.T) {
 }
 
 func TestWrapMissingClusterError(t *testing.T) {
-	assert.EqualError(t, wrapMissingClusterError(fmt.Errorf("x"), "abc"), "x")
-	assert.EqualError(t, wrapMissingClusterError(&apierr.APIError{
+	assert.EqualError(t, WrapMissingClusterError(fmt.Errorf("x"), "abc"), "x")
+	assert.EqualError(t, WrapMissingClusterError(&apierr.APIError{
 		Message: "Cluster abc does not exist",
 	}, "abc"), databricks.ErrResourceDoesNotExist.Error())
 }
 
+func TestIsPinnedClusterError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{name: "nil", err: nil, want: false},
+		{name: "pinned", err: &apierr.APIError{Message: "unpin the cluster first"}, want: true},
+		{name: "pinned with prefix", err: &apierr.APIError{Message: "You should unpin the cluster first"}, want: true},
+		{name: "pinned and wrapped", err: fmt.Errorf("delete cluster abc: %w", &apierr.APIError{Message: "unpin the cluster first"}), want: true},
+		{name: "other error", err: &apierr.APIError{Message: "Cluster abc does not exist"}, want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, IsPinnedClusterError(tc.err), "isPinnedClusterError(%v)", tc.err)
+		})
+	}
+}
+
 func TestExpiredClusterAssumedAsRemoved(t *testing.T) {
-	err := wrapMissingClusterError(&apierr.APIError{
+	err := WrapMissingClusterError(&apierr.APIError{
 		ErrorCode: "INVALID_STATE",
 		Message:   "Cannot access cluster X that was terminated or unpinned more than Y days ago.",
 	}, "X")

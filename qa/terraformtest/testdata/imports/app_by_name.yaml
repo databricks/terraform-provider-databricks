@@ -1,0 +1,71 @@
+# Placeholder API responses; not recorded.
+version: 1
+host_metadata:
+  workspace_id: '12345'
+steps:
+  - name: import_by_name
+    config: |
+      resource "databricks_app" "this" {
+        name = "replay-import-app"
+        description = "Import example"
+      }
+    import:
+      resource: databricks_app.this
+      persist: true
+      id: replay-import-app
+    calls:
+      - &id001
+        request:
+          method: GET
+          path: /api/2.0/apps/replay-import-app
+          body: null
+        response: &id002
+          status: 200
+          body:
+            json:
+              name: replay-import-app
+              description: Import example
+              compute_status:
+                state: STOPPED
+              create_time: '2026-01-01T00:00:00Z'
+              update_time: '2026-01-01T00:00:00Z'
+  - name: check_imported_app
+    config: |
+      resource "databricks_app" "this" {
+        name = "replay-import-app"
+        description = "Import example"
+      }
+    plan_only: true
+    plan:
+      expect: empty
+    calls:
+      - *id001
+    state:
+      resources:
+        databricks_app.this:
+          attributes:
+            - path:
+                - name
+              equals: replay-import-app
+            - path:
+                - description
+              equals: Import example
+destroy:
+  calls:
+    - *id001
+    - request:
+        method: DELETE
+        path: /api/2.0/apps/replay-import-app
+        body: null
+      response: *id002
+    # The provider waits for the deleted app to be gone. Written by hand to match the 404 recorded in TestAccAppResource_DestroyWithSpace.
+    - request:
+        method: GET
+        path: /api/2.0/apps/replay-import-app
+        body: null
+      response:
+        status: 404
+        body:
+          json:
+            error_code: NOT_FOUND
+            message: App with name replay-import-app does not exist or is deleted.

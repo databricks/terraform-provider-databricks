@@ -26,15 +26,416 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
+// A request to update operations in a single version atomically.
+type BatchUpdateOperationsRequest_SdkV2 struct {
+	// The parent version. Format:
+	// deployments/{deployment_id}/versions/{version_id}
+	Parent types.String `tfsdk:"-"`
+	// Provide between 1 and 20 updates. Operations must be distinct and belong
+	// to parent. Clients should keep the total serialized request size below 1
+	// MiB.
+	Requests types.List `tfsdk:"requests"`
+}
+
+func (to *BatchUpdateOperationsRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from BatchUpdateOperationsRequest_SdkV2) {
+	if !from.Requests.IsNull() && !from.Requests.IsUnknown() {
+		if toRequests, ok := to.GetRequests(ctx); ok {
+			if fromRequests, ok := from.GetRequests(ctx); ok {
+				// Recursively sync the fields of each Requests element by position.
+				for i := range toRequests {
+					if i < len(fromRequests) {
+						toRequests[i].SyncFieldsDuringCreateOrUpdate(ctx, fromRequests[i])
+					}
+				}
+				to.SetRequests(ctx, toRequests)
+			}
+		}
+	}
+}
+
+func (to *BatchUpdateOperationsRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from BatchUpdateOperationsRequest_SdkV2) {
+	if !from.Requests.IsNull() && !from.Requests.IsUnknown() {
+		if toRequests, ok := to.GetRequests(ctx); ok {
+			if fromRequests, ok := from.GetRequests(ctx); ok {
+				for i := range toRequests {
+					if i < len(fromRequests) {
+						toRequests[i].SyncFieldsDuringRead(ctx, fromRequests[i])
+					}
+				}
+				to.SetRequests(ctx, toRequests)
+			}
+		}
+	}
+}
+
+func (m BatchUpdateOperationsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["requests"] = attrs["requests"].SetRequired()
+	attrs["parent"] = attrs["parent"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in BatchUpdateOperationsRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m BatchUpdateOperationsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"requests": reflect.TypeFor[UpdateOperationRequest_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, BatchUpdateOperationsRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m BatchUpdateOperationsRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"parent":   m.Parent,
+			"requests": m.Requests,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m BatchUpdateOperationsRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"parent": types.StringType,
+			"requests": basetypes.ListType{
+				ElemType: UpdateOperationRequest_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetRequests returns the value of the Requests field in BatchUpdateOperationsRequest_SdkV2 as
+// a slice of UpdateOperationRequest_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *BatchUpdateOperationsRequest_SdkV2) GetRequests(ctx context.Context) ([]UpdateOperationRequest_SdkV2, bool) {
+	if m.Requests.IsNull() || m.Requests.IsUnknown() {
+		return nil, false
+	}
+	var v []UpdateOperationRequest_SdkV2
+	d := m.Requests.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetRequests sets the value of the Requests field in BatchUpdateOperationsRequest_SdkV2.
+func (m *BatchUpdateOperationsRequest_SdkV2) SetRequests(ctx context.Context, v []UpdateOperationRequest_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["requests"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Requests = types.ListValueMust(t, vs)
+}
+
+// The response contains updated operations in request order after every update
+// succeeds.
+type BatchUpdateOperationsResponse_SdkV2 struct {
+	// The updated operations in the same order as the requests. Like
+	// UpdateOperation, returned operations omit state; read it from Resources.
+	Operations types.List `tfsdk:"operations"`
+}
+
+func (to *BatchUpdateOperationsResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from BatchUpdateOperationsResponse_SdkV2) {
+	if !from.Operations.IsNull() && !from.Operations.IsUnknown() && to.Operations.IsNull() && len(from.Operations.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Operations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Operations = from.Operations
+	}
+	if !from.Operations.IsNull() && !from.Operations.IsUnknown() {
+		if toOperations, ok := to.GetOperations(ctx); ok {
+			if fromOperations, ok := from.GetOperations(ctx); ok {
+				// Recursively sync the fields of each Operations element by position.
+				for i := range toOperations {
+					if i < len(fromOperations) {
+						toOperations[i].SyncFieldsDuringCreateOrUpdate(ctx, fromOperations[i])
+					}
+				}
+				to.SetOperations(ctx, toOperations)
+			}
+		}
+	}
+}
+
+func (to *BatchUpdateOperationsResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from BatchUpdateOperationsResponse_SdkV2) {
+	if !from.Operations.IsNull() && !from.Operations.IsUnknown() && to.Operations.IsNull() && len(from.Operations.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Operations, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Operations = from.Operations
+	}
+	if !from.Operations.IsNull() && !from.Operations.IsUnknown() {
+		if toOperations, ok := to.GetOperations(ctx); ok {
+			if fromOperations, ok := from.GetOperations(ctx); ok {
+				for i := range toOperations {
+					if i < len(fromOperations) {
+						toOperations[i].SyncFieldsDuringRead(ctx, fromOperations[i])
+					}
+				}
+				to.SetOperations(ctx, toOperations)
+			}
+		}
+	}
+}
+
+func (m BatchUpdateOperationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["operations"] = attrs["operations"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in BatchUpdateOperationsResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m BatchUpdateOperationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"operations": reflect.TypeFor[Operation_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, BatchUpdateOperationsResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m BatchUpdateOperationsResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"operations": m.Operations,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m BatchUpdateOperationsResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"operations": basetypes.ListType{
+				ElemType: Operation_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetOperations returns the value of the Operations field in BatchUpdateOperationsResponse_SdkV2 as
+// a slice of Operation_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *BatchUpdateOperationsResponse_SdkV2) GetOperations(ctx context.Context) ([]Operation_SdkV2, bool) {
+	if m.Operations.IsNull() || m.Operations.IsUnknown() {
+		return nil, false
+	}
+	var v []Operation_SdkV2
+	d := m.Operations.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetOperations sets the value of the Operations field in BatchUpdateOperationsResponse_SdkV2.
+func (m *BatchUpdateOperationsResponse_SdkV2) SetOperations(ctx context.Context, v []Operation_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operations"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Operations = types.ListValueMust(t, vs)
+}
+
+type CheckEnrollmentsRequest_SdkV2 struct {
+	// Names of the features to check, for example `record_history_auto`.
+	// Provide at least 1 and at most 100 names. Duplicates are ignored.
+	Features types.List `tfsdk:"-"`
+}
+
+func (to *CheckEnrollmentsRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CheckEnrollmentsRequest_SdkV2) {
+}
+
+func (to *CheckEnrollmentsRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CheckEnrollmentsRequest_SdkV2) {
+}
+
+func (m CheckEnrollmentsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["features"] = attrs["features"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CheckEnrollmentsRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CheckEnrollmentsRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"features": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CheckEnrollmentsRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CheckEnrollmentsRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"features": m.Features,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CheckEnrollmentsRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"features": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+		},
+	}
+}
+
+// GetFeatures returns the value of the Features field in CheckEnrollmentsRequest_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CheckEnrollmentsRequest_SdkV2) GetFeatures(ctx context.Context) ([]types.String, bool) {
+	if m.Features.IsNull() || m.Features.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.Features.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetFeatures sets the value of the Features field in CheckEnrollmentsRequest_SdkV2.
+func (m *CheckEnrollmentsRequest_SdkV2) SetFeatures(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["features"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Features = types.ListValueMust(t, vs)
+}
+
+// Reports, for each requested feature that the service recognizes, whether the
+// calling workspace is enrolled in it.
+type CheckEnrollmentsResponse_SdkV2 struct {
+	// Whether the workspace is enrolled in each requested feature that the
+	// service recognizes, keyed by feature name. A feature the service does not
+	// recognize is omitted; clients must treat a missing key as not enrolled.
+	Enrollments types.Map `tfsdk:"enrollments"`
+}
+
+func (to *CheckEnrollmentsResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from CheckEnrollmentsResponse_SdkV2) {
+	if !from.Enrollments.IsNull() && !from.Enrollments.IsUnknown() && to.Enrollments.IsNull() && len(from.Enrollments.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Enrollments, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Enrollments = from.Enrollments
+	}
+}
+
+func (to *CheckEnrollmentsResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from CheckEnrollmentsResponse_SdkV2) {
+	if !from.Enrollments.IsNull() && !from.Enrollments.IsUnknown() && to.Enrollments.IsNull() && len(from.Enrollments.Elements()) == 0 {
+		// The default representation of an empty map for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty map for Enrollments, and the deserialized field value is Null,
+		// set the resulting resource state to the empty map to match the planned value.
+		to.Enrollments = from.Enrollments
+	}
+}
+
+func (m CheckEnrollmentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["enrollments"] = attrs["enrollments"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in CheckEnrollmentsResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m CheckEnrollmentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"enrollments": reflect.TypeFor[types.Bool](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, CheckEnrollmentsResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m CheckEnrollmentsResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"enrollments": m.Enrollments,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m CheckEnrollmentsResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"enrollments": basetypes.MapType{
+				ElemType: types.BoolType,
+			},
+		},
+	}
+}
+
+// GetEnrollments returns the value of the Enrollments field in CheckEnrollmentsResponse_SdkV2 as
+// a map of string to types.Bool values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *CheckEnrollmentsResponse_SdkV2) GetEnrollments(ctx context.Context) (map[string]types.Bool, bool) {
+	if m.Enrollments.IsNull() || m.Enrollments.IsUnknown() {
+		return nil, false
+	}
+	var v map[string]types.Bool
+	d := m.Enrollments.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetEnrollments sets the value of the Enrollments field in CheckEnrollmentsResponse_SdkV2.
+func (m *CheckEnrollmentsResponse_SdkV2) SetEnrollments(ctx context.Context, v map[string]types.Bool) {
+	vs := make(map[string]attr.Value, len(v))
+	for k, e := range v {
+		vs[k] = e
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["enrollments"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Enrollments = types.MapValueMust(t, vs)
+}
+
 // A request to complete a Version.
 type CompleteVersionRequest_SdkV2 struct {
-	// The reason for completing the version. Must be a terminal reason:
-	// VERSION_COMPLETE_SUCCESS, VERSION_COMPLETE_FAILURE, or
-	// VERSION_COMPLETE_FORCE_ABORT.
+	// The reason for completing the version. Must be VERSION_COMPLETE_SUCCESS
+	// or VERSION_COMPLETE_FAILURE.
 	CompletionReason types.String `tfsdk:"completion_reason"`
 	// If true, force-completes the version even if the caller is not the
-	// original creator. The completion_reason must be
-	// VERSION_COMPLETE_FORCE_ABORT when force is true.
+	// original creator.
 	Force types.Bool `tfsdk:"force"`
 	// The name of the version to complete. Format:
 	// deployments/{deployment_id}/versions/{version_id}
@@ -137,7 +538,7 @@ func (m CreateDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m CreateDeploymentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deployment": reflect.TypeOf(Deployment_SdkV2{}),
+		"deployment": reflect.TypeFor[Deployment_SdkV2](),
 	}
 }
 
@@ -186,6 +587,7 @@ func (m *CreateDeploymentRequest_SdkV2) GetDeployment(ctx context.Context) (Depl
 func (m *CreateDeploymentRequest_SdkV2) SetDeployment(ctx context.Context, v Deployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
@@ -246,7 +648,7 @@ func (m CreateVersionRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m CreateVersionRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"version": reflect.TypeOf(Version_SdkV2{}),
+		"version": reflect.TypeFor[Version_SdkV2](),
 	}
 }
 
@@ -299,6 +701,7 @@ func (m *CreateVersionRequest_SdkV2) GetVersion(ctx context.Context) (Version_Sd
 func (m *CreateVersionRequest_SdkV2) SetVersion(ctx context.Context, v Version_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["version"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Version = types.ListValueMust(t, vs)
 }
 
@@ -436,14 +839,11 @@ type Deployment_SdkV2 struct {
 	// Git provenance of the deployment's source, derived from the latest
 	// version.
 	GitInfo types.List `tfsdk:"git_info"`
-	// The workspace path of the existing folder where the deployment is
-	// initially created. Must be absolute and canonical, with single
-	// separators, no `.` or `..` segments, and no trailing slash unless the
-	// path is `/`. It may contain at most 24 path segments, excluding an
-	// optional leading `/Workspace` segment. The complete path may contain up
-	// to 1,024 characters, and each segment may contain up to 511 characters.
-	// This field is input only and is not returned in create, get, or list
-	// responses.
+	// Absolute path of the existing parent folder. Repeated slashes collapse
+	// and a trailing slash is removed except for `/`. `.` and `..` segments are
+	// invalid. At most 24 segments are allowed, excluding a leading
+	// `/Workspace`. The limit is 1,024 characters total and 511 per segment.
+	// This is input only.
 	InitialParentPath types.String `tfsdk:"initial_parent_path"`
 	// The version_id of the most recent version that completed successfully.
 	// Unset until a version has completed successfully. Unlike last_version_id,
@@ -464,7 +864,8 @@ type Deployment_SdkV2 struct {
 	// name). Empty if authoritative deployment metadata does not identify a
 	// modifier or the principal cannot be resolved.
 	UpdatedBy types.String `tfsdk:"updated_by"`
-	// Workspace location of the deployment.
+	// Workspace location of the deployment. Repeated slashes in absolute paths
+	// are collapsed, and a trailing slash is removed except for `/`.
 	WorkspaceInfo types.List `tfsdk:"workspace_info"`
 }
 
@@ -530,7 +931,7 @@ func (m Deployment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 	attrs["initial_parent_path"] = attrs["initial_parent_path"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["last_successful_version_id"] = attrs["last_successful_version_id"].SetComputed()
 	attrs["last_version_id"] = attrs["last_version_id"].SetComputed()
-	attrs["name"] = attrs["name"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["target_name"] = attrs["target_name"].SetOptional()
 	attrs["update_time"] = attrs["update_time"].SetComputed()
@@ -550,8 +951,8 @@ func (m Deployment_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m Deployment_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_info":       reflect.TypeOf(GitInfo_SdkV2{}),
-		"workspace_info": reflect.TypeOf(WorkspaceInfo_SdkV2{}),
+		"git_info":       reflect.TypeFor[GitInfo_SdkV2](),
+		"workspace_info": reflect.TypeFor[WorkspaceInfo_SdkV2](),
 	}
 }
 
@@ -632,6 +1033,7 @@ func (m *Deployment_SdkV2) GetGitInfo(ctx context.Context) (GitInfo_SdkV2, bool)
 func (m *Deployment_SdkV2) SetGitInfo(ctx context.Context, v GitInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitInfo = types.ListValueMust(t, vs)
 }
 
@@ -658,6 +1060,7 @@ func (m *Deployment_SdkV2) GetWorkspaceInfo(ctx context.Context) (WorkspaceInfo_
 func (m *Deployment_SdkV2) SetWorkspaceInfo(ctx context.Context, v WorkspaceInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceInfo = types.ListValueMust(t, vs)
 }
 
@@ -1024,6 +1427,11 @@ type ListDeploymentsRequest_SdkV2 struct {
 	// A page token, received from a previous `ListDeployments` call. Provide
 	// this to retrieve the subsequent page.
 	PageToken types.String `tfsdk:"-"`
+	// Whether to include soft-deleted deployments in the response. Defaults to
+	// false. When true, returns both live and soft-deleted deployments visible
+	// to the caller, subject to the filter. Soft-deleted deployments have
+	// status `DEPLOYMENT_STATUS_DELETED`.
+	ShowDeleted types.Bool `tfsdk:"-"`
 }
 
 func (to *ListDeploymentsRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from ListDeploymentsRequest_SdkV2) {
@@ -1035,6 +1443,7 @@ func (to *ListDeploymentsRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context
 func (m ListDeploymentsRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["page_size"] = attrs["page_size"].SetOptional()
 	attrs["page_token"] = attrs["page_token"].SetOptional()
+	attrs["show_deleted"] = attrs["show_deleted"].SetOptional()
 
 	return attrs
 }
@@ -1057,8 +1466,9 @@ func (m ListDeploymentsRequest_SdkV2) ToObjectValue(ctx context.Context) basetyp
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"page_size":  m.PageSize,
-			"page_token": m.PageToken,
+			"page_size":    m.PageSize,
+			"page_token":   m.PageToken,
+			"show_deleted": m.ShowDeleted,
 		})
 }
 
@@ -1066,8 +1476,9 @@ func (m ListDeploymentsRequest_SdkV2) ToObjectValue(ctx context.Context) basetyp
 func (m ListDeploymentsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"page_size":  types.Int64Type,
-			"page_token": types.StringType,
+			"page_size":    types.Int64Type,
+			"page_token":   types.StringType,
+			"show_deleted": types.BoolType,
 		},
 	}
 }
@@ -1140,7 +1551,7 @@ func (m ListDeploymentsResponse_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m ListDeploymentsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deployments": reflect.TypeOf(Deployment_SdkV2{}),
+		"deployments": reflect.TypeFor[Deployment_SdkV2](),
 	}
 }
 
@@ -1324,7 +1735,7 @@ func (m ListOperationsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m ListOperationsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operations": reflect.TypeOf(Operation_SdkV2{}),
+		"operations": reflect.TypeFor[Operation_SdkV2](),
 	}
 }
 
@@ -1507,7 +1918,7 @@ func (m ListResourcesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListResourcesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"resources": reflect.TypeOf(Resource_SdkV2{}),
+		"resources": reflect.TypeFor[Resource_SdkV2](),
 	}
 }
 
@@ -1690,7 +2101,7 @@ func (m ListVersionsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 // SDK values.
 func (m ListVersionsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"versions": reflect.TypeOf(Version_SdkV2{}),
+		"versions": reflect.TypeFor[Version_SdkV2](),
 	}
 }
 
@@ -1792,31 +2203,31 @@ type Operation_SdkV2 struct {
 	// (the AIP-154 concurrency token for this resource, realized as a sequence
 	// number rather than an opaque etag). The server assigns 0 when the
 	// operation is created and increments it on every successful
-	// UpdateOperation, so a never-updated operation is at 0 and the first
-	// successful update makes it 1. It is OPTIONAL rather than OUTPUT_ONLY
-	// because it is dual-purpose: GetOperation returns the current value, and
-	// UpdateOperation reads the caller-supplied value as a precondition. The
-	// caller must echo the value it last observed; if it no longer matches the
-	// server's value, the update is rejected with ABORTED so the caller can
-	// re-read and retry.
+	// UpdateOperation or BatchUpdateOperations. The first successful update
+	// changes it from 0 to 1. It is OPTIONAL rather than OUTPUT_ONLY because it
+	// is dual-purpose: reads return the current value, and updates require the
+	// caller-supplied value as a precondition, including 0 for the first
+	// update. The caller must echo the value it last observed; if it no longer
+	// matches the server's value, the update is rejected with ABORTED so the
+	// caller can re-read and retry.
 	SequenceId types.Int64 `tfsdk:"sequence_id"`
 	// Serialized local config state after the operation. Its presence records
-	// whether the resource still exists, so an operation that records no state
-	// removes its resource from the deployment. It may be unset only for an
-	// operation that left no resource behind: a `DELETE` that succeeded, or a
-	// `CREATE` or `RECREATE` that failed. It is required otherwise, including
-	// for a failed `DELETE`, whose resource survives.
+	// whether the resource is still tracked by the deployment. Explicitly
+	// clearing state removes the resource from the deployment; omitting it from
+	// the update mask leaves resource state unchanged. State is stored only on
+	// Resources. UpdateOperation accepts state but omits it from its response,
+	// as do subsequent GetOperation and ListOperations.
 	//
 	// Mutable: may be updated after creation via UpdateOperation. When
 	// updating, the caller must echo the last-observed `sequence_id` as a
 	// concurrency precondition.
 	//
-	// Opaque to this service: the string is stored and returned unchanged. This
-	// is deliberately not google.protobuf.Value, whose only numeric case is
-	// `double number_value`, so parsing the client's JSON into it rewrites
-	// every integer as a double - `1` reads back as `1.0`, which no longer
-	// deserializes into an integer field - and silently loses precision above
-	// 2^53, which is within range for IDs the client records.
+	// The string is not parsed; it is projected onto the corresponding
+	// Resource's state. It is deliberately not google.protobuf.Value, whose
+	// only numeric case is `double number_value`, so parsing the client's JSON
+	// into it rewrites every integer as a double - `1` reads back as `1.0`,
+	// which no longer deserializes into an integer field - and silently loses
+	// precision above 2^53, which is within range for IDs the client records.
 	//
 	// A string rather than bytes: the payload is always UTF-8 JSON, and proto3
 	// JSON maps bytes to base64, which inflates every request and response by a
@@ -1827,12 +2238,11 @@ type Operation_SdkV2 struct {
 	// Status of the operation. Starts as OPERATION_STATUS_PENDING when the
 	// version is created and moves to a terminal status once the resource is
 	// applied. Mutable: updated via UpdateOperation, e.g. when an operation
-	// recorded as failed is retried and eventually succeeds. A succeeded
-	// operation cannot carry an `error_message`.
+	// recorded as failed is retried and eventually succeeds.
 	Status types.String `tfsdk:"status"`
 	// When the operation was last updated. Set to `create_time` when the
 	// operation is created and to the server timestamp on each successful
-	// UpdateOperation.
+	// UpdateOperation or BatchUpdateOperations.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
 }
 
@@ -1866,7 +2276,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 	attrs["dashboard_metadata"] = attrs["dashboard_metadata"].SetOptional()
 	attrs["dashboard_metadata"] = attrs["dashboard_metadata"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["error_message"] = attrs["error_message"].SetOptional()
-	attrs["name"] = attrs["name"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
 	attrs["resource_id"] = attrs["resource_id"].SetOptional()
 	attrs["resource_key"] = attrs["resource_key"].SetOptional()
 	attrs["resource_key"] = attrs["resource_key"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
@@ -1888,7 +2298,7 @@ func (m Operation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Att
 // SDK values.
 func (m Operation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard_metadata": reflect.TypeOf(DashboardMetadata_SdkV2{}),
+		"dashboard_metadata": reflect.TypeFor[DashboardMetadata_SdkV2](),
 	}
 }
 
@@ -1959,6 +2369,7 @@ func (m *Operation_SdkV2) GetDashboardMetadata(ctx context.Context) (DashboardMe
 func (m *Operation_SdkV2) SetDashboardMetadata(ctx context.Context, v DashboardMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardMetadata = types.ListValueMust(t, vs)
 }
 
@@ -2020,7 +2431,7 @@ func (m Resource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["dashboard_metadata"] = attrs["dashboard_metadata"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["last_action_type"] = attrs["last_action_type"].SetComputed()
 	attrs["last_version_id"] = attrs["last_version_id"].SetComputed()
-	attrs["name"] = attrs["name"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
 	attrs["resource_id"] = attrs["resource_id"].SetOptional()
 	attrs["resource_key"] = attrs["resource_key"].SetOptional()
 	attrs["resource_key"] = attrs["resource_key"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
@@ -2041,7 +2452,7 @@ func (m Resource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Resource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"dashboard_metadata": reflect.TypeOf(DashboardMetadata_SdkV2{}),
+		"dashboard_metadata": reflect.TypeFor[DashboardMetadata_SdkV2](),
 	}
 }
 
@@ -2106,6 +2517,7 @@ func (m *Resource_SdkV2) GetDashboardMetadata(ctx context.Context) (DashboardMet
 func (m *Resource_SdkV2) SetDashboardMetadata(ctx context.Context, v DashboardMetadata_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["dashboard_metadata"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DashboardMetadata = types.ListValueMust(t, vs)
 }
 
@@ -2176,8 +2588,9 @@ type UpdateDeploymentRequest_SdkV2 struct {
 	// Resource name of the deployment. Format: deployments/{deployment_id}
 	Name types.String `tfsdk:"-"`
 	// The fields to update; supported paths are `display_name`,
-	// `deployment_mode`, `target_name`, and `workspace_info`. An empty mask or
-	// any other path returns INVALID_PARAMETER_VALUE.
+	// `deployment_mode`, `target_name`, `workspace_info`, and
+	// `sibling_targets`. An empty mask or any other path returns
+	// INVALID_PARAMETER_VALUE.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -2207,7 +2620,7 @@ func (to *UpdateDeploymentRequest_SdkV2) SyncFieldsDuringRead(ctx context.Contex
 func (m UpdateDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["deployment"] = attrs["deployment"].SetRequired()
 	attrs["deployment"] = attrs["deployment"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
-	attrs["name"] = attrs["name"].SetComputed()
+	attrs["name"] = attrs["name"].SetRequired()
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
 
 	return attrs
@@ -2222,7 +2635,7 @@ func (m UpdateDeploymentRequest_SdkV2) ApplySchemaCustomizations(attrs map[strin
 // SDK values.
 func (m UpdateDeploymentRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"deployment": reflect.TypeOf(Deployment_SdkV2{}),
+		"deployment": reflect.TypeFor[Deployment_SdkV2](),
 	}
 }
 
@@ -2275,9 +2688,12 @@ func (m *UpdateDeploymentRequest_SdkV2) GetDeployment(ctx context.Context) (Depl
 func (m *UpdateDeploymentRequest_SdkV2) SetDeployment(ctx context.Context, v Deployment_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["deployment"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Deployment = types.ListValueMust(t, vs)
 }
 
+// A request to update an Operation. Only `state`, `error_message`,
+// `resource_id`, `status`, and `dashboard_metadata` may be updated.
 type UpdateOperationRequest_SdkV2 struct {
 	// Resource name of the operation. Format:
 	// deployments/{deployment_id}/versions/{version_id}/operations/{resource_key}
@@ -2290,7 +2706,19 @@ type UpdateOperationRequest_SdkV2 struct {
 	// The set of fields to update. Required; supported paths are `state`,
 	// `error_message`, `resource_id`, `status`, and `dashboard_metadata`. An
 	// empty mask or any other path is rejected with INVALID_PARAMETER_VALUE.
-	UpdateMask types.String `tfsdk:"-"`
+	//
+	// The field mask must be a single string, with multiple fields separated by
+	// commas (no spaces). The field path is relative to the resource object,
+	// using a dot (`.`) to navigate sub-fields (e.g., `author.given_name`).
+	// Specification of elements in sequence or map fields is not allowed, as
+	// only the entire collection field can be specified. Field names must
+	// exactly match the resource field names.
+	//
+	// A field mask of `*` indicates full replacement. It’s recommended to
+	// always explicitly list the fields being updated and avoid using `*`
+	// wildcards, as it can lead to unintended results if the API changes in the
+	// future.
+	UpdateMask types.String `tfsdk:"update_mask"`
 }
 
 func (to *UpdateOperationRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from UpdateOperationRequest_SdkV2) {
@@ -2319,8 +2747,8 @@ func (to *UpdateOperationRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context
 func (m UpdateOperationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["operation"] = attrs["operation"].SetRequired()
 	attrs["operation"] = attrs["operation"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
-	attrs["name"] = attrs["name"].SetComputed()
 	attrs["update_mask"] = attrs["update_mask"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
 
 	return attrs
 }
@@ -2334,7 +2762,7 @@ func (m UpdateOperationRequest_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m UpdateOperationRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"operation": reflect.TypeOf(Operation_SdkV2{}),
+		"operation": reflect.TypeFor[Operation_SdkV2](),
 	}
 }
 
@@ -2387,6 +2815,7 @@ func (m *UpdateOperationRequest_SdkV2) GetOperation(ctx context.Context) (Operat
 func (m *UpdateOperationRequest_SdkV2) SetOperation(ctx context.Context, v Operation_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["operation"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Operation = types.ListValueMust(t, vs)
 }
 
@@ -2436,6 +2865,10 @@ type Version_SdkV2 struct {
 	// mismatch, so a deploy racing against a concurrent deploy is rejected
 	// rather than silently overwriting it.
 	PreviousVersionId types.String `tfsdk:"previous_version_id"`
+	// What created this version, as the client reports it. Set by the client on
+	// creation and immutable thereafter. Unset when the client does not report
+	// it.
+	Source types.List `tfsdk:"source"`
 	// Status of the version: IN_PROGRESS or COMPLETED.
 	Status types.String `tfsdk:"status"`
 	// Target name of the deployment, captured at the time of this version.
@@ -2486,6 +2919,15 @@ func (to *Version_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fro
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				// Recursively sync the fields of Source
+				toSource.SyncFieldsDuringCreateOrUpdate(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2528,6 +2970,14 @@ func (to *Version_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Version_
 			}
 		}
 	}
+	if !from.Source.IsNull() && !from.Source.IsUnknown() {
+		if toSource, ok := to.GetSource(ctx); ok {
+			if fromSource, ok := from.GetSource(ctx); ok {
+				toSource.SyncFieldsDuringRead(ctx, fromSource)
+				to.SetSource(ctx, toSource)
+			}
+		}
+	}
 	if !from.WorkspaceInfo.IsNull() && !from.WorkspaceInfo.IsUnknown() {
 		if toWorkspaceInfo, ok := to.GetWorkspaceInfo(ctx); ok {
 			if fromWorkspaceInfo, ok := from.GetWorkspaceInfo(ctx); ok {
@@ -2553,12 +3003,14 @@ func (m Version_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 	attrs["git_info"] = attrs["git_info"].SetOptional()
 	attrs["git_info"] = attrs["git_info"].(tfschema.ListNestedAttributeBuilder).AddPlanModifier(listplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["git_info"] = attrs["git_info"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
-	attrs["name"] = attrs["name"].SetComputed()
+	attrs["name"] = attrs["name"].SetOptional()
 	attrs["operations"] = attrs["operations"].SetOptional()
 	attrs["operations"] = attrs["operations"].SetComputed()
 	attrs["operations"] = attrs["operations"].(tfschema.ListNestedAttributeBuilder).AddPlanModifier(listplanmodifier.UseStateForUnknown()).(tfschema.AttributeBuilder)
 	attrs["previous_version_id"] = attrs["previous_version_id"].SetOptional()
 	attrs["previous_version_id"] = attrs["previous_version_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["source"] = attrs["source"].SetOptional()
+	attrs["source"] = attrs["source"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["status"] = attrs["status"].SetComputed()
 	attrs["target_name"] = attrs["target_name"].SetOptional()
 	attrs["target_name"] = attrs["target_name"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
@@ -2581,9 +3033,10 @@ func (m Version_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attri
 // SDK values.
 func (m Version_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"git_info":       reflect.TypeOf(GitInfo_SdkV2{}),
-		"operations":     reflect.TypeOf(StagedOperation_SdkV2{}),
-		"workspace_info": reflect.TypeOf(WorkspaceInfo_SdkV2{}),
+		"git_info":       reflect.TypeFor[GitInfo_SdkV2](),
+		"operations":     reflect.TypeFor[StagedOperation_SdkV2](),
+		"source":         reflect.TypeFor[VersionSource_SdkV2](),
+		"workspace_info": reflect.TypeFor[WorkspaceInfo_SdkV2](),
 	}
 }
 
@@ -2606,6 +3059,7 @@ func (m Version_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue 
 			"name":                m.Name,
 			"operations":          m.Operations,
 			"previous_version_id": m.PreviousVersionId,
+			"source":              m.Source,
 			"status":              m.Status,
 			"target_name":         m.TargetName,
 			"version_id":          m.VersionId,
@@ -2634,10 +3088,13 @@ func (m Version_SdkV2) Type(ctx context.Context) attr.Type {
 				ElemType: StagedOperation_SdkV2{}.Type(ctx),
 			},
 			"previous_version_id": types.StringType,
-			"status":              types.StringType,
-			"target_name":         types.StringType,
-			"version_id":          types.StringType,
-			"version_type":        types.StringType,
+			"source": basetypes.ListType{
+				ElemType: VersionSource_SdkV2{}.Type(ctx),
+			},
+			"status":       types.StringType,
+			"target_name":  types.StringType,
+			"version_id":   types.StringType,
+			"version_type": types.StringType,
 			"workspace_info": basetypes.ListType{
 				ElemType: WorkspaceInfo_SdkV2{}.Type(ctx),
 			},
@@ -2668,6 +3125,7 @@ func (m *Version_SdkV2) GetGitInfo(ctx context.Context) (GitInfo_SdkV2, bool) {
 func (m *Version_SdkV2) SetGitInfo(ctx context.Context, v GitInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["git_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.GitInfo = types.ListValueMust(t, vs)
 }
 
@@ -2697,6 +3155,33 @@ func (m *Version_SdkV2) SetOperations(ctx context.Context, v []StagedOperation_S
 	m.Operations = types.ListValueMust(t, vs)
 }
 
+// GetSource returns the value of the Source field in Version_SdkV2 as
+// a VersionSource_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Version_SdkV2) GetSource(ctx context.Context) (VersionSource_SdkV2, bool) {
+	var e VersionSource_SdkV2
+	if m.Source.IsNull() || m.Source.IsUnknown() {
+		return e, false
+	}
+	var v []VersionSource_SdkV2
+	d := m.Source.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetSource sets the value of the Source field in Version_SdkV2.
+func (m *Version_SdkV2) SetSource(ctx context.Context, v VersionSource_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["source"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Source = types.ListValueMust(t, vs)
+}
+
 // GetWorkspaceInfo returns the value of the WorkspaceInfo field in Version_SdkV2 as
 // a WorkspaceInfo_SdkV2 value.
 // If the field is unknown or null, the boolean return value is false.
@@ -2720,7 +3205,64 @@ func (m *Version_SdkV2) GetWorkspaceInfo(ctx context.Context) (WorkspaceInfo_Sdk
 func (m *Version_SdkV2) SetWorkspaceInfo(ctx context.Context, v WorkspaceInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["workspace_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.WorkspaceInfo = types.ListValueMust(t, vs)
+}
+
+// What created a version, as the client reports it.
+type VersionSource_SdkV2 struct {
+	// The auto-deploy attempt that created the version, in the format
+	// `webhook-triggers/{trigger_id}/attempts/{attempt_id}`, where both IDs are
+	// lowercase UUIDs. Requires `kind` to be `VERSION_SOURCE_KIND_AUTO_DEPLOY`.
+	AutoDeployAttempt types.String `tfsdk:"auto_deploy_attempt"`
+	// The kind of client that created the version.
+	Kind types.String `tfsdk:"kind"`
+}
+
+func (to *VersionSource_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from VersionSource_SdkV2) {
+}
+
+func (to *VersionSource_SdkV2) SyncFieldsDuringRead(ctx context.Context, from VersionSource_SdkV2) {
+}
+
+func (m VersionSource_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["auto_deploy_attempt"] = attrs["auto_deploy_attempt"].SetOptional()
+	attrs["kind"] = attrs["kind"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in VersionSource.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m VersionSource_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, VersionSource_SdkV2
+// only implements ToObjectValue() and Type().
+func (m VersionSource_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"auto_deploy_attempt": m.AutoDeployAttempt,
+			"kind":                m.Kind,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m VersionSource_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"auto_deploy_attempt": types.StringType,
+			"kind":                types.StringType,
+		},
+	}
 }
 
 // Workspace location of a bundle deployment, captured at deploy time.

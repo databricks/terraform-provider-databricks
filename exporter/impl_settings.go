@@ -8,7 +8,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/settings"
 	"github.com/databricks/databricks-sdk-go/service/settingsv2"
 	"github.com/databricks/terraform-provider-databricks/common"
-	tf_settings "github.com/databricks/terraform-provider-databricks/settings"
+	"github.com/databricks/terraform-provider-databricks/products/notification_destination"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -125,7 +125,7 @@ func listNotificationDestinations(ic *importContext) error {
 }
 
 func importNotificationDestination(ic *importContext, r *resource) error {
-	var notificationDestination tf_settings.NDStruct
+	var notificationDestination notification_destination.NDStruct
 	s := ic.Resources["databricks_notification_destination"].Schema
 	common.DataToStructPointer(r.Data, s, &notificationDestination)
 	if notificationDestination.DestinationType == "EMAIL" && notificationDestination.Config != nil &&
@@ -138,7 +138,7 @@ func importNotificationDestination(ic *importContext, r *resource) error {
 }
 
 func shouldOmitForNotificationDestination(ic *importContext, pathString string, as *schema.Schema, d *schema.ResourceData, r *resource) bool {
-	var notificationDestination tf_settings.NDStruct
+	var notificationDestination notification_destination.NDStruct
 	s := ic.Resources["databricks_notification_destination"].Schema
 	common.DataToStructPointer(d, s, &notificationDestination)
 	if notificationDestination.Config != nil {

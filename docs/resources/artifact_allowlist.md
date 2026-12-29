@@ -7,9 +7,11 @@ subcategory: "Unity Catalog"
 
 In Databricks Runtime 13.3 and above, you can add libraries and init scripts to the allowlist in UC so that users can leverage these artifacts on compute configured with shared access mode.
 
-~> It is required to define all allowlist for an artifact type in a single resource, otherwise Terraform cannot guarantee config drift prevention.
+An artifact allowlist belongs to the Unity Catalog metastore, not to a workspace, so every workspace assigned to the metastore shares it. Define one `databricks_artifact_allowlist` resource per metastore and artifact type, and list all of that type's matchers in it.
 
--> This resource can only be used with a workspace-level provider!
+~> Each apply replaces the whole allowlist for the artifact type. If the same metastore and artifact type is defined in more than one resource, for example in the configurations of several workspaces on one metastore, each apply overwrites the others and Terraform reports drift.
+
+-> This resource calls the API of a workspace assigned to the metastore. Use it with a workspace-level provider, or with an account-level provider and `provider_config`.
 
 ## Example Usage
 
@@ -33,6 +35,9 @@ One or more `artifact_matcher` blocks with the following arguments:
 
 * `artifact` - The artifact path or maven coordinate.
 * `match_type` - The pattern matching type of the artifact. Only `PREFIX_MATCH` is supported.
+
+The following arguments are optional:
+
 * `provider_config` - (Optional) Configure the provider for management through account provider. This block consists of the following fields:
   * `workspace_id` - (Required) Workspace ID which the resource belongs to. This workspace must be part of the account which the provider is configured with.
 

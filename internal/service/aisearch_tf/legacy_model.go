@@ -87,11 +87,10 @@ type CreateEndpointRequest_SdkV2 struct {
 	// the desired configuration; `endpoint.name` is server-assigned from
 	// `parent` and `endpoint_id`.
 	Endpoint types.List `tfsdk:"endpoint"`
-	// The user-supplied short name for the Endpoint, per AIP-133. The server
-	// composes the full `Endpoint.name` as `{parent}/endpoints/{endpoint_id}`.
-	// AIP-133 does not list `endpoint_id` as a fields-may-be-required entry, so
-	// we annotate it OPTIONAL on the wire; the server still rejects empty
-	// values with INVALID_PARAMETER_VALUE.
+	// Short name of the endpoint, which becomes the last segment of `name`. The
+	// server rejects a request without it. The name can have at most 50
+	// characters, can contain only lowercase letters, digits, hyphens, periods,
+	// and underscores, and must start and end with a letter or digit.
 	EndpointId types.String `tfsdk:"-"`
 	// The Workspace where this Endpoint will be created. Format:
 	// `workspaces/{workspace_id}`
@@ -139,7 +138,7 @@ func (m CreateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m CreateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -192,6 +191,7 @@ func (m *CreateEndpointRequest_SdkV2) GetEndpoint(ctx context.Context) (Endpoint
 func (m *CreateEndpointRequest_SdkV2) SetEndpoint(ctx context.Context, v Endpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Endpoint = types.ListValueMust(t, vs)
 }
 
@@ -200,11 +200,9 @@ type CreateIndexRequest_SdkV2 struct {
 	// desired configuration; `index.name` is server-assigned from `parent` and
 	// `index_id`.
 	Index types.List `tfsdk:"index"`
-	// The user-supplied Unity Catalog table name for the Index, per AIP-133.
-	// The server composes the full `Index.name` as
-	// `{parent}/indexes/{index_id}`. AIP-133 does not list `index_id` as a
-	// fields-may-be-required entry, so we annotate it OPTIONAL on the wire; the
-	// server still rejects empty values with INVALID_PARAMETER_VALUE.
+	// Three-level Unity Catalog table name for the new index, in the form
+	// `catalog.schema.name`. The server composes the full `Index.name` as
+	// `{parent}/indexes/{index_id}` and rejects an empty value.
 	IndexId types.String `tfsdk:"-"`
 	// The Endpoint where this Index will be created. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
@@ -252,7 +250,7 @@ func (m CreateIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m CreateIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"index": reflect.TypeOf(Index_SdkV2{}),
+		"index": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -305,6 +303,7 @@ func (m *CreateIndexRequest_SdkV2) GetIndex(ctx context.Context) (Index_SdkV2, b
 func (m *CreateIndexRequest_SdkV2) SetIndex(ctx context.Context, v Index_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["index"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Index = types.ListValueMust(t, vs)
 }
 
@@ -405,7 +404,7 @@ func (m DataModificationResult_SdkV2) ApplySchemaCustomizations(attrs map[string
 // SDK values.
 func (m DataModificationResult_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"failed_primary_keys": reflect.TypeOf(types.String{}),
+		"failed_primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -560,27 +559,31 @@ func (m DeleteIndexRequest_SdkV2) Type(ctx context.Context) attr.Type {
 // Specification for a Delta Sync index — the index is kept in sync with a
 // source Delta table.
 type DeltaSyncIndexSpec_SdkV2 struct {
-	// [Optional] Select the columns to sync with the index. If left blank, all
-	// columns from the source table are synced. The primary key column and
-	// embedding source or vector column are always synced.
+	// Columns of the source table to include in the index. When empty, all
+	// columns are synced. The primary key and the embedding source or vector
+	// column are always synced. Only synced columns can be returned in query
+	// results or used in filters.
 	ColumnsToSync types.List `tfsdk:"columns_to_sync"`
-	// The columns that contain the embedding source.
+	// Columns whose text Databricks embeds during sync, using the model
+	// endpoint named on each column. Set either this field or
+	// `embedding_vector_columns`, not both.
 	EmbeddingSourceColumns types.List `tfsdk:"embedding_source_columns"`
-	// The columns that contain the embedding vectors.
+	// Columns of the source table that already hold precomputed embedding
+	// vectors. Set either this field or `embedding_source_columns`, not both.
 	EmbeddingVectorColumns types.List `tfsdk:"embedding_vector_columns"`
-	// [Optional] Name of the Delta table to sync the index contents and
-	// computed embeddings to.
+	// Three-level name of a Delta table to write the synced rows and computed
+	// embeddings to. It applies only when embeddings are computed from
+	// `embedding_source_columns`, and the table must not already exist.
 	EmbeddingWritebackTable types.String `tfsdk:"embedding_writeback_table"`
 	// The ID of the pipeline that is used to sync the index.
 	PipelineId types.String `tfsdk:"pipeline_id"`
-	// Pipeline execution mode. Required on create — the backend rejects an
-	// unset value. Storage Optimized endpoints accept only `TRIGGERED`;
-	// Standard endpoints accept both. No explicit `stage` — a REQUIRED field
-	// staged below its service would be dropped from combined specs while
-	// remaining in `required`, tripping the OpenAPI required-vs-properties
-	// consistency check. The field inherits the service's launch stage.
+	// Sync mode of the pipeline that keeps the index up to date. `TRIGGERED`
+	// syncs at creation and then each time SyncIndex is called; `CONTINUOUS`
+	// processes source changes as they arrive. Storage Optimized endpoints
+	// accept only `TRIGGERED`, and an unset value is rejected.
 	PipelineType types.String `tfsdk:"pipeline_type"`
-	// The full name of the source Delta table.
+	// Three-level Unity Catalog name of the source Delta table, in the form
+	// `catalog.schema.table`.
 	SourceTable types.String `tfsdk:"source_table"`
 }
 
@@ -697,9 +700,9 @@ func (m DeltaSyncIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m DeltaSyncIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_sync":          reflect.TypeOf(types.String{}),
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"columns_to_sync":          reflect.TypeFor[types.String](),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -822,13 +825,17 @@ func (m *DeltaSyncIndexSpec_SdkV2) SetEmbeddingVectorColumns(ctx context.Context
 // Specification for a Direct Access index — the customer manages vectors and
 // metadata directly.
 type DirectAccessIndexSpec_SdkV2 struct {
-	// The columns that contain the embedding source.
+	// Columns that contain the text to embed, each with the model endpoint that
+	// computes its embeddings.
 	EmbeddingSourceColumns types.List `tfsdk:"embedding_source_columns"`
-	// The columns that contain the embedding vectors.
+	// Columns that hold precomputed embedding vectors. A single vector column
+	// is supported, and it cannot be the primary key.
 	EmbeddingVectorColumns types.List `tfsdk:"embedding_vector_columns"`
-	// The schema of the index in JSON format. Supported types are `integer`,
-	// `long`, `float`, `double`, `boolean`, `string`, `date`, `timestamp`.
-	// Supported types for vector columns: `array<float>`, `array<double>`.
+	// The schema of the index in JSON format, mapping each column name to its
+	// type. Supported types are `integer`, `long`, `float`, `double`,
+	// `boolean`, `string`, `date`, `timestamp`. Supported types for vector
+	// columns: `array<float>`, `array<double>`. The schema must include the
+	// primary key column and the embedding vector column.
 	SchemaJson types.String `tfsdk:"schema_json"`
 }
 
@@ -929,8 +936,8 @@ func (m DirectAccessIndexSpec_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m DirectAccessIndexSpec_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"embedding_source_columns": reflect.TypeOf(EmbeddingSourceColumn_SdkV2{}),
-		"embedding_vector_columns": reflect.TypeOf(EmbeddingVectorColumn_SdkV2{}),
+		"embedding_source_columns": reflect.TypeFor[EmbeddingSourceColumn_SdkV2](),
+		"embedding_vector_columns": reflect.TypeFor[EmbeddingVectorColumn_SdkV2](),
 	}
 }
 
@@ -1023,7 +1030,7 @@ type EmbeddingSourceColumn_SdkV2 struct {
 	// Name of the embedding model endpoint which, if specified, is used for
 	// querying (not ingestion).
 	ModelEndpointNameForQuery types.String `tfsdk:"model_endpoint_name_for_query"`
-	// Name of the source column.
+	// Name of the column whose text is embedded.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -1078,9 +1085,9 @@ func (m EmbeddingSourceColumn_SdkV2) Type(ctx context.Context) attr.Type {
 
 // Name and dimension of an embedding vector column.
 type EmbeddingVectorColumn_SdkV2 struct {
-	// Dimension of the embedding vector.
+	// Number of elements in each embedding vector. It must be positive.
 	EmbeddingDimension types.Int64 `tfsdk:"embedding_dimension"`
-	// Name of the column.
+	// Name of the column that holds the precomputed embedding vectors.
 	Name types.String `tfsdk:"name"`
 }
 
@@ -1134,46 +1141,68 @@ func (m EmbeddingVectorColumn_SdkV2) Type(ctx context.Context) attr.Type {
 // and serves queries against them. Customers create, query, and delete
 // endpoints; the system manages provisioning, scaling, and health status.
 type Endpoint_SdkV2 struct {
-	// The user-selected budget policy id for the endpoint.
+	// ID of the serverless budget policy to apply to the endpoint. The caller
+	// must have permission to use the policy. Set either this field or
+	// `usage_policy_id`, not both. Responses do not echo this field; they
+	// report the applied policy in `effective_budget_policy_id`.
 	BudgetPolicyId types.String `tfsdk:"budget_policy_id"`
 	// Time the endpoint was created.
 	CreateTime timetypes.RFC3339 `tfsdk:"create_time"`
-	// Creator of the endpoint
+	// User name of the principal that created the endpoint. For a user, it is
+	// the user's email address; for any other principal, it is the principal's
+	// unique name.
 	Creator types.String `tfsdk:"creator"`
-	// The custom tags assigned to the endpoint
+	// Custom tags assigned to the endpoint. On update, the list replaces all of
+	// the endpoint's existing tags.
 	CustomTags types.List `tfsdk:"custom_tags"`
-	// The budget policy id applied to the endpoint
+	// ID of the budget policy that is currently applied to the endpoint.
 	EffectiveBudgetPolicyId types.String `tfsdk:"effective_budget_policy_id"`
-	// Current status of the endpoint
+	// Current lifecycle state of the endpoint, with an optional message that
+	// explains it.
 	EndpointStatus types.List `tfsdk:"endpoint_status"`
 	// Type of endpoint. Required on create and immutable thereafter.
 	EndpointType types.String `tfsdk:"endpoint_type"`
-	// Unique identifier of the endpoint
+	// Guidance for this endpoint: the guidance types that can apply to it, when
+	// Target QPS was last changed and, when the `GetEndpoint` request sets
+	// `include_target_qps_recommendation`, Target QPS recommendations. Returned
+	// by `GetEndpoint` and `UpdateEndpoint` when endpoint guidance is available
+	// in the workspace; unset otherwise.
+	Guidance types.List `tfsdk:"guidance"`
+	// System-generated UUID that uniquely identifies the endpoint.
 	Id types.String `tfsdk:"id"`
 	// Number of indexes on the endpoint
 	IndexCount types.Int64 `tfsdk:"index_count"`
-	// User who last updated the endpoint
+	// User name of the principal that last updated the endpoint, in the same
+	// format as `creator`.
 	LastUpdatedUser types.String `tfsdk:"last_updated_user"`
-	// Name of the AI Search endpoint. Server-assigned full resource path
-	// (`workspaces/{workspace}/endpoints/{endpoint}`) on output. On create, the
-	// user-supplied short name is conveyed via
-	// `CreateEndpointRequest.endpoint_id`; the server composes the full `name`
-	// and returns it on the response.
+	// Full resource name of the endpoint, in the form
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the
+	// server composes it from `parent` and `endpoint_id` and ignores any value
+	// supplied in the request body.
 	Name types.String `tfsdk:"name"`
-	// The client-supplied desired number of replicas for the endpoint, applied
-	// at create/update time. Mutually exclusive with `target_qps`.
+	// Deprecated: use `target_qps` to size the endpoint by query throughput
+	// instead. The client-supplied desired number of replicas for the endpoint,
+	// applied at create/update time. Mutually exclusive with `target_qps`.
 	ReplicaCount types.Int64 `tfsdk:"replica_count"`
 	// Scaling information for the endpoint
 	ScalingInfo types.List `tfsdk:"scaling_info"`
 	// Target QPS for the endpoint. Mutually exclusive with `replica_count`.
 	// Best-effort; the system does not guarantee this QPS will be achieved.
+	// Responses report the requested value in
+	// `scaling_info.requested_target_qps`.
 	TargetQps types.Int64 `tfsdk:"target_qps"`
 	// Throughput information for the endpoint
 	ThroughputInfo types.List `tfsdk:"throughput_info"`
 	// Time the endpoint was last updated.
 	UpdateTime timetypes.RFC3339 `tfsdk:"update_time"`
-	// The usage policy id applied to the endpoint.
+	// ID of the usage policy to apply to the endpoint. The server treats it as
+	// the same setting as `budget_policy_id`, so set only one of the two.
 	UsagePolicyId types.String `tfsdk:"usage_policy_id"`
+	// Advisory warnings about the endpoint's indexes that can limit its query
+	// throughput, covering only the indexes the caller can access. Returned
+	// only by `GetEndpoint` when the request sets `include_warnings`, and only
+	// for a Standard endpoint with a Target QPS set. Can be empty.
+	Warnings types.List `tfsdk:"warnings"`
 }
 
 func (to *Endpoint_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from Endpoint_SdkV2) {
@@ -1205,6 +1234,15 @@ func (to *Endpoint_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 			}
 		}
 	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				// Recursively sync the fields of Guidance
+				toGuidance.SyncFieldsDuringCreateOrUpdate(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
+			}
+		}
+	}
 	if !from.ScalingInfo.IsNull() && !from.ScalingInfo.IsUnknown() {
 		if toScalingInfo, ok := to.GetScalingInfo(ctx); ok {
 			if fromScalingInfo, ok := from.GetScalingInfo(ctx); ok {
@@ -1220,6 +1258,25 @@ func (to *Endpoint_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, fr
 				// Recursively sync the fields of ThroughputInfo
 				toThroughputInfo.SyncFieldsDuringCreateOrUpdate(ctx, fromThroughputInfo)
 				to.SetThroughputInfo(ctx, toThroughputInfo)
+			}
+		}
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() && to.Warnings.IsNull() && len(from.Warnings.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Warnings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Warnings = from.Warnings
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() {
+		if toWarnings, ok := to.GetWarnings(ctx); ok {
+			if fromWarnings, ok := from.GetWarnings(ctx); ok {
+				// Recursively sync the fields of each Warnings element by position.
+				for i := range toWarnings {
+					if i < len(fromWarnings) {
+						toWarnings[i].SyncFieldsDuringCreateOrUpdate(ctx, fromWarnings[i])
+					}
+				}
+				to.SetWarnings(ctx, toWarnings)
 			}
 		}
 	}
@@ -1252,6 +1309,14 @@ func (to *Endpoint_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Endpoin
 			}
 		}
 	}
+	if !from.Guidance.IsNull() && !from.Guidance.IsUnknown() {
+		if toGuidance, ok := to.GetGuidance(ctx); ok {
+			if fromGuidance, ok := from.GetGuidance(ctx); ok {
+				toGuidance.SyncFieldsDuringRead(ctx, fromGuidance)
+				to.SetGuidance(ctx, toGuidance)
+			}
+		}
+	}
 	if !from.ScalingInfo.IsNull() && !from.ScalingInfo.IsUnknown() {
 		if toScalingInfo, ok := to.GetScalingInfo(ctx); ok {
 			if fromScalingInfo, ok := from.GetScalingInfo(ctx); ok {
@@ -1268,6 +1333,24 @@ func (to *Endpoint_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Endpoin
 			}
 		}
 	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() && to.Warnings.IsNull() && len(from.Warnings.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Warnings, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Warnings = from.Warnings
+	}
+	if !from.Warnings.IsNull() && !from.Warnings.IsUnknown() {
+		if toWarnings, ok := to.GetWarnings(ctx); ok {
+			if fromWarnings, ok := from.GetWarnings(ctx); ok {
+				for i := range toWarnings {
+					if i < len(fromWarnings) {
+						toWarnings[i].SyncFieldsDuringRead(ctx, fromWarnings[i])
+					}
+				}
+				to.SetWarnings(ctx, toWarnings)
+			}
+		}
+	}
 }
 
 func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
@@ -1280,6 +1363,8 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["endpoint_status"] = attrs["endpoint_status"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["endpoint_type"] = attrs["endpoint_type"].SetRequired()
 	attrs["endpoint_type"] = attrs["endpoint_type"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
+	attrs["guidance"] = attrs["guidance"].SetComputed()
+	attrs["guidance"] = attrs["guidance"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["id"] = attrs["id"].SetComputed()
 	attrs["index_count"] = attrs["index_count"].SetComputed()
 	attrs["last_updated_user"] = attrs["last_updated_user"].SetComputed()
@@ -1292,6 +1377,7 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 	attrs["throughput_info"] = attrs["throughput_info"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
 	attrs["update_time"] = attrs["update_time"].SetComputed()
 	attrs["usage_policy_id"] = attrs["usage_policy_id"].SetOptional()
+	attrs["warnings"] = attrs["warnings"].SetComputed()
 
 	return attrs
 }
@@ -1305,10 +1391,12 @@ func (m Endpoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attr
 // SDK values.
 func (m Endpoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"custom_tags":     reflect.TypeOf(CustomTag_SdkV2{}),
-		"endpoint_status": reflect.TypeOf(EndpointStatus_SdkV2{}),
-		"scaling_info":    reflect.TypeOf(EndpointScalingInfo_SdkV2{}),
-		"throughput_info": reflect.TypeOf(EndpointThroughputInfo_SdkV2{}),
+		"custom_tags":     reflect.TypeFor[CustomTag_SdkV2](),
+		"endpoint_status": reflect.TypeFor[EndpointStatus_SdkV2](),
+		"guidance":        reflect.TypeFor[EndpointGuidance_SdkV2](),
+		"scaling_info":    reflect.TypeFor[EndpointScalingInfo_SdkV2](),
+		"throughput_info": reflect.TypeFor[EndpointThroughputInfo_SdkV2](),
+		"warnings":        reflect.TypeFor[EndpointWarning_SdkV2](),
 	}
 }
 
@@ -1326,6 +1414,7 @@ func (m Endpoint_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 			"effective_budget_policy_id": m.EffectiveBudgetPolicyId,
 			"endpoint_status":            m.EndpointStatus,
 			"endpoint_type":              m.EndpointType,
+			"guidance":                   m.Guidance,
 			"id":                         m.Id,
 			"index_count":                m.IndexCount,
 			"last_updated_user":          m.LastUpdatedUser,
@@ -1336,6 +1425,7 @@ func (m Endpoint_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue
 			"throughput_info":            m.ThroughputInfo,
 			"update_time":                m.UpdateTime,
 			"usage_policy_id":            m.UsagePolicyId,
+			"warnings":                   m.Warnings,
 		})
 }
 
@@ -1353,7 +1443,10 @@ func (m Endpoint_SdkV2) Type(ctx context.Context) attr.Type {
 			"endpoint_status": basetypes.ListType{
 				ElemType: EndpointStatus_SdkV2{}.Type(ctx),
 			},
-			"endpoint_type":     types.StringType,
+			"endpoint_type": types.StringType,
+			"guidance": basetypes.ListType{
+				ElemType: EndpointGuidance_SdkV2{}.Type(ctx),
+			},
 			"id":                types.StringType,
 			"index_count":       types.Int64Type,
 			"last_updated_user": types.StringType,
@@ -1368,6 +1461,9 @@ func (m Endpoint_SdkV2) Type(ctx context.Context) attr.Type {
 			},
 			"update_time":     timetypes.RFC3339{}.Type(ctx),
 			"usage_policy_id": types.StringType,
+			"warnings": basetypes.ListType{
+				ElemType: EndpointWarning_SdkV2{}.Type(ctx),
+			},
 		},
 	}
 }
@@ -1421,7 +1517,35 @@ func (m *Endpoint_SdkV2) GetEndpointStatus(ctx context.Context) (EndpointStatus_
 func (m *Endpoint_SdkV2) SetEndpointStatus(ctx context.Context, v EndpointStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint_status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.EndpointStatus = types.ListValueMust(t, vs)
+}
+
+// GetGuidance returns the value of the Guidance field in Endpoint_SdkV2 as
+// a EndpointGuidance_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Endpoint_SdkV2) GetGuidance(ctx context.Context) (EndpointGuidance_SdkV2, bool) {
+	var e EndpointGuidance_SdkV2
+	if m.Guidance.IsNull() || m.Guidance.IsUnknown() {
+		return e, false
+	}
+	var v []EndpointGuidance_SdkV2
+	d := m.Guidance.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetGuidance sets the value of the Guidance field in Endpoint_SdkV2.
+func (m *Endpoint_SdkV2) SetGuidance(ctx context.Context, v EndpointGuidance_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["guidance"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Guidance = types.ListValueMust(t, vs)
 }
 
 // GetScalingInfo returns the value of the ScalingInfo field in Endpoint_SdkV2 as
@@ -1447,6 +1571,7 @@ func (m *Endpoint_SdkV2) GetScalingInfo(ctx context.Context) (EndpointScalingInf
 func (m *Endpoint_SdkV2) SetScalingInfo(ctx context.Context, v EndpointScalingInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["scaling_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ScalingInfo = types.ListValueMust(t, vs)
 }
 
@@ -1473,17 +1598,691 @@ func (m *Endpoint_SdkV2) GetThroughputInfo(ctx context.Context) (EndpointThrough
 func (m *Endpoint_SdkV2) SetThroughputInfo(ctx context.Context, v EndpointThroughputInfo_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["throughput_info"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.ThroughputInfo = types.ListValueMust(t, vs)
 }
 
-// Scaling information for a Storage Optimized endpoint — current scaling
-// state and the requested QPS target the system is scaling toward.
+// GetWarnings returns the value of the Warnings field in Endpoint_SdkV2 as
+// a slice of EndpointWarning_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *Endpoint_SdkV2) GetWarnings(ctx context.Context) ([]EndpointWarning_SdkV2, bool) {
+	if m.Warnings.IsNull() || m.Warnings.IsUnknown() {
+		return nil, false
+	}
+	var v []EndpointWarning_SdkV2
+	d := m.Warnings.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetWarnings sets the value of the Warnings field in Endpoint_SdkV2.
+func (m *Endpoint_SdkV2) SetWarnings(ctx context.Context, v []EndpointWarning_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["warnings"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Warnings = types.ListValueMust(t, vs)
+}
+
+// Guidance that applies to an AI Search endpoint.
+type EndpointGuidance_SdkV2 struct {
+	// Guidance types that can apply to this endpoint's type. Empty for Storage
+	// Optimized endpoints. When the endpoint's Target QPS can't be read, the
+	// Target QPS types (`TARGET_QPS_NOT_SET`, `RAISE_TARGET_QPS`,
+	// `REDUCE_TARGET_QPS` and `NEAR_TARGET_QPS`) are left out.
+	ApplicableTypes types.List `tfsdk:"applicable_types"`
+	// A higher or starting Target QPS for the endpoint's recent query traffic.
+	// Set only when the request sets `include_target_qps_recommendation`; best
+	// effort, so it can be unset even then.
+	TargetQpsIncrease types.List `tfsdk:"target_qps_increase"`
+	// A lower Target QPS that would still serve the endpoint's recent peak
+	// query traffic. Set only when the request sets
+	// `include_target_qps_recommendation`; best effort, so it can be unset even
+	// then.
+	TargetQpsRecommendation types.List `tfsdk:"target_qps_recommendation"`
+	// When Target QPS was last changed. Unset when it has never been changed or
+	// the time is not available.
+	TargetQpsUpdateTime timetypes.RFC3339 `tfsdk:"target_qps_update_time"`
+}
+
+func (to *EndpointGuidance_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointGuidance_SdkV2) {
+	if !from.ApplicableTypes.IsNull() && !from.ApplicableTypes.IsUnknown() && to.ApplicableTypes.IsNull() && len(from.ApplicableTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ApplicableTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ApplicableTypes = from.ApplicableTypes
+	}
+	if !from.TargetQpsIncrease.IsNull() && !from.TargetQpsIncrease.IsUnknown() {
+		if toTargetQpsIncrease, ok := to.GetTargetQpsIncrease(ctx); ok {
+			if fromTargetQpsIncrease, ok := from.GetTargetQpsIncrease(ctx); ok {
+				// Recursively sync the fields of TargetQpsIncrease
+				toTargetQpsIncrease.SyncFieldsDuringCreateOrUpdate(ctx, fromTargetQpsIncrease)
+				to.SetTargetQpsIncrease(ctx, toTargetQpsIncrease)
+			}
+		}
+	}
+	if !from.TargetQpsRecommendation.IsNull() && !from.TargetQpsRecommendation.IsUnknown() {
+		if toTargetQpsRecommendation, ok := to.GetTargetQpsRecommendation(ctx); ok {
+			if fromTargetQpsRecommendation, ok := from.GetTargetQpsRecommendation(ctx); ok {
+				// Recursively sync the fields of TargetQpsRecommendation
+				toTargetQpsRecommendation.SyncFieldsDuringCreateOrUpdate(ctx, fromTargetQpsRecommendation)
+				to.SetTargetQpsRecommendation(ctx, toTargetQpsRecommendation)
+			}
+		}
+	}
+}
+
+func (to *EndpointGuidance_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointGuidance_SdkV2) {
+	if !from.ApplicableTypes.IsNull() && !from.ApplicableTypes.IsUnknown() && to.ApplicableTypes.IsNull() && len(from.ApplicableTypes.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for ApplicableTypes, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.ApplicableTypes = from.ApplicableTypes
+	}
+	if !from.TargetQpsIncrease.IsNull() && !from.TargetQpsIncrease.IsUnknown() {
+		if toTargetQpsIncrease, ok := to.GetTargetQpsIncrease(ctx); ok {
+			if fromTargetQpsIncrease, ok := from.GetTargetQpsIncrease(ctx); ok {
+				toTargetQpsIncrease.SyncFieldsDuringRead(ctx, fromTargetQpsIncrease)
+				to.SetTargetQpsIncrease(ctx, toTargetQpsIncrease)
+			}
+		}
+	}
+	if !from.TargetQpsRecommendation.IsNull() && !from.TargetQpsRecommendation.IsUnknown() {
+		if toTargetQpsRecommendation, ok := to.GetTargetQpsRecommendation(ctx); ok {
+			if fromTargetQpsRecommendation, ok := from.GetTargetQpsRecommendation(ctx); ok {
+				toTargetQpsRecommendation.SyncFieldsDuringRead(ctx, fromTargetQpsRecommendation)
+				to.SetTargetQpsRecommendation(ctx, toTargetQpsRecommendation)
+			}
+		}
+	}
+}
+
+func (m EndpointGuidance_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["applicable_types"] = attrs["applicable_types"].SetComputed()
+	attrs["target_qps_increase"] = attrs["target_qps_increase"].SetComputed()
+	attrs["target_qps_increase"] = attrs["target_qps_increase"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["target_qps_recommendation"] = attrs["target_qps_recommendation"].SetComputed()
+	attrs["target_qps_recommendation"] = attrs["target_qps_recommendation"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["target_qps_update_time"] = attrs["target_qps_update_time"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointGuidance.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointGuidance_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"applicable_types":          reflect.TypeFor[types.String](),
+		"target_qps_increase":       reflect.TypeFor[TargetQpsIncreaseRecommendation_SdkV2](),
+		"target_qps_recommendation": reflect.TypeFor[TargetQpsRecommendation_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointGuidance_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointGuidance_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"applicable_types":          m.ApplicableTypes,
+			"target_qps_increase":       m.TargetQpsIncrease,
+			"target_qps_recommendation": m.TargetQpsRecommendation,
+			"target_qps_update_time":    m.TargetQpsUpdateTime,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointGuidance_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"applicable_types": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"target_qps_increase": basetypes.ListType{
+				ElemType: TargetQpsIncreaseRecommendation_SdkV2{}.Type(ctx),
+			},
+			"target_qps_recommendation": basetypes.ListType{
+				ElemType: TargetQpsRecommendation_SdkV2{}.Type(ctx),
+			},
+			"target_qps_update_time": timetypes.RFC3339{}.Type(ctx),
+		},
+	}
+}
+
+// GetApplicableTypes returns the value of the ApplicableTypes field in EndpointGuidance_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointGuidance_SdkV2) GetApplicableTypes(ctx context.Context) ([]types.String, bool) {
+	if m.ApplicableTypes.IsNull() || m.ApplicableTypes.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.ApplicableTypes.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetApplicableTypes sets the value of the ApplicableTypes field in EndpointGuidance_SdkV2.
+func (m *EndpointGuidance_SdkV2) SetApplicableTypes(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["applicable_types"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.ApplicableTypes = types.ListValueMust(t, vs)
+}
+
+// GetTargetQpsIncrease returns the value of the TargetQpsIncrease field in EndpointGuidance_SdkV2 as
+// a TargetQpsIncreaseRecommendation_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointGuidance_SdkV2) GetTargetQpsIncrease(ctx context.Context) (TargetQpsIncreaseRecommendation_SdkV2, bool) {
+	var e TargetQpsIncreaseRecommendation_SdkV2
+	if m.TargetQpsIncrease.IsNull() || m.TargetQpsIncrease.IsUnknown() {
+		return e, false
+	}
+	var v []TargetQpsIncreaseRecommendation_SdkV2
+	d := m.TargetQpsIncrease.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTargetQpsIncrease sets the value of the TargetQpsIncrease field in EndpointGuidance_SdkV2.
+func (m *EndpointGuidance_SdkV2) SetTargetQpsIncrease(ctx context.Context, v TargetQpsIncreaseRecommendation_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_qps_increase"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TargetQpsIncrease = types.ListValueMust(t, vs)
+}
+
+// GetTargetQpsRecommendation returns the value of the TargetQpsRecommendation field in EndpointGuidance_SdkV2 as
+// a TargetQpsRecommendation_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointGuidance_SdkV2) GetTargetQpsRecommendation(ctx context.Context) (TargetQpsRecommendation_SdkV2, bool) {
+	var e TargetQpsRecommendation_SdkV2
+	if m.TargetQpsRecommendation.IsNull() || m.TargetQpsRecommendation.IsUnknown() {
+		return e, false
+	}
+	var v []TargetQpsRecommendation_SdkV2
+	d := m.TargetQpsRecommendation.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetTargetQpsRecommendation sets the value of the TargetQpsRecommendation field in EndpointGuidance_SdkV2.
+func (m *EndpointGuidance_SdkV2) SetTargetQpsRecommendation(ctx context.Context, v TargetQpsRecommendation_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["target_qps_recommendation"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.TargetQpsRecommendation = types.ListValueMust(t, vs)
+}
+
+// An endpoint metric, optionally narrowed by labels or a percentile.
+type EndpointMetric_SdkV2 struct {
+	// Labels that restrict the metric to matching series and split it by their
+	// values. Endpoint-level metrics, such as `EndpointHealthStatus`, and peak
+	// metrics accept no labels.
+	Labels types.List `tfsdk:"labels"`
+	// Metric name, such as `IndexRequestCount` or `IndexRequestLatency`. An
+	// unknown name fails the request with an error that lists the available
+	// names. Not every metric is available on every endpoint; requesting one
+	// that isn't fails the request.
+	Name types.String `tfsdk:"name"`
+	// Percentile, required for the latency metrics `IndexRequestLatency` and
+	// `IndexRequestPhaseLatency`. One of 0.5, 0.75, 0.9, 0.95, or 0.99.
+	Percentile types.Float64 `tfsdk:"percentile"`
+}
+
+func (to *EndpointMetric_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointMetric_SdkV2) {
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() && to.Labels.IsNull() && len(from.Labels.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Labels, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Labels = from.Labels
+	}
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() {
+		if toLabels, ok := to.GetLabels(ctx); ok {
+			if fromLabels, ok := from.GetLabels(ctx); ok {
+				// Recursively sync the fields of each Labels element by position.
+				for i := range toLabels {
+					if i < len(fromLabels) {
+						toLabels[i].SyncFieldsDuringCreateOrUpdate(ctx, fromLabels[i])
+					}
+				}
+				to.SetLabels(ctx, toLabels)
+			}
+		}
+	}
+}
+
+func (to *EndpointMetric_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointMetric_SdkV2) {
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() && to.Labels.IsNull() && len(from.Labels.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Labels, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Labels = from.Labels
+	}
+	if !from.Labels.IsNull() && !from.Labels.IsUnknown() {
+		if toLabels, ok := to.GetLabels(ctx); ok {
+			if fromLabels, ok := from.GetLabels(ctx); ok {
+				for i := range toLabels {
+					if i < len(fromLabels) {
+						toLabels[i].SyncFieldsDuringRead(ctx, fromLabels[i])
+					}
+				}
+				to.SetLabels(ctx, toLabels)
+			}
+		}
+	}
+}
+
+func (m EndpointMetric_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["labels"] = attrs["labels"].SetOptional()
+	attrs["name"] = attrs["name"].SetRequired()
+	attrs["percentile"] = attrs["percentile"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointMetric.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointMetric_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"labels": reflect.TypeFor[EndpointMetricLabel_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointMetric_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointMetric_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"labels":     m.Labels,
+			"name":       m.Name,
+			"percentile": m.Percentile,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointMetric_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"labels": basetypes.ListType{
+				ElemType: EndpointMetricLabel_SdkV2{}.Type(ctx),
+			},
+			"name":       types.StringType,
+			"percentile": types.Float64Type,
+		},
+	}
+}
+
+// GetLabels returns the value of the Labels field in EndpointMetric_SdkV2 as
+// a slice of EndpointMetricLabel_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointMetric_SdkV2) GetLabels(ctx context.Context) ([]EndpointMetricLabel_SdkV2, bool) {
+	if m.Labels.IsNull() || m.Labels.IsUnknown() {
+		return nil, false
+	}
+	var v []EndpointMetricLabel_SdkV2
+	d := m.Labels.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetLabels sets the value of the Labels field in EndpointMetric_SdkV2.
+func (m *EndpointMetric_SdkV2) SetLabels(ctx context.Context, v []EndpointMetricLabel_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["labels"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Labels = types.ListValueMust(t, vs)
+}
+
+// A label that narrows and splits an endpoint metric.
+type EndpointMetricLabel_SdkV2 struct {
+	// Label name, such as `index_name`, `request_path`, `query_type` or
+	// `response_code`. Supported labels depend on the metric.
+	Name types.String `tfsdk:"name"`
+	// In a request, an RE2 regular expression the label value must fully match.
+	// The label also splits the result by its values, so `.+` returns one
+	// series per value. `operation` and `reason` accept only `.+`, `.*`, or
+	// their values joined by `|`, such as `UPDATE|DELETE`. In a response, the
+	// label value of the series.
+	Value types.String `tfsdk:"value"`
+}
+
+func (to *EndpointMetricLabel_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointMetricLabel_SdkV2) {
+}
+
+func (to *EndpointMetricLabel_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointMetricLabel_SdkV2) {
+}
+
+func (m EndpointMetricLabel_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["name"] = attrs["name"].SetRequired()
+	attrs["value"] = attrs["value"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointMetricLabel.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointMetricLabel_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointMetricLabel_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointMetricLabel_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"name":  m.Name,
+			"value": m.Value,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointMetricLabel_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"name":  types.StringType,
+			"value": types.StringType,
+		},
+	}
+}
+
+// One data point of an endpoint metric series.
+type EndpointMetricPoint_SdkV2 struct {
+	// Time of the data point.
+	SampleTime timetypes.RFC3339 `tfsdk:"sample_time"`
+	// Value of the metric at `sample_time`.
+	Value types.Float64 `tfsdk:"value"`
+}
+
+func (to *EndpointMetricPoint_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointMetricPoint_SdkV2) {
+}
+
+func (to *EndpointMetricPoint_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointMetricPoint_SdkV2) {
+}
+
+func (m EndpointMetricPoint_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["sample_time"] = attrs["sample_time"].SetComputed()
+	attrs["value"] = attrs["value"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointMetricPoint.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointMetricPoint_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointMetricPoint_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointMetricPoint_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"sample_time": m.SampleTime,
+			"value":       m.Value,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointMetricPoint_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"sample_time": timetypes.RFC3339{}.Type(ctx),
+			"value":       types.Float64Type,
+		},
+	}
+}
+
+// One time series of an endpoint metric.
+type EndpointMetricSeries_SdkV2 struct {
+	// The metric this series was computed for, with the label values that
+	// identify the series.
+	Metric types.List `tfsdk:"metric"`
+	// Data points of the series, in time order.
+	Points types.List `tfsdk:"points"`
+}
+
+func (to *EndpointMetricSeries_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointMetricSeries_SdkV2) {
+	if !from.Metric.IsNull() && !from.Metric.IsUnknown() {
+		if toMetric, ok := to.GetMetric(ctx); ok {
+			if fromMetric, ok := from.GetMetric(ctx); ok {
+				// Recursively sync the fields of Metric
+				toMetric.SyncFieldsDuringCreateOrUpdate(ctx, fromMetric)
+				to.SetMetric(ctx, toMetric)
+			}
+		}
+	}
+	if !from.Points.IsNull() && !from.Points.IsUnknown() && to.Points.IsNull() && len(from.Points.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Points, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Points = from.Points
+	}
+	if !from.Points.IsNull() && !from.Points.IsUnknown() {
+		if toPoints, ok := to.GetPoints(ctx); ok {
+			if fromPoints, ok := from.GetPoints(ctx); ok {
+				// Recursively sync the fields of each Points element by position.
+				for i := range toPoints {
+					if i < len(fromPoints) {
+						toPoints[i].SyncFieldsDuringCreateOrUpdate(ctx, fromPoints[i])
+					}
+				}
+				to.SetPoints(ctx, toPoints)
+			}
+		}
+	}
+}
+
+func (to *EndpointMetricSeries_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointMetricSeries_SdkV2) {
+	if !from.Metric.IsNull() && !from.Metric.IsUnknown() {
+		if toMetric, ok := to.GetMetric(ctx); ok {
+			if fromMetric, ok := from.GetMetric(ctx); ok {
+				toMetric.SyncFieldsDuringRead(ctx, fromMetric)
+				to.SetMetric(ctx, toMetric)
+			}
+		}
+	}
+	if !from.Points.IsNull() && !from.Points.IsUnknown() && to.Points.IsNull() && len(from.Points.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Points, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Points = from.Points
+	}
+	if !from.Points.IsNull() && !from.Points.IsUnknown() {
+		if toPoints, ok := to.GetPoints(ctx); ok {
+			if fromPoints, ok := from.GetPoints(ctx); ok {
+				for i := range toPoints {
+					if i < len(fromPoints) {
+						toPoints[i].SyncFieldsDuringRead(ctx, fromPoints[i])
+					}
+				}
+				to.SetPoints(ctx, toPoints)
+			}
+		}
+	}
+}
+
+func (m EndpointMetricSeries_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["metric"] = attrs["metric"].SetComputed()
+	attrs["metric"] = attrs["metric"].(tfschema.ListNestedAttributeBuilder).AddValidator(listvalidator.SizeAtMost(1)).(tfschema.AttributeBuilder)
+	attrs["points"] = attrs["points"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointMetricSeries.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointMetricSeries_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"metric": reflect.TypeFor[EndpointMetric_SdkV2](),
+		"points": reflect.TypeFor[EndpointMetricPoint_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointMetricSeries_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointMetricSeries_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"metric": m.Metric,
+			"points": m.Points,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointMetricSeries_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"metric": basetypes.ListType{
+				ElemType: EndpointMetric_SdkV2{}.Type(ctx),
+			},
+			"points": basetypes.ListType{
+				ElemType: EndpointMetricPoint_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetMetric returns the value of the Metric field in EndpointMetricSeries_SdkV2 as
+// a EndpointMetric_SdkV2 value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointMetricSeries_SdkV2) GetMetric(ctx context.Context) (EndpointMetric_SdkV2, bool) {
+	var e EndpointMetric_SdkV2
+	if m.Metric.IsNull() || m.Metric.IsUnknown() {
+		return e, false
+	}
+	var v []EndpointMetric_SdkV2
+	d := m.Metric.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	if len(v) == 0 {
+		return e, false
+	}
+	return v[0], true
+}
+
+// SetMetric sets the value of the Metric field in EndpointMetricSeries_SdkV2.
+func (m *EndpointMetricSeries_SdkV2) SetMetric(ctx context.Context, v EndpointMetric_SdkV2) {
+	vs := []attr.Value{v.ToObjectValue(ctx)}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metric"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Metric = types.ListValueMust(t, vs)
+}
+
+// GetPoints returns the value of the Points field in EndpointMetricSeries_SdkV2 as
+// a slice of EndpointMetricPoint_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointMetricSeries_SdkV2) GetPoints(ctx context.Context) ([]EndpointMetricPoint_SdkV2, bool) {
+	if m.Points.IsNull() || m.Points.IsUnknown() {
+		return nil, false
+	}
+	var v []EndpointMetricPoint_SdkV2
+	d := m.Points.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetPoints sets the value of the Points field in EndpointMetricSeries_SdkV2.
+func (m *EndpointMetricSeries_SdkV2) SetPoints(ctx context.Context, v []EndpointMetricPoint_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["points"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Points = types.ListValueMust(t, vs)
+}
+
+// Scaling information for a Standard endpoint: the current scaling state, the
+// requested QPS target, and the progress of an in-progress scaling change.
 type EndpointScalingInfo_SdkV2 struct {
+	// Reason the in-progress scaling change is delayed. When set,
+	// `estimated_completion_time` is unset. Unset when the change is not
+	// delayed or no scaling change is in progress.
+	DelayedReason types.String `tfsdk:"delayed_reason"`
+	// Estimated time at which the in-progress scaling change will complete. The
+	// estimate may change as the scaling change progresses. Unset when no
+	// scaling change is in progress, when no current estimate is available, or
+	// when the change is delayed (see `delayed_reason`).
+	EstimatedCompletionTime timetypes.RFC3339 `tfsdk:"estimated_completion_time"`
+	// Percentage of index initialization completed, from 0 to 100. Set only
+	// during the `INITIALIZING_INDEX` phase; unset in other phases or when
+	// progress is not available.
+	IndexInitializationPercentage types.Int64 `tfsdk:"index_initialization_percentage"`
+	// Current phase of the in-progress scaling change. Unset when no scaling
+	// change is in progress or the phase is not available.
+	Phase types.String `tfsdk:"phase"`
 	// The requested QPS target for the endpoint. Best-effort; the system does
 	// not guarantee this QPS will be achieved.
 	RequestedTargetQps types.Int64 `tfsdk:"requested_target_qps"`
 	// The current state of the scaling change request.
 	State types.String `tfsdk:"state"`
+	// Earliest time a new Target QPS change is accepted. Set only while a
+	// scaling change is in progress, the change lock is on, and the endpoint
+	// has a recorded last throughput change; may be in the past once the lock
+	// has expired.
+	TargetQpsChangeAllowedAfterTime timetypes.RFC3339 `tfsdk:"target_qps_change_allowed_after_time"`
 }
 
 func (to *EndpointScalingInfo_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointScalingInfo_SdkV2) {
@@ -1493,8 +2292,13 @@ func (to *EndpointScalingInfo_SdkV2) SyncFieldsDuringRead(ctx context.Context, f
 }
 
 func (m EndpointScalingInfo_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["delayed_reason"] = attrs["delayed_reason"].SetComputed()
+	attrs["estimated_completion_time"] = attrs["estimated_completion_time"].SetComputed()
+	attrs["index_initialization_percentage"] = attrs["index_initialization_percentage"].SetComputed()
+	attrs["phase"] = attrs["phase"].SetComputed()
 	attrs["requested_target_qps"] = attrs["requested_target_qps"].SetOptional()
 	attrs["state"] = attrs["state"].SetComputed()
+	attrs["target_qps_change_allowed_after_time"] = attrs["target_qps_change_allowed_after_time"].SetComputed()
 
 	return attrs
 }
@@ -1517,8 +2321,13 @@ func (m EndpointScalingInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"requested_target_qps": m.RequestedTargetQps,
-			"state":                m.State,
+			"delayed_reason":                       m.DelayedReason,
+			"estimated_completion_time":            m.EstimatedCompletionTime,
+			"index_initialization_percentage":      m.IndexInitializationPercentage,
+			"phase":                                m.Phase,
+			"requested_target_qps":                 m.RequestedTargetQps,
+			"state":                                m.State,
+			"target_qps_change_allowed_after_time": m.TargetQpsChangeAllowedAfterTime,
 		})
 }
 
@@ -1526,8 +2335,13 @@ func (m EndpointScalingInfo_SdkV2) ToObjectValue(ctx context.Context) basetypes.
 func (m EndpointScalingInfo_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"requested_target_qps": types.Int64Type,
-			"state":                types.StringType,
+			"delayed_reason":                       types.StringType,
+			"estimated_completion_time":            timetypes.RFC3339{}.Type(ctx),
+			"index_initialization_percentage":      types.Int64Type,
+			"phase":                                types.StringType,
+			"requested_target_qps":                 types.Int64Type,
+			"state":                                types.StringType,
+			"target_qps_change_allowed_after_time": timetypes.RFC3339{}.Type(ctx),
 		},
 	}
 }
@@ -1679,6 +2493,110 @@ func (m EndpointThroughputInfo_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// Advisory warning about an AI Search endpoint: a non-fatal condition that can
+// limit the endpoint's query throughput, such as an index that can't use the
+// network-optimized query route.
+type EndpointWarning_SdkV2 struct {
+	// Full names of the indexes the warning applies to, limited to indexes the
+	// caller can access.
+	IndexNames types.List `tfsdk:"index_names"`
+	// Human-readable detail about the warning, when available.
+	Message types.String `tfsdk:"message"`
+	// Status code categorizing the warning.
+	StatusCode types.String `tfsdk:"status_code"`
+}
+
+func (to *EndpointWarning_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from EndpointWarning_SdkV2) {
+	if !from.IndexNames.IsNull() && !from.IndexNames.IsUnknown() && to.IndexNames.IsNull() && len(from.IndexNames.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for IndexNames, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.IndexNames = from.IndexNames
+	}
+}
+
+func (to *EndpointWarning_SdkV2) SyncFieldsDuringRead(ctx context.Context, from EndpointWarning_SdkV2) {
+	if !from.IndexNames.IsNull() && !from.IndexNames.IsUnknown() && to.IndexNames.IsNull() && len(from.IndexNames.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for IndexNames, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.IndexNames = from.IndexNames
+	}
+}
+
+func (m EndpointWarning_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["index_names"] = attrs["index_names"].SetOptional()
+	attrs["message"] = attrs["message"].SetOptional()
+	attrs["status_code"] = attrs["status_code"].SetOptional()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in EndpointWarning.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m EndpointWarning_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"index_names": reflect.TypeFor[types.String](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, EndpointWarning_SdkV2
+// only implements ToObjectValue() and Type().
+func (m EndpointWarning_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"index_names": m.IndexNames,
+			"message":     m.Message,
+			"status_code": m.StatusCode,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m EndpointWarning_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"index_names": basetypes.ListType{
+				ElemType: types.StringType,
+			},
+			"message":     types.StringType,
+			"status_code": types.StringType,
+		},
+	}
+}
+
+// GetIndexNames returns the value of the IndexNames field in EndpointWarning_SdkV2 as
+// a slice of types.String values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *EndpointWarning_SdkV2) GetIndexNames(ctx context.Context) ([]types.String, bool) {
+	if m.IndexNames.IsNull() || m.IndexNames.IsUnknown() {
+		return nil, false
+	}
+	var v []types.String
+	d := m.IndexNames.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetIndexNames sets the value of the IndexNames field in EndpointWarning_SdkV2.
+func (m *EndpointWarning_SdkV2) SetIndexNames(ctx context.Context, v []types.String) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e)
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["index_names"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.IndexNames = types.ListValueMust(t, vs)
+}
+
 // Facet aggregation rows returned by a query.
 type FacetResultData_SdkV2 struct {
 	// Facet rows; each row is `[facet_column_name, value_or_range, count]`.
@@ -1721,7 +2639,7 @@ func (m FacetResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsche
 // SDK values.
 func (m FacetResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_array": reflect.TypeOf(types.Object{}),
+		"facet_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -1778,6 +2696,15 @@ func (m *FacetResultData_SdkV2) SetFacetArray(ctx context.Context, v []types.Obj
 }
 
 type GetEndpointRequest_SdkV2 struct {
+	// Whether to add Target QPS recommendations
+	// (`guidance.target_qps_recommendation` and `guidance.target_qps_increase`)
+	// to the endpoint's guidance. Recommendations are computed only for some
+	// Standard endpoints.
+	IncludeTargetQpsRecommendation types.Bool `tfsdk:"-"`
+	// Whether to compute and return the endpoint's `warnings`; see
+	// `Endpoint.warnings` for when they are returned. Defaults to false because
+	// computing warnings adds work to the request.
+	IncludeWarnings types.Bool `tfsdk:"-"`
 	// Full resource name of the endpoint. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
 	Name types.String `tfsdk:"-"`
@@ -1791,6 +2718,8 @@ func (to *GetEndpointRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, fr
 
 func (m GetEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["name"] = attrs["name"].SetRequired()
+	attrs["include_warnings"] = attrs["include_warnings"].SetOptional()
+	attrs["include_target_qps_recommendation"] = attrs["include_target_qps_recommendation"].SetOptional()
 
 	return attrs
 }
@@ -1813,7 +2742,9 @@ func (m GetEndpointRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
-			"name": m.Name,
+			"include_target_qps_recommendation": m.IncludeTargetQpsRecommendation,
+			"include_warnings":                  m.IncludeWarnings,
+			"name":                              m.Name,
 		})
 }
 
@@ -1821,7 +2752,9 @@ func (m GetEndpointRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.O
 func (m GetEndpointRequest_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"name": types.StringType,
+			"include_target_qps_recommendation": types.BoolType,
+			"include_warnings":                  types.BoolType,
+			"name":                              types.StringType,
 		},
 	}
 }
@@ -1892,9 +2825,13 @@ type Index_SdkV2 struct {
 	// endpoint is taken from `CreateIndexRequest.parent`; populated only on
 	// output.
 	Endpoint types.String `tfsdk:"endpoint"`
-	// The subtype of the index. Set on create and immutable thereafter.
+	// Subtype of the index. Use `HYBRID` for vector and hybrid search, or
+	// `FULL_TEXT` for keyword-only search without embeddings; `VECTOR` is not a
+	// supported create value. Set on create and immutable thereafter.
 	IndexSubtype types.String `tfsdk:"index_subtype"`
-	// Type of index. Required on create and immutable thereafter.
+	// Type of index. A `DELTA_SYNC` index is kept in sync with a source Delta
+	// table; a `DIRECT_ACCESS` index holds rows that you write through
+	// UpsertData and RemoveData. Set on create and immutable thereafter.
 	IndexType types.String `tfsdk:"index_type"`
 	// Name of the AI Search index. Server-assigned full resource path
 	// (`workspaces/{workspace}/endpoints/{endpoint}/indexes/{index}`) on
@@ -1903,7 +2840,10 @@ type Index_SdkV2 struct {
 	// `CreateIndexRequest.index_id`; the server composes the full `name` and
 	// returns it on the response.
 	Name types.String `tfsdk:"name"`
-	// Primary key of the index. Set on create and immutable thereafter.
+	// Name of the column that uniquely identifies each row. It must exist in
+	// the source table (Delta Sync) or in `schema_json` (Direct Access) and
+	// cannot be the embedding source or vector column. Set on create and
+	// immutable thereafter.
 	PrimaryKey types.String `tfsdk:"primary_key"`
 	// Current status of the index.
 	Status types.List `tfsdk:"status"`
@@ -1997,9 +2937,9 @@ func (m Index_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.Attribu
 // SDK values.
 func (m Index_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"delta_sync_index_spec":    reflect.TypeOf(DeltaSyncIndexSpec_SdkV2{}),
-		"direct_access_index_spec": reflect.TypeOf(DirectAccessIndexSpec_SdkV2{}),
-		"status":                   reflect.TypeOf(IndexStatus_SdkV2{}),
+		"delta_sync_index_spec":    reflect.TypeFor[DeltaSyncIndexSpec_SdkV2](),
+		"direct_access_index_spec": reflect.TypeFor[DirectAccessIndexSpec_SdkV2](),
+		"status":                   reflect.TypeFor[IndexStatus_SdkV2](),
 	}
 }
 
@@ -2068,6 +3008,7 @@ func (m *Index_SdkV2) GetDeltaSyncIndexSpec(ctx context.Context) (DeltaSyncIndex
 func (m *Index_SdkV2) SetDeltaSyncIndexSpec(ctx context.Context, v DeltaSyncIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["delta_sync_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DeltaSyncIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -2094,6 +3035,7 @@ func (m *Index_SdkV2) GetDirectAccessIndexSpec(ctx context.Context) (DirectAcces
 func (m *Index_SdkV2) SetDirectAccessIndexSpec(ctx context.Context, v DirectAccessIndexSpec_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["direct_access_index_spec"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.DirectAccessIndexSpec = types.ListValueMust(t, vs)
 }
 
@@ -2120,19 +3062,25 @@ func (m *Index_SdkV2) GetStatus(ctx context.Context) (IndexStatus_SdkV2, bool) {
 func (m *Index_SdkV2) SetStatus(ctx context.Context, v IndexStatus_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["status"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Status = types.ListValueMust(t, vs)
 }
 
 // Lifecycle and health state of an AI Search index, along with human-readable
 // detail about that state and basic indexing progress.
 type IndexStatus_SdkV2 struct {
+	// Lifecycle and ingestion state. An online index can still have a failed
+	// update.
+	DetailedState types.String `tfsdk:"detailed_state"`
 	// Index API URL used to perform operations on the index.
 	IndexUrl types.String `tfsdk:"index_url"`
 	// Number of rows indexed.
 	IndexedRowCount types.Int64 `tfsdk:"indexed_row_count"`
 	// Human-readable detail about the index's current state.
 	Message types.String `tfsdk:"message"`
-	// Whether the index is ready for search.
+	// Whether the index can serve queries. After CreateIndex, poll GetIndex
+	// until true; message describes progress. This does not guarantee freshness
+	// or update success; check detailed_state for update failures.
 	Ready types.Bool `tfsdk:"ready"`
 }
 
@@ -2143,6 +3091,7 @@ func (to *IndexStatus_SdkV2) SyncFieldsDuringRead(ctx context.Context, from Inde
 }
 
 func (m IndexStatus_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["detailed_state"] = attrs["detailed_state"].SetComputed()
 	attrs["index_url"] = attrs["index_url"].SetComputed()
 	attrs["indexed_row_count"] = attrs["indexed_row_count"].SetComputed()
 	attrs["message"] = attrs["message"].SetComputed()
@@ -2169,6 +3118,7 @@ func (m IndexStatus_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"detailed_state":    m.DetailedState,
 			"index_url":         m.IndexUrl,
 			"indexed_row_count": m.IndexedRowCount,
 			"message":           m.Message,
@@ -2180,6 +3130,7 @@ func (m IndexStatus_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectVa
 func (m IndexStatus_SdkV2) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"detailed_state":    types.StringType,
 			"index_url":         types.StringType,
 			"indexed_row_count": types.Int64Type,
 			"message":           types.StringType,
@@ -2189,10 +3140,9 @@ func (m IndexStatus_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type ListEndpointsRequest_SdkV2 struct {
-	// Best-effort upper bound on the number of results to return. Honored as an
-	// upper bound by the shim: `page_size` only narrows the legacy backend's
-	// response, never widens it, so the practical cap is `min(page_size,
-	// legacy_fixed_page_size)`.
+	// Maximum number of endpoints to return in one page. The server applies its
+	// own page size limit, so a page can hold fewer endpoints than `page_size`
+	// even when more remain.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -2320,7 +3270,7 @@ func (m ListEndpointsResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m ListEndpointsResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoints": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoints": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -2375,10 +3325,8 @@ func (m *ListEndpointsResponse_SdkV2) SetEndpoints(ctx context.Context, v []Endp
 }
 
 type ListIndexesRequest_SdkV2 struct {
-	// Best-effort upper bound on the number of results to return. Honored as an
-	// upper bound by the shim: `page_size` only narrows the legacy backend's
-	// response, never widens it, so the practical cap is `min(page_size,
-	// legacy_fixed_page_size)`.
+	// Maximum number of indexes to return. When unset, every index on the
+	// endpoint is returned.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Page token from a previous response. If not provided, returns the first
 	// page.
@@ -2511,7 +3459,7 @@ func (m ListIndexesResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tf
 // SDK values.
 func (m ListIndexesResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"indexes": reflect.TypeOf(Index_SdkV2{}),
+		"indexes": reflect.TypeFor[Index_SdkV2](),
 	}
 }
 
@@ -2565,20 +3513,295 @@ func (m *ListIndexesResponse_SdkV2) SetIndexes(ctx context.Context, v []Index_Sd
 	m.Indexes = types.ListValueMust(t, vs)
 }
 
+// Request to read the metrics of an AI Search endpoint over a time range.
+type MetricsEndpointRequest_SdkV2 struct {
+	// End of the time range, rounded down to the minute. Defaults to the
+	// current time. Must be later than `start_time`.
+	EndTime timetypes.RFC3339 `tfsdk:"end_time"`
+	// Requested interval between data points, in whole seconds. Defaults to 60
+	// seconds, which is also the minimum. The server may return a finer or
+	// coarser interval, such as one point per hour for peak metrics; read the
+	// interval from the returned points.
+	Granularity timetypes.GoDuration `tfsdk:"granularity"`
+	// Metrics to read. Must not be empty. Each entry names a metric and
+	// optionally narrows it with labels or a percentile.
+	Metrics types.List `tfsdk:"metrics"`
+	// Full resource name of the endpoint. Format:
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`
+	Name types.String `tfsdk:"-"`
+	// Maximum number of series to return in one page. Must not be negative.
+	// Defaults to 100; values above 10000 are reduced to 10000.
+	PageSize types.Int64 `tfsdk:"page_size"`
+	// Page token from a previous response. If not provided, returns the first
+	// page. All other request fields except `page_size` must match the request
+	// that returned the token. Later pages keep the end time of the first page,
+	// so a read without `end_time` covers one time range across pages.
+	PageToken types.String `tfsdk:"page_token"`
+	// Start of the time range, rounded down to the minute. Must be within the
+	// last 169 hours.
+	StartTime timetypes.RFC3339 `tfsdk:"start_time"`
+}
+
+func (to *MetricsEndpointRequest_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MetricsEndpointRequest_SdkV2) {
+	if !from.Metrics.IsNull() && !from.Metrics.IsUnknown() {
+		if toMetrics, ok := to.GetMetrics(ctx); ok {
+			if fromMetrics, ok := from.GetMetrics(ctx); ok {
+				// Recursively sync the fields of each Metrics element by position.
+				for i := range toMetrics {
+					if i < len(fromMetrics) {
+						toMetrics[i].SyncFieldsDuringCreateOrUpdate(ctx, fromMetrics[i])
+					}
+				}
+				to.SetMetrics(ctx, toMetrics)
+			}
+		}
+	}
+}
+
+func (to *MetricsEndpointRequest_SdkV2) SyncFieldsDuringRead(ctx context.Context, from MetricsEndpointRequest_SdkV2) {
+	if !from.Metrics.IsNull() && !from.Metrics.IsUnknown() {
+		if toMetrics, ok := to.GetMetrics(ctx); ok {
+			if fromMetrics, ok := from.GetMetrics(ctx); ok {
+				for i := range toMetrics {
+					if i < len(fromMetrics) {
+						toMetrics[i].SyncFieldsDuringRead(ctx, fromMetrics[i])
+					}
+				}
+				to.SetMetrics(ctx, toMetrics)
+			}
+		}
+	}
+}
+
+func (m MetricsEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["end_time"] = attrs["end_time"].SetOptional()
+	attrs["granularity"] = attrs["granularity"].SetOptional()
+	attrs["metrics"] = attrs["metrics"].SetRequired()
+	attrs["page_size"] = attrs["page_size"].SetOptional()
+	attrs["page_token"] = attrs["page_token"].SetOptional()
+	attrs["start_time"] = attrs["start_time"].SetRequired()
+	attrs["name"] = attrs["name"].SetRequired()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in MetricsEndpointRequest.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m MetricsEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"metrics": reflect.TypeFor[EndpointMetric_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, MetricsEndpointRequest_SdkV2
+// only implements ToObjectValue() and Type().
+func (m MetricsEndpointRequest_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"end_time":    m.EndTime,
+			"granularity": m.Granularity,
+			"metrics":     m.Metrics,
+			"name":        m.Name,
+			"page_size":   m.PageSize,
+			"page_token":  m.PageToken,
+			"start_time":  m.StartTime,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m MetricsEndpointRequest_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"end_time":    timetypes.RFC3339{}.Type(ctx),
+			"granularity": timetypes.GoDuration{}.Type(ctx),
+			"metrics": basetypes.ListType{
+				ElemType: EndpointMetric_SdkV2{}.Type(ctx),
+			},
+			"name":       types.StringType,
+			"page_size":  types.Int64Type,
+			"page_token": types.StringType,
+			"start_time": timetypes.RFC3339{}.Type(ctx),
+		},
+	}
+}
+
+// GetMetrics returns the value of the Metrics field in MetricsEndpointRequest_SdkV2 as
+// a slice of EndpointMetric_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MetricsEndpointRequest_SdkV2) GetMetrics(ctx context.Context) ([]EndpointMetric_SdkV2, bool) {
+	if m.Metrics.IsNull() || m.Metrics.IsUnknown() {
+		return nil, false
+	}
+	var v []EndpointMetric_SdkV2
+	d := m.Metrics.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetMetrics sets the value of the Metrics field in MetricsEndpointRequest_SdkV2.
+func (m *MetricsEndpointRequest_SdkV2) SetMetrics(ctx context.Context, v []EndpointMetric_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["metrics"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Metrics = types.ListValueMust(t, vs)
+}
+
+// The metric series read for an AI Search endpoint over the requested time
+// range.
+type MetricsEndpointResponse_SdkV2 struct {
+	// A token that can be used to get the next page of results. Empty when
+	// there are no more results.
+	NextPageToken types.String `tfsdk:"next_page_token"`
+	// One series for each requested metric and each combination of label values
+	// it was split by.
+	Series types.List `tfsdk:"series"`
+}
+
+func (to *MetricsEndpointResponse_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MetricsEndpointResponse_SdkV2) {
+	if !from.Series.IsNull() && !from.Series.IsUnknown() && to.Series.IsNull() && len(from.Series.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Series, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Series = from.Series
+	}
+	if !from.Series.IsNull() && !from.Series.IsUnknown() {
+		if toSeries, ok := to.GetSeries(ctx); ok {
+			if fromSeries, ok := from.GetSeries(ctx); ok {
+				// Recursively sync the fields of each Series element by position.
+				for i := range toSeries {
+					if i < len(fromSeries) {
+						toSeries[i].SyncFieldsDuringCreateOrUpdate(ctx, fromSeries[i])
+					}
+				}
+				to.SetSeries(ctx, toSeries)
+			}
+		}
+	}
+}
+
+func (to *MetricsEndpointResponse_SdkV2) SyncFieldsDuringRead(ctx context.Context, from MetricsEndpointResponse_SdkV2) {
+	if !from.Series.IsNull() && !from.Series.IsUnknown() && to.Series.IsNull() && len(from.Series.Elements()) == 0 {
+		// The default representation of an empty list for TF autogenerated resources in the resource state is Null.
+		// If a user specified a non-Null, empty list for Series, and the deserialized field value is Null,
+		// set the resulting resource state to the empty list to match the planned value.
+		to.Series = from.Series
+	}
+	if !from.Series.IsNull() && !from.Series.IsUnknown() {
+		if toSeries, ok := to.GetSeries(ctx); ok {
+			if fromSeries, ok := from.GetSeries(ctx); ok {
+				for i := range toSeries {
+					if i < len(fromSeries) {
+						toSeries[i].SyncFieldsDuringRead(ctx, fromSeries[i])
+					}
+				}
+				to.SetSeries(ctx, toSeries)
+			}
+		}
+	}
+}
+
+func (m MetricsEndpointResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["next_page_token"] = attrs["next_page_token"].SetComputed()
+	attrs["series"] = attrs["series"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in MetricsEndpointResponse.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m MetricsEndpointResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{
+		"series": reflect.TypeFor[EndpointMetricSeries_SdkV2](),
+	}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, MetricsEndpointResponse_SdkV2
+// only implements ToObjectValue() and Type().
+func (m MetricsEndpointResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"next_page_token": m.NextPageToken,
+			"series":          m.Series,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m MetricsEndpointResponse_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"next_page_token": types.StringType,
+			"series": basetypes.ListType{
+				ElemType: EndpointMetricSeries_SdkV2{}.Type(ctx),
+			},
+		},
+	}
+}
+
+// GetSeries returns the value of the Series field in MetricsEndpointResponse_SdkV2 as
+// a slice of EndpointMetricSeries_SdkV2 values.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MetricsEndpointResponse_SdkV2) GetSeries(ctx context.Context) ([]EndpointMetricSeries_SdkV2, bool) {
+	if m.Series.IsNull() || m.Series.IsUnknown() {
+		return nil, false
+	}
+	var v []EndpointMetricSeries_SdkV2
+	d := m.Series.ElementsAs(ctx, &v, true)
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetSeries sets the value of the Series field in MetricsEndpointResponse_SdkV2.
+func (m *MetricsEndpointResponse_SdkV2) SetSeries(ctx context.Context, v []EndpointMetricSeries_SdkV2) {
+	vs := make([]attr.Value, 0, len(v))
+	for _, e := range v {
+		vs = append(vs, e.ToObjectValue(ctx))
+	}
+	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["series"]
+	t = t.(attr.TypeWithElementType).ElementType()
+	m.Series = types.ListValueMust(t, vs)
+}
+
 // Request to query (search) an AI Search index. The legacy `num_results` count
 // is exposed as `max_results`; v1 returns up to `max_results` rows in a single
 // response (no cursor pagination — see the note on `max_results` below).
 type QueryIndexRequest_SdkV2 struct {
-	// Column names to include in each result row.
+	// Columns to include in each result row. Only columns that are part of the
+	// index can be returned.
 	Columns types.List `tfsdk:"columns"`
 	// Columns whose values are sent to the reranker.
 	ColumnsToRerank types.List `tfsdk:"columns_to_rerank"`
 	// Facets to compute over the matched results (e.g. `"category TOP 5"`).
 	Facets types.List `tfsdk:"facets"`
-	// JSON string describing query filters (e.g. `{"id >": 5}`).
+	// JSON object of filters to apply, serialized as a string. Each key is a
+	// column name with an optional operator suffix such as `<`, `>=`, `NOT`, or
+	// `OR`, and each value is the value to compare against. Only columns that
+	// are part of the index can be filtered. See
+	// https://docs.databricks.com/aws/en/ai-search/query-ai-search#filters for
+	// the supported operators.
 	FiltersJson types.String `tfsdk:"filters_json"`
-	// Maximum number of results to return (the legacy `num_results`). Defaults
-	// to 10.
+	// Maximum number of results to return. Defaults to 10. It corresponds to
+	// `num_results` in the Vector Search API.
 	MaxResults types.Int64 `tfsdk:"max_results"`
 	// Full resource name of the index to query. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}/indexes/{index_id}`
@@ -2587,17 +3810,21 @@ type QueryIndexRequest_SdkV2 struct {
 	// searched.
 	QueryColumns types.List `tfsdk:"query_columns"`
 	// Query text. Required for Delta Sync indexes that compute embeddings from
-	// a model endpoint.
+	// a model endpoint, and for `HYBRID` and `FULL_TEXT` queries.
 	QueryText types.String `tfsdk:"query_text"`
-	// Query type: `ANN`, `HYBRID`, or `FULL_TEXT`. Defaults to `ANN`.
+	// Query type: `ANN` for vector similarity search, `HYBRID` for combined
+	// vector and keyword search, or `FULL_TEXT` for keyword search without
+	// embeddings. Defaults to `ANN`.
 	QueryType types.String `tfsdk:"query_type"`
 	// Query vector. Required for Direct Access indexes and Delta Sync indexes
 	// with self-managed vectors.
 	QueryVector types.List `tfsdk:"query_vector"`
-	// If set, results are reranked before being returned.
+	// If set, results are reranked before being returned. See
+	// https://docs.databricks.com/aws/en/ai-search/query-ai-search#rerank for
+	// details.
 	Reranker types.List `tfsdk:"reranker"`
-	// Score threshold for the approximate nearest-neighbor search. Defaults to
-	// 0.0.
+	// Score threshold for the approximate nearest-neighbor search; results that
+	// score below it are not returned. Defaults to 0.0.
 	ScoreThreshold types.Float64 `tfsdk:"score_threshold"`
 	// Sort clauses, e.g. `["rating DESC", "price ASC"]`. Overrides relevance
 	// ordering.
@@ -2715,13 +3942,13 @@ func (m QueryIndexRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m QueryIndexRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":           reflect.TypeOf(types.String{}),
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
-		"facets":            reflect.TypeOf(types.String{}),
-		"query_columns":     reflect.TypeOf(types.String{}),
-		"query_vector":      reflect.TypeOf(types.Float64{}),
-		"reranker":          reflect.TypeOf(RerankerConfig_SdkV2{}),
-		"sort_columns":      reflect.TypeOf(types.String{}),
+		"columns":           reflect.TypeFor[types.String](),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
+		"facets":            reflect.TypeFor[types.String](),
+		"query_columns":     reflect.TypeFor[types.String](),
+		"query_vector":      reflect.TypeFor[types.Float64](),
+		"reranker":          reflect.TypeFor[RerankerConfig_SdkV2](),
+		"sort_columns":      reflect.TypeFor[types.String](),
 	}
 }
 
@@ -2936,6 +4163,7 @@ func (m *QueryIndexRequest_SdkV2) GetReranker(ctx context.Context) (RerankerConf
 func (m *QueryIndexRequest_SdkV2) SetReranker(ctx context.Context, v RerankerConfig_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["reranker"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Reranker = types.ListValueMust(t, vs)
 }
 
@@ -3052,9 +4280,9 @@ func (m QueryIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m QueryIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"facet_result": reflect.TypeOf(FacetResultData_SdkV2{}),
-		"manifest":     reflect.TypeOf(ResultManifest_SdkV2{}),
-		"result":       reflect.TypeOf(ResultData_SdkV2{}),
+		"facet_result": reflect.TypeFor[FacetResultData_SdkV2](),
+		"manifest":     reflect.TypeFor[ResultManifest_SdkV2](),
+		"result":       reflect.TypeFor[ResultData_SdkV2](),
 	}
 }
 
@@ -3111,6 +4339,7 @@ func (m *QueryIndexResponse_SdkV2) GetFacetResult(ctx context.Context) (FacetRes
 func (m *QueryIndexResponse_SdkV2) SetFacetResult(ctx context.Context, v FacetResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["facet_result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.FacetResult = types.ListValueMust(t, vs)
 }
 
@@ -3137,6 +4366,7 @@ func (m *QueryIndexResponse_SdkV2) GetManifest(ctx context.Context) (ResultManif
 func (m *QueryIndexResponse_SdkV2) SetManifest(ctx context.Context, v ResultManifest_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["manifest"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Manifest = types.ListValueMust(t, vs)
 }
 
@@ -3163,6 +4393,7 @@ func (m *QueryIndexResponse_SdkV2) GetResult(ctx context.Context) (ResultData_Sd
 func (m *QueryIndexResponse_SdkV2) SetResult(ctx context.Context, v ResultData_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -3200,7 +4431,7 @@ func (m RemoveDataRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m RemoveDataRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"primary_keys": reflect.TypeOf(types.String{}),
+		"primary_keys": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3258,7 +4489,9 @@ func (m *RemoveDataRequest_SdkV2) SetPrimaryKeys(ctx context.Context, v []types.
 type RemoveDataResponse_SdkV2 struct {
 	// Per-row outcome of the delete.
 	Result types.List `tfsdk:"result"`
-	// Overall status of the delete.
+	// Overall status of the delete: `SUCCESS` when every row was removed,
+	// `PARTIAL_SUCCESS` when some rows failed (see
+	// `result.failed_primary_keys`), or `FAILURE` when the operation failed.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -3302,7 +4535,7 @@ func (m RemoveDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m RemoveDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 
@@ -3353,6 +4586,7 @@ func (m *RemoveDataResponse_SdkV2) GetResult(ctx context.Context) (DataModificat
 func (m *RemoveDataResponse_SdkV2) SetResult(ctx context.Context, v DataModificationResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }
 
@@ -3408,7 +4642,7 @@ func (m RerankerConfig_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m RerankerConfig_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"parameters": reflect.TypeOf(RerankerConfigRerankerParameters_SdkV2{}),
+		"parameters": reflect.TypeFor[RerankerConfigRerankerParameters_SdkV2](),
 	}
 }
 
@@ -3461,6 +4695,7 @@ func (m *RerankerConfig_SdkV2) GetParameters(ctx context.Context) (RerankerConfi
 func (m *RerankerConfig_SdkV2) SetParameters(ctx context.Context, v RerankerConfigRerankerParameters_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["parameters"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Parameters = types.ListValueMust(t, vs)
 }
 
@@ -3503,7 +4738,7 @@ func (m RerankerConfigRerankerParameters_SdkV2) ApplySchemaCustomizations(attrs 
 // SDK values.
 func (m RerankerConfigRerankerParameters_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns_to_rerank": reflect.TypeOf(types.String{}),
+		"columns_to_rerank": reflect.TypeFor[types.String](),
 	}
 }
 
@@ -3598,7 +4833,7 @@ func (m ResultData_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.At
 // SDK values.
 func (m ResultData_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data_array": reflect.TypeOf(types.Object{}),
+		"data_array": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -3764,8 +4999,8 @@ func (m ResultManifest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschem
 // SDK values.
 func (m ResultManifest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"columns":       reflect.TypeOf(ColumnInfo_SdkV2{}),
-		"facet_columns": reflect.TypeOf(ColumnInfo_SdkV2{}),
+		"columns":       reflect.TypeFor[ColumnInfo_SdkV2](),
+		"facet_columns": reflect.TypeFor[ColumnInfo_SdkV2](),
 	}
 }
 
@@ -3858,7 +5093,7 @@ type ScanIndexRequest_SdkV2 struct {
 	// Full resource name of the index to scan. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}/indexes/{index_id}`
 	Name types.String `tfsdk:"-"`
-	// Maximum number of rows to return in this page.
+	// Maximum number of rows to return in this page. Defaults to 10.
 	PageSize types.Int64 `tfsdk:"page_size"`
 	// Page token from a previous response; if unset, scanning starts from the
 	// beginning.
@@ -3917,7 +5152,8 @@ func (m ScanIndexRequest_SdkV2) Type(ctx context.Context) attr.Type {
 // Response for ScanIndex carrying a page of rows and an optional continuation
 // token.
 type ScanIndexResponse_SdkV2 struct {
-	// The rows in this page, each a struct of column name to value.
+	// Rows in this page, ordered by primary key. Each row is a JSON object that
+	// maps column names to values.
 	Data types.List `tfsdk:"data"`
 	// Token for the next page; empty when the scan is exhausted.
 	NextPageToken types.String `tfsdk:"next_page_token"`
@@ -3957,7 +5193,7 @@ func (m ScanIndexResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfsc
 // SDK values.
 func (m ScanIndexResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"data": reflect.TypeOf(types.Object{}),
+		"data": reflect.TypeFor[types.Object](),
 	}
 }
 
@@ -4108,17 +5344,163 @@ func (m SyncIndexResponse_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
+// A higher Target QPS for the endpoint's recent traffic, or a starting Target
+// QPS when none is set. Field observations cover the evaluation window: the
+// last 7 days, or since Target QPS last changed if that is later.
+type TargetQpsIncreaseRecommendation_SdkV2 struct {
+	// Guidance type this recommendation backs.
+	GuidanceType types.String `tfsdk:"guidance_type"`
+	// Why the suggestion is limited.
+	Limit types.String `tfsdk:"limit"`
+	// Highest hourly served plus capacity-rejected query rate in the evaluation
+	// window, in queries per second. For `NEAR_TARGET_QPS`, the served query
+	// rate only.
+	PeakDemandQps types.Float64 `tfsdk:"peak_demand_qps"`
+	// Highest hourly endpoint utilization percentage in the evaluation window.
+	PeakUtilizationPercent types.Float64 `tfsdk:"peak_utilization_percent"`
+	// Capacity-rejected queries in the evaluation window.
+	RejectedQueryCount types.Int64 `tfsdk:"rejected_query_count"`
+	// Suggested Target QPS; unset for `AT_MAX_TARGET_QPS` and `CAPACITY_LIMIT`.
+	SuggestedTargetQps types.Int64 `tfsdk:"suggested_target_qps"`
+}
+
+func (to *TargetQpsIncreaseRecommendation_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TargetQpsIncreaseRecommendation_SdkV2) {
+}
+
+func (to *TargetQpsIncreaseRecommendation_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TargetQpsIncreaseRecommendation_SdkV2) {
+}
+
+func (m TargetQpsIncreaseRecommendation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["guidance_type"] = attrs["guidance_type"].SetComputed()
+	attrs["limit"] = attrs["limit"].SetComputed()
+	attrs["peak_demand_qps"] = attrs["peak_demand_qps"].SetComputed()
+	attrs["peak_utilization_percent"] = attrs["peak_utilization_percent"].SetComputed()
+	attrs["rejected_query_count"] = attrs["rejected_query_count"].SetComputed()
+	attrs["suggested_target_qps"] = attrs["suggested_target_qps"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TargetQpsIncreaseRecommendation.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TargetQpsIncreaseRecommendation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TargetQpsIncreaseRecommendation_SdkV2
+// only implements ToObjectValue() and Type().
+func (m TargetQpsIncreaseRecommendation_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"guidance_type":            m.GuidanceType,
+			"limit":                    m.Limit,
+			"peak_demand_qps":          m.PeakDemandQps,
+			"peak_utilization_percent": m.PeakUtilizationPercent,
+			"rejected_query_count":     m.RejectedQueryCount,
+			"suggested_target_qps":     m.SuggestedTargetQps,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TargetQpsIncreaseRecommendation_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"guidance_type":            types.StringType,
+			"limit":                    types.StringType,
+			"peak_demand_qps":          types.Float64Type,
+			"peak_utilization_percent": types.Float64Type,
+			"rejected_query_count":     types.Int64Type,
+			"suggested_target_qps":     types.Int64Type,
+		},
+	}
+}
+
+// A lower Target QPS that would still serve the endpoint's recent peak query
+// traffic.
+type TargetQpsRecommendation_SdkV2 struct {
+	// Severity of this recommendation.
+	Level types.String `tfsdk:"level"`
+	// Highest hourly query rate over the last 7 days, in queries per second.
+	PeakQps types.Float64 `tfsdk:"peak_qps"`
+	// Highest hourly endpoint utilization percentage over the last 7 days.
+	PeakUtilizationPercent types.Float64 `tfsdk:"peak_utilization_percent"`
+	// Suggested Target QPS.
+	SuggestedTargetQps types.Int64 `tfsdk:"suggested_target_qps"`
+}
+
+func (to *TargetQpsRecommendation_SdkV2) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from TargetQpsRecommendation_SdkV2) {
+}
+
+func (to *TargetQpsRecommendation_SdkV2) SyncFieldsDuringRead(ctx context.Context, from TargetQpsRecommendation_SdkV2) {
+}
+
+func (m TargetQpsRecommendation_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["level"] = attrs["level"].SetComputed()
+	attrs["peak_qps"] = attrs["peak_qps"].SetComputed()
+	attrs["peak_utilization_percent"] = attrs["peak_utilization_percent"].SetComputed()
+	attrs["suggested_target_qps"] = attrs["suggested_target_qps"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in TargetQpsRecommendation.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m TargetQpsRecommendation_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, TargetQpsRecommendation_SdkV2
+// only implements ToObjectValue() and Type().
+func (m TargetQpsRecommendation_SdkV2) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"level":                    m.Level,
+			"peak_qps":                 m.PeakQps,
+			"peak_utilization_percent": m.PeakUtilizationPercent,
+			"suggested_target_qps":     m.SuggestedTargetQps,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m TargetQpsRecommendation_SdkV2) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"level":                    types.StringType,
+			"peak_qps":                 types.Float64Type,
+			"peak_utilization_percent": types.Float64Type,
+			"suggested_target_qps":     types.Int64Type,
+		},
+	}
+}
+
 type UpdateEndpointRequest_SdkV2 struct {
 	// The Endpoint resource to update. `endpoint.name` carries the full
 	// resource path.
 	Endpoint types.List `tfsdk:"endpoint"`
-	// Name of the AI Search endpoint. Server-assigned full resource path
-	// (`workspaces/{workspace}/endpoints/{endpoint}`) on output. On create, the
-	// user-supplied short name is conveyed via
-	// `CreateEndpointRequest.endpoint_id`; the server composes the full `name`
-	// and returns it on the response.
+	// Full resource name of the endpoint, in the form
+	// `workspaces/{workspace_id}/endpoints/{endpoint_id}`. On create, the
+	// server composes it from `parent` and `endpoint_id` and ignores any value
+	// supplied in the request body.
 	Name types.String `tfsdk:"-"`
-	// The list of fields to update.
+	// Comma-separated list of `Endpoint` fields to update. The updatable fields
+	// are `budget_policy_id`, `usage_policy_id`, `custom_tags`,
+	// `replica_count`, and `target_qps`. `target_qps` cannot be updated
+	// together with `replica_count` or with `throughput_info` that requests
+	// replicas. The server rejects nested paths and unknown fields.
 	UpdateMask types.String `tfsdk:"-"`
 }
 
@@ -4163,7 +5545,7 @@ func (m UpdateEndpointRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]
 // SDK values.
 func (m UpdateEndpointRequest_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"endpoint": reflect.TypeOf(Endpoint_SdkV2{}),
+		"endpoint": reflect.TypeFor[Endpoint_SdkV2](),
 	}
 }
 
@@ -4216,12 +5598,17 @@ func (m *UpdateEndpointRequest_SdkV2) GetEndpoint(ctx context.Context) (Endpoint
 func (m *UpdateEndpointRequest_SdkV2) SetEndpoint(ctx context.Context, v Endpoint_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["endpoint"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Endpoint = types.ListValueMust(t, vs)
 }
 
 // Request to upsert rows into a Direct Access AI Search index.
 type UpsertDataRequest_SdkV2 struct {
-	// JSON document describing the rows to upsert.
+	// JSON array of the rows to insert or update, serialized as a string. Each
+	// element is an object that maps column names to values and must include
+	// the primary key column; vector columns are given as arrays of numbers. A
+	// row whose primary key already exists is overwritten. The array must not
+	// be empty.
 	InputsJson types.String `tfsdk:"inputs_json"`
 	// Full resource name of the index. Must be a Direct Access index. Format:
 	// `workspaces/{workspace_id}/endpoints/{endpoint_id}/indexes/{index_id}`
@@ -4278,7 +5665,9 @@ func (m UpsertDataRequest_SdkV2) Type(ctx context.Context) attr.Type {
 type UpsertDataResponse_SdkV2 struct {
 	// Per-row outcome of the upsert.
 	Result types.List `tfsdk:"result"`
-	// Overall status of the upsert.
+	// Overall status of the upsert: `SUCCESS` when every row was written,
+	// `PARTIAL_SUCCESS` when some rows failed (see
+	// `result.failed_primary_keys`), or `FAILURE` when the operation failed.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -4322,7 +5711,7 @@ func (m UpsertDataResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]tfs
 // SDK values.
 func (m UpsertDataResponse_SdkV2) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
-		"result": reflect.TypeOf(DataModificationResult_SdkV2{}),
+		"result": reflect.TypeFor[DataModificationResult_SdkV2](),
 	}
 }
 
@@ -4373,5 +5762,6 @@ func (m *UpsertDataResponse_SdkV2) GetResult(ctx context.Context) (DataModificat
 func (m *UpsertDataResponse_SdkV2) SetResult(ctx context.Context, v DataModificationResult_SdkV2) {
 	vs := []attr.Value{v.ToObjectValue(ctx)}
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["result"]
+	t = t.(attr.TypeWithElementType).ElementType()
 	m.Result = types.ListValueMust(t, vs)
 }

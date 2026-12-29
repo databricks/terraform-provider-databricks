@@ -1,0 +1,81 @@
+# API responses are inferred from the API model and the server code, not recorded.
+# A create with a content_resource_id and no SQL installs the Content Library rule. The server
+# fills the fields that the configuration leaves out, such as description, references, runbook and
+# the batch source, from the library rule. These attributes are optional and not computed, so
+# Terraform rejects the create response as inconsistent with the plan. This pins today's outcome.
+version: 1
+host_metadata:
+  host_type: "workspace"
+  cloud: "AWS"
+  workspace_id: "12345"
+steps:
+  - name: "install_without_sql"
+    config: |
+      resource "databricks_lakewatch_rule" "this" {
+        catalog_name        = "security"
+        schema_name         = "detections"
+        rule_name           = "installed_rule"
+        content_resource_id = "22222222-2222-4222-8222-222222222222"
+        severity            = "High"
+        fidelity            = "FIDELITY_HIGH"
+        schedule = { at_least_every = "1h" }
+        output   = { summary = "Failed login" }
+      }
+    expect_error: 'Provider produced inconsistent result after apply'
+    calls:
+      - request:
+          method: "POST"
+          path: "/api/2.0/lakewatch/rules"
+          body:
+            json:
+              catalog_name: "security"
+              schema_name: "detections"
+              rule_name: "installed_rule"
+              content_resource_id: "22222222-2222-4222-8222-222222222222"
+              severity: "High"
+              fidelity: "FIDELITY_HIGH"
+              schedule:
+                at_least_every: "1h"
+              output:
+                summary: "Failed login"
+        response: &rule_installed
+          status: 200
+          body:
+            json:
+              name: "rules/44444444-4444-4444-8444-444444444444"
+              rule_id: "44444444-4444-4444-8444-444444444444"
+              catalog_name: "security"
+              schema_name: "detections"
+              rule_name: "installed_rule"
+              content_resource_id: "22222222-2222-4222-8222-222222222222"
+              description: "Detects repeated failed logins."
+              objective: "Find brute-force attempts."
+              references:
+                - "https://attack.mitre.org/techniques/T1110/"
+              runbook: "Check the source address."
+              severity: "High"
+              fidelity: "FIDELITY_HIGH"
+              batch:
+                sql:
+                  query: "SELECT * FROM {{table}} WHERE outcome = 'failure'"
+              schedule:
+                at_least_every: "1h"
+              output:
+                summary: "Failed login"
+              version: 1
+              etag: "etag-1"
+destroy:
+  calls:
+    - request:
+        method: "GET"
+        path: "/api/2.0/lakewatch/rules/44444444-4444-4444-8444-444444444444"
+        body: null
+      response: *rule_installed
+    - request:
+        method: "DELETE"
+        path: "/api/2.0/lakewatch/rules/44444444-4444-4444-8444-444444444444"
+        body: null
+      response:
+        status: 200
+        body:
+          json: {}

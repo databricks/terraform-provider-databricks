@@ -1,5 +1,16 @@
 # Version changelog
 
+## Release v1.150.0 (2026-12-30)
+
+### New Features and Improvements
+* Added `zero_ops_agent_id` to `databricks_permissions` for managing ZeroOps agent permissions.
+* Manage app space permissions with `databricks_permissions` through the new `app_space_id` argument, with the `CAN_READ`, `CAN_CREATE_APP` and `CAN_MANAGE` levels ([#6032](https://github.com/databricks/terraform-provider-databricks/issues/6032)).
+* Add `task.compute.accelerator_pool_id` and `task.for_each_task.task.compute.accelerator_pool_id` attributes to resource `databricks_job`.
+* Add `app_space_id` and `zero_ops_agent_id` attributes to resource `databricks_permissions`.
+
+### Bug Fixes
+* Destroying one of these resources now returns a warning that its configuration in Databricks is unchanged: `databricks_account_setting_user_preference_v2`, `databricks_account_setting_v2`, `databricks_environments_default_workspace_base_environment`, `databricks_lakewatch_alert_config`, `databricks_lakewatch_common_config`, `databricks_lakewatch_datasource_config`, `databricks_lakewatch_rule_config`, `databricks_postgres_snapshot_schedule`, `databricks_rfa_access_request_destinations`, `databricks_workspace_iam_workspace_identity_detail_v2`, `databricks_workspace_network_option`, `databricks_workspace_setting_v2` and `databricks_zero_ops_agent_notification_subscription`. The provider can't reset them, so destroy only removes them from the Terraform state. Their documentation now says what destroy does.
+
 ## Release v1.149.0 (2026-12-22)
 
 ### Breaking Changes

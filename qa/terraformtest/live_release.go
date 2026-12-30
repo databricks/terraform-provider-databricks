@@ -1,6 +1,7 @@
 package terraformtest
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,8 +18,11 @@ import (
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/zclconf/go-cty/cty"
+
+	"github.com/databricks/terraform-provider-databricks/internal/providers/pluginfw"
 )
 
 // releasedProviderSource is the registry address of released provider builds.
@@ -103,6 +107,18 @@ func (p LiveProvider) String() string {
 		return "checkout"
 	}
 	return "release " + p.ReleaseVersion
+}
+
+// Version returns the version of the provider build that the selection runs:
+// ReleaseVersion, or the version that the provider built from this checkout
+// reports in its metadata.
+func (p LiveProvider) Version() string {
+	if p.released() {
+		return p.ReleaseVersion
+	}
+	var metadata provider.MetadataResponse
+	pluginfw.GetDatabricksProviderPluginFramework().Metadata(context.Background(), provider.MetadataRequest{}, &metadata)
+	return metadata.Version
 }
 
 func (p LiveProvider) validate() error {

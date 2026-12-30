@@ -1,0 +1,1870 @@
+# Recorded against a workspace on a unified host; every call is recorded. The user, IDs and the
+# user's external ID are anonymized, and request IDs are removed from error messages. The
+# Permissions API keys an app space by its ID, so the journey passes databricks_app_space.this.id.
+# The caller keeps CAN_MANAGE on every change, and on destroy the grants are removed but the
+# caller's CAN_MANAGE stays. Admins inherit CAN_MANAGE from /app-spaces, which stays out of state.
+version: 1
+steps:
+  - name: create
+    config: |
+      provider "databricks" {
+        workspace_id = "12345"
+        account_id   = "replay-account"
+      }
+
+      resource "databricks_app_space" "this" {
+        name        = "tf-replay-perm-space"
+        description = "space for the permissions journey"
+      }
+
+      resource "databricks_group" "builders" {
+        display_name = "tf-replay-app-builders"
+        api          = "workspace"
+      }
+
+      resource "databricks_permissions" "this" {
+        app_space_id = databricks_app_space.this.id
+
+        access_control {
+          group_name       = databricks_group.builders.display_name
+          permission_level = "CAN_CREATE_APP"
+        }
+
+        access_control {
+          group_name       = "users"
+          permission_level = "CAN_READ"
+        }
+      }
+    state:
+      resources:
+        databricks_permissions.this:
+          attributes:
+            - path: [object_type]
+              equals: app-spaces
+            - path: [app_space_id]
+              equals: 00000000-0000-0000-0000-000000000002
+            - path: [id]
+              equals: /app-spaces/00000000-0000-0000-0000-000000000002
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: POST
+          path: /api/2.0/preview/scim/v2/Groups
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              entitlements:
+                - {}
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+        response:
+          status: 201
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              groups: []
+              id: "1000"
+              meta:
+                resourceType: WorkspaceGroup
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: POST
+          path: /api/2.0/app-spaces
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              description: space for the permissions journey
+              name: tf-replay-perm-space
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-18T13:58:25Z"
+                updater: replay-user@example.com
+              name: tf-replay-perm-space
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-perm-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-18T13:58:25Z"
+                updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-perm-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-18T13:58:25Z"
+                updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-perm-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-18T13:58:25Z"
+                updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: false
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-perm-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Provisioning URL, service principals, and other dependencies for space.
+                  state: SPACE_CREATING
+                update_time: "2026-12-18T13:58:25Z"
+                updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              done: true
+              metadata:
+                '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+                status:
+                  message: Space has never been updated.
+                  state: NOT_UPDATED
+              name: tf-replay-perm-space
+              response:
+                '@type': type.googleapis.com/databricks.appsv1.Space
+                app_count: 0
+                create_time: "2026-12-18T13:58:25Z"
+                creator: replay-user@example.com
+                description: space for the permissions journey
+                effective_group_id: "1001"
+                effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+                id: 00000000-0000-0000-0000-000000000002
+                name: tf-replay-perm-space
+                space_type: SPACE_TYPE_STANDARD
+                status:
+                  message: Space is ready.
+                  state: SPACE_ACTIVE
+                update_time: "2026-12-18T13:58:27Z"
+                updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: tf-replay-app-builders
+                  permission_level: CAN_CREATE_APP
+                - group_name: users
+                  permission_level: CAN_READ
+                - permission_level: CAN_MANAGE
+                  user_name: replay-user@example.com
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_CREATE_APP
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_CREATE_APP
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 0
+              create_time: "2026-12-18T13:58:25Z"
+              creator: replay-user@example.com
+              description: space for the permissions journey
+              effective_group_id: "1001"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay-perm-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-18T13:58:27Z"
+              updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_CREATE_APP
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+  - name: change_level
+    config: |
+      provider "databricks" {
+        workspace_id = "12345"
+        account_id   = "replay-account"
+      }
+
+      resource "databricks_app_space" "this" {
+        name        = "tf-replay-perm-space"
+        description = "space for the permissions journey"
+      }
+
+      resource "databricks_group" "builders" {
+        display_name = "tf-replay-app-builders"
+        api          = "workspace"
+      }
+
+      resource "databricks_permissions" "this" {
+        app_space_id = databricks_app_space.this.id
+
+        access_control {
+          group_name       = databricks_group.builders.display_name
+          permission_level = "CAN_MANAGE"
+        }
+
+        access_control {
+          group_name       = "users"
+          permission_level = "CAN_READ"
+        }
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_permissions.this:
+          actions: [update]
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 0
+              create_time: "2026-12-18T13:58:25Z"
+              creator: replay-user@example.com
+              description: space for the permissions journey
+              effective_group_id: "1001"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay-perm-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-18T13:58:27Z"
+              updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_CREATE_APP
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: tf-replay-app-builders
+                  permission_level: CAN_MANAGE
+                - group_name: users
+                  permission_level: CAN_READ
+                - permission_level: CAN_MANAGE
+                  user_name: replay-user@example.com
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 0
+              create_time: "2026-12-18T13:58:25Z"
+              creator: replay-user@example.com
+              description: space for the permissions journey
+              effective_group_id: "1001"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay-perm-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-18T13:58:27Z"
+              updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+  - name: import
+    import:
+      resource: databricks_permissions.this
+      persist: false
+      verify: true
+      # Apply stores the unused principal fields of a group grant as "", import leaves them out.
+      ignore:
+        - access_control.0.service_principal_name
+        - access_control.0.user_name
+        - access_control.1.service_principal_name
+        - access_control.1.user_name
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+  - name: remove_grant
+    config: |
+      provider "databricks" {
+        workspace_id = "12345"
+        account_id   = "replay-account"
+      }
+
+      resource "databricks_app_space" "this" {
+        name        = "tf-replay-perm-space"
+        description = "space for the permissions journey"
+      }
+
+      resource "databricks_group" "builders" {
+        display_name = "tf-replay-app-builders"
+        api          = "workspace"
+      }
+
+      resource "databricks_permissions" "this" {
+        app_space_id = databricks_app_space.this.id
+
+        access_control {
+          group_name       = databricks_group.builders.display_name
+          permission_level = "CAN_MANAGE"
+        }
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_permissions.this:
+          actions: [update]
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 0
+              create_time: "2026-12-18T13:58:25Z"
+              creator: replay-user@example.com
+              description: space for the permissions journey
+              effective_group_id: "1001"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay-perm-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-18T13:58:27Z"
+              updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_READ
+                  group_name: users
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: PUT
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: tf-replay-app-builders
+                  permission_level: CAN_MANAGE
+                - permission_level: CAN_MANAGE
+                  user_name: replay-user@example.com
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/accounts/replay-account/workspaces/12345
+          body: null
+        response:
+          status: 403
+          headers:
+            Content-Type: application/json; charset=utf-8
+          body:
+            json:
+              error_code: 403
+              message: 'This API is disabled for users without account admin status. Contact your administrator for more information.'
+      - request:
+          method: GET
+          path: /api/2.0/app-spaces/tf-replay-perm-space
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              app_count: 0
+              create_time: "2026-12-18T13:58:25Z"
+              creator: replay-user@example.com
+              description: space for the permissions journey
+              effective_group_id: "1001"
+              effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+              id: 00000000-0000-0000-0000-000000000002
+              name: tf-replay-perm-space
+              space_type: SPACE_TYPE_STANDARD
+              status:
+                message: Space is ready.
+                state: SPACE_ACTIVE
+              update_time: "2026-12-18T13:58:27Z"
+              updater: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Groups/1000
+          query:
+            attributes:
+              - displayName,externalId,entitlements
+          headers:
+            Content-Type: application/scim+json; charset=utf-8
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              displayName: tf-replay-app-builders
+              id: "1000"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:Group
+      - request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay User
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              externalId: replay-external-id
+              groups:
+                - $ref: Groups/1002
+                  display: users
+                  type: direct
+                  value: "1002"
+                - $ref: Groups/1003
+                  display: admins
+                  type: direct
+                  value: "1003"
+              id: "1004"
+              name:
+                familyName: User
+                givenName: Replay
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: GET
+          path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: true
+                      inherited_from_object:
+                        - /app-spaces
+                      permission_level: CAN_MANAGE
+                  group_name: admins
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay User
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  group_name: tf-replay-app-builders
+              object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+              object_type: app-spaces
+destroy:
+  calls:
+  - request:
+      method: GET
+      path: /api/2.0/accounts/replay-account/workspaces/12345
+      body: null
+    response:
+      status: 403
+      headers:
+        Content-Type: application/json; charset=utf-8
+      body:
+        json:
+          error_code: 403
+          message: This API is disabled for users without account admin status. Contact your administrator for more information.
+  - request:
+      method: GET
+      path: /api/2.0/accounts/replay-account/workspaces/12345
+      body: null
+    response:
+      status: 403
+      headers:
+        Content-Type: application/json; charset=utf-8
+      body:
+        json:
+          error_code: 403
+          message: This API is disabled for users without account admin status. Contact your administrator for more information.
+  - request:
+      method: GET
+      path: /api/2.0/app-spaces/tf-replay-perm-space
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          app_count: 0
+          create_time: '2026-12-18T13:58:25Z'
+          creator: replay-user@example.com
+          description: space for the permissions journey
+          effective_group_id: '1001'
+          effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+          id: 00000000-0000-0000-0000-000000000002
+          name: tf-replay-perm-space
+          space_type: SPACE_TYPE_STANDARD
+          status:
+            message: Space is ready.
+            state: SPACE_ACTIVE
+          update_time: '2026-12-18T13:58:27Z'
+          updater: replay-user@example.com
+  - request:
+      method: GET
+      path: /api/2.0/preview/scim/v2/Groups/1000
+      query:
+        attributes:
+        - displayName,externalId,entitlements
+      headers:
+        Content-Type: application/scim+json; charset=utf-8
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          displayName: tf-replay-app-builders
+          id: '1000'
+          schemas:
+          - urn:ietf:params:scim:schemas:core:2.0:Group
+  - request:
+      method: GET
+      path: /api/2.0/preview/scim/v2/Me
+      query:
+        excludedAttributes:
+        - entitlements
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          active: true
+          displayName: Replay User
+          emails:
+          - primary: true
+            type: work
+            value: replay-user@example.com
+          externalId: replay-external-id
+          groups:
+          - $ref: Groups/1002
+            display: users
+            type: direct
+            value: '1002'
+          - $ref: Groups/1003
+            display: admins
+            type: direct
+            value: '1003'
+          id: '1004'
+          name:
+            familyName: User
+            givenName: Replay
+          schemas:
+          - urn:ietf:params:scim:schemas:core:2.0:User
+          - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+          userName: replay-user@example.com
+  - request:
+      method: GET
+      path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          access_control_list:
+          - all_permissions:
+            - inherited: true
+              inherited_from_object:
+              - /app-spaces
+              permission_level: CAN_MANAGE
+            group_name: admins
+          - all_permissions:
+            - inherited: false
+              permission_level: CAN_MANAGE
+            display_name: Replay User
+            user_name: replay-user@example.com
+          - all_permissions:
+            - inherited: false
+              permission_level: CAN_MANAGE
+            group_name: tf-replay-app-builders
+          object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+          object_type: app-spaces
+  - request:
+      method: GET
+      path: /api/2.0/accounts/replay-account/workspaces/12345
+      body: null
+    response:
+      status: 403
+      headers:
+        Content-Type: application/json; charset=utf-8
+      body:
+        json:
+          error_code: 403
+          message: This API is disabled for users without account admin status. Contact your administrator for more information.
+  - request:
+      method: GET
+      path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          access_control_list:
+          - all_permissions:
+            - inherited: true
+              inherited_from_object:
+              - /app-spaces
+              permission_level: CAN_MANAGE
+            group_name: admins
+          - all_permissions:
+            - inherited: false
+              permission_level: CAN_MANAGE
+            display_name: Replay User
+            user_name: replay-user@example.com
+          - all_permissions:
+            - inherited: false
+              permission_level: CAN_MANAGE
+            group_name: tf-replay-app-builders
+          object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+          object_type: app-spaces
+  - request:
+      method: GET
+      path: /api/2.0/preview/scim/v2/Me
+      query:
+        excludedAttributes:
+        - entitlements
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          active: true
+          displayName: Replay User
+          emails:
+          - primary: true
+            type: work
+            value: replay-user@example.com
+          externalId: replay-external-id
+          groups:
+          - $ref: Groups/1002
+            display: users
+            type: direct
+            value: '1002'
+          - $ref: Groups/1003
+            display: admins
+            type: direct
+            value: '1003'
+          id: '1004'
+          name:
+            familyName: User
+            givenName: Replay
+          schemas:
+          - urn:ietf:params:scim:schemas:core:2.0:User
+          - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+          userName: replay-user@example.com
+  - request:
+      method: PUT
+      path: /api/2.0/permissions/app-spaces/00000000-0000-0000-0000-000000000002
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          access_control_list:
+          - permission_level: CAN_MANAGE
+            user_name: replay-user@example.com
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          access_control_list:
+          - all_permissions:
+            - inherited: true
+              inherited_from_object:
+              - /app-spaces
+              permission_level: CAN_MANAGE
+            group_name: admins
+          - all_permissions:
+            - inherited: false
+              permission_level: CAN_MANAGE
+            display_name: Replay User
+            user_name: replay-user@example.com
+          object_id: /app-spaces/00000000-0000-0000-0000-000000000002
+          object_type: app-spaces
+  - request:
+      method: DELETE
+      path: /api/2.0/preview/scim/v2/Groups/1000
+      headers:
+        Content-Type: application/scim+json; charset=utf-8
+      body: null
+    response:
+      status: 204
+      headers:
+        Content-Type: application/json
+      body: null
+  - request:
+      method: GET
+      path: /api/2.0/accounts/replay-account/workspaces/12345
+      body: null
+    response:
+      status: 403
+      headers:
+        Content-Type: application/json; charset=utf-8
+      body:
+        json:
+          error_code: 403
+          message: This API is disabled for users without account admin status. Contact your administrator for more information.
+  - request:
+      method: DELETE
+      path: /api/2.0/app-spaces/tf-replay-perm-space
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          done: false
+          metadata:
+            '@type': type.googleapis.com/databricks.appsv1.Space
+            app_count: 0
+            create_time: '2026-12-18T13:58:25Z'
+            creator: replay-user@example.com
+            description: space for the permissions journey
+            effective_group_id: '1001'
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+            id: 00000000-0000-0000-0000-000000000002
+            name: tf-replay-perm-space
+            space_type: SPACE_TYPE_STANDARD
+            status:
+              message: Deleting resources associated with space.
+              state: SPACE_DELETING
+            update_time: '2026-12-18T13:59:28Z'
+            updater: replay-user@example.com
+          name: tf-replay-perm-space
+  - request:
+      method: GET
+      path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          done: false
+          metadata:
+            '@type': type.googleapis.com/databricks.appsv1.SpaceUpdate
+            status:
+              message: Space has never been updated.
+              state: NOT_UPDATED
+          name: tf-replay-perm-space
+          response:
+            '@type': type.googleapis.com/databricks.appsv1.Space
+            app_count: 0
+            create_time: '2026-12-18T13:58:25Z'
+            creator: replay-user@example.com
+            description: space for the permissions journey
+            effective_group_id: '1001'
+            effective_usage_policy_id: 00000000-0000-0000-0000-000000000001
+            id: 00000000-0000-0000-0000-000000000002
+            name: tf-replay-perm-space
+            space_type: SPACE_TYPE_STANDARD
+            status:
+              message: Deleting resources associated with space.
+              state: SPACE_DELETING
+            update_time: '2026-12-18T13:59:28Z'
+            updater: replay-user@example.com
+  - request:
+      method: GET
+      path: /api/2.0/app-spaces/tf-replay-perm-space/operation
+      body: null
+    response:
+      status: 200
+      headers:
+        Content-Type: application/json
+      body:
+        json:
+          done: true
+          name: tf-replay-perm-space
+          response:
+            '@type': type.googleapis.com/google.protobuf.Empty
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: unified
+  oidc_endpoint: https://example.databricks.com/oidc/accounts/{account_id}
+  token_federation_default_oidc_audiences:
+    - replay-account

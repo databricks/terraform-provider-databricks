@@ -376,6 +376,36 @@ func getResourcePermissionsFromState(d interface{ GetOk(string) (any, bool) }) (
 	return resourcePermissions{}, "", fmt.Errorf("at least one type of resource identifier must be set; allowed fields: %s", strings.Join(allFields, ", "))
 }
 
+func appPermissions() resourcePermissions {
+	return resourcePermissions{
+		field:             "app_name",
+		objectType:        "apps",
+		requestObjectType: "apps",
+		allowedPermissionLevels: map[string]permissionLevelOptions{
+			"CAN_USE":    {isManagementPermission: false},
+			"CAN_MANAGE": {isManagementPermission: true},
+		},
+		updateAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
+		deleteAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
+	}
+}
+
+// appSpacePermissions uses the space ID because the Permissions API rejects the space name.
+func appSpacePermissions() resourcePermissions {
+	return resourcePermissions{
+		field:             "app_space_id",
+		objectType:        "app-spaces",
+		requestObjectType: "app-spaces",
+		allowedPermissionLevels: map[string]permissionLevelOptions{
+			"CAN_READ":       {isManagementPermission: false},
+			"CAN_CREATE_APP": {isManagementPermission: false},
+			"CAN_MANAGE":     {isManagementPermission: true},
+		},
+		updateAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
+		deleteAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
+	}
+}
+
 // getResourcePermissionsForObjectAcl returns the resourcePermissions for the given ObjectAclApiResponse.
 // allResourcePermissions is the list of all resource types that can be managed by the databricks_permissions resource.
 func allResourcePermissions() []resourcePermissions {
@@ -799,17 +829,8 @@ func allResourcePermissions() []resourcePermissions {
 			updateAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
 			deleteAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
 		},
-		{
-			field:             "app_name",
-			objectType:        "apps",
-			requestObjectType: "apps",
-			allowedPermissionLevels: map[string]permissionLevelOptions{
-				"CAN_USE":    {isManagementPermission: false},
-				"CAN_MANAGE": {isManagementPermission: true},
-			},
-			updateAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
-			deleteAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
-		},
+		appPermissions(),
+		appSpacePermissions(),
 		{
 			field:             "database_instance_name",
 			objectType:        "database-instances",
@@ -866,6 +887,19 @@ func allResourcePermissions() []resourcePermissions {
 			},
 			updateAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
 			deleteAclCustomizers: []update.ACLCustomizer{update.AddCurrentUserAsManage},
+		},
+		{
+			field:             "zero_ops_agent_id",
+			objectType:        "zero-ops-agent",
+			requestObjectType: "zero-ops-agents",
+			allowedPermissionLevels: map[string]permissionLevelOptions{
+				"CAN_VIEW":            {isManagementPermission: false},
+				"CAN_MANAGE_INSIGHTS": {isManagementPermission: false},
+				"CAN_MANAGE":          {isManagementPermission: true},
+			},
+			allowConfiguringAdmins: true,
+			updateAclCustomizers:   []update.ACLCustomizer{update.AddCurrentUserAsManage},
+			deleteAclCustomizers:   []update.ACLCustomizer{update.AddCurrentUserAsManage},
 		},
 		// Each ID field must come before its lookup field: imports of /<type>/<id> resolve to the
 		// first mapping with that request object type.

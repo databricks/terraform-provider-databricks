@@ -1,0 +1,6 @@
+{
+  "profile": "group-a",
+  "group_id": "another-group",
+  "group_source": "dynamic configuration",
+  "error": "default auth: group_id cannot be set in code with databricks-cli auth. Remove Config.GroupID and choose the group with `databricks auth login --profile <name> --group-id <id>`. Config: host=https://workspace.test, group_id=another-group, profile=group-a, config_file=<temp>/.databrickscfg, databricks_cli_path=<temp>/databricks"
+}

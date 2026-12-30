@@ -194,6 +194,11 @@ normally. No create step is needed when fixtures describe an existing resource.
 An initial-state snapshot alone does not exercise the importer. Examples show
 [group import and update](testdata/imports/group.yaml) and
 [separate-state app verification](testdata/imports/app_verification.yaml).
+Against a live endpoint, the ID of an object the caller created before the run
+changes from run to run, so pass it in a variable and name that variable in
+`import.id_variable`, as
+[Import an object the caller created](README.md#import-an-object-the-caller-created)
+shows.
 
 HashiCorp's [resource state-check guide](https://developer.hashicorp.com/terraform/plugin/testing/acceptance-tests/state-checks/resource)
 focuses state checks on computed attributes. Follow that default: check IDs,

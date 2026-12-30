@@ -16,12 +16,13 @@ type SandboxInterface interface {
 	// Creates a directory, including missing parent directories by default.
 	CreateDirectory(ctx context.Context, request CreateDirectoryRequest) (*CreateDirectoryResponse, error)
 
-	// Creates a sandbox with the given `sandbox_id` and starts provisioning it.
-	// Provisioning is asynchronous: the response usually shows the sandbox in
-	// `SANDBOX_STATE_PENDING`, so poll GetSandbox until the state is
-	// `SANDBOX_STATE_RUNNING` before running commands in it. A sandbox that fails
-	// to provision ends in `SANDBOX_STATE_STOPPED`. Returns ALREADY_EXISTS if a
-	// sandbox with the same ID already exists in the workspace.
+	// Creates a sandbox with the given `sandbox_id` and starts provisioning it
+	// asynchronously. The response includes the sandbox's current state in
+	// `status.state`. If the state is `SANDBOX_STATE_RUNNING`, you can run commands
+	// immediately. If the state is `SANDBOX_STATE_PENDING`, you can poll GetSandbox
+	// to check when the sandbox is running. A sandbox that fails to provision ends
+	// in `SANDBOX_STATE_STOPPED`. Returns ALREADY_EXISTS if a sandbox with the same
+	// ID already exists in the workspace.
 	CreateSandbox(ctx context.Context, request CreateSandboxRequest) (*Sandbox, error)
 
 	// Deletes a file or directory. Set `recursive` to delete a non-empty directory.

@@ -48,6 +48,9 @@ In addition to the above arguments, the following attributes are exported:
 * `principal_id` (integer) - The Databricks ID of the user, service principal, or group
 * `principal_type` (string) - Whether the principal is a user, service principal, or group. Possible values are: `GROUP`, `SERVICE_PRINCIPAL`, `USER`
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

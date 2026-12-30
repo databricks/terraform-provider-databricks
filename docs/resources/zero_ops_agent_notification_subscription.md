@@ -34,6 +34,9 @@ In addition to the above arguments, the following attributes are exported:
 * `name` (string) - The notification subscription's resource name, in the format
   `agents/{zero_ops_agent_id}/notificationSubscription`
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

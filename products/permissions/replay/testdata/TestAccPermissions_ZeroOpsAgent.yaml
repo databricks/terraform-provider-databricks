@@ -1,0 +1,175 @@
+# Recorded on a live workspace. The caller is anonymized and grants follow Terraform set order.
+version: 1
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: grant_admins_access
+    config: &admins_grant |
+      data "databricks_current_user" "me" {}
+      resource "databricks_zero_ops_agent" "this" {
+        display_name = "tf-replay-zero-ops-agent-permissions"
+        run_as = {
+          user_name = data.databricks_current_user.me.user_name
+        }
+      }
+      resource "databricks_permissions" "this" {
+        zero_ops_agent_id = trimprefix(databricks_zero_ops_agent.this.name, "agents/")
+        access_control {
+          group_name       = "admins"
+          permission_level = "CAN_MANAGE_INSIGHTS"
+        }
+      }
+    calls:
+      - &get_me
+        request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          body: null
+        response: &current_user
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              active: true
+              displayName: Replay user
+              emails:
+                - primary: true
+                  type: work
+                  value: replay-user@example.com
+              id: "900"
+              schemas:
+                - urn:ietf:params:scim:schemas:core:2.0:User
+                - urn:ietf:params:scim:schemas:extension:workspace:2.0:User
+              userName: replay-user@example.com
+      - request:
+          method: POST
+          path: /api/zero-ops/v1/agents
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              display_name: tf-replay-zero-ops-agent-permissions
+              run_as:
+                user_name: replay-user@example.com
+        response: &agent
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              create_time: "2026-12-15T04:23:46.529Z"
+              display_name: tf-replay-zero-ops-agent-permissions
+              name: agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+              run_as:
+                user_name: replay-user@example.com
+              update_time: "2026-12-15T04:23:46.529Z"
+      - &get_me_without_entitlements
+        request:
+          method: GET
+          path: /api/2.0/preview/scim/v2/Me
+          query:
+            excludedAttributes:
+              - entitlements
+          body: null
+        response: *current_user
+      - &set_admins_and_caller
+        request:
+          method: PUT
+          path: /api/2.0/permissions/zero-ops-agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - group_name: admins
+                  permission_level: CAN_MANAGE_INSIGHTS
+                - permission_level: CAN_MANAGE
+                  user_name: replay-user@example.com
+        response: &admins_and_caller
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              access_control_list:
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE
+                  display_name: Replay user
+                  user_name: replay-user@example.com
+                - all_permissions:
+                    - inherited: false
+                      permission_level: CAN_MANAGE_INSIGHTS
+                  group_name: admins
+              object_id: /zero-ops-agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+              object_type: zero-ops-agent
+      - *get_me_without_entitlements
+      - &get_admins_and_caller
+        request:
+          method: GET
+          path: /api/2.0/permissions/zero-ops-agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+          body: null
+        response: *admins_and_caller
+      - *get_me
+      - *get_me
+      - &get_agent
+        request:
+          method: GET
+          path: /api/zero-ops/v1/agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+          body: null
+        response: *agent
+      - *get_me_without_entitlements
+      - *get_admins_and_caller
+  # Persist the refreshed ACL so unset principal fields match the imported state.
+  - name: no_op_before_import
+    config: *admins_grant
+    plan:
+      expect: empty
+    calls:
+      - *get_me
+      - *get_agent
+      - *get_me_without_entitlements
+      - *get_admins_and_caller
+      - *get_me
+      - *get_me
+      - *get_agent
+      - *get_me_without_entitlements
+      - *get_admins_and_caller
+  - name: import_admins_grant
+    config: *admins_grant
+    import:
+      resource: databricks_permissions.this
+      persist: false
+      verify: true
+    calls:
+      - *get_me
+      - *get_me_without_entitlements
+      - *get_admins_and_caller
+      - *get_me_without_entitlements
+      - *get_admins_and_caller
+destroy:
+  calls:
+    - *get_me
+    - *get_agent
+    - *get_me_without_entitlements
+    - *get_admins_and_caller
+    - *get_admins_and_caller
+    - *get_me_without_entitlements
+    - *set_admins_and_caller
+    - request:
+        method: DELETE
+        path: /api/zero-ops/v1/agents/ijz4nu57sexk3fpfiuqkvqa7525nvbpt
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

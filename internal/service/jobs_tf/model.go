@@ -3518,6 +3518,14 @@ func (m CompletedJob) Type(ctx context.Context) attr.Type {
 }
 
 type Compute struct {
+	// ID of the GPU Pool to run on, `AUTO` to let AI Runtime pick an accessible
+	// pool for the accelerator type, or `ON_DEMAND` for on-demand capacity.
+	// Requires `hardware_accelerator`; a named pool must be accessible in the
+	// workspace and support that accelerator type. An invalid or inaccessible
+	// pool, or `AUTO` with no usable pool, fails the run rather than falling
+	// back to on-demand capacity. When omitted, the notebook's or workspace's
+	// GPU pool setting applies.
+	AcceleratorPoolId types.String `tfsdk:"accelerator_pool_id"`
 	// Hardware accelerator configuration for Serverless GPU workloads.
 	HardwareAccelerator types.String `tfsdk:"hardware_accelerator"`
 }
@@ -3529,6 +3537,7 @@ func (to *Compute) SyncFieldsDuringRead(ctx context.Context, from Compute) {
 }
 
 func (m Compute) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["accelerator_pool_id"] = attrs["accelerator_pool_id"].SetOptional()
 	attrs["hardware_accelerator"] = attrs["hardware_accelerator"].SetOptional()
 
 	return attrs
@@ -3552,6 +3561,7 @@ func (m Compute) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"accelerator_pool_id":  m.AcceleratorPoolId,
 			"hardware_accelerator": m.HardwareAccelerator,
 		})
 }
@@ -3560,6 +3570,7 @@ func (m Compute) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
 func (m Compute) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"accelerator_pool_id":  types.StringType,
 			"hardware_accelerator": types.StringType,
 		},
 	}
@@ -8922,11 +8933,9 @@ func (m *GitSource) SetSparseCheckout(ctx context.Context, v SparseCheckout) {
 	m.SparseCheckout = vs
 }
 
-// Configuration for Power BI incremental refresh applied to all IMPORT mode
-// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
-// use date-based partitioning for incremental imports instead of full
-// refreshes. The refresh windows and mode are shared across all tables; the
-// partition column is specified per-table on PowerBiTable.
+// Configuration for Power BI incremental refresh on IMPORT mode tables. When
+// set, IMPORT tables with incremental_refresh_datetime_column will use
+// date-based partitioning for incremental imports instead of full refreshes.
 type IncrementalRefreshConfig struct {
 	// Granularity for the archive window. Default: MONTH
 	ArchiveWindowGranularity types.String `tfsdk:"archive_window_granularity"`
@@ -15450,7 +15459,7 @@ type PowerBiTable struct {
 	// The catalog name in Databricks
 	Catalog types.String `tfsdk:"catalog"`
 	// The column used for Power BI's "detect data changes" polling expression
-	// on this table. When the task's
+	// on this table. When the effective
 	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
 	// MAX(this_column) per partition and skips partitions whose value hasn't
 	// changed since the previous refresh. Falls back to
@@ -15461,8 +15470,8 @@ type PowerBiTable struct {
 	// last_modified_at).
 	DetectDataChangesColumn types.String `tfsdk:"detect_data_changes_column"`
 	// The datetime column used for incremental refresh partitioning on this
-	// table. e.g., "order_date", "updated_at" Only applicable when the task has
-	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	// table. e.g., "order_date", "updated_at" Only applicable when an
+	// incremental refresh policy is set and this table uses IMPORT mode.
 	IncrementalRefreshDatetimeColumn types.String `tfsdk:"incremental_refresh_datetime_column"`
 	// The table name in Databricks
 	Name types.String `tfsdk:"name"`

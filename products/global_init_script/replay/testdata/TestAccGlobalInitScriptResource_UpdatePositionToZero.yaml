@@ -1,0 +1,203 @@
+# Updating position from 1 to 0 sends "position": 0 in the PATCH body, so the API moves
+# the script first and the post-apply plan, which the harness always checks, is empty.
+# The script starts at 1 because the API stores a position past the last script as the last
+# position, and the recording workspace had one other script, so a larger value would read
+# back as 1 and never converge.
+# Every call is recorded against a live AWS workspace, with the account, script and user IDs
+# anonymized; nothing is written by hand.
+version: 1
+host_metadata: # Recorded; account_id anonymized.
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create_script_at_position_1"
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "tf-replay-1686-23p3m7"
+        position = 1
+        content_base64 = "IyEvYmluL2Jhc2gKZXhpdCAwCg=="
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/global-init-scripts
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              name: tf-replay-1686-23p3m7
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              script_id: 1686000000000002
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626636689
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: false
+              name: tf-replay-1686-23p3m7
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000002
+              updated_at: 1797626636689
+              updated_by: 11111111-1111-4111-8111-111111111111
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626636689
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: false
+              name: tf-replay-1686-23p3m7
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000002
+              updated_at: 1797626636689
+              updated_by: 11111111-1111-4111-8111-111111111111
+  - name: "update_position_to_0"
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "tf-replay-1686-23p3m7"
+        position = 0
+        content_base64 = "IyEvYmluL2Jhc2gKZXhpdCAwCg=="
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_global_init_script.this:
+          actions: [update]
+          before:
+            - path: [position]
+              equals: 1
+          after:
+            - path: [position]
+              equals: 0
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626636689
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: false
+              name: tf-replay-1686-23p3m7
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000002
+              updated_at: 1797626636689
+              updated_by: 11111111-1111-4111-8111-111111111111
+      - request:
+          method: PATCH
+          path: /api/2.0/global-init-scripts/1686000000000002
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              name: tf-replay-1686-23p3m7
+              position: 0
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json: {}
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626636689
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: false
+              name: tf-replay-1686-23p3m7
+              position: 0
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000002
+              updated_at: 1797626640487
+              updated_by: 11111111-1111-4111-8111-111111111111
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000002
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626636689
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: false
+              name: tf-replay-1686-23p3m7
+              position: 0
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000002
+              updated_at: 1797626640487
+              updated_by: 11111111-1111-4111-8111-111111111111
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/global-init-scripts/1686000000000002
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            created_at: 1797626636689
+            created_by: 11111111-1111-4111-8111-111111111111
+            enabled: false
+            name: tf-replay-1686-23p3m7
+            position: 0
+            script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+            script_id: 1686000000000002
+            updated_at: 1797626640487
+            updated_by: 11111111-1111-4111-8111-111111111111
+    - request:
+        method: DELETE
+        path: /api/2.0/global-init-scripts/1686000000000002
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

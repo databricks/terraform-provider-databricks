@@ -1,0 +1,20 @@
+{
+  "profile": "group-a",
+  "group_id": "group-a-id",
+  "group_source": "config file",
+  "auth_type": "databricks-cli",
+  "requests": [
+    {
+      "authorization": "Bearer group-a-id-2"
+    },
+    {
+      "error": "error getting token: cannot get access token: refresh rejected: exit status 1"
+    }
+  ],
+  "calls": [
+    "<version>",
+    "<auth><token><--profile><group-a><--force-refresh>",
+    "<auth><token><--profile><group-a><--force-refresh>",
+    "<auth><token><--profile><group-a><--force-refresh>"
+  ]
+}

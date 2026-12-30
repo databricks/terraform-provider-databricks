@@ -108,6 +108,9 @@ In addition to the above arguments, the following attributes are exported:
 * `full_name` (string) - The full name of the securable, repeated from **securable**
 * `securable_type` (string) - The type of the securable, repeated from **securable** as a plain string
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

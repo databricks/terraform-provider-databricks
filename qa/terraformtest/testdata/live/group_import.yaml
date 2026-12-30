@@ -1,0 +1,55 @@
+# Live journey: adopts a group that the caller created before the run and
+# named with the run's execution ID. The group's ID is the server's, so the
+# import reads it from the group_id variable. live_test.go runs it against an
+# in-test server that stores groups in memory.
+version: 1
+steps:
+  - name: adopt
+    config: &seeded_group |
+      variable "name_prefix" {
+        type = string
+      }
+      variable "group_id" {
+        type = string
+      }
+      variable "tf_test_execution_id" {
+        type = string
+      }
+      resource "databricks_group" "this" {
+        display_name = "${var.name_prefix}-${var.tf_test_execution_id}"
+      }
+    import:
+      resource: databricks_group.this
+      persist: true
+      id_variable: group_id
+  - name: unchanged_after_import
+    plan_only: true
+    config: *seeded_group
+    plan:
+      expect: empty
+      changes: {}
+    state:
+      resources:
+        databricks_group.this:
+          attributes:
+            - path: [id]
+              equals: group-1
+  - name: rename
+    config: |
+      variable "name_prefix" {
+        type = string
+      }
+      variable "group_id" {
+        type = string
+      }
+      variable "tf_test_execution_id" {
+        type = string
+      }
+      resource "databricks_group" "this" {
+        display_name = "${var.name_prefix}-${var.tf_test_execution_id}-renamed"
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_group.this:
+          actions: [update]

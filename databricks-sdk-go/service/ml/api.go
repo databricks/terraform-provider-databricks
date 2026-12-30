@@ -36,7 +36,9 @@ type ExperimentsInterface interface {
 	// safe, clients should check for both error codes.
 	CreateExperiment(ctx context.Context, request CreateExperiment) (*CreateExperimentResponse, error)
 
-	// Creates an issue in an experiment.
+	// Creates an issue in an experiment. An experiment can have at most 500 Issues,
+	// of any status; creating one more fails with RESOURCE_EXHAUSTED, and deleting
+	// Issues makes room.
 	CreateIssue(ctx context.Context, request CreateIssueRequest) (*Issue, error)
 
 	// Create a logged model.

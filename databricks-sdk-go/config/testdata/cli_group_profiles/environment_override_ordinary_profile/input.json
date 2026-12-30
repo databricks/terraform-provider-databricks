@@ -1,0 +1,10 @@
+{
+  "config": {
+    "Profile": "DEFAULT"
+  },
+  "version": "v0.296.0",
+  "env": {
+    "DATABRICKS_GROUP_ID": "group-a-id",
+    "DATABRICKS_AUTH_TYPE": "databricks-cli"
+  }
+}

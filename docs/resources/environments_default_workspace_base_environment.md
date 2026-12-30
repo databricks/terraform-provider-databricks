@@ -74,6 +74,9 @@ In addition to the above arguments, the following attributes are exported:
 * `name` (string) - The resource name of this singleton resource.
   Format: default-workspace-base-environment
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

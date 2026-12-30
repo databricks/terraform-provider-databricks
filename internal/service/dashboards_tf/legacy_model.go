@@ -1469,10 +1469,13 @@ func (m GenieCreateConversationMessageRequest_SdkV2) Type(ctx context.Context) a
 }
 
 type GenieCreateEvalRunRequest_SdkV2 struct {
-	// List of benchmark question IDs to evaluate. These questions must exist in
-	// the specified Genie space. If none are specified, then all benchmark
-	// questions are evaluated.
+	// IDs of the benchmark questions to evaluate. When empty, every benchmark
+	// question for the Agent is evaluated.
 	BenchmarkQuestionIds types.List `tfsdk:"benchmark_question_ids"`
+	// The mode Genie uses to answer the benchmark questions. The request is
+	// rejected if the requested execution mode is not available for the
+	// workspace.
+	ExecutionMode types.String `tfsdk:"execution_mode"`
 	// The ID associated with the Genie space where the evaluations will be
 	// executed.
 	SpaceId types.String `tfsdk:"-"`
@@ -1498,6 +1501,7 @@ func (to *GenieCreateEvalRunRequest_SdkV2) SyncFieldsDuringRead(ctx context.Cont
 
 func (m GenieCreateEvalRunRequest_SdkV2) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["benchmark_question_ids"] = attrs["benchmark_question_ids"].SetOptional()
+	attrs["execution_mode"] = attrs["execution_mode"].SetOptional()
 	attrs["space_id"] = attrs["space_id"].SetRequired()
 
 	return attrs
@@ -1524,6 +1528,7 @@ func (m GenieCreateEvalRunRequest_SdkV2) ToObjectValue(ctx context.Context) base
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"benchmark_question_ids": m.BenchmarkQuestionIds,
+			"execution_mode":         m.ExecutionMode,
 			"space_id":               m.SpaceId,
 		})
 }
@@ -1535,7 +1540,8 @@ func (m GenieCreateEvalRunRequest_SdkV2) Type(ctx context.Context) attr.Type {
 			"benchmark_question_ids": basetypes.ListType{
 				ElemType: types.StringType,
 			},
-			"space_id": types.StringType,
+			"execution_mode": types.StringType,
+			"space_id":       types.StringType,
 		},
 	}
 }
@@ -1816,13 +1822,13 @@ func (m GenieDeleteConversationRequest_SdkV2) Type(ctx context.Context) attr.Typ
 }
 
 type GenieEvalResponse_SdkV2 struct {
-	// The content of this entry is the SQL statement when `response_type` is
-	// SQL, or Genie's text answer when it is TEXT.
+	// The SQL statement when `response_type` is SQL, or the text answer when it
+	// is TEXT.
 	Response types.String `tfsdk:"response"`
 	// Whether this entry is a SQL statement or a text answer.
 	ResponseType types.String `tfsdk:"response_type"`
-	// Result of executing the SQL statement, only set when `response_type` is
-	// SQL. The value has the structure of a [Statement Execution API response].
+	// Result of running the SQL statement. Only set when `response_type` is
+	// SQL. Has the structure of a [Statement Execution API response].
 	//
 	// [Statement Execution API response]: https://docs.databricks.com/api/statement-execution/v1/get-statement-result
 	SqlExecutionResult types.List `tfsdk:"sql_execution_result"`
@@ -1926,30 +1932,27 @@ func (m *GenieEvalResponse_SdkV2) SetSqlExecutionResult(ctx context.Context, v s
 	m.SqlExecutionResult = types.ListValueMust(t, vs)
 }
 
-// Shows summary information for an evaluation result. For detailed information
-// including SQL execution results, actual/expected responses, and assessment
-// scores, use GenieGetEvalResultDetails.
+// Summary of an evaluation result. Get the result details for its assessment
+// and responses.
 type GenieEvalResult_SdkV2 struct {
-	// Benchmark SQL statement that defines the expected answer, as it was when
-	// the run started.
+	// The benchmark SQL when the run started. Empty when the benchmark has no
+	// SQL answer.
 	BenchmarkAnswer types.String `tfsdk:"benchmark_answer"`
 	// The ID of the benchmark question that was evaluated.
 	BenchmarkQuestionId types.String `tfsdk:"benchmark_question_id"`
-	// ID of the user who started the evaluation run.
+	// ID of the user who started the run.
 	CreatedByUser types.Int64 `tfsdk:"created_by_user"`
-	// Text of the benchmark question as it was when the run started. Later
-	// edits to the question do not change it.
+	// The benchmark question's text when the run started.
 	Question types.String `tfsdk:"question"`
 	// Unique identifier for this evaluation result.
 	ResultId types.String `tfsdk:"result_id"`
 	// The ID of the space the evaluation result belongs to.
 	SpaceId types.String `tfsdk:"space_id"`
-	// Current status of this result. NOT_STARTED and RUNNING mean the question
-	// has not finished. DONE means Genie answered and the response was
-	// assessed. EVALUATION_FAILED means Genie could not answer the question or
-	// the benchmark SQL could not run. EVALUATION_CANCELLED and
-	// EVALUATION_TIMEOUT mean the run was cancelled or its background job
-	// stopped before this question finished.
+	// Status of this result. NOT_STARTED and RUNNING mean the question has not
+	// finished. DONE means Genie answered and the response was assessed.
+	// EVALUATION_FAILED means Genie could not answer or the benchmark SQL could
+	// not run. EVALUATION_CANCELLED and EVALUATION_TIMEOUT mean the run was
+	// cancelled or its background job stopped before this question finished.
 	Status types.String `tfsdk:"status"`
 }
 
@@ -2014,20 +2017,19 @@ func (m GenieEvalResult_SdkV2) Type(ctx context.Context) attr.Type {
 	}
 }
 
-// Shows detailed information for an evaluation result.
+// Details of an evaluation result.
 type GenieEvalResultDetails_SdkV2 struct {
-	// Genie's response to the benchmark question. A SQL entry carries the
-	// generated statement and its execution result, and a TEXT entry carries
-	// Genie's text answer. The list is empty when Genie produced no response.
+	// Genie's response. In chat mode, it contains a SQL entry with the
+	// generated statement and its result and/or a TEXT entry with Genie's text
+	// answer. In Agent mode and Flash, it contains a TEXT entry with Genie's
+	// final answer, or the SQL entry when there is no text answer. It is empty
+	// when Genie produced no response.
 	ActualResponse types.List `tfsdk:"actual_response"`
-	// Outcome of comparing Genie's response with the benchmark. GOOD means the
-	// results matched, BAD means they differed, and NEEDS_REVIEW means the
-	// comparison was inconclusive and a person should review the result. The
-	// value is only meaningful once the result status is DONE.
+	// Assessment of Genie's response against the expected answer: GOOD, BAD, or
+	// NEEDS_REVIEW when a person should review it. Only meaningful once the
+	// status is DONE.
 	Assessment types.String `tfsdk:"assessment"`
-	// Reasons for the assessment score.
-	//
-	// Assessment reasons describe why a Genie response was scored as BAD.
+	// Reasons Genie's response may be incorrect.
 	//
 	// Deterministic values (compared against the ground truth result): -
 	// EMPTY_RESULT: Genie's generated SQL results were empty for this benchmark
@@ -2079,16 +2081,28 @@ type GenieEvalResultDetails_SdkV2 struct {
 	AssessmentReasons types.List `tfsdk:"assessment_reasons"`
 	// The ID of the benchmark question that was evaluated.
 	BenchmarkQuestionId types.String `tfsdk:"benchmark_question_id"`
-	// Current status of this evaluation result, not of the whole run. Once the
-	// status is DONE, the response and automatic assessment are complete. A
-	// user can still change the assessment manually.
+	// The conversation Genie answered the question in, for reading the full
+	// response: list its messages in chat mode, or its conversation items in
+	// Agent mode and Flash.
+	ConversationId types.String `tfsdk:"conversation_id"`
+	// Status of this result, not of the whole run. Once DONE, the response and
+	// automatic assessment are complete. In chat mode, LLM judge reasons can
+	// still be added shortly after, and a user can change the assessment
+	// manually.
 	EvalRunStatus types.String `tfsdk:"eval_run_status"`
-	// The expected answer from the benchmark question: one SQL entry with the
-	// benchmark SQL statement and its execution result.
+	// The benchmark's guidance for assessing a response, such as what a correct
+	// answer contains. Not set when the benchmark has no evaluation note.
+	EvaluationNote types.String `tfsdk:"evaluation_note"`
+	// The benchmark's expected answer: one SQL entry with the benchmark SQL and
+	// its result. Empty when the benchmark has no SQL answer.
 	ExpectedResponse types.List `tfsdk:"expected_response"`
-	// Whether a user set the assessment manually after reviewing the result. A
-	// manual assessment replaces the automatic one and clears
-	// `assessment_reasons`.
+	// The LLM judge's explanation of its verdict. In Agent mode and Flash the
+	// verdict sets the assessment. In chat mode it is advisory and does not
+	// change the assessment, and it can be added shortly after the result is
+	// DONE. A manual assessment does not change it.
+	LlmJudgeReasoning types.String `tfsdk:"llm_judge_reasoning"`
+	// Whether a user set the assessment manually. A manual assessment replaces
+	// the automatic one and clears `assessment_reasons`.
 	ManualAssessment types.Bool `tfsdk:"manual_assessment"`
 	// The unique identifier for the evaluation result.
 	ResultId types.String `tfsdk:"result_id"`
@@ -2193,8 +2207,11 @@ func (m GenieEvalResultDetails_SdkV2) ApplySchemaCustomizations(attrs map[string
 	attrs["assessment"] = attrs["assessment"].SetComputed()
 	attrs["assessment_reasons"] = attrs["assessment_reasons"].SetComputed()
 	attrs["benchmark_question_id"] = attrs["benchmark_question_id"].SetRequired()
+	attrs["conversation_id"] = attrs["conversation_id"].SetComputed()
 	attrs["eval_run_status"] = attrs["eval_run_status"].SetComputed()
+	attrs["evaluation_note"] = attrs["evaluation_note"].SetComputed()
 	attrs["expected_response"] = attrs["expected_response"].SetComputed()
+	attrs["llm_judge_reasoning"] = attrs["llm_judge_reasoning"].SetComputed()
 	attrs["manual_assessment"] = attrs["manual_assessment"].SetComputed()
 	attrs["result_id"] = attrs["result_id"].SetRequired()
 	attrs["space_id"] = attrs["space_id"].SetRequired()
@@ -2228,8 +2245,11 @@ func (m GenieEvalResultDetails_SdkV2) ToObjectValue(ctx context.Context) basetyp
 			"assessment":            m.Assessment,
 			"assessment_reasons":    m.AssessmentReasons,
 			"benchmark_question_id": m.BenchmarkQuestionId,
+			"conversation_id":       m.ConversationId,
 			"eval_run_status":       m.EvalRunStatus,
+			"evaluation_note":       m.EvaluationNote,
 			"expected_response":     m.ExpectedResponse,
+			"llm_judge_reasoning":   m.LlmJudgeReasoning,
 			"manual_assessment":     m.ManualAssessment,
 			"result_id":             m.ResultId,
 			"space_id":              m.SpaceId,
@@ -2248,13 +2268,16 @@ func (m GenieEvalResultDetails_SdkV2) Type(ctx context.Context) attr.Type {
 				ElemType: types.StringType,
 			},
 			"benchmark_question_id": types.StringType,
+			"conversation_id":       types.StringType,
 			"eval_run_status":       types.StringType,
+			"evaluation_note":       types.StringType,
 			"expected_response": basetypes.ListType{
 				ElemType: GenieEvalResponse_SdkV2{}.Type(ctx),
 			},
-			"manual_assessment": types.BoolType,
-			"result_id":         types.StringType,
-			"space_id":          types.StringType,
+			"llm_judge_reasoning": types.StringType,
+			"manual_assessment":   types.BoolType,
+			"result_id":           types.StringType,
+			"space_id":            types.StringType,
 		},
 	}
 }
@@ -2337,42 +2360,38 @@ func (m *GenieEvalResultDetails_SdkV2) SetExpectedResponse(ctx context.Context, 
 	m.ExpectedResponse = types.ListValueMust(t, vs)
 }
 
-// A benchmark evaluation run. A run asks Genie each selected benchmark question
-// in a Genie space, compares every response with the benchmark SQL, and records
-// one evaluation result per question. Runs execute asynchronously; poll the run
-// until its status is terminal, then list its results. All evaluation run
-// methods require CAN EDIT permission on the space. The public benchmark API
-// currently evaluates chat-mode responses.
+// A benchmark evaluation run, which records one evaluation result per benchmark
+// question. Poll the run until its status is terminal, then list its results.
+// All evaluation run methods require CAN EDIT permission on the Agent.
 type GenieEvalRunResponse_SdkV2 struct {
-	// Timestamp when the evaluation run was created (milliseconds since epoch).
+	// Timestamp when the run was created, in milliseconds since the epoch.
 	CreatedTimestamp types.Int64 `tfsdk:"created_timestamp"`
 	// The unique identifier for the evaluation run.
 	EvalRunId types.String `tfsdk:"eval_run_id"`
-	// Current status of the run, derived from the statuses of its results.
-	// Unless a result has timed out or the run has been cancelled, the run is
-	// RUNNING while any question has not finished. It is DONE once every
-	// question has finished, whether it was scored or failed.
-	// EVALUATION_CANCELLED means the run was cancelled before all questions
-	// finished, and EVALUATION_TIMEOUT means the background evaluation job
-	// stopped before they did. DONE, EVALUATION_CANCELLED and
-	// EVALUATION_TIMEOUT are terminal run statuses. NOT_STARTED and
-	// EVALUATION_FAILED appear only on individual results.
+	// Status of the run, derived from its results. The run is RUNNING while any
+	// question has not finished, and DONE once every question has finished,
+	// whether it was assessed or failed. EVALUATION_CANCELLED means the run was
+	// cancelled, and EVALUATION_TIMEOUT means its background job stopped,
+	// before every question finished. DONE, EVALUATION_CANCELLED and
+	// EVALUATION_TIMEOUT are terminal. NOT_STARTED and EVALUATION_FAILED appear
+	// only on results.
 	EvalRunStatus types.String `tfsdk:"eval_run_status"`
-	// Timestamp when the evaluation run was last updated (milliseconds since
-	// epoch).
+	// The mode Genie used to answer the benchmark questions.
+	ExecutionMode types.String `tfsdk:"execution_mode"`
+	// Timestamp when the run was last updated, in milliseconds since the epoch.
 	LastUpdatedTimestamp types.Int64 `tfsdk:"last_updated_timestamp"`
 	// Number of questions whose result is assessed GOOD, including results
 	// assessed manually.
 	NumCorrect types.Int64 `tfsdk:"num_correct"`
-	// Number of questions that have finished, either scored (DONE) or failed
+	// Number of finished questions, whether assessed (DONE) or failed
 	// (EVALUATION_FAILED). Cancelled and timed-out questions are not counted.
 	NumDone types.Int64 `tfsdk:"num_done"`
-	// Number of finished questions whose result is assessed NEEDS_REVIEW and
-	// has not been reviewed manually yet.
+	// Number of finished questions assessed NEEDS_REVIEW and not yet reviewed
+	// manually.
 	NumNeedsReview types.Int64 `tfsdk:"num_needs_review"`
-	// Total number of questions in the evaluation run.
+	// Number of questions in the run.
 	NumQuestions types.Int64 `tfsdk:"num_questions"`
-	// User ID who initiated the evaluation run.
+	// ID of the user who started the run.
 	RunByUser types.Int64 `tfsdk:"run_by_user"`
 }
 
@@ -2386,6 +2405,7 @@ func (m GenieEvalRunResponse_SdkV2) ApplySchemaCustomizations(attrs map[string]t
 	attrs["created_timestamp"] = attrs["created_timestamp"].SetOptional()
 	attrs["eval_run_id"] = attrs["eval_run_id"].SetRequired()
 	attrs["eval_run_status"] = attrs["eval_run_status"].SetOptional()
+	attrs["execution_mode"] = attrs["execution_mode"].SetComputed()
 	attrs["last_updated_timestamp"] = attrs["last_updated_timestamp"].SetOptional()
 	attrs["num_correct"] = attrs["num_correct"].SetOptional()
 	attrs["num_done"] = attrs["num_done"].SetOptional()
@@ -2417,6 +2437,7 @@ func (m GenieEvalRunResponse_SdkV2) ToObjectValue(ctx context.Context) basetypes
 			"created_timestamp":      m.CreatedTimestamp,
 			"eval_run_id":            m.EvalRunId,
 			"eval_run_status":        m.EvalRunStatus,
+			"execution_mode":         m.ExecutionMode,
 			"last_updated_timestamp": m.LastUpdatedTimestamp,
 			"num_correct":            m.NumCorrect,
 			"num_done":               m.NumDone,
@@ -2433,6 +2454,7 @@ func (m GenieEvalRunResponse_SdkV2) Type(ctx context.Context) attr.Type {
 			"created_timestamp":      types.Int64Type,
 			"eval_run_id":            types.StringType,
 			"eval_run_status":        types.StringType,
+			"execution_mode":         types.StringType,
 			"last_updated_timestamp": types.Int64Type,
 			"num_correct":            types.Int64Type,
 			"num_done":               types.Int64Type,
@@ -3972,7 +3994,7 @@ func (m *GenieListConversationsResponse_SdkV2) SetConversations(ctx context.Cont
 type GenieListEvalResultsRequest_SdkV2 struct {
 	// The unique identifier for the evaluation run.
 	EvalRunId types.String `tfsdk:"-"`
-	// Maximum number of eval results to return per page.
+	// Maximum number of results to return per page.
 	PageSize types.Int64 `tfsdk:"-"`
 	// Opaque token to retrieve the next page of results.
 	PageToken types.String `tfsdk:"-"`
@@ -4034,7 +4056,7 @@ func (m GenieListEvalResultsRequest_SdkV2) Type(ctx context.Context) attr.Type {
 }
 
 type GenieListEvalResultsResponse_SdkV2 struct {
-	// List of evaluation results for the specified run.
+	// The run's evaluation results.
 	EvalResults types.List `tfsdk:"eval_results"`
 	// The token to use for retrieving the next page of results.
 	NextPageToken types.String `tfsdk:"next_page_token"`

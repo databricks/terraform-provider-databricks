@@ -6149,9 +6149,9 @@ type GenerateDatabaseCredentialRequest_SdkV2 struct {
 	ExpireTime timetypes.RFC3339 `tfsdk:"expire_time"`
 	// The display name of a `Databricks` workspace group. When set, the
 	// returned credential is scoped to this group, so the caller connects
-	// directly as the group's Postgres role. The caller must be a member of the
-	// group. When omitted, the credential is scoped to the caller's own
-	// identity.
+	// directly as the group's Postgres role, and the role's Postgres grants
+	// apply. The caller must be a member of the group. When omitted, the
+	// credential is scoped to the caller's own identity.
 	GroupName types.String `tfsdk:"group_name"`
 	// The requested time-to-live for the generated credential token. Must be at
 	// least 300 seconds (5 minutes) and at most 3600 seconds (1 hour).

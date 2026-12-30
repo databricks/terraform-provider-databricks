@@ -97,6 +97,24 @@ func TestUnmarshal_int64StringPreservesRawMessage(t *testing.T) {
 	}
 }
 
+func TestNormalizeInt64Strings_preservesSkippedValuesAndWhitespace(t *testing.T) {
+	type response struct {
+		Raw json.RawMessage `json:"raw"`
+		IDs []int64         `json:"ids"`
+	}
+	const input = ` { "raw" : [ {"id":"7"}, " \" }" ] ,
+		"unknown" : {"nested":[1, null, "8"]}, "ids" : [ 1, "2", null, "-3" ] } `
+	const want = ` { "raw" : [ {"id":"7"}, " \" }" ] ,
+		"unknown" : {"nested":[1, null, "8"]}, "ids" : [ 1, 2, null, -3 ] } `
+	got, err := normalizeInt64Strings([]byte(input), &response{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("normalizeInt64Strings() = %q, want %q", got, want)
+	}
+}
+
 func TestUnmarshal_int64StringInAnonymousField(t *testing.T) {
 	type Embedded struct {
 		ID int64 `json:"id"`
@@ -146,4 +164,126 @@ type int64FieldsWithForceSend struct {
 
 func (s *int64FieldsWithForceSend) UnmarshalJSON(data []byte) error {
 	return Unmarshal(data, s)
+}
+
+type fieldLookupResponse struct {
+	Folded int64 `json:"Count"`
+	Exact  int64 `json:"count"`
+	Other  int64 `json:"COUNT_OTHER"`
+}
+
+func TestUnmarshal_int64StringFieldLookup(t *testing.T) {
+	testCases := []struct {
+		name string
+		data string
+		want fieldLookupResponse
+	}{
+		{
+			name: "exact match wins over an earlier case-insensitive match",
+			data: `{"count":"1"}`,
+			want: fieldLookupResponse{Exact: 1},
+		},
+		{
+			name: "first case-insensitive match wins",
+			data: `{"COUNT":"2"}`,
+			want: fieldLookupResponse{Folded: 2},
+		},
+		{
+			name: "case-insensitive match of a later field",
+			data: `{"count_other":"3"}`,
+			want: fieldLookupResponse{Other: 3},
+		},
+		{
+			name: "unknown key is skipped",
+			data: `{"missing":"4","Count":"5"}`,
+			want: fieldLookupResponse{Folded: 5},
+		},
+	}
+	// Run twice so the second pass reads field lookups from the cache.
+	for pass := range 2 {
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				var got fieldLookupResponse
+				if err := Unmarshal([]byte(tc.data), &got); err != nil {
+					t.Fatalf("pass %d: Unmarshal() error = %v", pass, err)
+				}
+				if got != tc.want {
+					t.Errorf("pass %d: Unmarshal() = %+v, want %+v", pass, got, tc.want)
+				}
+			})
+		}
+	}
+}
+
+type PromotedInt64 struct {
+	Value int64 `json:"value"`
+}
+
+type duplicateTagResponse struct {
+	PromotedInt64
+	Text string `json:"value"`
+}
+
+func TestUnmarshal_int64StringDuplicateTagUsesFirstField(t *testing.T) {
+	// The promoted int64 field comes first in VisibleFields order, so its type
+	// decides how the shared key is normalized. Text also receives the value,
+	// through setField's quoting fallback.
+	for pass := range 2 {
+		var got duplicateTagResponse
+		if err := Unmarshal([]byte(`{"value":"5"}`), &got); err != nil {
+			t.Fatalf("pass %d: Unmarshal() error = %v", pass, err)
+		}
+		want := duplicateTagResponse{PromotedInt64: PromotedInt64{Value: 5}, Text: "5"}
+		if got != want {
+			t.Errorf("pass %d: Unmarshal() = %+v, want %+v", pass, got, want)
+		}
+	}
+}
+
+type benchmarkResponse struct {
+	ID          int64             `json:"id,omitempty"`
+	Name        string            `json:"name,omitempty"`
+	Description string            `json:"description,omitempty"`
+	CreatedAt   int64             `json:"created_at,omitempty"`
+	UpdatedAt   int64             `json:"updated_at,omitempty"`
+	Owner       string            `json:"owner,omitempty"`
+	Enabled     bool              `json:"enabled,omitempty"`
+	Size        int64             `json:"size,omitempty"`
+	Tags        map[string]string `json:"tags,omitempty"`
+	Children    []benchmarkChild  `json:"children,omitempty"`
+
+	ForceSendFields []string `json:"-"`
+}
+
+type benchmarkChild struct {
+	ID   int64  `json:"id,omitempty"`
+	Path string `json:"path,omitempty"`
+	Size int64  `json:"size,omitempty"`
+}
+
+var benchmarkResponseJSON = []byte(`{
+	"id": "1234567890123",
+	"name": "example",
+	"description": "a typical API response",
+	"created_at": 1700000000000,
+	"updated_at": "1700000000001",
+	"owner": "someone@example.com",
+	"enabled": true,
+	"size": 42,
+	"tags": {"team": "devtools", "env": "test"},
+	"children": [
+		{"id": 1, "path": "/a", "size": "10"},
+		{"id": 2, "path": "/b", "size": "20"},
+		{"id": 3, "path": "/c", "size": "30"}
+	]
+}`)
+
+func BenchmarkUnmarshal_struct(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		var got benchmarkResponse
+		if err := Unmarshal(benchmarkResponseJSON, &got); err != nil {
+			b.Fatal(err)
+		}
+	}
 }

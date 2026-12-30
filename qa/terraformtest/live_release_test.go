@@ -205,6 +205,12 @@ func TestSaveEnvironmentRestoresValues(t *testing.T) {
 	require.Equal(t, []any{"before", true, false}, []any{set, setExists, unsetExists})
 }
 
+func TestLiveProviderVersion(t *testing.T) {
+	require.Equal(t, "1.2.3-beta.1", LiveProvider{ReleaseVersion: "1.2.3-beta.1", MirrorDirectory: "/mirror"}.Version())
+	// The checkout's version changes with each release, so the test checks its form.
+	require.Regexp(t, exactProviderVersion, LiveProvider{}.Version())
+}
+
 func TestLiveTargetValidateProvider(t *testing.T) {
 	mirror := t.TempDir()
 	file := filepath.Join(mirror, "file")

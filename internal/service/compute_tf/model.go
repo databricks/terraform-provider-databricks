@@ -845,7 +845,8 @@ func (m CancelCommand) Type(ctx context.Context) attr.Type {
 // Request to cancel the pending enforcement for a cluster.
 type CancelPendingClusterEnforcementRequest struct {
 	// If true and no pending enforcement exists, the request will succeed but
-	// no action will be taken.
+	// no action will be taken. If false (the default) and no pending
+	// enforcement exists, the request fails.
 	AllowMissing types.Bool `tfsdk:"allow_missing"`
 	// The ID of the cluster to cancel the pending enforcement for.
 	ClusterId types.String `tfsdk:"cluster_id"`

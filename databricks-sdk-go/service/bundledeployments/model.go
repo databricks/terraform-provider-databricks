@@ -477,6 +477,11 @@ func (s *GetVersionRequest) UnmarshalJSON(b []byte) error {
 type GitInfo struct {
 	// Branch the source was deployed from.
 	Branch string `json:"branch,omitempty"`
+	// Path of the bundle root (the directory containing databricks.yml)
+	// relative to the Git repository root. Uses forward slashes, with "." for
+	// the repository root. Up to 1,024 characters; must not start with `/` or
+	// contain `..` segments. Unset when the path is unknown.
+	BundleRootPath string `json:"bundle_root_path,omitempty"`
 	// Commit SHA of the deployed source.
 	Commit string `json:"commit,omitempty"`
 	// URL of the git remote the source was deployed from.

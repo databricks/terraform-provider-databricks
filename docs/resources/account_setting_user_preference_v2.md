@@ -73,6 +73,9 @@ In addition to the above arguments, the following attributes are exported:
   has not set a value, it reflects the preference's default
 * `effective_string_val` (StringMessage) - Holds the value that takes effect for a string preference, as evaluated by the server
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

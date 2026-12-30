@@ -482,10 +482,13 @@ func (s GenieCreateConversationMessageRequest) MarshalJSON() ([]byte, error) {
 }
 
 type GenieCreateEvalRunRequest struct {
-	// List of benchmark question IDs to evaluate. These questions must exist in
-	// the specified Genie space. If none are specified, then all benchmark
-	// questions are evaluated.
+	// IDs of the benchmark questions to evaluate. When empty, every benchmark
+	// question for the Agent is evaluated.
 	BenchmarkQuestionIds []string `json:"benchmark_question_ids,omitempty"`
+	// The mode Genie uses to answer the benchmark questions. The request is
+	// rejected if the requested execution mode is not available for the
+	// workspace.
+	ExecutionMode GenieEvalExecutionMode `json:"execution_mode,omitempty"`
 	// The ID associated with the Genie space where the evaluations will be
 	// executed.
 	SpaceId string `json:"-" url:"-"`
@@ -604,14 +607,55 @@ func (f *GenieEvalAssessment) Type() string {
 	return "GenieEvalAssessment"
 }
 
+// The mode Genie uses to answer the benchmark questions in an evaluation run.
+type GenieEvalExecutionMode string
+
+const GenieEvalExecutionModeGenieEvalExecutionModeAgent GenieEvalExecutionMode = `GENIE_EVAL_EXECUTION_MODE_AGENT`
+
+const GenieEvalExecutionModeGenieEvalExecutionModeChat GenieEvalExecutionMode = `GENIE_EVAL_EXECUTION_MODE_CHAT`
+
+const GenieEvalExecutionModeGenieEvalExecutionModeFlash GenieEvalExecutionMode = `GENIE_EVAL_EXECUTION_MODE_FLASH`
+
+// String representation for [fmt.Print]
+func (f *GenieEvalExecutionMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *GenieEvalExecutionMode) Set(v string) error {
+	switch v {
+	case `GENIE_EVAL_EXECUTION_MODE_AGENT`, `GENIE_EVAL_EXECUTION_MODE_CHAT`, `GENIE_EVAL_EXECUTION_MODE_FLASH`:
+		*f = GenieEvalExecutionMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "GENIE_EVAL_EXECUTION_MODE_AGENT", "GENIE_EVAL_EXECUTION_MODE_CHAT", "GENIE_EVAL_EXECUTION_MODE_FLASH"`, v)
+	}
+}
+
+// Values returns all possible values for GenieEvalExecutionMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *GenieEvalExecutionMode) Values() []GenieEvalExecutionMode {
+	return []GenieEvalExecutionMode{
+		GenieEvalExecutionModeGenieEvalExecutionModeAgent,
+		GenieEvalExecutionModeGenieEvalExecutionModeChat,
+		GenieEvalExecutionModeGenieEvalExecutionModeFlash,
+	}
+}
+
+// Type always returns GenieEvalExecutionMode to satisfy [pflag.Value] interface
+func (f *GenieEvalExecutionMode) Type() string {
+	return "GenieEvalExecutionMode"
+}
+
 type GenieEvalResponse struct {
-	// The content of this entry is the SQL statement when `response_type` is
-	// SQL, or Genie's text answer when it is TEXT.
+	// The SQL statement when `response_type` is SQL, or the text answer when it
+	// is TEXT.
 	Response string `json:"response,omitempty"`
 	// Whether this entry is a SQL statement or a text answer.
 	ResponseType GenieEvalResponseType `json:"response_type,omitempty"`
-	// Result of executing the SQL statement, only set when `response_type` is
-	// SQL. The value has the structure of a [Statement Execution API response].
+	// Result of running the SQL statement. Only set when `response_type` is
+	// SQL. Has the structure of a [Statement Execution API response].
 	//
 	// [Statement Execution API response]: https://docs.databricks.com/api/statement-execution/v1/get-statement-result
 	SqlExecutionResult *sql.StatementResponse `json:"sql_execution_result,omitempty"`
@@ -664,30 +708,27 @@ func (f *GenieEvalResponseType) Type() string {
 	return "GenieEvalResponseType"
 }
 
-// Shows summary information for an evaluation result. For detailed information
-// including SQL execution results, actual/expected responses, and assessment
-// scores, use GenieGetEvalResultDetails.
+// Summary of an evaluation result. Get the result details for its assessment
+// and responses.
 type GenieEvalResult struct {
-	// Benchmark SQL statement that defines the expected answer, as it was when
-	// the run started.
+	// The benchmark SQL when the run started. Empty when the benchmark has no
+	// SQL answer.
 	BenchmarkAnswer string `json:"benchmark_answer,omitempty"`
 	// The ID of the benchmark question that was evaluated.
 	BenchmarkQuestionId string `json:"benchmark_question_id"`
-	// ID of the user who started the evaluation run.
+	// ID of the user who started the run.
 	CreatedByUser int64 `json:"created_by_user,omitempty"`
-	// Text of the benchmark question as it was when the run started. Later
-	// edits to the question do not change it.
+	// The benchmark question's text when the run started.
 	Question string `json:"question,omitempty"`
 	// Unique identifier for this evaluation result.
 	ResultId string `json:"result_id"`
 	// The ID of the space the evaluation result belongs to.
 	SpaceId string `json:"space_id"`
-	// Current status of this result. NOT_STARTED and RUNNING mean the question
-	// has not finished. DONE means Genie answered and the response was
-	// assessed. EVALUATION_FAILED means Genie could not answer the question or
-	// the benchmark SQL could not run. EVALUATION_CANCELLED and
-	// EVALUATION_TIMEOUT mean the run was cancelled or its background job
-	// stopped before this question finished.
+	// Status of this result. NOT_STARTED and RUNNING mean the question has not
+	// finished. DONE means Genie answered and the response was assessed.
+	// EVALUATION_FAILED means Genie could not answer or the benchmark SQL could
+	// not run. EVALUATION_CANCELLED and EVALUATION_TIMEOUT mean the run was
+	// cancelled or its background job stopped before this question finished.
 	Status EvaluationStatusType `json:"status,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -701,20 +742,19 @@ func (s GenieEvalResult) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
-// Shows detailed information for an evaluation result.
+// Details of an evaluation result.
 type GenieEvalResultDetails struct {
-	// Genie's response to the benchmark question. A SQL entry carries the
-	// generated statement and its execution result, and a TEXT entry carries
-	// Genie's text answer. The list is empty when Genie produced no response.
+	// Genie's response. In chat mode, it contains a SQL entry with the
+	// generated statement and its result and/or a TEXT entry with Genie's text
+	// answer. In Agent mode and Flash, it contains a TEXT entry with Genie's
+	// final answer, or the SQL entry when there is no text answer. It is empty
+	// when Genie produced no response.
 	ActualResponse []GenieEvalResponse `json:"actual_response,omitempty"`
-	// Outcome of comparing Genie's response with the benchmark. GOOD means the
-	// results matched, BAD means they differed, and NEEDS_REVIEW means the
-	// comparison was inconclusive and a person should review the result. The
-	// value is only meaningful once the result status is DONE.
+	// Assessment of Genie's response against the expected answer: GOOD, BAD, or
+	// NEEDS_REVIEW when a person should review it. Only meaningful once the
+	// status is DONE.
 	Assessment GenieEvalAssessment `json:"assessment,omitempty"`
-	// Reasons for the assessment score.
-	//
-	// Assessment reasons describe why a Genie response was scored as BAD.
+	// Reasons Genie's response may be incorrect.
 	//
 	// Deterministic values (compared against the ground truth result): -
 	// EMPTY_RESULT: Genie's generated SQL results were empty for this benchmark
@@ -766,16 +806,28 @@ type GenieEvalResultDetails struct {
 	AssessmentReasons []ScoreReason `json:"assessment_reasons,omitempty"`
 	// The ID of the benchmark question that was evaluated.
 	BenchmarkQuestionId string `json:"benchmark_question_id"`
-	// Current status of this evaluation result, not of the whole run. Once the
-	// status is DONE, the response and automatic assessment are complete. A
-	// user can still change the assessment manually.
+	// The conversation Genie answered the question in, for reading the full
+	// response: list its messages in chat mode, or its conversation items in
+	// Agent mode and Flash.
+	ConversationId string `json:"conversation_id,omitempty"`
+	// Status of this result, not of the whole run. Once DONE, the response and
+	// automatic assessment are complete. In chat mode, LLM judge reasons can
+	// still be added shortly after, and a user can change the assessment
+	// manually.
 	EvalRunStatus EvaluationStatusType `json:"eval_run_status,omitempty"`
-	// The expected answer from the benchmark question: one SQL entry with the
-	// benchmark SQL statement and its execution result.
+	// The benchmark's guidance for assessing a response, such as what a correct
+	// answer contains. Not set when the benchmark has no evaluation note.
+	EvaluationNote string `json:"evaluation_note,omitempty"`
+	// The benchmark's expected answer: one SQL entry with the benchmark SQL and
+	// its result. Empty when the benchmark has no SQL answer.
 	ExpectedResponse []GenieEvalResponse `json:"expected_response,omitempty"`
-	// Whether a user set the assessment manually after reviewing the result. A
-	// manual assessment replaces the automatic one and clears
-	// `assessment_reasons`.
+	// The LLM judge's explanation of its verdict. In Agent mode and Flash the
+	// verdict sets the assessment. In chat mode it is advisory and does not
+	// change the assessment, and it can be added shortly after the result is
+	// DONE. A manual assessment does not change it.
+	LlmJudgeReasoning string `json:"llm_judge_reasoning,omitempty"`
+	// Whether a user set the assessment manually. A manual assessment replaces
+	// the automatic one and clears `assessment_reasons`.
 	ManualAssessment bool `json:"manual_assessment,omitempty"`
 	// The unique identifier for the evaluation result.
 	ResultId string `json:"result_id"`
@@ -793,42 +845,38 @@ func (s GenieEvalResultDetails) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
-// A benchmark evaluation run. A run asks Genie each selected benchmark question
-// in a Genie space, compares every response with the benchmark SQL, and records
-// one evaluation result per question. Runs execute asynchronously; poll the run
-// until its status is terminal, then list its results. All evaluation run
-// methods require CAN EDIT permission on the space. The public benchmark API
-// currently evaluates chat-mode responses.
+// A benchmark evaluation run, which records one evaluation result per benchmark
+// question. Poll the run until its status is terminal, then list its results.
+// All evaluation run methods require CAN EDIT permission on the Agent.
 type GenieEvalRunResponse struct {
-	// Timestamp when the evaluation run was created (milliseconds since epoch).
+	// Timestamp when the run was created, in milliseconds since the epoch.
 	CreatedTimestamp int64 `json:"created_timestamp,omitempty"`
 	// The unique identifier for the evaluation run.
 	EvalRunId string `json:"eval_run_id"`
-	// Current status of the run, derived from the statuses of its results.
-	// Unless a result has timed out or the run has been cancelled, the run is
-	// RUNNING while any question has not finished. It is DONE once every
-	// question has finished, whether it was scored or failed.
-	// EVALUATION_CANCELLED means the run was cancelled before all questions
-	// finished, and EVALUATION_TIMEOUT means the background evaluation job
-	// stopped before they did. DONE, EVALUATION_CANCELLED and
-	// EVALUATION_TIMEOUT are terminal run statuses. NOT_STARTED and
-	// EVALUATION_FAILED appear only on individual results.
+	// Status of the run, derived from its results. The run is RUNNING while any
+	// question has not finished, and DONE once every question has finished,
+	// whether it was assessed or failed. EVALUATION_CANCELLED means the run was
+	// cancelled, and EVALUATION_TIMEOUT means its background job stopped,
+	// before every question finished. DONE, EVALUATION_CANCELLED and
+	// EVALUATION_TIMEOUT are terminal. NOT_STARTED and EVALUATION_FAILED appear
+	// only on results.
 	EvalRunStatus EvaluationStatusType `json:"eval_run_status,omitempty"`
-	// Timestamp when the evaluation run was last updated (milliseconds since
-	// epoch).
+	// The mode Genie used to answer the benchmark questions.
+	ExecutionMode GenieEvalExecutionMode `json:"execution_mode,omitempty"`
+	// Timestamp when the run was last updated, in milliseconds since the epoch.
 	LastUpdatedTimestamp int64 `json:"last_updated_timestamp,omitempty"`
 	// Number of questions whose result is assessed GOOD, including results
 	// assessed manually.
 	NumCorrect int64 `json:"num_correct,omitempty"`
-	// Number of questions that have finished, either scored (DONE) or failed
+	// Number of finished questions, whether assessed (DONE) or failed
 	// (EVALUATION_FAILED). Cancelled and timed-out questions are not counted.
 	NumDone int64 `json:"num_done,omitempty"`
-	// Number of finished questions whose result is assessed NEEDS_REVIEW and
-	// has not been reviewed manually yet.
+	// Number of finished questions assessed NEEDS_REVIEW and not yet reviewed
+	// manually.
 	NumNeedsReview int64 `json:"num_needs_review,omitempty"`
-	// Total number of questions in the evaluation run.
+	// Number of questions in the run.
 	NumQuestions int64 `json:"num_questions,omitempty"`
-	// User ID who initiated the evaluation run.
+	// ID of the user who started the run.
 	RunByUser int64 `json:"run_by_user,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
@@ -1225,7 +1273,7 @@ func (s GenieListConversationsResponse) MarshalJSON() ([]byte, error) {
 type GenieListEvalResultsRequest struct {
 	// The unique identifier for the evaluation run.
 	EvalRunId string `json:"-" url:"-"`
-	// Maximum number of eval results to return per page.
+	// Maximum number of results to return per page.
 	PageSize int `json:"-" url:"page_size,omitempty"`
 	// Opaque token to retrieve the next page of results.
 	PageToken string `json:"-" url:"page_token,omitempty"`
@@ -1245,7 +1293,7 @@ func (s GenieListEvalResultsRequest) MarshalJSON() ([]byte, error) {
 }
 
 type GenieListEvalResultsResponse struct {
-	// List of evaluation results for the specified run.
+	// The run's evaluation results.
 	EvalResults []GenieEvalResult `json:"eval_results,omitempty"`
 	// The token to use for retrieving the next page of results.
 	NextPageToken string `json:"next_page_token,omitempty"`

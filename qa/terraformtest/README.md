@@ -464,10 +464,11 @@ using ordinary HTTP fixtures. Every import must explicitly set `persist`:
 ```
 
 `resource` is the Terraform instance address. A persistent import requires a
-literal `id`. A nonpersistent import can omit `id` to use the resource's prior
-state ID; without prior state, it also requires an explicit ID. Composite IDs
-and alternate formats are literal strings, with no interpolation or state-editing
-expressions. An import that is the journey's first step requires `config` or
+literal `id`, or in [live endpoint mode](#import-an-object-the-caller-created)
+an `id_variable` that names the run variable holding it. A nonpersistent import
+can omit `id` to use the resource's prior state ID; without prior state, it
+also requires an explicit ID. Composite IDs and alternate formats are literal
+strings, with no interpolation or state-editing expressions. An import that is the journey's first step requires `config` or
 `config_file`. An import in a later step may omit both to reuse the last
 successful lifecycle configuration.
 
@@ -667,13 +668,17 @@ func TestGroupLive(t *testing.T) {
 - `Variables` are Terraform input variables, from
   `github.com/hashicorp/terraform-plugin-testing/config`, passed to every step
   and to the final destroy.
+- `ExecutionID`, when set, is the run's execution ID: 1 to 32 lowercase ASCII
+  letters and digits. Leave it empty for a fresh one. Set it when the caller
+  creates objects before the run, so they carry the same ID as the journey's.
 - `OnExecutionID` receives the run's execution ID before the first step.
 
-Each run generates a fresh execution ID, logs it with every step label, and
-passes it as the `tf_test_execution_id` Terraform variable. Declare the
-variable in a step's HCL to use it, for example in a resource name, so that
-concurrent runs don't collide and a cleanup job can find what a failed run
-left behind. `LiveTarget.Variables` must not set `tf_test_execution_id`.
+Each run uses `LiveTarget.ExecutionID`, or generates a fresh execution ID,
+logs it with every step label, and passes it as the `tf_test_execution_id`
+Terraform variable. Declare the variable in a step's HCL to use it, for
+example in a resource name, so that concurrent runs don't collide and a
+cleanup job can find what a failed run left behind. Use a new ID for each run.
+`LiveTarget.Variables` must not set `tf_test_execution_id`.
 
 ```hcl
 variable "tf_test_execution_id" {
@@ -705,6 +710,48 @@ the endpoint makes them predictable. Assert them in `state` or `plan` checks
 only when they are. The [live group journey](testdata/live/group.yaml) creates,
 renames, previews and destroys a group against an in-test server. That server
 assigns predictable IDs, so the journey's `id` checks hold only there.
+
+### Import an object the caller created
+
+To test import against a live endpoint, the caller creates the object before
+the run, names it with the run's execution ID, and passes the object's import
+ID in a variable. A persistent import's `id` is a literal, so name that
+variable in `import.id_variable` instead:
+
+```yaml
+- name: adopt
+  config: |
+    variable "group_id" {
+      type = string
+    }
+    variable "tf_test_execution_id" {
+      type = string
+    }
+    resource "databricks_group" "this" {
+      display_name = "example-${var.tf_test_execution_id}"
+    }
+  import:
+    resource: databricks_group.this
+    persist: true
+    id_variable: group_id
+```
+
+```go
+terraformtest.RunLive(t, journeyPath, terraformtest.LiveTarget{
+    Host:        endpointURL,
+    ExecutionID: executionID, // the ID the caller named the group with
+    Variables:   config.Variables{"group_id": config.StringVariable(groupID)},
+})
+```
+
+The run reads the variable's string value before any request: from
+`LiveTarget.Variables`, else from a `TF_VAR_<name>` environment variable, which
+Terraform also reads, with lower precedence. It fails when neither sets it or
+the value is empty. A step sets `id` or `id_variable`,
+not both. Replay and recording pass no variables, so they reject
+`id_variable`. The [live group import journey](testdata/live/group_import.yaml)
+adopts a group that its test created, checks that the next plan is empty and
+renames it.
 
 ### Provider build selection
 
@@ -784,7 +831,9 @@ migration can default to another implementation than the checkout. A checkout
 journey selects implementations with `provider_implementations`.
 
 The run logs the Terraform CLI version and the selection, `checkout` or
-`release <version>`, before the first step.
+`release <version>`, before the first step. `LiveProvider.Version()` returns
+the version of the build that a selection runs, the checkout provider's own
+version or `ReleaseVersion`, so a caller can report it with the run's result.
 
 ## Recording limitations
 

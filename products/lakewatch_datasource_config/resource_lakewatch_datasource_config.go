@@ -485,6 +485,10 @@ func (r *DatasourceConfigResource) Update(ctx context.Context, req resource.Upda
 }
 
 func (r *DatasourceConfigResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	resp.Diagnostics.AddWarning(
+		autogen.GetDatabricksProductionName(resourceName)+" was not reset",
+		"Removing this resource from Terraform does not reset or change its configuration in Databricks.",
+	)
 }
 
 var _ resource.ResourceWithImportState = &DatasourceConfigResource{}

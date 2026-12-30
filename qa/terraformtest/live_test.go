@@ -52,6 +52,57 @@ func TestRunLiveGroupLifecycle(t *testing.T) {
 	}
 }
 
+// The caller picks the execution ID, creates a group named with it before the
+// run, and passes the server's ID for it, which a persistent import adopts.
+func TestRunLiveImportsSeededGroup(t *testing.T) {
+	groups, server := newGroupServer(t)
+	const executionID = "seeded01"
+	groupID := groups.seed("live-" + executionID)
+	var reported string
+	RunLive(t, "testdata/live/group_import.yaml", LiveTarget{
+		Host:          server.URL,
+		ExecutionID:   executionID,
+		Variables:     testconfig.Variables{"name_prefix": testconfig.StringVariable("live"), "group_id": testconfig.StringVariable(groupID)},
+		OnExecutionID: func(id string) { reported = id },
+	})
+	require.Equal(t, executionID, reported)
+	require.Equal(t, liveServerLog{
+		Writes: []string{"PUT " + liveGroupsPath + "/group-1", "DELETE " + liveGroupsPath + "/group-1"},
+		Names:  []string{"live-seeded01-renamed"},
+	}, groups.log())
+	require.Zero(t, groups.count())
+}
+
+func TestLiveTargetExecutionID(t *testing.T) {
+	for _, tc := range []struct {
+		name, executionID, want, wantErr string
+	}{
+		{name: "caller's ID", executionID: "seeded01", want: "seeded01"},
+		{name: "longest", executionID: strings.Repeat("a", 32), want: strings.Repeat("a", 32)},
+		{name: "too long", executionID: strings.Repeat("a", 33), wantErr: `LiveTarget.ExecutionID "` + strings.Repeat("a", 33) + `" must be 1 to 32 lowercase ASCII letters and digits`},
+		{name: "uppercase", executionID: "Seeded01", wantErr: `LiveTarget.ExecutionID "Seeded01" must be 1 to 32 lowercase ASCII letters and digits`},
+		{name: "hyphen", executionID: "seeded-01", wantErr: `LiveTarget.ExecutionID "seeded-01" must be 1 to 32 lowercase ASCII letters and digits`},
+		{name: "blank", executionID: " ", wantErr: `LiveTarget.ExecutionID " " must be 1 to 32 lowercase ASCII letters and digits`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := LiveTarget{ExecutionID: tc.executionID}.executionID()
+			if tc.wantErr != "" {
+				require.EqualError(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+	// Without a caller's ID, each run gets a fresh one of the same form.
+	first, err := LiveTarget{}.executionID()
+	require.NoError(t, err)
+	second, err := LiveTarget{}.executionID()
+	require.NoError(t, err)
+	require.Regexp(t, `^[0-9a-f]{16}$`, first)
+	require.NotEqual(t, first, second)
+}
+
 // Failed runs end the test with t.Fatal, so they run in a subprocess whose
 // output also shows what destroy left on the server.
 func TestRunLiveStopsAtFailureAndDestroys(t *testing.T) {
@@ -397,6 +448,17 @@ func (s *groupServer) create(w http.ResponseWriter, r *http.Request) {
 	s.groups[id] = group.DisplayName
 	s.record(r, group.DisplayName)
 	writeLiveJSON(w, http.StatusCreated, scimGroup{ID: id})
+}
+
+// seed creates a group as a caller would before a run, without a write in the
+// log, which records only what Terraform sends.
+func (s *groupServer) seed(name string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.nextID++
+	id := fmt.Sprintf("group-%d", s.nextID)
+	s.groups[id] = name
+	return id
 }
 
 func (s *groupServer) get(w http.ResponseWriter, r *http.Request) {

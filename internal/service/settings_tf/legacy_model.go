@@ -3844,8 +3844,10 @@ func (m *CreateTokenResponse_SdkV2) SetTokenInfo(ctx context.Context, v PublicTo
 // Cross-workspace controls for the workspaces bound to this account network
 // policy.
 type CrossWorkspacePolicy_SdkV2 struct {
-	// Evaluated in restricted mode; compatibility permits only its backfilled
-	// egress rule.
+	// Rules that allow cross-workspace traffic in RESTRICTED_ACCESS mode.
+	// COMPATIBILITY_MODE accepts only the rule that Databricks creates when it
+	// migrates the workspace destinations previously allowed for egress, which
+	// keeps those destinations reachable.
 	AllowRules types.List `tfsdk:"allow_rules"`
 	// Evaluated at ingress only, before allow rules.
 	DenyRules types.List `tfsdk:"deny_rules"`

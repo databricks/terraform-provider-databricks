@@ -94,3 +94,37 @@ func TestLoadAzureTenantId_ReleasesConnection(t *testing.T) {
 	assert.Eventually(t, func() bool { return openConns.Load() == 0 }, 5*time.Second, 10*time.Millisecond,
 		"connections left open after 5 resolves: %d", openConns.Load())
 }
+
+// A host behind a proxy or a misconfigured host can redirect /aad/auth to a
+// URL without a path. Config resolution must fail with an error, not panic.
+func TestLoadAzureTenantId_LocationWithoutPath(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		location  string
+		wantError string
+	}{
+		{
+			name:      "without path",
+			location:  "https://login.microsoftonline.com",
+			wantError: `no tenant ID in the path of the /aad/auth redirect location "https://login.microsoftonline.com"`,
+		},
+		{
+			name:      "without path with query",
+			location:  "https://login.microsoftonline.com?client_id=abc",
+			wantError: `no tenant ID in the path of the /aad/auth redirect location "https://login.microsoftonline.com?client_id=abc"`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &Config{
+				Host: "https://adb-xyz.c.azuredatabricks.net/",
+				azureTenantIdFetchClient: makeClient(&http.Response{
+					StatusCode: 302,
+					Header:     http.Header{"Location": []string{tc.location}},
+				}),
+			}
+			err := c.loadAzureTenantId(context.Background())
+			assert.EqualError(t, err, tc.wantError)
+			assert.Equal(t, "", c.AzureTenantID)
+		})
+	}
+}

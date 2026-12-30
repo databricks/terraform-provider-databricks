@@ -76,6 +76,20 @@ func TestU2MCredentials_Configure(t *testing.T) {
 			wantErr: "refresh token is invalid",
 		},
 		{
+			name: "file group without resolution or explicit auth type",
+			skip: func() bool { return runtime.GOOS == "windows" },
+			cfg: func(t *testing.T) *Config {
+				cfg := &Config{
+					Host:              "https://workspace.test",
+					GroupID:           "group-a",
+					DatabricksCliPath: createMockCli(t, mockCliTokenResponse(t)),
+				}
+				cfg.SetAttrSource(&ConfigAttribute{Name: "group_id"}, Source{Type: SourceFile})
+				return cfg
+			},
+			wantProvider: true,
+		},
+		{
 			name: "successful authentication",
 			skip: func() bool { return runtime.GOOS == "windows" },
 			cfg: func(t *testing.T) *Config {

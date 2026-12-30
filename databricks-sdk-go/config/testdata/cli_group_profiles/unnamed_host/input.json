@@ -1,0 +1,10 @@
+{
+  "config": {
+    "Host": "https://workspace.test",
+    "AuthType": "databricks-cli"
+  },
+  "env": {
+    "DATABRICKS_GROUP_ID": "group-a-id"
+  },
+  "version": "v0.296.0"
+}

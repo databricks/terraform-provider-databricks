@@ -1,0 +1,8 @@
+{
+  "config": {
+    "Profile": "DEFAULT",
+    "AuthType": "databricks-cli",
+    "GroupID": "group-a-id"
+  },
+  "version": "v0.296.0"
+}

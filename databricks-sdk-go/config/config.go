@@ -131,8 +131,9 @@ type Config struct {
 
 	// GroupID is the ID of the Databricks group whose role is assumed through
 	// role-based access control (RBAC). A non-empty value requires a supported
-	// Databricks OAuth credential strategy and fixes the role for this client.
-	// Databricks CLI authentication does not support group role assumption.
+	// Databricks OAuth credential strategy or Databricks CLI authentication.
+	// With CLI authentication, the CLI chooses the token. GroupID cannot be set
+	// in code for this strategy.
 	//
 	// Warning: As of August 2026, group role assumption works only for workspace
 	// authorization. Account and unified authentication are not supported. M2M
@@ -349,6 +350,11 @@ func (c *Config) NewWithWorkspaceHost(host string) (*Config, error) {
 		field.Set(cv.Field(i))
 	}
 
+	if res.GroupID != "" {
+		// Preserve the source so an inherited group is not treated as a code override.
+		groupAttr := &ConfigAttribute{Name: "group_id"}
+		res.SetAttrSource(groupAttr, c.getSource(groupAttr))
+	}
 	res.Host = host
 	res.isTesting = c.isTesting
 	// We need to reresolve the config with the updated host in general. For

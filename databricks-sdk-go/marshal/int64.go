@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 var (
@@ -21,9 +22,18 @@ type jsonReplacement struct {
 	value []byte
 }
 
+// jsonValueSize records the size of a validated JSON value without retaining a copy.
+type jsonValueSize int
+
+func (s *jsonValueSize) UnmarshalJSON(data []byte) error {
+	*s = jsonValueSize(len(data))
+	return nil
+}
+
 type int64Normalizer struct {
 	data         []byte
 	decoder      *json.Decoder
+	valueSize    jsonValueSize
 	replacements []jsonReplacement
 }
 
@@ -194,13 +204,13 @@ func (n *int64Normalizer) skipValue() error {
 	return err
 }
 
-func (n *int64Normalizer) decodeRawMessage() (json.RawMessage, int, int, error) {
-	var raw json.RawMessage
-	if err := n.decoder.Decode(&raw); err != nil {
+func (n *int64Normalizer) decodeRawMessage() ([]byte, int, int, error) {
+	if err := n.decoder.Decode(&n.valueSize); err != nil {
 		return nil, 0, 0, err
 	}
 	end := int(n.decoder.InputOffset())
-	return raw, end - len(raw), end, nil
+	start := end - int(n.valueSize)
+	return n.data[start:end], start, end, nil
 }
 
 func (n *int64Normalizer) nextValueByte() byte {
@@ -230,19 +240,50 @@ type jsonField struct {
 	asString  bool
 }
 
+// jsonFieldIndex holds the result of scanning a struct type's fields once.
+// The normalizer looks up every JSON key of every decoded object, and
+// reflect.VisibleFields plus tag parsing per key is a large share of decode
+// cost.
+type jsonFieldIndex struct {
+	// byName maps each tag name to its first field in VisibleFields order.
+	byName map[string]jsonField
+	// fields keeps VisibleFields order for the case-insensitive fallback.
+	fields []jsonField
+}
+
+var jsonFieldIndexes sync.Map // reflect.Type -> *jsonFieldIndex
+
+// findJSONField returns the first field whose tag name is name, or else the
+// first whose tag name matches it case-insensitively.
 func findJSONField(target reflect.Type, name string) (jsonField, bool) {
-	var folded jsonField
+	index := getJSONFieldIndex(target)
+	if field, ok := index.byName[name]; ok {
+		return field, true
+	}
+	for _, field := range index.fields {
+		if strings.EqualFold(field.name, name) {
+			return field, true
+		}
+	}
+	return jsonField{}, false
+}
+
+func getJSONFieldIndex(target reflect.Type) *jsonFieldIndex {
+	if index, ok := jsonFieldIndexes.Load(target); ok {
+		return index.(*jsonFieldIndex)
+	}
+	index := &jsonFieldIndex{byName: map[string]jsonField{}}
 	for _, field := range reflect.VisibleFields(target) {
 		tag := parseJSONTag(field)
 		if tag.ignore || field.Anonymous || field.PkgPath != "" {
 			continue
 		}
-		if tag.name == name {
-			return jsonField{tag.name, field.Type, tag.asString}, true
+		entry := jsonField{tag.name, field.Type, tag.asString}
+		if _, ok := index.byName[tag.name]; !ok {
+			index.byName[tag.name] = entry
 		}
-		if folded.fieldType == nil && strings.EqualFold(tag.name, name) {
-			folded = jsonField{tag.name, field.Type, tag.asString}
-		}
+		index.fields = append(index.fields, entry)
 	}
-	return folded, folded.fieldType != nil
+	actual, _ := jsonFieldIndexes.LoadOrStore(target, index)
+	return actual.(*jsonFieldIndex)
 }

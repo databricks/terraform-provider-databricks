@@ -417,6 +417,10 @@ func (r *WorkspaceIdentityDetailResource) Update(ctx context.Context, req resour
 }
 
 func (r *WorkspaceIdentityDetailResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	resp.Diagnostics.AddWarning(
+		autogen.GetDatabricksProductionName(resourceName)+" was not reset",
+		"Removing this resource from Terraform does not reset or change its configuration in Databricks.",
+	)
 }
 
 var _ resource.ResourceWithImportState = &WorkspaceIdentityDetailResource{}

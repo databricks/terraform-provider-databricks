@@ -1,0 +1,14 @@
+[__settings__]
+default_profile = group-a
+
+[group-a]
+host = https://workspace.test
+group_id = group-a-id
+auth_type = databricks-cli
+
+[group-b]
+host = https://workspace.test
+group_id = group-b-id
+
+[DEFAULT]
+host = https://workspace.test

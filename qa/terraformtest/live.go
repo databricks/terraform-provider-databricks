@@ -8,6 +8,8 @@ import (
 	"maps"
 	"net"
 	"net/url"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -48,10 +50,20 @@ type LiveTarget struct {
 	// the final destroy. They must not set tf_test_execution_id, which the
 	// runner sets.
 	Variables testconfig.Variables
+	// ExecutionID, when set, is the run's execution ID instead of a fresh one,
+	// so the caller can name objects it creates before the run, such as one a
+	// persistent import adopts, with the same ID as the journey's. It must be
+	// 1 to 32 lowercase ASCII letters and digits, as a fresh one is, so it fits
+	// in resource names. Use a new one for each run.
+	ExecutionID string
 	// OnExecutionID, when set, receives the run's execution ID before the first
 	// step, so the caller can clean up by it after the run.
 	OnExecutionID func(string)
 }
+
+// executionIDPattern keeps a caller's execution ID as usable in resource
+// names as a fresh one.
+var executionIDPattern = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
 
 // RunLive runs one journey file against a live API endpoint instead of the
 // local fixture server. Plan, state, import and expected-error checks run as in
@@ -60,7 +72,9 @@ type LiveTarget struct {
 // the failed step's configuration instead, as in replay. HTTP
 // calls are not checked, so a journey that lists calls, an initial state,
 // host metadata, recording setup or ordered calls fails before any request.
-// Each run passes a fresh execution ID as the tf_test_execution_id variable.
+// Each run passes the target's ExecutionID, or a fresh execution ID, as the
+// tf_test_execution_id variable, and resolves each import.id_variable from
+// the run's variables before any request.
 // A released provider also rejects input files and implementation selection,
 // and a step's own required_providers that names another build, before init.
 // Terraform must be installed, and the test must not use t.Parallel.
@@ -81,9 +95,15 @@ func runLive(t *testing.T, path string, target LiveTarget, configure func(*resou
 	if err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
-	executionID := newExecutionID()
+	executionID, err := target.executionID()
+	if err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
 	variables, err := target.variables(executionID)
 	if err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	if err := definition.resolveImportIDs(variables, os.LookupEnv); err != nil {
 		t.Fatalf("%s: %v", path, err)
 	}
 	if target.OnExecutionID != nil {
@@ -121,6 +141,17 @@ func (l LiveTarget) configureCase(variables testconfig.Variables, configure func
 			configure(tc, customize)
 		}
 	}
+}
+
+// executionID is the caller's ID when set, else a fresh one.
+func (l LiveTarget) executionID() (string, error) {
+	if l.ExecutionID == "" {
+		return newExecutionID(), nil
+	}
+	if !executionIDPattern.MatchString(l.ExecutionID) {
+		return "", fmt.Errorf("LiveTarget.ExecutionID %q must be 1 to 32 lowercase ASCII letters and digits", l.ExecutionID)
+	}
+	return l.ExecutionID, nil
 }
 
 // newExecutionID uses lowercase hex so the ID fits in most resource names.

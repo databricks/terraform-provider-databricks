@@ -124,6 +124,8 @@ const ColumnTypeNameString ColumnTypeName = `STRING`
 
 const ColumnTypeNameStruct ColumnTypeName = `STRUCT`
 
+const ColumnTypeNameTime ColumnTypeName = `TIME`
+
 const ColumnTypeNameTimestamp ColumnTypeName = `TIMESTAMP`
 
 const ColumnTypeNameUserDefinedType ColumnTypeName = `USER_DEFINED_TYPE`
@@ -136,11 +138,11 @@ func (f *ColumnTypeName) String() string {
 // Set raw string value and validate it against allowed values
 func (f *ColumnTypeName) Set(v string) error {
 	switch v {
-	case `ARRAY`, `BINARY`, `BOOLEAN`, `BYTE`, `CHAR`, `DATE`, `DECIMAL`, `DOUBLE`, `FLOAT`, `INT`, `INTERVAL`, `LONG`, `MAP`, `NULL`, `SHORT`, `STRING`, `STRUCT`, `TIMESTAMP`, `USER_DEFINED_TYPE`:
+	case `ARRAY`, `BINARY`, `BOOLEAN`, `BYTE`, `CHAR`, `DATE`, `DECIMAL`, `DOUBLE`, `FLOAT`, `INT`, `INTERVAL`, `LONG`, `MAP`, `NULL`, `SHORT`, `STRING`, `STRUCT`, `TIME`, `TIMESTAMP`, `USER_DEFINED_TYPE`:
 		*f = ColumnTypeName(v)
 		return nil
 	default:
-		return fmt.Errorf(`value "%s" is not one of "ARRAY", "BINARY", "BOOLEAN", "BYTE", "CHAR", "DATE", "DECIMAL", "DOUBLE", "FLOAT", "INT", "INTERVAL", "LONG", "MAP", "NULL", "SHORT", "STRING", "STRUCT", "TIMESTAMP", "USER_DEFINED_TYPE"`, v)
+		return fmt.Errorf(`value "%s" is not one of "ARRAY", "BINARY", "BOOLEAN", "BYTE", "CHAR", "DATE", "DECIMAL", "DOUBLE", "FLOAT", "INT", "INTERVAL", "LONG", "MAP", "NULL", "SHORT", "STRING", "STRUCT", "TIME", "TIMESTAMP", "USER_DEFINED_TYPE"`, v)
 	}
 }
 
@@ -166,6 +168,7 @@ func (f *ColumnTypeName) Values() []ColumnTypeName {
 		ColumnTypeNameShort,
 		ColumnTypeNameString,
 		ColumnTypeNameStruct,
+		ColumnTypeNameTime,
 		ColumnTypeNameTimestamp,
 		ColumnTypeNameUserDefinedType,
 	}

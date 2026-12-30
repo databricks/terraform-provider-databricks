@@ -401,7 +401,8 @@ func (s *BackfillDateRangeStatus) UnmarshalJSON(b []byte) error {
 }
 
 type BackfillFeaturesRequest struct {
-	// Time ranges of source data to backfill. Ranges must not overlap.
+	// Time ranges to backfill: ranges of source data, or of feature value times
+	// when range_mode is OUTPUT_RANGE. Ranges must not overlap.
 	BackfillRanges []BackfillRange `json:"backfill_ranges"`
 	// The budget policy ID, in UUID format, used to attribute the serverless
 	// compute cost of this backfill. If not specified, a default budget policy
@@ -412,6 +413,8 @@ type BackfillFeaturesRequest struct {
 	// slide_duration of a sliding window or the window_duration of a tumbling
 	// window.
 	FeatureFullNames []string `json:"feature_full_names"`
+	// How to read backfill_ranges. Defaults to SOURCE_RANGE.
+	RangeMode BackfillRangeMode `json:"range_mode,omitempty"`
 	// Idempotency token for the request.
 	RequestId string `json:"request_id,omitempty"`
 	// Custom tags to associate with this backfill. They are applied to the
@@ -448,7 +451,9 @@ type BackfillOperationMetadata struct {
 	// The requested time ranges, each aligned outward to the boundaries at
 	// which the features emit values. Ranges that overlap after alignment are
 	// combined into one. The backfill stops at the most recent materialized
-	// values, so a range may extend past the values that it recomputed.
+	// values, so a range may extend past the values that it recomputed. With
+	// range_mode OUTPUT_RANGE, these are ranges of feature value times instead
+	// of source data.
 	BackfillRanges []BackfillRange `json:"backfill_ranges,omitempty"`
 	// Estimated completion time of offline feature computation. Unset before
 	// any progress is made, after offline computation finishes, once the
@@ -476,6 +481,8 @@ type BackfillOperationMetadata struct {
 	// The phase the backfill is in now. Unset when the backfill isn't running
 	// or when feature_statuses is empty.
 	Phase BackfillOperationMetadataPhase `json:"phase,omitempty"`
+	// How backfill_ranges are read.
+	RangeMode BackfillRangeMode `json:"range_mode,omitempty"`
 	// Current state of the backfill.
 	State BackfillOperationMetadataState `json:"state,omitempty"`
 
@@ -578,12 +585,14 @@ func (f *BackfillOperationMetadataState) Type() string {
 	return "BackfillOperationMetadataState"
 }
 
-// A time range of source data for a backfill. The range is aligned outward to
-// the boundaries at which the feature emits values: every slide_duration for a
-// sliding window or every window_duration for a tumbling window, shifted by
-// offset. Feature values up to one window_duration after the aligned end may
-// change. The backfill stops at the most recent materialized values and leaves
-// later values to materialization.
+// A time range for a backfill. The range is aligned outward to the boundaries
+// at which the feature emits values: every slide_duration for a sliding window
+// or every window_duration for a tumbling window, shifted by offset. By default
+// it is a range of source data, and feature values up to one window_duration
+// after the aligned end may change. With BackfillFeaturesRequest.range_mode
+// OUTPUT_RANGE, it is a range of feature value times instead, and only the
+// values inside it change. The backfill stops at the most recent materialized
+// values and leaves later values to materialization.
 type BackfillRange struct {
 	// End of the backfill range, exclusive. If unset, defaults to the most
 	// recent materialized values.
@@ -601,6 +610,44 @@ func (s *BackfillRange) UnmarshalJSON(b []byte) error {
 
 func (s BackfillRange) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
+}
+
+// How a backfill reads its requested time ranges.
+type BackfillRangeMode string
+
+const BackfillRangeModeOutputRange BackfillRangeMode = `OUTPUT_RANGE`
+
+const BackfillRangeModeSourceRange BackfillRangeMode = `SOURCE_RANGE`
+
+// String representation for [fmt.Print]
+func (f *BackfillRangeMode) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *BackfillRangeMode) Set(v string) error {
+	switch v {
+	case `OUTPUT_RANGE`, `SOURCE_RANGE`:
+		*f = BackfillRangeMode(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "OUTPUT_RANGE", "SOURCE_RANGE"`, v)
+	}
+}
+
+// Values returns all possible values for BackfillRangeMode.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *BackfillRangeMode) Values() []BackfillRangeMode {
+	return []BackfillRangeMode{
+		BackfillRangeModeOutputRange,
+		BackfillRangeModeSourceRange,
+	}
+}
+
+// Type always returns BackfillRangeMode to satisfy [pflag.Value] interface
+func (f *BackfillRangeMode) Type() string {
+	return "BackfillRangeMode"
 }
 
 type BackfillSource struct {
@@ -2625,10 +2672,12 @@ func (s Feature) MarshalJSON() ([]byte, error) {
 
 // Backfill status of one requested feature.
 type FeatureBackfillStatus struct {
-	// Status of each output date range, covering each requested range plus one
-	// window after its end; adjacent ranges with the same state and phase are
-	// merged. Failed ranges appear while the backfill is still running and turn
-	// SUCCEEDED if a retry succeeds; empty for column-selection features.
+	// Status of each output date range. The statuses cover each requested range
+	// plus one window after its end, or only the requested ranges when
+	// range_mode is OUTPUT_RANGE. Adjacent ranges with the same state and phase
+	// are merged. Failed ranges appear while the backfill is still running and
+	// turn SUCCEEDED if a retry succeeds; empty for column-selection features
+	// and for a feature deleted after the backfill was submitted.
 	DateStatuses []BackfillDateRangeStatus `json:"date_statuses,omitempty"`
 	// Full name of the feature.
 	FeatureFullName string `json:"feature_full_name,omitempty"`
@@ -3372,6 +3421,8 @@ func (s *GetLoggedModelResponse) UnmarshalJSON(b []byte) error {
 type GetMaterializationSetRequest struct {
 	// The ID of the materialization set.
 	MaterializationSetId string `json:"-" url:"-"`
+	// Which readiness details to return.
+	View MaterializationView `json:"-" url:"view,omitempty"`
 }
 
 func (s *GetMaterializationSetRequest) UnmarshalJSON(b []byte) error {
@@ -3381,6 +3432,8 @@ func (s *GetMaterializationSetRequest) UnmarshalJSON(b []byte) error {
 type GetMaterializedFeatureRequest struct {
 	// The ID of the materialized feature.
 	MaterializedFeatureId string `json:"-" url:"-"`
+	// Which readiness details to return.
+	View MaterializationView `json:"-" url:"view,omitempty"`
 }
 
 func (s *GetMaterializedFeatureRequest) UnmarshalJSON(b []byte) error {
@@ -5196,6 +5249,65 @@ func (s *MaterializationNotifications) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Readiness of a materialized feature or materialization set.
+type MaterializationReadiness struct {
+	// Why the state is FAILED.
+	Message string `json:"message,omitempty"`
+	// The readiness state.
+	State MaterializationReadinessState `json:"state,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
+}
+
+func (s *MaterializationReadiness) UnmarshalJSON(b []byte) error {
+	return marshal.Unmarshal(b, s)
+}
+
+func (s MaterializationReadiness) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
+}
+
+// Readiness state of a materialized feature or materialization set.
+type MaterializationReadinessState string
+
+const MaterializationReadinessStateFailed MaterializationReadinessState = `FAILED`
+
+const MaterializationReadinessStatePending MaterializationReadinessState = `PENDING`
+
+const MaterializationReadinessStateReady MaterializationReadinessState = `READY`
+
+// String representation for [fmt.Print]
+func (f *MaterializationReadinessState) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *MaterializationReadinessState) Set(v string) error {
+	switch v {
+	case `FAILED`, `PENDING`, `READY`:
+		*f = MaterializationReadinessState(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "FAILED", "PENDING", "READY"`, v)
+	}
+}
+
+// Values returns all possible values for MaterializationReadinessState.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *MaterializationReadinessState) Values() []MaterializationReadinessState {
+	return []MaterializationReadinessState{
+		MaterializationReadinessStateFailed,
+		MaterializationReadinessStatePending,
+		MaterializationReadinessStateReady,
+	}
+}
+
+// Type always returns MaterializationReadinessState to satisfy [pflag.Value] interface
+func (f *MaterializationReadinessState) Type() string {
+	return "MaterializationReadinessState"
+}
+
 // Progress of a requested run, which may materialize multiple members of the
 // set.
 type MaterializationRunProgress struct {
@@ -5262,12 +5374,18 @@ func (f *MaterializationRunProgressState) Type() string {
 
 // A group of materialized features created and managed as a single unit.
 type MaterializationSet struct {
+	// Name of the set's active operation, if any. Format:
+	// operations/{operation_id}.
+	ActiveOperation string `json:"active_operation,omitempty"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId string `json:"materialization_set_id,omitempty"`
 	// The materialized features in this set. Order is not significant. An
 	// `UpdateMaterializationSet` request with `materialized_features` or `*` in
 	// its update mask deletes omitted materialized features.
 	MaterializedFeatures []MaterializedFeature `json:"materialized_features,omitempty"`
+	// The set's readiness, from its members' readiness and its active
+	// operation.
+	Readiness *MaterializationReadiness `json:"readiness,omitempty"`
 
 	ForceSendFields []string `json:"-" url:"-"`
 }
@@ -5427,6 +5545,44 @@ func (s *MaterializationSuccessNotification) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
 }
 
+// Controls which readiness details are returned.
+type MaterializationView string
+
+const MaterializationViewMaterializationViewBasic MaterializationView = `MATERIALIZATION_VIEW_BASIC`
+
+const MaterializationViewMaterializationViewFull MaterializationView = `MATERIALIZATION_VIEW_FULL`
+
+// String representation for [fmt.Print]
+func (f *MaterializationView) String() string {
+	return string(*f)
+}
+
+// Set raw string value and validate it against allowed values
+func (f *MaterializationView) Set(v string) error {
+	switch v {
+	case `MATERIALIZATION_VIEW_BASIC`, `MATERIALIZATION_VIEW_FULL`:
+		*f = MaterializationView(v)
+		return nil
+	default:
+		return fmt.Errorf(`value "%s" is not one of "MATERIALIZATION_VIEW_BASIC", "MATERIALIZATION_VIEW_FULL"`, v)
+	}
+}
+
+// Values returns all possible values for MaterializationView.
+//
+// There is no guarantee on the order of the values in the slice.
+func (f *MaterializationView) Values() []MaterializationView {
+	return []MaterializationView{
+		MaterializationViewMaterializationViewBasic,
+		MaterializationViewMaterializationViewFull,
+	}
+}
+
+// Type always returns MaterializationView to satisfy [pflag.Value] interface
+func (f *MaterializationView) Type() string {
+	return "MaterializationView"
+}
+
 // A materialized feature represents a feature that is continuously computed and
 // stored.
 type MaterializedFeature struct {
@@ -5480,6 +5636,9 @@ type MaterializedFeature struct {
 	// Deprecated: This legacy pipeline setting does not control batch job
 	// scheduling.
 	PipelineScheduleState MaterializedFeaturePipelineScheduleState `json:"pipeline_schedule_state,omitempty"`
+	// Whether the materialization job or pipeline of the materialized feature
+	// has run. ListMaterializedFeatures leaves it unset.
+	Readiness *MaterializationReadiness `json:"readiness,omitempty"`
 	// The Structured Streaming trigger mode used for materialization. Real-time
 	// mode (RTM) targets sub-second latency for operational workloads;
 	// micro-batch mode (MBM) favors cost efficiency for ETL and analytics

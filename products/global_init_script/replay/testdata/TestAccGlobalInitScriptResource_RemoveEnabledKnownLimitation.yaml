@@ -1,0 +1,214 @@
+# Known limitation, kept so that configurations that work today don't change: removing
+# `enabled = true` from the configuration plans enabled true -> false, but the attribute is
+# null in the configuration, so the PATCH body leaves `enabled` out. The API keeps the
+# current value of an omitted field, so the script stays enabled and every later plan shows
+# the same change. Always sending `enabled` would disable scripts that users enabled outside
+# Terraform and leave out of their configuration; set `enabled = false` to disable a script.
+# Every call is recorded against a live AWS workspace, with the account, script and user IDs
+# anonymized; nothing is written by hand.
+version: 1
+host_metadata: # Recorded; account_id anonymized.
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
+  workspace_id: "12345"
+steps:
+  - name: "create_enabled_script"
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "tf-replay-1686-9e6qgd"
+        enabled = true
+        content_base64 = "IyEvYmluL2Jhc2gKZXhpdCAwCg=="
+      }
+    calls:
+      - request:
+          method: POST
+          path: /api/2.0/global-init-scripts
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              script_id: 1686000000000003
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626671937
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000003
+              updated_at: 1797626671937
+              updated_by: 11111111-1111-4111-8111-111111111111
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626671937
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000003
+              updated_at: 1797626671937
+              updated_by: 11111111-1111-4111-8111-111111111111
+  # The apply succeeds, but the API kept enabled = true, so the harness's post-apply plan
+  # still shows enabled true -> false.
+  - name: "known_limitation_removed_enabled_is_left_out_of_patch"
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "tf-replay-1686-9e6qgd"
+        content_base64 = "IyEvYmluL2Jhc2gKZXhpdCAwCg=="
+      }
+    expect_error: 'After applying this test step, the non-refresh plan was not empty\.'
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626671937
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000003
+              updated_at: 1797626671937
+              updated_by: 11111111-1111-4111-8111-111111111111
+      - request:
+          method: PATCH
+          path: /api/2.0/global-init-scripts/1686000000000003
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json: {}
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626671937
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000003
+              updated_at: 1797626675964
+              updated_by: 11111111-1111-4111-8111-111111111111
+  - name: "known_limitation_plan_still_shows_enabled_change"
+    plan_only: true
+    config: |
+      resource "databricks_global_init_script" "this" {
+        name = "tf-replay-1686-9e6qgd"
+        content_base64 = "IyEvYmluL2Jhc2gKZXhpdCAwCg=="
+      }
+    plan:
+      expect: non_empty
+      changes:
+        databricks_global_init_script.this:
+          actions: [update]
+          before:
+            - path: [enabled]
+              equals: true
+          after:
+            - path: [enabled]
+              equals: false
+    calls:
+      - request:
+          method: GET
+          path: /api/2.0/global-init-scripts/1686000000000003
+          body: null
+        response:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body:
+            json:
+              created_at: 1797626671937
+              created_by: 11111111-1111-4111-8111-111111111111
+              enabled: true
+              name: tf-replay-1686-9e6qgd
+              position: 1
+              script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+              script_id: 1686000000000003
+              updated_at: 1797626675964
+              updated_by: 11111111-1111-4111-8111-111111111111
+destroy:
+  calls:
+    - request:
+        method: GET
+        path: /api/2.0/global-init-scripts/1686000000000003
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json:
+            created_at: 1797626671937
+            created_by: 11111111-1111-4111-8111-111111111111
+            enabled: true
+            name: tf-replay-1686-9e6qgd
+            position: 1
+            script: IyEvYmluL2Jhc2gKZXhpdCAwCg==
+            script_id: 1686000000000003
+            updated_at: 1797626675964
+            updated_by: 11111111-1111-4111-8111-111111111111
+    - request:
+        method: DELETE
+        path: /api/2.0/global-init-scripts/1686000000000003
+        body: null
+      response:
+        status: 200
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

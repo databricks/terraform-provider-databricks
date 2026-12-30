@@ -1,0 +1,21 @@
+{
+  "profile": "group-b",
+  "group_id": "group-b-id",
+  "group_source": "config file",
+  "auth_type": "databricks-cli",
+  "requests": [
+    {
+      "authorization": "Bearer group-b-id-3"
+    },
+    {
+      "authorization": "Bearer group-b-id-4"
+    }
+  ],
+  "calls": [
+    "<version>",
+    "<auth><token><--profile><group-b><--force-refresh>",
+    "<auth><token><--profile><group-b><--force-refresh>",
+    "<auth><token><--profile><group-b><--force-refresh>",
+    "<auth><token><--profile><group-b><--force-refresh>"
+  ]
+}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	testconfig "github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -32,15 +33,130 @@ func TestImportValidation(t *testing.T) {
 		{"empty ignore", "import: {resource: databricks_group.this, persist: false, verify: true, ignore: ['']}", "nonempty attribute prefixes"},
 		{"verify expected failure", "import: {resource: databricks_group.this, persist: false, verify: true}\n    expect_error: rejected", "import.verify cannot be combined"},
 		{"unknown field", "import: {resource: databricks_group.this, persist: true, id: group-id, nonsense: true}", "field nonsense not found"},
+		{"ID and ID variable", "import: {resource: databricks_group.this, persist: true, id: group-id, id_variable: group_id}", "set import.id or import.id_variable, not both"},
+		{"blank ID and ID variable", "import: {resource: databricks_group.this, persist: true, id: ' ', id_variable: group_id}", "set import.id or import.id_variable, not both"},
+		{"empty ID variable", "import: {resource: databricks_group.this, persist: false, id_variable: ''}", `import.id_variable "" is not a Terraform variable name`},
+		{"invalid ID variable", "import: {resource: databricks_group.this, persist: true, id_variable: 'group id'}", `import.id_variable "group id" is not a Terraform variable name`},
+		// Terraform accepts Unicode letters in variable names, so the journey loads.
+		{"Unicode ID variable", "import: {resource: databricks_group.this, persist: true, id_variable: grüppe_id}", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			input := strings.Replace(minimalDefinition, "destroy:", "  - name: import\n    "+tc.extra+"\ndestroy:", 1)
 			_, err := decodeDefinition(strings.NewReader(input))
+			if tc.message == "" {
+				require.NoError(t, err)
+				return
+			}
 			require.ErrorContains(t, err, tc.message)
 		})
 	}
 	_, err := decodeDefinition(strings.NewReader("version: 1\nsteps: [{name: import, import: {resource: databricks_group.this, persist: true, id: group-id}}]"))
 	require.ErrorContains(t, err, "config is required for the first import step")
+}
+
+func TestImportResolveIDVariables(t *testing.T) {
+	persist, groupIDVariable := true, "group_id"
+	for _, tc := range []struct {
+		name      string
+		variables testconfig.Variables
+		env       map[string]string
+		want      []string
+		wantErr   string
+	}{
+		{
+			name:      "string variable",
+			variables: testconfig.Variables{"group_id": testconfig.StringVariable("group-7")},
+			want:      []string{"literal-id", "group-7"},
+		},
+		{
+			name: "TF_VAR_ environment variable",
+			env:  map[string]string{"TF_VAR_group_id": "group-8"},
+			want: []string{"literal-id", "group-8"},
+		},
+		{
+			name:      "run variable over TF_VAR_",
+			variables: testconfig.Variables{"group_id": testconfig.StringVariable("group-7")},
+			env:       map[string]string{"TF_VAR_group_id": "group-8"},
+			want:      []string{"literal-id", "group-7"},
+		},
+		{
+			name:      "unset variable",
+			variables: testconfig.Variables{"other": testconfig.StringVariable("group-7")},
+			env:       map[string]string{"TF_VAR_other": "group-8"},
+			wantErr:   "step 2 (adopt): import.id_variable names group_id, which neither the run's variables nor TF_VAR_group_id set",
+		},
+		{
+			name:    "empty TF_VAR_",
+			env:     map[string]string{"TF_VAR_group_id": ""},
+			wantErr: "step 2 (adopt): import.id_variable group_id is empty",
+		},
+		{
+			name:      "number variable",
+			variables: testconfig.Variables{"group_id": testconfig.IntegerVariable(7)},
+			wantErr:   "step 2 (adopt): import.id_variable group_id must be a string variable",
+		},
+		{
+			name:      "empty variable",
+			variables: testconfig.Variables{"group_id": testconfig.StringVariable(" ")},
+			wantErr:   "step 2 (adopt): import.id_variable group_id is empty",
+		},
+		{
+			name:      "variable with a NUL",
+			variables: testconfig.Variables{"group_id": testconfig.StringVariable("group\x007")},
+			wantErr:   "step 2 (adopt): import.id_variable group_id holds a NUL",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := &testDefinition{Steps: []step{
+				{Name: "literal", Import: &importStep{Persist: &persist, Resource: "databricks_group.other", ID: "literal-id"}},
+				{Name: "adopt", Import: &importStep{Persist: &persist, Resource: "databricks_group.this", IDVariable: &groupIDVariable}},
+			}}
+			lookupEnv := func(name string) (string, bool) {
+				value, set := tc.env[name]
+				return value, set
+			}
+			err := d.resolveImportIDs(tc.variables, lookupEnv)
+			if tc.wantErr != "" {
+				require.EqualError(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tc.want, []string{d.Steps[0].Import.ID, d.Steps[1].Import.ID})
+		})
+	}
+}
+
+// Replay and recording pass no input variables, so they reject an
+// import.id_variable before Terraform starts or a profile loads.
+func TestImportIDVariableNeedsALiveRun(t *testing.T) {
+	const journey = "version: 1\nsteps:\n  - name: adopt\n    config: 'resource \"databricks_group\" \"this\" {}'\n" +
+		"    import: {resource: databricks_group.this, persist: true, id_variable: group_id}\n    calls: []\ndestroy:\n  calls: []\n"
+	const message = "step 1 (adopt): import.id_variable needs a live run's variables; replay and recording pass none, so set import.id"
+	// The subprocesses inherit these; a developer's profile would select
+	// recording for the replay case, and a debug log would stop recording first.
+	for _, name := range []string{recorderProfileEnv, "TF_LOG", "TF_LOG_CORE", "TF_LOG_PROVIDER", "TF_ACC_LOG"} {
+		t.Setenv(name, "")
+	}
+	for _, tc := range []struct {
+		name string
+		run  func(t *testing.T, directory string) (string, error)
+	}{
+		{name: "replay", run: func(t *testing.T, directory string) (string, error) {
+			return discoverySubprocess(t, directory, "^TestDirectoryRunnerHelper$")
+		}},
+		{name: "recording", run: func(t *testing.T, directory string) (string, error) {
+			return recorderSubprocess(t, directory, "missing-profile")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			directory := t.TempDir()
+			writeDiscoveryFile(t, directory, "One.yaml", journey)
+			output, err := tc.run(t, directory)
+			require.Error(t, err, output)
+			require.Contains(t, output, message)
+			require.NotContains(t, output, "cannot load recorder profile")
+		})
+	}
 }
 
 func TestImportRetainsConfigurationForLaterImportsAndCleanup(t *testing.T) {

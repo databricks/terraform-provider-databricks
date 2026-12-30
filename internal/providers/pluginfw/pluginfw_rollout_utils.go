@@ -40,6 +40,7 @@ import (
 	"github.com/databricks/terraform-provider-databricks/products/share"
 	"github.com/databricks/terraform-provider-databricks/products/user"
 	"github.com/databricks/terraform-provider-databricks/products/volume"
+	"github.com/databricks/terraform-provider-databricks/products/workspace_file"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -102,6 +103,7 @@ var pluginFwOnlyDataSources = append(
 		model_serving.DataSourceServingEndpoints,
 		recipient.DataSourceRecipients,
 		user.DataSourceUsers,
+		workspace_file.DataSourceWorkspaceFilePaths,
 		// TODO: Add DataSourceCluster into migratedDataSources after fixing unit tests.
 		cluster.DataSourceCluster, // Using the staging name (with pluginframework suffix)
 	},

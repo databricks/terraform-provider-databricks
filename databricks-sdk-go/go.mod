@@ -8,10 +8,10 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
 	github.com/stretchr/testify v1.11.1
-	golang.org/x/mod v0.30.0
+	golang.org/x/mod v0.37.0
 	golang.org/x/net v0.48.0
 	golang.org/x/oauth2 v0.34.0
-	golang.org/x/text v0.32.0
+	golang.org/x/text v0.39.0
 	golang.org/x/time v0.5.0
 	google.golang.org/api v0.182.0
 	google.golang.org/protobuf v1.36.10

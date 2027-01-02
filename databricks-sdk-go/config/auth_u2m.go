@@ -16,8 +16,8 @@ func (u u2mCredentials) Name() string {
 }
 
 func (u u2mCredentials) Configure(ctx context.Context, cfg *Config) (credentials.CredentialsProvider, error) {
-	if err := unsupportedGroupRoleAssumption(cfg, u.Name()); err != nil {
-		return nil, err
+	if cfg.GroupID != "" && cfg.getSource(&ConfigAttribute{Name: "group_id"}).Type == SourceDynamicConfig {
+		return nil, errors.New("group_id cannot be set in code with databricks-cli auth. Remove Config.GroupID and choose the group with `databricks auth login --profile <name> --group-id <id>`")
 	}
 	if cfg.Host == "" {
 		return nil, fmt.Errorf("host is required")

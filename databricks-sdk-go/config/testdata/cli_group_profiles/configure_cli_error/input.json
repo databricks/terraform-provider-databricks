@@ -1,0 +1,10 @@
+{
+  "config": {
+    "Profile": "group-a",
+    "AuthType": "databricks-cli"
+  },
+  "version": "v0.296.0",
+  "errors": {
+    "1": "group assumption rejected"
+  }
+}

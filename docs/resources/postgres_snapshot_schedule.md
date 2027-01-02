@@ -109,6 +109,9 @@ In addition to the above arguments, the following attributes are exported:
 * `name` (string) - The resource name of the branch's snapshot schedule.
   Format: projects/{project_id}/branches/{branch_id}/snapshot-schedule
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

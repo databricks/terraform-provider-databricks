@@ -167,6 +167,9 @@ func (c *Config) loadAzureTenantId(ctx context.Context) error {
 	// Response URL is of the form https://login.microsoftonline.com/<tenantID>/oauth2/authorize?...
 	// or corresponding in other Azure clouds
 	splitPath := strings.SplitN(parsedUrl.Path, "/", 3)
+	if len(splitPath) < 2 {
+		return fmt.Errorf("no tenant ID in the path of the /aad/auth redirect location %q", location)
+	}
 	c.AzureTenantID = splitPath[1]
 	return nil
 }

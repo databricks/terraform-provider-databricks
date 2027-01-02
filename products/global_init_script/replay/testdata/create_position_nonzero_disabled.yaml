@@ -1,10 +1,9 @@
 # Creating a disabled script with a non-zero `position` sends the position and leaves `enabled` out of the
 # request, since the API creates a script without `enabled` as disabled. Read stores both values, and the
-# post-apply plan is empty. No response here is recorded: all are written by hand from the inferred responses
-# in TestAccGlobalInitScriptResource_Create.yaml, with `position` and `enabled` changed to this configuration
-# and a script ID in the API's 16-hex-digit format. The API stores a requested position only when it is lower
-# than the number of existing scripts, and stores that number otherwise, so the reads model a workspace that
-# already has at least two scripts, which the recording environment creates disabled.
+# post-apply plan is empty. Every call is recorded against a live workspace. After recording, only the
+# script names, the script ID, the creator ID and the account ID were anonymized. The API stores a
+# requested position only when it is lower than the number of existing scripts, and stores that number
+# otherwise, so the recording environment first creates two disabled scripts.
 version: 1
 recording:
   environment_template: |
@@ -18,9 +17,13 @@ recording:
       enabled = false
       content_base64 = "ZWNobyBoZWxsbw=="
     }
-host_metadata: # Dummy host metadata.
-  host_type: "workspace"
-  cloud: "AWS"
+host_metadata:
+  account_id: replay-account
+  cloud_provider: aws
+  host_type: workspace
+  oidc_endpoint: https://example.databricks.com/oidc
+  token_federation_default_oidc_audiences:
+    - https://example.databricks.com/oidc/v1/token
   workspace_id: "12345"
 steps:
   - name: "create_disabled_script_at_position_two"
@@ -33,52 +36,60 @@ steps:
       }
     calls:
       - request:
-          method: "POST"
-          path: "/api/2.0/global-init-scripts"
+          method: POST
+          path: /api/2.0/global-init-scripts
+          headers:
+            Content-Type: application/json
           body:
             json:
-              name: "init-replay"
+              name: init-replay
               position: 2
-              script: "ZWNobyBoZWxsbw=="
-        response: # Written by hand; not recorded.
+              script: ZWNobyBoZWxsbw==
+        response:
           status: 200
+          headers:
+            Content-Type: application/json
           body:
             json:
-              script_id: "0123456789ABCDEF"
+              script_id: 0123456789ABCDEF
       - request:
-          method: "GET"
-          path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+          method: GET
+          path: /api/2.0/global-init-scripts/0123456789ABCDEF
           body: null
-        response: # Written by hand; not recorded.
+        response:
           status: 200
+          headers:
+            Content-Type: application/json
           body:
             json:
-              script_id: "0123456789ABCDEF"
-              name: "init-replay"
+              created_at: 1797626565268
+              created_by: 00000000-0000-0000-0000-000000000001
               enabled: false
+              name: init-replay
               position: 2
-              script: "ZWNobyBoZWxsbw=="
-              created_by: "replay@example.com"
-              updated_by: "replay@example.com"
-              created_at: 1700000000000
-              updated_at: 1700000000000
+              script: ZWNobyBoZWxsbw==
+              script_id: 0123456789ABCDEF
+              updated_at: 1797626565268
+              updated_by: 00000000-0000-0000-0000-000000000001
       - request:
-          method: "GET"
-          path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+          method: GET
+          path: /api/2.0/global-init-scripts/0123456789ABCDEF
           body: null
-        response: # Written by hand; not recorded.
+        response:
           status: 200
+          headers:
+            Content-Type: application/json
           body:
             json:
-              script_id: "0123456789ABCDEF"
-              name: "init-replay"
+              created_at: 1797626565268
+              created_by: 00000000-0000-0000-0000-000000000001
               enabled: false
+              name: init-replay
               position: 2
-              script: "ZWNobyBoZWxsbw=="
-              created_by: "replay@example.com"
-              updated_by: "replay@example.com"
-              created_at: 1700000000000
-              updated_at: 1700000000000
+              script: ZWNobyBoZWxsbw==
+              script_id: 0123456789ABCDEF
+              updated_at: 1797626565268
+              updated_by: 00000000-0000-0000-0000-000000000001
     state:
       resources:
         databricks_global_init_script.this:
@@ -90,26 +101,31 @@ steps:
 destroy:
   calls:
     - request:
-        method: "GET"
-        path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+        method: GET
+        path: /api/2.0/global-init-scripts/0123456789ABCDEF
         body: null
-      response: # Written by hand; not recorded.
+      response:
         status: 200
+        headers:
+          Content-Type: application/json
         body:
           json:
-            script_id: "0123456789ABCDEF"
-            name: "init-replay"
+            created_at: 1797626565268
+            created_by: 00000000-0000-0000-0000-000000000001
             enabled: false
+            name: init-replay
             position: 2
-            script: "ZWNobyBoZWxsbw=="
-            created_by: "replay@example.com"
-            updated_by: "replay@example.com"
-            created_at: 1700000000000
-            updated_at: 1700000000000
+            script: ZWNobyBoZWxsbw==
+            script_id: 0123456789ABCDEF
+            updated_at: 1797626565268
+            updated_by: 00000000-0000-0000-0000-000000000001
     - request:
-        method: "DELETE"
-        path: "/api/2.0/global-init-scripts/0123456789ABCDEF"
+        method: DELETE
+        path: /api/2.0/global-init-scripts/0123456789ABCDEF
         body: null
-      response: # Written by hand; not recorded.
+      response:
         status: 200
-        body: null
+        headers:
+          Content-Type: application/json
+        body:
+          json: {}

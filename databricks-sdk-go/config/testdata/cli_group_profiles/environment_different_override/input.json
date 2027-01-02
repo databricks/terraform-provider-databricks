@@ -1,0 +1,9 @@
+{
+  "config": {
+    "Profile": "group-a"
+  },
+  "version": "v0.296.0",
+  "env": {
+    "DATABRICKS_GROUP_ID": "another-group"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "profile": "group-a",
+  "group_id": "group-a-id",
+  "group_source": "config file",
+  "auth_type": "databricks-cli",
+  "requests": [
+    {
+      "authorization": "Bearer ordinary-2"
+    },
+    {
+      "authorization": "Bearer ordinary-3"
+    }
+  ],
+  "calls": [
+    "<version>",
+    "<auth><token><--host><https://workspace.test>",
+    "<auth><token><--host><https://workspace.test>",
+    "<auth><token><--host><https://workspace.test>"
+  ]
+}

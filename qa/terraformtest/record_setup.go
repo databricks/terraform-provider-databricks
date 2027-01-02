@@ -14,6 +14,9 @@ import (
 )
 
 func validateRecordingSetup(d *testDefinition) error {
+	if err := d.rejectImportIDVariables(); err != nil {
+		return err
+	}
 	hasTemplate := d.Recording != nil && strings.TrimSpace(d.Recording.InitialStateTemplate) != ""
 	if d.InitialState != nil && !hasTemplate {
 		return fmt.Errorf("recording initial_state requires recording.initial_state_template")

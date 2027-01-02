@@ -35,7 +35,9 @@ The following attributes are exported:
 * `network_policy_id` (string) - The unique identifier for the network policy
 
 ### CrossWorkspacePolicy
-* `allow_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule) - Evaluated in restricted mode; compatibility permits only its backfilled egress rule
+* `allow_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule) - Rules that allow cross-workspace traffic in RESTRICTED_ACCESS mode. COMPATIBILITY_MODE accepts
+  only the rule that Databricks creates when it migrates the workspace destinations previously
+  allowed for egress, which keeps those destinations reachable
 * `deny_rules` (list of CrossWorkspacePolicyCrossWorkspaceRule) - Evaluated at ingress only, before allow rules
 * `restriction_mode` (string) - One mode for ingress and egress. Absent or unspecified means compatibility mode. Possible values are: `COMPATIBILITY_MODE`, `FULL_ACCESS`, `RESTRICTED_ACCESS`
 

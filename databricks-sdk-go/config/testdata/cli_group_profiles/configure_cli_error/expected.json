@@ -1,0 +1,10 @@
+{
+  "profile": "group-a",
+  "group_id": "group-a-id",
+  "group_source": "config file",
+  "error": "default auth: cannot get access token: group assumption rejected: exit status 1. Config: host=https://workspace.test, group_id=group-a-id, profile=group-a, config_file=<temp>/.databrickscfg, databricks_cli_path=<temp>/databricks",
+  "calls": [
+    "<version>",
+    "<auth><token><--profile><group-a><--force-refresh>"
+  ]
+}

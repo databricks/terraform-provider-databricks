@@ -80,6 +80,9 @@ func loadDefinition(path string) (*testDefinition, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := definition.rejectImportIDVariables(); err != nil {
+		return nil, err
+	}
 	if err := definition.loadFiles(filepath.Dir(path)); err != nil {
 		return nil, err
 	}

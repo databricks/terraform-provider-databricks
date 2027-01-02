@@ -1618,7 +1618,8 @@ func (m *BackfillDateRangeStatus) SetDateRange(ctx context.Context, v BackfillRa
 }
 
 type BackfillFeaturesRequest struct {
-	// Time ranges of source data to backfill. Ranges must not overlap.
+	// Time ranges to backfill: ranges of source data, or of feature value times
+	// when range_mode is OUTPUT_RANGE. Ranges must not overlap.
 	BackfillRanges types.List `tfsdk:"backfill_ranges"`
 	// The budget policy ID, in UUID format, used to attribute the serverless
 	// compute cost of this backfill. If not specified, a default budget policy
@@ -1629,6 +1630,8 @@ type BackfillFeaturesRequest struct {
 	// slide_duration of a sliding window or the window_duration of a tumbling
 	// window.
 	FeatureFullNames types.List `tfsdk:"feature_full_names"`
+	// How to read backfill_ranges. Defaults to SOURCE_RANGE.
+	RangeMode types.String `tfsdk:"range_mode"`
 	// Idempotency token for the request.
 	RequestId types.String `tfsdk:"request_id"`
 	// Custom tags to associate with this backfill. They are applied to the
@@ -1689,6 +1692,7 @@ func (m BackfillFeaturesRequest) ApplySchemaCustomizations(attrs map[string]tfsc
 	attrs["backfill_ranges"] = attrs["backfill_ranges"].SetRequired()
 	attrs["budget_policy_id"] = attrs["budget_policy_id"].SetOptional()
 	attrs["feature_full_names"] = attrs["feature_full_names"].SetRequired()
+	attrs["range_mode"] = attrs["range_mode"].SetOptional()
 	attrs["request_id"] = attrs["request_id"].SetOptional()
 	attrs["tags"] = attrs["tags"].SetOptional()
 
@@ -1720,6 +1724,7 @@ func (m BackfillFeaturesRequest) ToObjectValue(ctx context.Context) basetypes.Ob
 			"backfill_ranges":    m.BackfillRanges,
 			"budget_policy_id":   m.BudgetPolicyId,
 			"feature_full_names": m.FeatureFullNames,
+			"range_mode":         m.RangeMode,
 			"request_id":         m.RequestId,
 			"tags":               m.Tags,
 		})
@@ -1736,6 +1741,7 @@ func (m BackfillFeaturesRequest) Type(ctx context.Context) attr.Type {
 			"feature_full_names": basetypes.ListType{
 				ElemType: types.StringType,
 			},
+			"range_mode": types.StringType,
 			"request_id": types.StringType,
 			"tags": basetypes.MapType{
 				ElemType: types.StringType,
@@ -1869,7 +1875,9 @@ type BackfillOperationMetadata struct {
 	// The requested time ranges, each aligned outward to the boundaries at
 	// which the features emit values. Ranges that overlap after alignment are
 	// combined into one. The backfill stops at the most recent materialized
-	// values, so a range may extend past the values that it recomputed.
+	// values, so a range may extend past the values that it recomputed. With
+	// range_mode OUTPUT_RANGE, these are ranges of feature value times instead
+	// of source data.
 	BackfillRanges types.List `tfsdk:"backfill_ranges"`
 	// Estimated completion time of offline feature computation. Unset before
 	// any progress is made, after offline computation finishes, once the
@@ -1897,6 +1905,8 @@ type BackfillOperationMetadata struct {
 	// The phase the backfill is in now. Unset when the backfill isn't running
 	// or when feature_statuses is empty.
 	Phase types.String `tfsdk:"phase"`
+	// How backfill_ranges are read.
+	RangeMode types.String `tfsdk:"range_mode"`
 	// Current state of the backfill.
 	State types.String `tfsdk:"state"`
 }
@@ -2002,6 +2012,7 @@ func (m BackfillOperationMetadata) ApplySchemaCustomizations(attrs map[string]tf
 	attrs["offline_rows_written"] = attrs["offline_rows_written"].SetComputed()
 	attrs["percent_complete"] = attrs["percent_complete"].SetComputed()
 	attrs["phase"] = attrs["phase"].SetComputed()
+	attrs["range_mode"] = attrs["range_mode"].SetComputed()
 	attrs["state"] = attrs["state"].SetComputed()
 
 	return attrs
@@ -2037,6 +2048,7 @@ func (m BackfillOperationMetadata) ToObjectValue(ctx context.Context) basetypes.
 			"offline_rows_written": m.OfflineRowsWritten,
 			"percent_complete":     m.PercentComplete,
 			"phase":                m.Phase,
+			"range_mode":           m.RangeMode,
 			"state":                m.State,
 		})
 }
@@ -2059,6 +2071,7 @@ func (m BackfillOperationMetadata) Type(ctx context.Context) attr.Type {
 			"offline_rows_written": types.Int64Type,
 			"percent_complete":     types.Float64Type,
 			"phase":                types.StringType,
+			"range_mode":           types.StringType,
 			"state":                types.StringType,
 		},
 	}
@@ -2142,12 +2155,14 @@ func (m *BackfillOperationMetadata) SetFeatureStatuses(ctx context.Context, v []
 	m.FeatureStatuses = types.ListValueMust(t, vs)
 }
 
-// A time range of source data for a backfill. The range is aligned outward to
-// the boundaries at which the feature emits values: every slide_duration for a
-// sliding window or every window_duration for a tumbling window, shifted by
-// offset. Feature values up to one window_duration after the aligned end may
-// change. The backfill stops at the most recent materialized values and leaves
-// later values to materialization.
+// A time range for a backfill. The range is aligned outward to the boundaries
+// at which the feature emits values: every slide_duration for a sliding window
+// or every window_duration for a tumbling window, shifted by offset. By default
+// it is a range of source data, and feature values up to one window_duration
+// after the aligned end may change. With BackfillFeaturesRequest.range_mode
+// OUTPUT_RANGE, it is a range of feature value times instead, and only the
+// values inside it change. The backfill stops at the most recent materialized
+// values and leaves later values to materialization.
 type BackfillRange struct {
 	// End of the backfill range, exclusive. If unset, defaults to the most
 	// recent materialized values.
@@ -11366,10 +11381,12 @@ func (m *Feature) SetTimeseriesColumn(ctx context.Context, v TimeseriesColumn) {
 
 // Backfill status of one requested feature.
 type FeatureBackfillStatus struct {
-	// Status of each output date range, covering each requested range plus one
-	// window after its end; adjacent ranges with the same state and phase are
-	// merged. Failed ranges appear while the backfill is still running and turn
-	// SUCCEEDED if a retry succeeds; empty for column-selection features.
+	// Status of each output date range. The statuses cover each requested range
+	// plus one window after its end, or only the requested ranges when
+	// range_mode is OUTPUT_RANGE. Adjacent ranges with the same state and phase
+	// are merged. Failed ranges appear while the backfill is still running and
+	// turn SUCCEEDED if a retry succeeds; empty for column-selection features
+	// and for a feature deleted after the backfill was submitted.
 	DateStatuses types.List `tfsdk:"date_statuses"`
 	// Full name of the feature.
 	FeatureFullName types.String `tfsdk:"feature_full_name"`
@@ -15494,6 +15511,8 @@ func (m *GetLoggedModelResponse) SetModel(ctx context.Context, v LoggedModel) {
 type GetMaterializationSetRequest struct {
 	// The ID of the materialization set.
 	MaterializationSetId types.String `tfsdk:"-"`
+	// Which readiness details to return.
+	View types.String `tfsdk:"-"`
 }
 
 func (to *GetMaterializationSetRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMaterializationSetRequest) {
@@ -15504,6 +15523,7 @@ func (to *GetMaterializationSetRequest) SyncFieldsDuringRead(ctx context.Context
 
 func (m GetMaterializationSetRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].SetRequired()
+	attrs["view"] = attrs["view"].SetOptional()
 
 	return attrs
 }
@@ -15527,6 +15547,7 @@ func (m GetMaterializationSetRequest) ToObjectValue(ctx context.Context) basetyp
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"materialization_set_id": m.MaterializationSetId,
+			"view":                   m.View,
 		})
 }
 
@@ -15535,6 +15556,7 @@ func (m GetMaterializationSetRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"materialization_set_id": types.StringType,
+			"view":                   types.StringType,
 		},
 	}
 }
@@ -15542,6 +15564,8 @@ func (m GetMaterializationSetRequest) Type(ctx context.Context) attr.Type {
 type GetMaterializedFeatureRequest struct {
 	// The ID of the materialized feature.
 	MaterializedFeatureId types.String `tfsdk:"-"`
+	// Which readiness details to return.
+	View types.String `tfsdk:"-"`
 }
 
 func (to *GetMaterializedFeatureRequest) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from GetMaterializedFeatureRequest) {
@@ -15552,6 +15576,7 @@ func (to *GetMaterializedFeatureRequest) SyncFieldsDuringRead(ctx context.Contex
 
 func (m GetMaterializedFeatureRequest) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
 	attrs["materialized_feature_id"] = attrs["materialized_feature_id"].SetRequired()
+	attrs["view"] = attrs["view"].SetOptional()
 
 	return attrs
 }
@@ -15575,6 +15600,7 @@ func (m GetMaterializedFeatureRequest) ToObjectValue(ctx context.Context) basety
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
 			"materialized_feature_id": m.MaterializedFeatureId,
+			"view":                    m.View,
 		})
 }
 
@@ -15583,6 +15609,7 @@ func (m GetMaterializedFeatureRequest) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
 			"materialized_feature_id": types.StringType,
+			"view":                    types.StringType,
 		},
 	}
 }
@@ -23805,6 +23832,60 @@ func (m *MaterializationNotifications) SetOnSuccess(ctx context.Context, v Mater
 	m.OnSuccess = vs
 }
 
+// Readiness of a materialized feature or materialization set.
+type MaterializationReadiness struct {
+	// Why the state is FAILED.
+	Message types.String `tfsdk:"message"`
+	// The readiness state.
+	State types.String `tfsdk:"state"`
+}
+
+func (to *MaterializationReadiness) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationReadiness) {
+}
+
+func (to *MaterializationReadiness) SyncFieldsDuringRead(ctx context.Context, from MaterializationReadiness) {
+}
+
+func (m MaterializationReadiness) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["message"] = attrs["message"].SetComputed()
+	attrs["state"] = attrs["state"].SetComputed()
+
+	return attrs
+}
+
+// GetComplexFieldTypes returns a map of the types of elements in complex fields in MaterializationReadiness.
+// Container types (types.Map, types.List, types.Set) and object types (types.Object) do not carry
+// the type information of their elements in the Go type system. This function provides a way to
+// retrieve the type information of the elements in complex fields at runtime. The values of the map
+// are the reflected types of the contained elements. They must be either primitive values from the
+// plugin framework type system (types.String{}, types.Bool{}, types.Int64{}, types.Float64{}) or TF
+// SDK values.
+func (m MaterializationReadiness) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
+	return map[string]reflect.Type{}
+}
+
+// TFSDK types cannot implement the ObjectValuable interface directly, as it would otherwise
+// interfere with how the plugin framework retrieves and sets values in state. Thus, MaterializationReadiness
+// only implements ToObjectValue() and Type().
+func (m MaterializationReadiness) ToObjectValue(ctx context.Context) basetypes.ObjectValue {
+	return types.ObjectValueMust(
+		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
+		map[string]attr.Value{
+			"message": m.Message,
+			"state":   m.State,
+		})
+}
+
+// Type implements basetypes.ObjectValuable.
+func (m MaterializationReadiness) Type(ctx context.Context) attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"message": types.StringType,
+			"state":   types.StringType,
+		},
+	}
+}
+
 // Progress of a requested run, which may materialize multiple members of the
 // set.
 type MaterializationRunProgress struct {
@@ -23954,12 +24035,18 @@ func (m *MaterializationRunProgress) SetMaterializedFeatureIds(ctx context.Conte
 
 // A group of materialized features created and managed as a single unit.
 type MaterializationSet struct {
+	// Name of the set's active operation, if any. Format:
+	// operations/{operation_id}.
+	ActiveOperation types.String `tfsdk:"active_operation"`
 	// Server-assigned unique identifier for the materialization set.
 	MaterializationSetId types.String `tfsdk:"materialization_set_id"`
 	// The materialized features in this set. Order is not significant. An
 	// `UpdateMaterializationSet` request with `materialized_features` or `*` in
 	// its update mask deletes omitted materialized features.
 	MaterializedFeatures types.List `tfsdk:"materialized_features"`
+	// The set's readiness, from its members' readiness and its active
+	// operation.
+	Readiness types.Object `tfsdk:"readiness"`
 }
 
 func (to *MaterializationSet) SyncFieldsDuringCreateOrUpdate(ctx context.Context, from MaterializationSet) {
@@ -23979,6 +24066,15 @@ func (to *MaterializationSet) SyncFieldsDuringCreateOrUpdate(ctx context.Context
 					}
 				}
 				to.SetMaterializedFeatures(ctx, toMaterializedFeatures)
+			}
+		}
+	}
+	if !from.Readiness.IsNull() && !from.Readiness.IsUnknown() {
+		if toReadiness, ok := to.GetReadiness(ctx); ok {
+			if fromReadiness, ok := from.GetReadiness(ctx); ok {
+				// Recursively sync the fields of Readiness
+				toReadiness.SyncFieldsDuringCreateOrUpdate(ctx, fromReadiness)
+				to.SetReadiness(ctx, toReadiness)
 			}
 		}
 	}
@@ -24003,12 +24099,22 @@ func (to *MaterializationSet) SyncFieldsDuringRead(ctx context.Context, from Mat
 			}
 		}
 	}
+	if !from.Readiness.IsNull() && !from.Readiness.IsUnknown() {
+		if toReadiness, ok := to.GetReadiness(ctx); ok {
+			if fromReadiness, ok := from.GetReadiness(ctx); ok {
+				toReadiness.SyncFieldsDuringRead(ctx, fromReadiness)
+				to.SetReadiness(ctx, toReadiness)
+			}
+		}
+	}
 }
 
 func (m MaterializationSet) ApplySchemaCustomizations(attrs map[string]tfschema.AttributeBuilder) map[string]tfschema.AttributeBuilder {
+	attrs["active_operation"] = attrs["active_operation"].SetComputed()
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].SetOptional()
 	attrs["materialization_set_id"] = attrs["materialization_set_id"].(tfschema.StringAttributeBuilder).AddPlanModifier(stringplanmodifier.RequiresReplace()).(tfschema.AttributeBuilder)
 	attrs["materialized_features"] = attrs["materialized_features"].SetOptional()
+	attrs["readiness"] = attrs["readiness"].SetComputed()
 
 	return attrs
 }
@@ -24023,6 +24129,7 @@ func (m MaterializationSet) ApplySchemaCustomizations(attrs map[string]tfschema.
 func (m MaterializationSet) GetComplexFieldTypes(ctx context.Context) map[string]reflect.Type {
 	return map[string]reflect.Type{
 		"materialized_features": reflect.TypeFor[MaterializedFeature](),
+		"readiness":             reflect.TypeFor[MaterializationReadiness](),
 	}
 }
 
@@ -24033,8 +24140,10 @@ func (m MaterializationSet) ToObjectValue(ctx context.Context) basetypes.ObjectV
 	return types.ObjectValueMust(
 		m.Type(ctx).(basetypes.ObjectType).AttrTypes,
 		map[string]attr.Value{
+			"active_operation":       m.ActiveOperation,
 			"materialization_set_id": m.MaterializationSetId,
 			"materialized_features":  m.MaterializedFeatures,
+			"readiness":              m.Readiness,
 		})
 }
 
@@ -24042,10 +24151,12 @@ func (m MaterializationSet) ToObjectValue(ctx context.Context) basetypes.ObjectV
 func (m MaterializationSet) Type(ctx context.Context) attr.Type {
 	return types.ObjectType{
 		AttrTypes: map[string]attr.Type{
+			"active_operation":       types.StringType,
 			"materialization_set_id": types.StringType,
 			"materialized_features": basetypes.ListType{
 				ElemType: MaterializedFeature{}.Type(ctx),
 			},
+			"readiness": MaterializationReadiness{}.Type(ctx),
 		},
 	}
 }
@@ -24074,6 +24185,31 @@ func (m *MaterializationSet) SetMaterializedFeatures(ctx context.Context, v []Ma
 	t := m.Type(ctx).(basetypes.ObjectType).AttrTypes["materialized_features"]
 	t = t.(attr.TypeWithElementType).ElementType()
 	m.MaterializedFeatures = types.ListValueMust(t, vs)
+}
+
+// GetReadiness returns the value of the Readiness field in MaterializationSet as
+// a MaterializationReadiness value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MaterializationSet) GetReadiness(ctx context.Context) (MaterializationReadiness, bool) {
+	var e MaterializationReadiness
+	if m.Readiness.IsNull() || m.Readiness.IsUnknown() {
+		return e, false
+	}
+	var v MaterializationReadiness
+	d := m.Readiness.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetReadiness sets the value of the Readiness field in MaterializationSet.
+func (m *MaterializationSet) SetReadiness(ctx context.Context, v MaterializationReadiness) {
+	vs := v.ToObjectValue(ctx)
+	m.Readiness = vs
 }
 
 // What a partly failed DeleteMaterializationSet got through, attached to the
@@ -25023,6 +25159,9 @@ type MaterializedFeature struct {
 	// Deprecated: This legacy pipeline setting does not control batch job
 	// scheduling.
 	PipelineScheduleState types.String `tfsdk:"pipeline_schedule_state"`
+	// Whether the materialization job or pipeline of the materialized feature
+	// has run. ListMaterializedFeatures leaves it unset.
+	Readiness types.Object `tfsdk:"readiness"`
 	// The Structured Streaming trigger mode used for materialization. Real-time
 	// mode (RTM) targets sub-second latency for operational workloads;
 	// micro-batch mode (MBM) favors cost efficiency for ETL and analytics
@@ -25105,6 +25244,15 @@ func (to *MaterializedFeature) SyncFieldsDuringCreateOrUpdate(ctx context.Contex
 			}
 		}
 	}
+	if !from.Readiness.IsNull() && !from.Readiness.IsUnknown() {
+		if toReadiness, ok := to.GetReadiness(ctx); ok {
+			if fromReadiness, ok := from.GetReadiness(ctx); ok {
+				// Recursively sync the fields of Readiness
+				toReadiness.SyncFieldsDuringCreateOrUpdate(ctx, fromReadiness)
+				to.SetReadiness(ctx, toReadiness)
+			}
+		}
+	}
 	if !from.StreamingMode.IsNull() && !from.StreamingMode.IsUnknown() {
 		if toStreamingMode, ok := to.GetStreamingMode(ctx); ok {
 			if fromStreamingMode, ok := from.GetStreamingMode(ctx); ok {
@@ -25184,6 +25332,14 @@ func (to *MaterializedFeature) SyncFieldsDuringRead(ctx context.Context, from Ma
 			}
 		}
 	}
+	if !from.Readiness.IsNull() && !from.Readiness.IsUnknown() {
+		if toReadiness, ok := to.GetReadiness(ctx); ok {
+			if fromReadiness, ok := from.GetReadiness(ctx); ok {
+				toReadiness.SyncFieldsDuringRead(ctx, fromReadiness)
+				to.SetReadiness(ctx, toReadiness)
+			}
+		}
+	}
 	if !from.StreamingMode.IsNull() && !from.StreamingMode.IsUnknown() {
 		if toStreamingMode, ok := to.GetStreamingMode(ctx); ok {
 			if fromStreamingMode, ok := from.GetStreamingMode(ctx); ok {
@@ -25231,6 +25387,7 @@ func (m MaterializedFeature) ApplySchemaCustomizations(attrs map[string]tfschema
 	attrs["operations"] = attrs["operations"].SetComputed()
 	attrs["pipeline_id"] = attrs["pipeline_id"].SetComputed()
 	attrs["pipeline_schedule_state"] = attrs["pipeline_schedule_state"].SetOptional()
+	attrs["readiness"] = attrs["readiness"].SetComputed()
 	attrs["streaming_mode"] = attrs["streaming_mode"].SetOptional()
 	attrs["table_name"] = attrs["table_name"].SetComputed()
 	attrs["table_trigger"] = attrs["table_trigger"].SetOptional()
@@ -25254,6 +25411,7 @@ func (m MaterializedFeature) GetComplexFieldTypes(ctx context.Context) map[strin
 		"offline_store_config":  reflect.TypeFor[OfflineStoreConfig](),
 		"online_store_config":   reflect.TypeFor[OnlineStoreConfig](),
 		"operations":            reflect.TypeFor[MaterializedFeatureOperations](),
+		"readiness":             reflect.TypeFor[MaterializationReadiness](),
 		"streaming_mode":        reflect.TypeFor[StreamingMode](),
 		"table_trigger":         reflect.TypeFor[TableTrigger](),
 		"tags":                  reflect.TypeFor[types.String](),
@@ -25284,6 +25442,7 @@ func (m MaterializedFeature) ToObjectValue(ctx context.Context) basetypes.Object
 			"operations":                m.Operations,
 			"pipeline_id":               m.PipelineId,
 			"pipeline_schedule_state":   m.PipelineScheduleState,
+			"readiness":                 m.Readiness,
 			"streaming_mode":            m.StreamingMode,
 			"table_name":                m.TableName,
 			"table_trigger":             m.TableTrigger,
@@ -25312,6 +25471,7 @@ func (m MaterializedFeature) Type(ctx context.Context) attr.Type {
 			"operations":                MaterializedFeatureOperations{}.Type(ctx),
 			"pipeline_id":               types.StringType,
 			"pipeline_schedule_state":   types.StringType,
+			"readiness":                 MaterializationReadiness{}.Type(ctx),
 			"streaming_mode":            StreamingMode{}.Type(ctx),
 			"table_name":                types.StringType,
 			"table_trigger":             TableTrigger{}.Type(ctx),
@@ -25470,6 +25630,31 @@ func (m *MaterializedFeature) GetOperations(ctx context.Context) (MaterializedFe
 func (m *MaterializedFeature) SetOperations(ctx context.Context, v MaterializedFeatureOperations) {
 	vs := v.ToObjectValue(ctx)
 	m.Operations = vs
+}
+
+// GetReadiness returns the value of the Readiness field in MaterializedFeature as
+// a MaterializationReadiness value.
+// If the field is unknown or null, the boolean return value is false.
+func (m *MaterializedFeature) GetReadiness(ctx context.Context) (MaterializationReadiness, bool) {
+	var e MaterializationReadiness
+	if m.Readiness.IsNull() || m.Readiness.IsUnknown() {
+		return e, false
+	}
+	var v MaterializationReadiness
+	d := m.Readiness.As(ctx, &v, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty:    true,
+		UnhandledUnknownAsEmpty: true,
+	})
+	if d.HasError() {
+		panic(pluginfwcommon.DiagToString(d))
+	}
+	return v, true
+}
+
+// SetReadiness sets the value of the Readiness field in MaterializedFeature.
+func (m *MaterializedFeature) SetReadiness(ctx context.Context, v MaterializationReadiness) {
+	vs := v.ToObjectValue(ctx)
+	m.Readiness = vs
 }
 
 // GetStreamingMode returns the value of the StreamingMode field in MaterializedFeature as

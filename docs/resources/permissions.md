@@ -943,6 +943,35 @@ resource "databricks_permissions" "app_usage" {
 }
 ```
 
+## App Spaces usage
+
+App spaces have three possible permissions: `CAN_READ`, `CAN_CREATE_APP` and `CAN_MANAGE`. `CAN_READ` lets a principal see the space, `CAN_CREATE_APP` lets it create apps in the space, and `CAN_MANAGE` lets it manage the space and grant permissions on it. The `admins` group inherits `CAN_MANAGE` on every app space and can't be configured here. The Permissions API identifies an app space by its `id`, not its name:
+
+```hcl
+resource "databricks_app_space" "this" {
+  name        = "marketing"
+  description = "Apps built by the marketing team"
+}
+
+resource "databricks_group" "app_builders" {
+  display_name = "Marketing app builders"
+}
+
+resource "databricks_permissions" "app_space_usage" {
+  app_space_id = databricks_app_space.this.id
+
+  access_control {
+    group_name       = databricks_group.app_builders.display_name
+    permission_level = "CAN_CREATE_APP"
+  }
+
+  access_control {
+    group_name       = "users"
+    permission_level = "CAN_READ"
+  }
+}
+```
+
 ## Lakebase Database Instances usage
 
 [Databricks Lakebase](https://docs.databricks.com/aws/en/oltp/) have two possible permissions: `CAN_USE` and `CAN_MANAGE`:
@@ -1039,6 +1068,21 @@ resource "databricks_permissions" "supervisor_agent_usage" {
 }
 ```
 
+## ZeroOps Agent usage
+
+[ZeroOps Agents](zero_ops_agent.md) support `CAN_VIEW`, `CAN_MANAGE_INSIGHTS` and `CAN_MANAGE`.
+
+```hcl
+resource "databricks_permissions" "zero_ops_agent_usage" {
+  zero_ops_agent_id = trimprefix(databricks_zero_ops_agent.this.name, "agents/")
+
+  access_control {
+    group_name       = "On-call"
+    permission_level = "CAN_MANAGE_INSIGHTS"
+  }
+}
+```
+
 ## Serverless compute usage
 
 [Serverless compute](https://docs.databricks.com/aws/en/compute/serverless/manage-serverless-compute) access controls decide who can run serverless workloads. Serverless computes and compute policies have two possible permissions: `CAN_USE` and `CAN_MANAGE`.
@@ -1119,6 +1163,7 @@ One type argument and at least one access control block argument are required.
 Exactly one of the following arguments is required:
 
 - `app_name` - [app](app.md) name
+- `app_space_id` - [app space](app_space.md) id (the `id` attribute of `databricks_app_space`, not its name)
 - `cluster_id` - [cluster](cluster.md) id
 - `cluster_policy_id` - [cluster policy](cluster_policy.md) id
 - `instance_pool_id` - [instance pool](instance_pool.md) id
@@ -1138,6 +1183,7 @@ Exactly one of the following arguments is required:
 - `database_project_name` - [Lakebase database project](https://docs.databricks.com/aws/en/oltp/) name
 - `knowledge_assistant_id` - [Knowledge Assistant](knowledge_assistant.md) id
 - `supervisor_agent_id` - [Supervisor Agent](supervisor_agent.md) id
+- `zero_ops_agent_id` - [ZeroOps Agent](zero_ops_agent.md) ID without the `agents/` prefix
 - `serverless_compute_id` - interactive [serverless compute](https://docs.databricks.com/aws/en/compute/serverless/manage-serverless-compute) id
 - `default_serverless_compute` - the workspace's default serverless compute to manage: `INTERACTIVE` (Default Interactive Compute)
 - `compute_policy_id` - compute policy id, including automated [serverless computes](https://docs.databricks.com/aws/en/compute/serverless/manage-serverless-compute)

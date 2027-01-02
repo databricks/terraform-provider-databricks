@@ -1061,12 +1061,26 @@ func (s CompletedJob) MarshalJSON() ([]byte, error) {
 }
 
 type Compute struct {
+	// ID of the GPU Pool to run on, `AUTO` to let AI Runtime pick an accessible
+	// pool for the accelerator type, or `ON_DEMAND` for on-demand capacity.
+	// Requires `hardware_accelerator`; a named pool must be accessible in the
+	// workspace and support that accelerator type. An invalid or inaccessible
+	// pool, or `AUTO` with no usable pool, fails the run rather than falling
+	// back to on-demand capacity. When omitted, the notebook's or workspace's
+	// GPU pool setting applies.
+	AcceleratorPoolId string `json:"accelerator_pool_id,omitempty"`
 	// Hardware accelerator configuration for Serverless GPU workloads.
 	HardwareAccelerator compute.HardwareAcceleratorType `json:"hardware_accelerator,omitempty"`
+
+	ForceSendFields []string `json:"-" url:"-"`
 }
 
 func (s *Compute) UnmarshalJSON(b []byte) error {
 	return marshal.Unmarshal(b, s)
+}
+
+func (s Compute) MarshalJSON() ([]byte, error) {
+	return marshal.Marshal(s)
 }
 
 type ComputeConfig struct {
@@ -2541,11 +2555,9 @@ func (s GitSource) MarshalJSON() ([]byte, error) {
 	return marshal.Marshal(s)
 }
 
-// Configuration for Power BI incremental refresh applied to all IMPORT mode
-// tables. When set, IMPORT tables with incremental_refresh_datetime_column will
-// use date-based partitioning for incremental imports instead of full
-// refreshes. The refresh windows and mode are shared across all tables; the
-// partition column is specified per-table on PowerBiTable.
+// Configuration for Power BI incremental refresh on IMPORT mode tables. When
+// set, IMPORT tables with incremental_refresh_datetime_column will use
+// date-based partitioning for incremental imports instead of full refreshes.
 type IncrementalRefreshConfig struct {
 	// Granularity for the archive window. Default: MONTH
 	ArchiveWindowGranularity RefreshGranularity `json:"archive_window_granularity,omitempty"`
@@ -4316,7 +4328,7 @@ type PowerBiTable struct {
 	// The catalog name in Databricks
 	Catalog string `json:"catalog,omitempty"`
 	// The column used for Power BI's "detect data changes" polling expression
-	// on this table. When the task's
+	// on this table. When the effective
 	// IncrementalRefreshConfig.detect_data_changes is true, Power BI evaluates
 	// MAX(this_column) per partition and skips partitions whose value hasn't
 	// changed since the previous refresh. Falls back to
@@ -4327,8 +4339,8 @@ type PowerBiTable struct {
 	// last_modified_at).
 	DetectDataChangesColumn string `json:"detect_data_changes_column,omitempty"`
 	// The datetime column used for incremental refresh partitioning on this
-	// table. e.g., "order_date", "updated_at" Only applicable when the task has
-	// incremental_refresh_config set and this table uses IMPORT storage mode.
+	// table. e.g., "order_date", "updated_at" Only applicable when an
+	// incremental refresh policy is set and this table uses IMPORT mode.
 	IncrementalRefreshDatetimeColumn string `json:"incremental_refresh_datetime_column,omitempty"`
 	// The table name in Databricks
 	Name string `json:"name,omitempty"`

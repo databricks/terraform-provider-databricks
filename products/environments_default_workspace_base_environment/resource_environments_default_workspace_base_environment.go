@@ -395,6 +395,10 @@ func (r *DefaultWorkspaceBaseEnvironmentResource) Update(ctx context.Context, re
 }
 
 func (r *DefaultWorkspaceBaseEnvironmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	resp.Diagnostics.AddWarning(
+		autogen.GetDatabricksProductionName(resourceName)+" was not reset",
+		"Removing this resource from Terraform does not reset or change its configuration in Databricks.",
+	)
 }
 
 var _ resource.ResourceWithImportState = &DefaultWorkspaceBaseEnvironmentResource{}

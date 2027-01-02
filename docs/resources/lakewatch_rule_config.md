@@ -63,6 +63,9 @@ In addition to the above arguments, the following attributes are exported:
 * `version` (integer) - Monotonic version, bumped on each update. Informational; use `etag` for
   optimistic concurrency
 
+## Destroy
+Destroying this resource removes it from the Terraform state and leaves its configuration unchanged in Databricks.
+
 ## Import
 As of Terraform v1.5, resources can be imported through configuration.
 ```hcl

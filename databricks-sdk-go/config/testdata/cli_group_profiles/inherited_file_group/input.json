@@ -1,0 +1,7 @@
+{
+  "config": {
+    "Profile": "group-a"
+  },
+  "workspace_host": "https://other-workspace.test",
+  "version": "v0.296.0"
+}

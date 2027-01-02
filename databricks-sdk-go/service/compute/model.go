@@ -362,7 +362,8 @@ func (s CancelCommand) MarshalJSON() ([]byte, error) {
 // Request to cancel the pending enforcement for a cluster.
 type CancelPendingClusterEnforcementRequest struct {
 	// If true and no pending enforcement exists, the request will succeed but
-	// no action will be taken.
+	// no action will be taken. If false (the default) and no pending
+	// enforcement exists, the request fails.
 	AllowMissing bool `json:"allow_missing,omitempty"`
 	// The ID of the cluster to cancel the pending enforcement for.
 	ClusterId string `json:"cluster_id"`
